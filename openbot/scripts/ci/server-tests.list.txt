@@ -42,6 +42,7 @@ tests/approvals-interactive.integration.test.ts
 tests/approvals-native.test.ts
 tests/approvals-policy.integration.test.ts
 tests/approvals-policy.test.ts
+tests/approvals-question-board.test.ts
 tests/approvals-question-resume.integration.test.ts
 tests/approvals-questions.test.ts
 tests/approvals-store.integration.test.ts
@@ -230,6 +231,7 @@ tests/picked-harness-auth.test.ts
 tests/pipeline-control.integration.test.ts
 tests/pipeline-routes.test.ts
 tests/pipeline-run.test.ts
+tests/pipeline-template-edit.test.ts
 tests/pipeline-turn-channel.test.ts
 tests/plan-change-audit.integration.test.ts
 tests/plan-model.test.ts
@@ -363,6 +365,7 @@ tests/support/load-order.test.ts
 tests/task-card-reclaim.test.ts
 tests/task-card-run-error.test.ts
 tests/task-deliverable.test.ts
+tests/tasks-approval-decision.integration.test.ts
 tests/tasks-open-target.integration.test.ts
 tests/tasks-projector.test.ts
 tests/tasks-routes-filters.integration.test.ts
