@@ -22,6 +22,9 @@ const RETIRED: readonly string[] = [
   // 的子串，按字面包含无法单独扫，所以只收下面两条随 `/approvals` 里的团队设置一起删掉的旧标签。
   "允许成员设置个人规则",
   "成员电脑上执行命令的上限",
+  // 员工确认卡的旧名（§5.6、T01：标题 Approval → 向你确认；默认按钮 批准 / 拒绝 → 同意 / 不同意）不收进来：
+  // 「Approval」是大量标识符的子串，JSX 文字的量具会把代码片段读成界面字符串；「批准」「拒绝」在系统审批卡
+  // 和访问申请上是合法的。员工卡的标题和按钮词由 approval-card-distinction.test.tsx 管。
 ];
 
 type Kept = { file: string; text: string; reason: string };

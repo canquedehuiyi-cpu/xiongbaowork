@@ -17,6 +17,12 @@ test("the Approval card does not tell a Bot that XiongBao asks for it", () => {
   expect(approval?.description).not.toMatch(/do not use it before/i);
 });
 
-test("the Approval card still says to ask before something that can't be undone", () => {
-  expect(approval?.description).toMatch(/cannot undo/);
+/*
+ * spec §5.6 第 1 条（§14 问题 4 已由用户答复）把这张卡收窄成「向你确认」：只用于只有本人能做的业务决定，
+ * 写文件、运行命令、改动应用或网站交给系统审批。原来「在做无法撤销的事之前先问」那一句随之拿掉；外部员工
+ * 自己工具的无法撤销动作，仍由 `BROUGHT_BOT_ASKING_GUIDANCE` 叫它先问（可以用话问）。
+ */
+test("the confirm card is for a decision only the person can make", () => {
+  expect(approval?.description).toContain("只用于只有本人能做的业务决定");
+  expect(approval?.description).not.toMatch(/cannot undo/);
 });

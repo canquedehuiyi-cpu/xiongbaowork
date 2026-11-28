@@ -53,7 +53,9 @@ const COLLAPSE_SECONDS = 0.22;
  */
 export function DecisionCard({
   title,
+  kicker,
   caption,
+  footnote,
   children,
   options,
   other,
@@ -63,8 +65,12 @@ export function DecisionCard({
   error,
 }: {
   title: string;
+  /** One line above the title: who is asking. */
+  kicker?: ReactNode;
   /** One line under the title: why this is being asked. */
   caption?: ReactNode;
+  /** A line of small print at the bottom, there before and after the answer. */
+  footnote?: ReactNode;
   /** What the person needs to decide, between the header and the answers. */
   children?: ReactNode;
   options: DecisionOption[];
@@ -140,6 +146,9 @@ export function DecisionCard({
     >
       <figcaption className="flex items-start gap-4 px-4 pt-3 pb-2">
         <div className="min-w-0 flex-1">
+          {kicker ? (
+            <p className="mb-0.5 text-muted-foreground text-xs">{kicker}</p>
+          ) : null}
           <p className="font-medium text-sm">{title}</p>
           {caption ? (
             <p className="mt-0.5 text-muted-foreground text-xs">{caption}</p>
@@ -309,6 +318,11 @@ export function DecisionCard({
           </motion.div>
         ) : null}
       </AnimatePresence>
+      {footnote ? (
+        <p className="border-border border-t px-4 py-2 text-muted-foreground text-xs">
+          {footnote}
+        </p>
+      ) : null}
     </figure>
   );
 }

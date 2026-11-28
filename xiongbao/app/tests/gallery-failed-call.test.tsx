@@ -262,7 +262,7 @@ test("a decision stopped while it waited keeps the question it asked", async () 
   );
 
   expect(await view.findByText("Refund this order?")).toBeTruthy();
-  expect(view.queryByText(failure("Approval"))).toBeNull();
+  expect(view.queryByText(failure("向你确认"))).toBeNull();
 });
 
 test("a failure has the card's frame, not a refusal's", async () => {
