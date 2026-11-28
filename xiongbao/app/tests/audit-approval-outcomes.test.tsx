@@ -175,6 +175,11 @@ function drawn(container: HTMLElement) {
   });
 }
 
+test("记录页叫审计记录（审批与安全的子页，Task 11）", async () => {
+  const view = await renderActivity();
+  expect(view.getByRole("heading", { level: 1 }).textContent).toBe("审计记录");
+});
+
 test("a denied write reads as refused, and the person's answer as a denial", async () => {
   const rows = drawn((await renderActivity()).container).filter((entry) =>
     entry.on.startsWith("refused.txt"),

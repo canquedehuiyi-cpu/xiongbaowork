@@ -55,14 +55,19 @@ import {
   actionPolicyQueryOptions,
   policyDryRunQueryOptions,
 } from "@/lib/computers/queries";
+import { guardSubpage } from "@/lib/settings/audience";
 
-export const Route = createFileRoute("/_authed/admin/boundaries_/new")({
+/** 边界规则 › 添加规则（N05）；旧地址 `/admin/boundaries/new` 由 U46 转来。 */
+export const Route = createFileRoute(
+  "/_authed/settings/approvals/boundaries_/new",
+)({
+  beforeLoad: guardSubpage("team-admin", "/settings/approvals"),
   component: NewRulePage,
 });
 
 const BACK = {
   label: "边界规则",
-  linkProps: { to: "/admin/boundaries" as const },
+  linkProps: { to: "/settings/approvals/boundaries" as const },
 };
 
 /** How long the rule has to rest before it is replayed, so typing it is not a request per keystroke. */
@@ -197,7 +202,8 @@ function NewRulePage() {
       },
       {
         onError: (thrown: Error) => setProblem(thrown.message),
-        onSuccess: () => void navigate({ to: "/admin/boundaries" }),
+        onSuccess: () =>
+          void navigate({ to: "/settings/approvals/boundaries" }),
       },
     );
   };
@@ -297,7 +303,7 @@ function NewRulePage() {
                 <>
                   <Button
                     render={(props) => (
-                      <Link {...props} to="/admin/boundaries" />
+                      <Link {...props} to="/settings/approvals/boundaries" />
                     )}
                     variant="outline"
                   >

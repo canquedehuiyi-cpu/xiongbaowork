@@ -290,7 +290,7 @@ const APPS: readonly (readonly [string, string])[] = [
 
 const ADMIN: readonly (readonly [string, string])[] = [
   ["模型与套餐", "/admin/providers"],
-  ["审计记录", "/admin/audit"],
+  ["审计记录", "/settings/approvals/audit"],
   ["平台设置", "/admin/platform"],
 ];
 

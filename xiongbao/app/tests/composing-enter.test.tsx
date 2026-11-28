@@ -22,7 +22,7 @@ import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { NewBotSheet } from "@/components/agents/new-bot-sheet";
 import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
 import { computerKeys } from "@/lib/computers/queries";
-import { Route as NewRuleRoute } from "@/routes/_authed/admin/boundaries_.new";
+import { Route as NewRuleRoute } from "@/routes/_authed/settings/approvals/boundaries_.new";
 
 /**
  * The Enter that confirms a character an input method is composing is not an Enter.

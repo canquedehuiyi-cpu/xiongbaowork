@@ -10,7 +10,7 @@ import {
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { agentKeys } from "@/lib/agents/queries";
-import { Route as AuditRoute } from "@/routes/_authed/admin/audit";
+import { Route as AuditRoute } from "@/routes/_authed/settings/approvals/audit";
 import { settleReactWork } from "./settle-react-work";
 
 /*

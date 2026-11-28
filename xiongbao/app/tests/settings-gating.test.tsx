@@ -272,12 +272,14 @@ describe("审批与安全页", () => {
       container.querySelector("section#audit a");
     const personal = await renderAt("/settings/approvals", "personal");
     expect(row(personal.container)?.getAttribute("href")).toBe(
-      "/settings/activity",
+      "/settings/approvals/audit",
     );
     cleanup();
     queryClient.clear();
     const admin = await renderAt("/settings/approvals", "team-admin");
-    expect(row(admin.container)?.getAttribute("href")).toBe("/admin/audit");
+    expect(row(admin.container)?.getAttribute("href")).toBe(
+      "/settings/approvals/audit",
+    );
     cleanup();
     queryClient.clear();
     const member = await renderAt("/settings/approvals", "team-member");

@@ -20,7 +20,7 @@ import { managePaths } from "@/lib/manage-paths";
 
 /**
  * 审批与安全里团队版管理员的两个「一行进子页」的节：边界规则（`#boundaries`，N04–N06）和动作推演
- * （`#what-if`）。子页今天还在管理下面，地址由 `managePaths` 给；Task 11 搬子页时只改那里。
+ * （`#what-if`）。子页在 `/settings/approvals/` 下面，地址由 `managePaths` 给。
  */
 const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
 

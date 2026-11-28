@@ -19,8 +19,7 @@ import {
  * 审计记录（spec §5.3.3、D11）：一行，打开员工做过什么的记录。个人版人人看得到，看的是自己的；团队版只有管理员
  * 看得到这一行，看所有人的。规则同 `guardSubpage("team-admin-or-personal")`。
  *
- * 记录页今天还在原来的地址（个人版 活动，团队版 管理 › 审计），所以这一行用 `managePaths` 指过去；
- * 记录页搬到 `/settings/approvals/audit` 时（Task 11）只改这一处。
+ * 记录页是 `/settings/approvals/audit`（N44），一页按受众画；地址由 `managePaths().audit()` 给。
  */
 export function AuditRecordsSection() {
   const audience = useSettingsAudience();

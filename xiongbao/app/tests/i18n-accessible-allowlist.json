@@ -130,7 +130,7 @@
     "reason": "example-value: 邮箱示例"
   },
   {
-    "file": "app/src/routes/_authed/admin/boundaries_.new.tsx",
+    "file": "app/src/routes/_authed/settings/approvals/boundaries_.new.tsx",
     "text": "tool.name == \"computer_click\" && contains(element.name, \"delete\")",
     "reason": "example-value: 边界规则表达式示例"
   },

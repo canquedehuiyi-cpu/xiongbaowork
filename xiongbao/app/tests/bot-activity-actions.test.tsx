@@ -15,7 +15,7 @@ import { agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
-import { Route as AuditRoute } from "@/routes/_authed/admin/audit";
+import { Route as AuditRoute } from "@/routes/_authed/settings/approvals/audit";
 import { seedAuditPage } from "./seed-audit-page";
 import { settleReactWork } from "./settle-react-work";
 
@@ -92,7 +92,7 @@ test("says what it lists, and does not claim the Bot has done nothing", async ()
   expect(view.getByText("这位员工做过的每个动作")).toBeTruthy();
 });
 
-test("for a team admin, links to Admin › Audit narrowed to this Bot", async () => {
+test("for a team admin, links to 审批与安全 › 审计记录 narrowed to this Bot", async () => {
   const view = await renderWith(<BotActivitySections agentId={BOT} />, {
     edition: "team",
     role: "admin",
@@ -100,7 +100,9 @@ test("for a team admin, links to Admin › Audit narrowed to this Bot", async ()
   const link = view
     .getByText("这位员工做过的每个动作")
     .closest("a") as HTMLAnchorElement;
-  expect(link.getAttribute("href")).toBe(`/admin/audit?bot=${BOT}`);
+  expect(link.getAttribute("href")).toBe(
+    `/settings/approvals/audit?bot=${BOT}`,
+  );
 });
 
 test("a team member, who cannot open the trail, is not sent to it", async () => {

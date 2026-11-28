@@ -54,6 +54,42 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     search: ["focus"],
     only: (search) => typeof search.focus === "string",
   },
+  // 审批与安全的子页（Task 11）。U42、U45 也是动作推演（server/src/what-if-check.ts）发来的地址。
+  {
+    id: "U42",
+    from: "/admin/approvals",
+    to: "/settings/approvals",
+    hash: "team-approvals",
+  },
+  {
+    id: "U43",
+    from: "/admin/approvals/guidance",
+    to: "/settings/approvals/guidance",
+  },
+  {
+    id: "U44",
+    from: "/admin/approvals/describe",
+    to: "/settings/approvals/describe",
+  },
+  {
+    id: "U45",
+    from: "/admin/boundaries",
+    to: "/settings/approvals/boundaries",
+  },
+  // 具体的 /new 排在参数的 /$index 前面。
+  {
+    id: "U46",
+    from: "/admin/boundaries/new",
+    to: "/settings/approvals/boundaries/new",
+  },
+  {
+    id: "U47",
+    from: "/admin/boundaries/$index",
+    to: "/settings/approvals/boundaries/$index",
+  },
+  { id: "U48", from: "/admin/audit", to: "/settings/approvals/audit" },
+  { id: "U49", from: "/settings/activity", to: "/settings/approvals/audit" },
+  { id: "U50", from: "/admin/what-if", to: "/settings/approvals/what-if" },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

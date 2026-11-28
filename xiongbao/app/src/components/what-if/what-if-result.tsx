@@ -68,13 +68,16 @@ const BASIS_WORDS: Record<WhatIfLayerId, string> = {
   approvals: "规则",
 };
 
-/** The page each control's setting is on, as the sidebar names it. */
+/**
+ * The page each control's setting is on, as the settings name it. Keys are the server's addresses,
+ * which stay as they are; the link itself goes through `movedHref` to where the page is now.
+ */
 const PAGE_WORDS: Record<NonNullable<WhatIfLayer["page"]>, string> = {
   "/admin/plugins": "打开插件",
   "/admin/permissions": "打开权限",
   "/admin/computers": "打开电脑与设备",
   "/admin/boundaries": "打开边界规则",
-  "/admin/approvals": "打开审批",
+  "/admin/approvals": "打开审批与安全",
 };
 
 const VERDICTS: Record<WhatIfVerdict, { label: string; tone: string }> = {

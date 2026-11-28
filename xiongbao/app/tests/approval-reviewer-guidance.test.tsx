@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -26,7 +26,8 @@ import {
 } from "@/components/audit/audit-cells";
 import type { GuidanceReading } from "@/lib/reviewer-guidance/check";
 import type { GuidanceBacktest } from "@/lib/reviewer-guidance/queries";
-import { Route as GuidanceRoute } from "@/routes/_authed/admin/approvals_.guidance";
+import { Route as GuidanceRoute } from "@/routes/_authed/settings/approvals/guidance";
+import { teamAdminClient } from "./team-admin-client";
 
 /**
  * Guidance for auto-review on Admin → Approvals: written, checked by a reading that sees only the
@@ -176,29 +177,27 @@ afterEach(() => {
 function open() {
   const root = createRootRoute({ component: Outlet });
   const approvals = createRoute({
-    path: "/admin/approvals",
+    path: "/settings/approvals",
     getParentRoute: () => root,
     component: () => null,
   });
   const guidance = (
     GuidanceRoute as unknown as { update: (options: unknown) => never }
   ).update({
-    id: "/admin/approvals_/guidance",
-    path: "/admin/approvals/guidance",
+    id: "/settings/approvals/guidance",
+    path: "/settings/approvals/guidance",
     getParentRoute: () => root,
   });
+  const queryClient = teamAdminClient();
   const router = createRouter({
+    context: { queryClient },
     routeTree: root.addChildren([approvals, guidance]),
     history: createMemoryHistory({
-      initialEntries: ["/admin/approvals/guidance"],
+      initialEntries: ["/settings/approvals/guidance"],
     }),
   });
   const view = render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -275,8 +274,10 @@ test("guidance is checked, tested on recent decisions after saying how many mode
     text: DEALS,
   });
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/approvals"),
+    expect(router.state.location.pathname).toBe("/settings/approvals"),
   );
+  // 保存后回到审批与安全里进来的那一节。
+  expect(router.state.location.hash).toBe("team-approvals");
 });
 
 test("words that try to switch safety off are refused, and an edit after a check has to be checked again", async () => {

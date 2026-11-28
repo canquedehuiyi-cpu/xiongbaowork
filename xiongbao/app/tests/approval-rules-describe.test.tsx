@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -28,7 +28,8 @@ import type {
 } from "@/lib/approval-rules/queries";
 import type { ApprovalRuleTranslation } from "@/lib/approval-rules/translate";
 import type { ApprovalRuleInput } from "@/lib/approvals";
-import { Route as DescribeRoute } from "@/routes/_authed/admin/approvals_.describe";
+import { Route as DescribeRoute } from "@/routes/_authed/settings/approvals/describe";
+import { teamAdminClient } from "./team-admin-client";
 
 /**
  * Team approval rules described in English, on Admin → Approvals → Describe it in words: the model's
@@ -157,29 +158,27 @@ afterEach(() => {
 function open() {
   const root = createRootRoute({ component: Outlet });
   const approvals = createRoute({
-    path: "/admin/approvals",
+    path: "/settings/approvals",
     getParentRoute: () => root,
     component: () => null,
   });
   const describe = (
     DescribeRoute as unknown as { update: (options: unknown) => never }
   ).update({
-    id: "/admin/approvals_/describe",
-    path: "/admin/approvals/describe",
+    id: "/settings/approvals/describe",
+    path: "/settings/approvals/describe",
     getParentRoute: () => root,
   });
+  const queryClient = teamAdminClient();
   const router = createRouter({
+    context: { queryClient },
     routeTree: root.addChildren([approvals, describe]),
     history: createMemoryHistory({
-      initialEntries: ["/admin/approvals/describe"],
+      initialEntries: ["/settings/approvals/describe"],
     }),
   });
   const view = render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -229,8 +228,10 @@ test("a description fills the rules, shows their reading and check, replays them
     authoring: { source: "english", text: TEXT },
   });
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/approvals"),
+    expect(router.state.location.pathname).toBe("/settings/approvals"),
   );
+  // 保存后回到审批与安全里进来的那一节。
+  expect(router.state.location.hash).toBe("team-rules");
 });
 
 test("an edit after the rules were written is called out, checked as it stands, and can't be saved until it checks", async () => {

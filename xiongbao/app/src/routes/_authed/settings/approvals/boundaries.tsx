@@ -27,11 +27,19 @@ import { Switch } from "@/components/ui/switch";
 import { ruleLabel } from "@/lib/boundaries/rules";
 import { saveActionPolicyMutationOptions } from "@/lib/computers/mutations";
 import { actionPolicyQueryOptions } from "@/lib/computers/queries";
+import { guardSubpage } from "@/lib/settings/audience";
 
-// M4: 待接入 新建/查看单条规则的 admin/boundaries_.new.tsx、boundaries_.$index.tsx 与 lib/boundaries/rules.ts 的规则名仍是上游英文，需要中文化
-export const Route = createFileRoute("/_authed/admin/boundaries")({
+// M4: 待接入 新建/查看单条规则的 boundaries_.new.tsx、boundaries_.$index.tsx 与 lib/boundaries/rules.ts 的规则名仍是上游英文，需要中文化
+/** 审批与安全的子页（N04），只有团队版管理员进得去；旧地址 `/admin/boundaries` 由 U45 转来。 */
+export const Route = createFileRoute("/_authed/settings/approvals/boundaries")({
+  beforeLoad: guardSubpage("team-admin", "/settings/approvals"),
   component: BoundariesPage,
 });
+
+const BACK = {
+  label: "审批与安全",
+  linkProps: { to: "/settings/approvals" as const, hash: "boundaries" },
+};
 
 const DESCRIPTION =
   "规定员工绝不能做的动作。员工在自己的电脑上或在已连接的应用里动手之前，都会先检查这些规则。";
@@ -53,7 +61,9 @@ function BoundariesPage() {
 
   const addRule = (
     <Button
-      render={(props) => <Link {...props} to="/admin/boundaries/new" />}
+      render={(props) => (
+        <Link {...props} to="/settings/approvals/boundaries/new" />
+      )}
       size="sm"
       variant="ghost"
     >
@@ -64,7 +74,7 @@ function BoundariesPage() {
 
   if (!policy) {
     return (
-      <PageShell description={DESCRIPTION} title="边界规则">
+      <PageShell backButton={BACK} description={DESCRIPTION} title="边界规则">
         {/* Nothing until the policy is known: a rule list that guesses is worse than a blank. */}
         {stored.error ? (
           <p className="text-destructive text-sm" role="alert">
@@ -80,14 +90,19 @@ function BoundariesPage() {
     policy.allow.length === 1 && policy.allow[0] === "true";
 
   return (
-    <PageShell action={addRule} description={DESCRIPTION} title="边界规则">
+    <PageShell
+      action={addRule}
+      backButton={BACK}
+      description={DESCRIPTION}
+      title="边界规则"
+    >
       <PageSection title="员工绝不能">
         {policy.deny.length === 0 ? (
           <PageEmpty
             action={
               <Button
                 render={(props) => (
-                  <Link {...props} to="/admin/boundaries/new" />
+                  <Link {...props} to="/settings/approvals/boundaries/new" />
                 )}
                 size="sm"
                 variant="outline"
@@ -112,7 +127,7 @@ function BoundariesPage() {
                       <Link
                         {...props}
                         params={{ index: String(index) }}
-                        to="/admin/boundaries/$index"
+                        to="/settings/approvals/boundaries/$index"
                       />
                     )}
                     size="sm"
@@ -148,7 +163,7 @@ function BoundariesPage() {
               <ItemTitle>试运行</ItemTitle>
               <ItemDescription>
                 {trial
-                  ? "已开启。命中规则的动作照常进行，并记录在审计里，这样可以先看清规则会拦住什么，再让它真正拦下。"
+                  ? "已开启。命中规则的动作照常进行，并记在审计记录里，这样可以先看清规则会拦住什么，再让它真正拦下。"
                   : "已关闭。命中规则的动作会被拦下，员工会被告知是哪条规则拦的。"}
               </ItemDescription>
             </ItemContent>
@@ -168,7 +183,9 @@ function BoundariesPage() {
           </Item>
           <Separator />
           <Item
-            render={(props) => <Link {...props} to="/admin/audit" />}
+            render={(props) => (
+              <Link {...props} to="/settings/approvals/audit" />
+            )}
             size="sm"
           >
             <ItemMedia variant="icon">
@@ -177,7 +194,7 @@ function BoundariesPage() {
             <ItemContent>
               <ItemTitle>被拦下的动作</ItemTitle>
               <ItemDescription>
-                在审计里选「已拦截」，就能看到被规则拦下的每个动作，以及是哪条规则。
+                在审计记录里选「已拦截」，就能看到被规则拦下的每个动作，以及是哪条规则。
               </ItemDescription>
             </ItemContent>
             <IconChevronRight className="size-4 shrink-0 text-muted-foreground" />

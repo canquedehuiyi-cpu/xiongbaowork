@@ -412,7 +412,8 @@ export function BotActivitySections({ agentId }: { agentId: string }) {
  * conversation is none of those, so a Bot could work all day and this page said nothing had
  * finished. Those actions are recorded once, in the trail, with whether each was allowed, blocked
  * or did not happen; this links there rather than keeping a second copy here. Only for someone who
- * can open the trail: Settings › Activity in the personal edition, Admin › Audit for an admin.
+ * can open the trail: 设置 › 审批与安全 › 审计记录 (yours in the personal edition, everybody's for a
+ * team admin).
  */
 function BotActionsSection({ agentId }: { agentId: string }) {
   const admin = useQuery(currentUserQueryOptions()).data?.role === "admin";
@@ -421,7 +422,9 @@ function BotActionsSection({ agentId }: { agentId: string }) {
     <ProfileSection className="mt-12" title="动作">
       <ProfilePanel>
         <Item
-          render={<Link search={{ bot: agentId }} to="/admin/audit" />}
+          render={
+            <Link search={{ bot: agentId }} to="/settings/approvals/audit" />
+          }
           size="sm"
         >
           <ItemMedia variant="icon">

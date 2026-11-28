@@ -238,7 +238,7 @@ const ADMIN_TILES: readonly Tile[] = [
     detail: "仅管理员",
     icon: IconListDetails,
     tone: "--wb-app-admin",
-    link: { to: "/admin/audit" },
+    link: { to: "/settings/approvals/audit" },
   },
   {
     id: "platform",

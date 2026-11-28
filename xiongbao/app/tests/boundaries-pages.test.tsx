@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -20,9 +20,10 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RULE_TEMPLATES } from "@/lib/boundaries/rules";
 import type { ActionPolicy } from "@/lib/computers/queries";
-import { Route as BoundariesRoute } from "@/routes/_authed/admin/boundaries";
-import { Route as RuleRoute } from "@/routes/_authed/admin/boundaries_.$index";
-import { Route as NewRuleRoute } from "@/routes/_authed/admin/boundaries_.new";
+import { Route as BoundariesRoute } from "@/routes/_authed/settings/approvals/boundaries";
+import { Route as RuleRoute } from "@/routes/_authed/settings/approvals/boundaries_.$index";
+import { Route as NewRuleRoute } from "@/routes/_authed/settings/approvals/boundaries_.new";
+import { teamAdminClient } from "./team-admin-client";
 
 /**
  * The Boundaries screens: the list reads rules by name, adding one saves its name beside it, and
@@ -116,8 +117,9 @@ function open(path: string) {
     getParentRoute: () => root,
     component: Outlet,
   });
+  // 审批与安全下面的子页；守卫（只有团队版管理员进得去）读缓存里的管理员放行。
   const admin = createRoute({
-    path: "/admin",
+    path: "/settings/approvals",
     getParentRoute: () => authed,
     component: Outlet,
   });
@@ -132,7 +134,9 @@ function open(path: string) {
     getParentRoute: () => admin,
     component: () => null,
   });
+  const queryClient = teamAdminClient();
   const router = createRouter({
+    context: { queryClient },
     routeTree: root.addChildren([
       authed.addChildren([
         admin.addChildren([
@@ -146,11 +150,7 @@ function open(path: string) {
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const view = render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -164,7 +164,7 @@ test("the list shows each rule by its name, a template's own name, or as a custo
     allow: ["true"],
     labels: { true: { name: "Stop everything", description: "All of it." } },
   });
-  const { view } = open("/admin/boundaries");
+  const { view } = open("/settings/approvals/boundaries");
 
   expect(await view.findByText("Stop everything")).toBeTruthy();
   expect(view.getByText("All of it.")).toBeTruthy();
@@ -175,7 +175,7 @@ test("the list shows each rule by its name, a template's own name, or as a custo
 
 test("adding from a template saves the rule with its name and returns to the list", async () => {
   serving({ mode: "enforce", deny: [], allow: ["true"] });
-  const { view, router } = open("/admin/boundaries/new");
+  const { view, router } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText(template.name));
   fireEvent.click(view.getByRole("button", { name: "添加规则" }));
@@ -193,7 +193,9 @@ test("adding from a template saves the rule with its name and returns to the lis
     },
   });
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/boundaries"),
+    expect(router.state.location.pathname).toBe(
+      "/settings/approvals/boundaries",
+    ),
   );
 });
 
@@ -204,7 +206,7 @@ test("removing a rule is confirmed, and takes its name with it", async () => {
     allow: ["true"],
     labels: { [custom]: { name: "No rm", description: "" } },
   });
-  const { view } = open("/admin/boundaries/1");
+  const { view } = open("/settings/approvals/boundaries/1");
 
   fireEvent.click(await view.findByRole("button", { name: "删除规则" }));
   expect(saved).toHaveLength(0);
@@ -261,7 +263,7 @@ test("a rule about an app is tested as it is written, and lists the app calls it
         ],
       },
     });
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("自己写"));
   // Typed a key at a time: replayed once it rests, not once a keystroke.
@@ -297,7 +299,7 @@ test("a rule that doesn't compile says why under it, and isn't replayed as one t
     'A rule can\'t check "elemnt". It can check tool, intent, bot, actor, initiator, page, element, key, file, command and mcp.';
   replay = (candidate) =>
     Response.json({ error: why, rule: candidate.deny.at(-1) }, { status: 400 });
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("自己写"));
   await userEvent
@@ -335,7 +337,7 @@ test("a rule's page lists the app calls it stopped", async () => {
         ],
       },
     });
-  const { view } = open("/admin/boundaries/0");
+  const { view } = open("/settings/approvals/boundaries/0");
 
   expect(
     await view.findByText("最近记录的 4 个动作里，它拦下了 1 个。"),

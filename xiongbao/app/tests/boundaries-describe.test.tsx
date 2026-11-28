@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -20,9 +20,10 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PolicyTranslation } from "@/lib/computers/policy-translate";
 import type { ActionPolicy } from "@/lib/computers/queries";
-import { Route as BoundariesRoute } from "@/routes/_authed/admin/boundaries";
-import { Route as RuleRoute } from "@/routes/_authed/admin/boundaries_.$index";
-import { Route as NewRuleRoute } from "@/routes/_authed/admin/boundaries_.new";
+import { Route as BoundariesRoute } from "@/routes/_authed/settings/approvals/boundaries";
+import { Route as RuleRoute } from "@/routes/_authed/settings/approvals/boundaries_.$index";
+import { Route as NewRuleRoute } from "@/routes/_authed/settings/approvals/boundaries_.new";
+import { teamAdminClient } from "./team-admin-client";
 
 /**
  * A boundary described in English: the model's rule lands in the CEL field beside its independent
@@ -148,8 +149,9 @@ function open(path: string) {
     getParentRoute: () => root,
     component: Outlet,
   });
+  // 审批与安全下面的子页；守卫（只有团队版管理员进得去）读缓存里的管理员放行。
   const admin = createRoute({
-    path: "/admin",
+    path: "/settings/approvals",
     getParentRoute: () => authed,
     component: Outlet,
   });
@@ -164,7 +166,9 @@ function open(path: string) {
     getParentRoute: () => admin,
     component: () => null,
   });
+  const queryClient = teamAdminClient();
   const router = createRouter({
+    context: { queryClient },
     routeTree: root.addChildren([
       authed.addChildren([
         admin.addChildren([
@@ -178,11 +182,7 @@ function open(path: string) {
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const view = render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -199,7 +199,7 @@ async function describeRule(view: ReturnType<typeof render>, text: string) {
 test("a description fills the rule, shows its reading and compile result, replays it, and Add saves it with the description", async () => {
   serving({ mode: "enforce", deny: [], allow: ["true"] });
   translation = SOCIAL;
-  const { view, router } = open("/admin/boundaries/new");
+  const { view, router } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("用一句话描述"));
   await describeRule(view, "Bots may not visit social media sites");
@@ -238,14 +238,16 @@ test("a description fills the rule, shows its reading and compile result, replay
     },
   });
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/boundaries"),
+    expect(router.state.location.pathname).toBe(
+      "/settings/approvals/boundaries",
+    ),
   );
 });
 
 test("editing the written rule by hand is allowed and called out", async () => {
   serving({ mode: "enforce", deny: [], allow: ["true"] });
   translation = SOCIAL;
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("用一句话描述"));
   await describeRule(view, "Bots may not visit social media sites");
@@ -269,7 +271,7 @@ test("editing the written rule by hand is allowed and called out", async () => {
 test("What it stops is filled from the reading when empty, and what the admin typed there is kept", async () => {
   serving({ mode: "enforce", deny: [], allow: ["true"] });
   translation = SOCIAL;
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
   const user = userEvent.setup({ document: view.container.ownerDocument });
 
   fireEvent.click(await view.findByText("用一句话描述"));
@@ -313,7 +315,7 @@ test("a rule that never compiled is shown with the error and can't be added as w
     },
     warning: null,
   };
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("用一句话描述"));
   await describeRule(
@@ -339,7 +341,7 @@ test("a description that only grants permission is answered, not filled in", asy
     effect: "allow",
     rule: 'contains(mcp.server, "gmail")',
   };
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("用一句话描述"));
   await describeRule(view, "Let Bots use Gmail");
@@ -359,7 +361,7 @@ test("with no model set up, the server's sentence is shown and nothing is filled
     error:
       "XiongBao needs a model key to write a rule from a description. Add one on the Credentials page, or write the rule in CEL.",
   };
-  const { view } = open("/admin/boundaries/new");
+  const { view } = open("/settings/approvals/boundaries/new");
 
   fireEvent.click(await view.findByText("用一句话描述"));
   await describeRule(view, "Bots may not visit social media sites");
@@ -383,7 +385,7 @@ test("on a rule's own page, a description rewrites it in place, keeps its name, 
     },
   });
   translation = SOCIAL;
-  const { view } = open("/admin/boundaries/1");
+  const { view } = open("/settings/approvals/boundaries/1");
 
   expect(
     ((await view.findByLabelText("规则")) as HTMLTextAreaElement).value,

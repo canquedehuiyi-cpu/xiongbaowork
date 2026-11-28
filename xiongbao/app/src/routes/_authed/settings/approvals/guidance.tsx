@@ -40,16 +40,24 @@ import {
   guidanceBacktestPreviewQueryOptions,
   reviewerGuidanceQueryOptions,
 } from "@/lib/reviewer-guidance/queries";
+import { guardSubpage } from "@/lib/settings/audience";
 import { queryClient } from "@/query-client";
 
-export const Route = createFileRoute("/_authed/admin/approvals_/guidance")({
+/**
+ * 自动审查的指引（N17），在审批与安全「团队的审批设置」一节里有一行进来；旧地址
+ * `/admin/approvals/guidance` 由 U43 转来。返回、取消和保存后都回到那一节。
+ */
+export const Route = createFileRoute("/_authed/settings/approvals/guidance")({
+  beforeLoad: guardSubpage("team-admin", "/settings/approvals"),
   component: ReviewerGuidancePage,
 });
 
-const BACK = {
-  label: "审批",
-  linkProps: { to: "/admin/approvals" as const },
+const BACK_TO = {
+  to: "/settings/approvals" as const,
+  hash: "team-approvals",
 };
+
+const BACK = { label: "审批与安全", linkProps: BACK_TO };
 
 /**
  * Guidance for auto-review, in the admin's words, with the describe screen's pattern: write it, check
@@ -83,7 +91,7 @@ function ReviewerGuidancePage() {
   const unchanged = text === (saved.data ?? "");
   const ready = passed && !unchanged;
   const [removing, setRemoving] = useState(false);
-  const back = () => void navigate({ to: "/admin/approvals" });
+  const back = () => void navigate(BACK_TO);
 
   const runCheck = () => {
     if (!text || check.isPending) return;
@@ -115,7 +123,7 @@ function ReviewerGuidancePage() {
             footer={
               <>
                 <Button
-                  render={(props) => <Link {...props} to="/admin/approvals" />}
+                  render={(props) => <Link {...props} {...BACK_TO} />}
                   variant="outline"
                 >
                   取消

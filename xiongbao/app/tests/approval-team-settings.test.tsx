@@ -151,7 +151,7 @@ function TeamSections() {
 function draw() {
   const root = createRootRoute({ component: TeamSections });
   const describe = createRoute({
-    path: "/admin/approvals/describe",
+    path: "/settings/approvals/describe",
     getParentRoute: () => root,
     component: () => null,
   });
@@ -283,10 +283,10 @@ test(
       [...container.querySelectorAll(`section#${id} a`)].map((node) =>
         node.getAttribute("href"),
       );
-    expect(hrefs("team-approvals")).toContain("/admin/approvals/guidance");
-    expect(hrefs("team-rules")).toContain("/admin/approvals/describe");
-    expect(hrefs("boundaries")).toContain("/admin/boundaries");
-    expect(hrefs("what-if")).toContain("/admin/what-if");
+    expect(hrefs("team-approvals")).toContain("/settings/approvals/guidance");
+    expect(hrefs("team-rules")).toContain("/settings/approvals/describe");
+    expect(hrefs("boundaries")).toContain("/settings/approvals/boundaries");
+    expect(hrefs("what-if")).toContain("/settings/approvals/what-if");
     // 成员电脑上运行命令的上限：新名字，旧名字不再出现。
     expect(container.textContent).toContain("成员电脑上运行命令的上限");
     expect(container.textContent).not.toContain("成员电脑上执行命令的上限");
@@ -377,7 +377,7 @@ test(
 );
 
 test(
-  "企业管控不再有记录与导出，管理 › 审批只剩访问申请和共享账号的使用申请",
+  "企业管控不再有记录与导出；管理 › 审批的旧地址转到审批与安全的团队的审批设置（U42）",
   async () => {
     const enterprise = await renderAt("/admin/enterprise", "team-admin");
     expect(enterprise.container.textContent).toContain("企业管控");
@@ -390,8 +390,10 @@ test(
     cleanup();
     appQueryClient.clear();
     const approvals = await renderAt("/admin/approvals", "team-admin");
-    expect(approvals.container.textContent).not.toContain("团队的审批设置");
-    expect(approvals.container.textContent).not.toContain("团队规则");
+    expect(approvals.finalHref()).toBe("/settings/approvals#team-approvals");
+    expect(
+      approvals.container.querySelectorAll("section#team-approvals"),
+    ).toHaveLength(1);
   },
   PAGE_MS,
 );

@@ -87,7 +87,7 @@ afterEach(() => {
 function draw() {
   const root = createRootRoute({ component: DesktopWordsSection });
   const describe = createRoute({
-    path: "/admin/approvals/describe",
+    path: "/settings/approvals/describe",
     getParentRoute: () => root,
     component: () => null,
   });
