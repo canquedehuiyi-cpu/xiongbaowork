@@ -109,6 +109,12 @@ type Library = {
     coworkers: number;
     /** The window the person set, or null for the provider's own. */
     contextWindow: number | null;
+    lastTest: {
+      at: string;
+      ok: boolean;
+      status: number | null;
+      reason: string | null;
+    } | null;
   }[];
   templates: { id: string; allowsBaseUrl: boolean }[];
 };
@@ -540,6 +546,85 @@ describe("a model endpoint inside the deployment is never sent the key", () => {
     expect(sent).toHaveLength(0);
 
     await callGuarded("DELETE", `/${created.body.model.id}`);
+  });
+});
+
+describe("模型最近一次测试结果", () => {
+  let nextStatus = 401;
+  const fetchImpl = (async () =>
+    new Response("sk-secret-body", {
+      status: nextStatus,
+    })) as unknown as typeof fetch;
+  const lookup = async () => [{ address: "93.184.216.34", family: 4 }];
+  const withProbe = createModelRoutes(
+    database,
+    requireUser,
+    credentialStore,
+    encryptionKey,
+    undefined,
+    { outbound: { lookup, fetchImpl } },
+  );
+  const post = async <T>(method: string, path: string, body?: unknown) => {
+    const response = await runAsTenant(tenant, () =>
+      withProbe.request(
+        new Request(`http://xiongbao.test${path}`, {
+          method,
+          ...(body === undefined
+            ? {}
+            : {
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(body),
+              }),
+        }),
+      ),
+    );
+    return (await response.json().catch(() => null)) as T;
+  };
+  const create = async (name: string) =>
+    (
+      await post<Written>("POST", "/", {
+        provider: `tpl-${suite}`,
+        modelName: name,
+        apiKey: `sk-${name}-key-0001`,
+        baseUrl: "https://probe.example.test/v1",
+      })
+    ).model.id;
+  const find = async (id: string) =>
+    (await post<Library>("GET", "/")).models.find((m) => m.id === id);
+
+  test("测试一次后，模型库列出最近一次测试：时间、失败、401、一句话原因", async () => {
+    const id = await create("last-401");
+    nextStatus = 401;
+    await post("POST", `/${id}/test`);
+    const model = await find(id);
+    expect(model?.lastTest).toMatchObject({
+      ok: false,
+      status: 401,
+      reason: "HTTP 401",
+    });
+    expect(typeof model?.lastTest?.at).toBe("string");
+    nextStatus = 200;
+    await post("POST", `/${id}/test`);
+    expect((await find(id))?.lastTest).toMatchObject({
+      ok: true,
+      status: 200,
+      reason: null,
+    });
+  });
+
+  test("没测过的模型 lastTest 为 null", async () => {
+    const id = await create("never-tested");
+    expect((await find(id))?.lastTest).toBeNull();
+  });
+
+  test("测试结果不含响应正文和密钥", async () => {
+    const id = await create("last-503");
+    nextStatus = 503;
+    await post("POST", `/${id}/test`);
+    const model = await find(id);
+    expect(model?.lastTest?.status).toBe(503);
+    expect(JSON.stringify(model)).not.toContain("sk-secret-body");
+    expect(JSON.stringify(model)).not.toContain("sk-last-503-key-0001");
   });
 });
 

@@ -9,6 +9,14 @@ import { client } from "@/lib/client";
  * coworker can be pointed at one of these and so a person can see who already uses it before they
  * switch one off.
  */
+/** 一个模型最近一次测试的结果；从没测过是 null。只存结论，不存响应正文和密钥。 */
+export type ModelLastTest = {
+  at: string;
+  ok: boolean;
+  status: number | null;
+  reason: string | null;
+};
+
 export type ConnectedModel = {
   id: string;
   provider: string;
@@ -24,6 +32,8 @@ export type ConnectedModel = {
   updatedAt: string;
   /** How many coworkers answer on this one — the reason a row cannot be deleted carelessly. */
   coworkers: number;
+  /** 最近一次测试；旧服务器不带这个字段，从没测过是 null。打开页面不会自动测试。 */
+  lastTest?: ModelLastTest | null;
 };
 
 /** A provider shape this deployment offers to connect through: platform-owned, not the person's. */

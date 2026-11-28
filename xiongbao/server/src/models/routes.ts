@@ -165,6 +165,10 @@ export function createModelRoutes(
         contextWindow: modelRegistry.contextWindow,
         enabled: modelRegistry.enabled,
         updatedAt: modelRegistry.updatedAt,
+        lastTestAt: modelRegistry.lastTestAt,
+        lastTestOk: modelRegistry.lastTestOk,
+        lastTestStatus: modelRegistry.lastTestStatus,
+        lastTestReason: modelRegistry.lastTestReason,
       })
       .from(modelRegistry)
       .orderBy(desc(modelRegistry.updatedAt));
@@ -227,10 +231,27 @@ export function createModelRoutes(
       coworkers: poolCounts.get(row.id) ?? 0,
     }));
     return context.json({
-      models: rows.map((row) => ({
-        ...row,
-        coworkers: counts.get(row.id) ?? 0,
-      })),
+      models: rows.map(
+        ({
+          lastTestAt,
+          lastTestOk,
+          lastTestStatus,
+          lastTestReason,
+          ...row
+        }) => ({
+          ...row,
+          coworkers: counts.get(row.id) ?? 0,
+          lastTest:
+            lastTestAt && lastTestOk !== null
+              ? {
+                  at: lastTestAt.toISOString(),
+                  ok: lastTestOk,
+                  status: lastTestStatus,
+                  reason: lastTestReason,
+                }
+              : null,
+        }),
+      ),
       templates,
       pool,
       // Whether this plan may connect models with its own key (K1); the screen gates the form on it.
@@ -350,6 +371,22 @@ export function createModelRoutes(
     return context.json({ model: { ...row, apiKey: mask(apiKey) } }, 201);
   });
 
+  /** Remember a model's latest test, so the page can show it without probing again. */
+  const recordTest = async (
+    id: string,
+    test: { ok: boolean; status: number | null; reason: string | null },
+  ) => {
+    await database
+      .update(modelRegistry)
+      .set({
+        lastTestAt: new Date(),
+        lastTestOk: test.ok,
+        lastTestStatus: test.status,
+        lastTestReason: test.reason,
+      })
+      .where(eq(modelRegistry.id, id));
+  };
+
   routes.post("/:id/test", requireUser, async (context) => {
     const id = context.req.param("id");
     const [row] = await database
@@ -366,8 +403,14 @@ export function createModelRoutes(
       return context.json({ error: "找不到该模型。" }, 404);
     }
     const secret = await credentials.readSecret(row.credentialId);
-    if (!secret)
+    if (!secret) {
+      await recordTest(id, {
+        ok: false,
+        status: null,
+        reason: "密钥已被吊销。",
+      });
       return context.json({ ok: false, error: "密钥已被吊销。" }, 200);
+    }
     const apiKey = await openCredential(encryptionKey, secret);
     const answer = await probe(
       row.provider,
@@ -379,6 +422,12 @@ export function createModelRoutes(
     // Refused before sending: the stored endpoint is not one this server will dial. A 4xx, so a
     // screen does not read it as the provider's own answer.
     const { refused, ...result } = answer;
+    // Only the verdict is kept: never the provider's body, never the key. The line is one of ours.
+    await recordTest(id, {
+      ok: answer.ok,
+      status: answer.status ?? null,
+      reason: answer.ok ? null : (answer.error ?? "").slice(0, 200) || null,
+    });
     return context.json(result, refused ? 400 : 200);
   });
 
@@ -551,7 +600,12 @@ export async function probe(
   modelName: string,
   apiKey: string,
   outbound: OutboundPolicy & { timeoutMs?: number } = {},
-): Promise<{ ok: boolean; error?: string; refused?: true }> {
+): Promise<{
+  ok: boolean;
+  error?: string;
+  status?: number;
+  refused?: true;
+}> {
   const timeoutMs = outbound.timeoutMs ?? PROBE_TIMEOUT_MS;
   const send = outbound.fetchImpl ?? fetch;
   const toFixedHost = async (url: string, init: RequestInit) => {
@@ -567,11 +621,16 @@ export async function probe(
     response.status >= 300 && response.status < 400
       ? {
           ok: false,
+          status: response.status,
           error: `HTTP ${response.status}（不跟随重定向）`,
         }
       : response.ok || (acceptBadRequest && response.status === 400)
-        ? { ok: true }
-        : { ok: false, error: `HTTP ${response.status}` };
+        ? { ok: true, status: response.status }
+        : {
+            ok: false,
+            status: response.status,
+            error: `HTTP ${response.status}`,
+          };
   try {
     if (provider === "anthropic") {
       const response = await toFixedHost(
