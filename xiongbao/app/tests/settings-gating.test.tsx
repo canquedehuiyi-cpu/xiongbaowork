@@ -223,7 +223,7 @@ describe("审批与安全页", () => {
     expect(container.textContent).not.toContain("团队设置、共享账号申请");
   }, 60000);
 
-  test("节的锚点：你的设置、规则、共享给你的员工、审计记录", async () => {
+  test("节的锚点：你的设置、规则、共享给你的员工、审计记录，然后是管理员的团队节", async () => {
     const { container } = await renderAt("/settings/approvals", "team-admin");
     const ids = [...container.querySelectorAll("section[id]")].map(
       (node) => node.id,
@@ -233,6 +233,13 @@ describe("审批与安全页", () => {
       "my-rules",
       "shared-consents",
       "audit",
+      "team-approvals",
+      "always-ask",
+      "desktop-words",
+      "team-rules",
+      "boundaries",
+      "records",
+      "what-if",
     ]);
     expect(container.querySelector("section#my-rules h2")?.textContent).toBe(
       "对所有员工生效的规则",

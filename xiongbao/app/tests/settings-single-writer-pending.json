@@ -14,10 +14,9 @@
     "key": "actionRecording",
     "files": [
       "app/src/components/admin/controls/controls-section.tsx",
-      "app/src/components/admin/controls/recording-section.tsx",
-      "app/src/routes/_authed/admin/enterprise.tsx"
+      "app/src/components/settings/team/records-section.tsx"
     ],
-    "reason": "待并入：企业管控、管理页与组件各写一份（spec §5.4），随 PR3-PR5 合并后删除本条"
+    "reason": "待并入：记录与导出一节已搬到审批与安全，records-section.tsx 是唯一的字面量写入点（Task 10）；剩下的是 controls-section 的动态写入（键是变量，扫描器并入每个键），随 PR3-PR5 合并 controls-section 后删除本条"
   },
   {
     "mutation": "setEnterpriseSettingMutationOptions",

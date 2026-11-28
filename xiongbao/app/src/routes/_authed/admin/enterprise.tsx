@@ -5,7 +5,6 @@ import {
   IconKey,
   IconPlug,
   IconShieldLock,
-  IconTerminal2,
   IconToggleRight,
   IconUsersGroup,
 } from "@tabler/icons-react";
@@ -52,7 +51,6 @@ import {
   setEnterpriseSettingMutationOptions,
 } from "@/lib/enterprise/mutations";
 import {
-  actionRecordsQueryOptions,
   type CapabilitySetting,
   type EnterpriseOverview,
   enterpriseOverviewQueryOptions,
@@ -77,7 +75,7 @@ function EnterprisePage() {
 
   return (
     <PageShell
-      description="成员能用什么，以及会记录哪些内容。每次改动都会进入审计记录。"
+      description="成员能用什么。每次改动都会进入审计记录。"
       title="企业管控"
     >
       {failure ? (
@@ -374,57 +372,6 @@ function EnterpriseSections({
         <ModelUsage />
       </PageSection>
 
-      <PageSection
-        description="设置 OTEL_EXPORTER_OTLP_ENDPOINT 后，审计事件和员工动作会推送到你的 OpenTelemetry 收集器或 SIEM，并带上 xiongbao.surface 标签。"
-        title="记录与导出"
-      >
-        <PageRows>
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconTerminal2 />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>操作录制</ItemTitle>
-              <ItemDescription>
-                {settings.actionRecording
-                  ? `员工执行的 Shell 命令会在去除密钥后记录，保留 ${data.actionRecordRetentionDays} 天。`
-                  : "已关闭：命令只出现在审计记录里。"}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Switch
-                aria-label="操作录制"
-                checked={settings.actionRecording}
-                disabled={saving}
-                onCheckedChange={(checked) =>
-                  onSetting("actionRecording", checked)
-                }
-              />
-            </ItemActions>
-          </Item>
-          <Separator />
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconChartBar />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>OpenTelemetry 导出</ItemTitle>
-              <ItemDescription>
-                {data.otel.configured
-                  ? "正在通过 OTLP/HTTP 导出。"
-                  : "未配置。请在服务器上设置 OTEL_EXPORTER_OTLP_ENDPOINT。"}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <span className="text-muted-foreground text-sm">
-                {data.otel.configured ? "开" : "关"}
-              </span>
-            </ItemActions>
-          </Item>
-        </PageRows>
-        {settings.actionRecording ? <RecordedActions /> : null}
-      </PageSection>
-
       <OverridesDialog
         data={data}
         onOpenChange={setOverridesOpen}
@@ -490,50 +437,6 @@ const MODEL_SOURCES: Record<string, string> = {
   observed: "运行中报出",
   unknown: "来源未知",
 };
-
-/** A recorded command's outcome, in words; an unlisted value is shown as the server wrote it. */
-const ACTION_OUTCOMES: Record<string, string> = {
-  allowed: "已放行",
-  refused: "已拦截",
-  denied: "已拦截",
-  failed: "执行失败",
-};
-
-function RecordedActions() {
-  const actions = useQuery(actionRecordsQueryOptions());
-  if (actions.isPending) return null;
-  if (actions.error)
-    return (
-      <p className="mt-4 text-destructive text-sm" role="alert">
-        读不到录制的操作。
-      </p>
-    );
-  if (actions.data.length === 0)
-    return <PageEmpty>还没有录制到命令。</PageEmpty>;
-  return (
-    <PageRows>
-      {actions.data.map((action, index) => (
-        <div key={action.id}>
-          {index > 0 ? <Separator /> : null}
-          <Item size="sm">
-            <ItemContent>
-              <ItemTitle className="font-mono text-xs">
-                {action.command}
-              </ItemTitle>
-              <ItemDescription>
-                {action.surface === "local"
-                  ? "成员自己的电脑"
-                  : `员工 ${action.botId ?? "?"}`}{" "}
-                · {ACTION_OUTCOMES[action.outcome] ?? action.outcome} ·{" "}
-                {new Date(action.createdAt).toLocaleString("zh-CN")}
-              </ItemDescription>
-            </ItemContent>
-          </Item>
-        </div>
-      ))}
-    </PageRows>
-  );
-}
 
 type Tri = "inherit" | "on" | "off";
 

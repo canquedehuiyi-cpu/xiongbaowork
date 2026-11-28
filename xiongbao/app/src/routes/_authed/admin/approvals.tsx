@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AccessRequestInbox } from "@/components/approvals/access-requests";
-import { TeamApprovalSettings } from "@/components/approvals/team-settings";
+import { SharedUseRequests } from "@/components/approvals/shared-use-requests";
 import { PageShell } from "@/components/layout/page-shell";
 
 export const Route = createFileRoute("/_authed/admin/approvals")({
@@ -8,19 +8,17 @@ export const Route = createFileRoute("/_authed/admin/approvals")({
 });
 
 /**
- * 管理 → 审批（上游 main 的团队审批设置）：团队设置、总要先问的操作、团队规则、共享账号的使用申请，
- * 再加上原来 /approvals 页上管理员的访问申请（员工在对话里替同事申请的应用）。
+ * 管理 → 审批：待处理的两种申请，员工在对话里替同事申请的应用（访问申请），和共享账号的使用申请。
+ * 团队的审批设置和团队规则在 设置 › 审批与安全（Task 10）；这两种待办随 Task 12 去 `/approvals`。
  */
 function AdminApprovalsPage() {
   return (
     <PageShell
-      description="为成员的员工设定审批规则，处理共享账号的使用申请和同事替员工提出的访问申请。"
+      description="处理共享账号的使用申请和同事替员工提出的访问申请。"
       title="审批"
     >
-      <TeamApprovalSettings />
-      <div className="mt-12">
-        <AccessRequestInbox />
-      </div>
+      <AccessRequestInbox />
+      <SharedUseRequests />
     </PageShell>
   );
 }

@@ -151,7 +151,7 @@ export const SCANNED: readonly Scanned[] = [
   {
     at: "/admin/approvals",
     file: "_authed/admin/approvals.tsx",
-    minLines: { pending: 2, loaded: 9, failed: 10 },
+    minLines: { pending: 2, loaded: 2, failed: 2 },
   },
   {
     at: "/admin/approvals/describe",

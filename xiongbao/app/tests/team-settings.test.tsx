@@ -17,11 +17,11 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { TeamApprovalSettings } from "@/components/approvals/team-settings";
+import { DesktopWordsSection } from "@/components/approvals/team-settings";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * Admin → Approvals → 桌面逐次审批的词: the words that make clicking a control on a member's
+ * 审批与安全 › 桌面逐次审批（`#desktop-words`）的词: the words that make clicking a control on a member's
  * computer ask every time. The box shows the shared default words until the team saves its own.
  */
 
@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 function draw() {
-  const root = createRootRoute({ component: TeamApprovalSettings });
+  const root = createRootRoute({ component: DesktopWordsSection });
   const describe = createRoute({
     path: "/admin/approvals/describe",
     getParentRoute: () => root,

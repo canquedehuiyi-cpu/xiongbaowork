@@ -10,21 +10,6 @@
     "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
   },
   {
-    "file": "app/src/components/admin/controls/recording-section.tsx",
-    "text": "Recording and export",
-    "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
-  },
-  {
-    "file": "app/src/components/admin/controls/recording-section.tsx",
-    "text": "Action Recording",
-    "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
-  },
-  {
-    "file": "app/src/components/admin/controls/recording-section.tsx",
-    "text": "No commands recorded yet",
-    "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
-  },
-  {
     "file": "app/src/components/admin/controls/sign-in-section.tsx",
     "text": "Sign-in",
     "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"

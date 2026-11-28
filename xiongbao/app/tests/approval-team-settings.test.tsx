@@ -17,15 +17,35 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { TeamApprovalSettings } from "@/components/approvals/team-settings";
+import {
+  AlwaysAskSection,
+  DesktopWordsSection,
+  TeamApprovalSection,
+  TeamRulesSection,
+} from "@/components/approvals/team-settings";
+import { queryClient as appQueryClient } from "@/query-client";
+import {
+  AUDIENCES,
+  OfflineWebSocket,
+  renderAt,
+  settingKeysIn,
+} from "./settings-audience-kit";
 import { settleReactWork } from "./settle-react-work";
 
-/** Admin → Approvals: the team-wide controls and team rules, in one place for administrators. */
+/** 审批与安全 ★ 团队的节：团队的审批设置、总要先问的操作、桌面逐次审批、团队规则、记录与导出。 */
 
-beforeAll(() => GlobalRegistrator.register());
-afterEach(cleanup);
+const originalWebSocket = globalThis.WebSocket;
+beforeAll(() => {
+  GlobalRegistrator.register({ url: "http://localhost/" });
+  globalThis.WebSocket = OfflineWebSocket as unknown as typeof WebSocket;
+});
+afterEach(() => {
+  cleanup();
+  appQueryClient.clear();
+});
 afterAll(async () => {
   await settleReactWork();
+  globalThis.WebSocket = originalWebSocket;
   GlobalRegistrator.unregister();
 });
 
@@ -116,9 +136,20 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-/** On Admin → Approvals, inside a router: the screen links on to describing rules in words. */
+/** 四个团队的节摆在一起，在路由里：团队规则一节链到用一句话描述。 */
+function TeamSections() {
+  return (
+    <>
+      <TeamApprovalSection />
+      <AlwaysAskSection />
+      <DesktopWordsSection />
+      <TeamRulesSection />
+    </>
+  );
+}
+
 function draw() {
-  const root = createRootRoute({ component: TeamApprovalSettings });
+  const root = createRootRoute({ component: TeamSections });
   const describe = createRoute({
     path: "/admin/approvals/describe",
     getParentRoute: () => root,
@@ -141,11 +172,11 @@ function draw() {
 
 test("an administrator sets the team-wide controls", async () => {
   const view = draw();
-  await view.findByText("团队设置");
+  await view.findByText("团队的审批设置");
   const user = userEvent.setup({ document });
   await user.click(
     view.getByRole("combobox", {
-      name: "成员电脑上执行命令的上限",
+      name: "成员电脑上运行命令的上限",
     }),
   );
   await user.click(await view.findByRole("option", { name: "从不" }));
@@ -184,3 +215,177 @@ test("an administrator adds a team rule for every Bot", async () => {
     }),
   );
 });
+
+/* -------------------- 整页：审批与安全 · 团队的节（Task 10，spec §5.3.3） -------------------- */
+
+const TEAM_KEYS = [
+  "approvals.team.enforceAutoReview",
+  "approvals.team.customRulesEnabled",
+  "approvals.team.enforceDangerousCommands",
+  "approvals.team.hostCommandsCap",
+  "approvals.team.actionKinds",
+  "approvals.team.desktopActionWords",
+  "approvals.team.rules",
+  "enterprise.actionRecording",
+];
+const PAGE_MS = 60000;
+
+function sectionIds(container: HTMLElement): string[] {
+  return [...container.querySelectorAll("section[id]")].map(
+    (section) => section.id,
+  );
+}
+
+test(
+  "团队版管理员在你的设置之后看到 团队的审批设置、总要先问的操作、桌面逐次审批、团队规则、边界规则、记录与导出、动作推演",
+  async () => {
+    const { container } = await renderAt("/settings/approvals", "team-admin");
+    expect(sectionIds(container)).toEqual([
+      "my-approvals",
+      "my-rules",
+      "shared-consents",
+      "audit",
+      "team-approvals",
+      "always-ask",
+      "desktop-words",
+      "team-rules",
+      "boundaries",
+      "records",
+      "what-if",
+    ]);
+    const title = (id: string) =>
+      container.querySelector(`section#${id} h2`)?.textContent;
+    expect(title("team-approvals")).toBe("团队的审批设置");
+    expect(title("always-ask")).toBe("总要先问的操作");
+    expect(title("desktop-words")).toBe("桌面逐次审批");
+    expect(title("team-rules")).toBe("团队规则");
+    expect(title("boundaries")).toBe("边界规则");
+    expect(title("records")).toBe("记录与导出");
+    expect(title("what-if")).toBe("动作推演");
+    // 八个键各出现一次（各节的读取各自结束，等它们都画出来）。
+    await waitFor(() =>
+      expect(
+        TEAM_KEYS.every((key) => settingKeysIn(container).includes(key)),
+      ).toBe(true),
+    );
+    const keys = settingKeysIn(container);
+    for (const key of TEAM_KEYS) {
+      expect(keys.filter((found) => found === key)).toEqual([key]);
+    }
+    // 到子页的几行指向今天的地址（Task 11 搬子页时再改）。
+    const hrefs = (id: string) =>
+      [...container.querySelectorAll(`section#${id} a`)].map((node) =>
+        node.getAttribute("href"),
+      );
+    expect(hrefs("team-approvals")).toContain("/admin/approvals/guidance");
+    expect(hrefs("team-rules")).toContain("/admin/approvals/describe");
+    expect(hrefs("boundaries")).toContain("/admin/boundaries");
+    expect(hrefs("what-if")).toContain("/admin/what-if");
+    // 成员电脑上运行命令的上限：新名字，旧名字不再出现。
+    expect(container.textContent).toContain("成员电脑上运行命令的上限");
+    expect(container.textContent).not.toContain("成员电脑上执行命令的上限");
+    // 共享账号的使用申请不在设置页的任何一节里。
+    expect(container.textContent).not.toContain("使用申请");
+  },
+  PAGE_MS,
+);
+
+test(
+  "「成员的个人规则可以放宽审批」写的是 customRulesEnabled，描述点名团队管理里的另一个开关",
+  async () => {
+    const { container } = await renderAt("/settings/approvals", "team-admin");
+    await waitFor(() =>
+      expect(
+        container.querySelector(
+          '[data-setting-key="approvals.team.customRulesEnabled"]',
+        ),
+      ).not.toBeNull(),
+    );
+    const switchEl = container.querySelector(
+      '[data-setting-key="approvals.team.customRulesEnabled"]',
+    );
+    expect(switchEl?.getAttribute("aria-labelledby")).toBeTruthy();
+    const row = switchEl?.closest("[data-slot='item']");
+    expect(row?.textContent).toContain("成员的个人规则可以放宽审批");
+    expect(row?.textContent).not.toContain("允许成员设置个人规则");
+    expect(row?.textContent).toContain(
+      "团队管理 › 权限 › 成员可以保存个人规则",
+    );
+    const base = globalThis.fetch;
+    const calls: { path: string; method: string; body: unknown }[] = [];
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method && init.method !== "GET") {
+          calls.push({
+            path: String(input),
+            method: init.method,
+            body: init.body ? JSON.parse(String(init.body)) : undefined,
+          });
+        }
+        return base(input, init);
+      },
+      { preconnect: base.preconnect },
+    );
+    const user = userEvent.setup({ document });
+    await user.click(switchEl as Element);
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        path: "/api/approvals/team",
+        method: "PATCH",
+        body: { customRulesEnabled: expect.any(Boolean) },
+      }),
+    );
+    expect(Object.keys(calls[0]?.body as object)).toEqual([
+      "customRulesEnabled",
+    ]);
+  },
+  PAGE_MS,
+);
+
+test(
+  "成员和个人版看不到任何团队节",
+  async () => {
+    for (const audience of AUDIENCES) {
+      if (audience === "team-admin" || audience === "unknown-edition") continue;
+      const { container } = await renderAt("/settings/approvals", audience);
+      const ids = sectionIds(container);
+      for (const id of [
+        "team-approvals",
+        "always-ask",
+        "desktop-words",
+        "team-rules",
+        "boundaries",
+        "records",
+        "what-if",
+      ]) {
+        expect(ids).not.toContain(id);
+      }
+      for (const key of TEAM_KEYS) {
+        expect(settingKeysIn(container)).not.toContain(key);
+      }
+      cleanup();
+      appQueryClient.clear();
+    }
+  },
+  PAGE_MS * 2,
+);
+
+test(
+  "企业管控不再有记录与导出，管理 › 审批只剩访问申请和共享账号的使用申请",
+  async () => {
+    const enterprise = await renderAt("/admin/enterprise", "team-admin");
+    expect(enterprise.container.textContent).toContain("企业管控");
+    expect(enterprise.container.textContent).not.toContain("记录与导出");
+    expect(
+      settingKeysIn(enterprise.container).filter(
+        (key) => key === "enterprise.actionRecording",
+      ),
+    ).toEqual([]);
+    cleanup();
+    appQueryClient.clear();
+    const approvals = await renderAt("/admin/approvals", "team-admin");
+    expect(approvals.container.textContent).not.toContain("团队的审批设置");
+    expect(approvals.container.textContent).not.toContain("团队规则");
+  },
+  PAGE_MS,
+);

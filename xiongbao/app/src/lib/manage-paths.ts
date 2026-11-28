@@ -49,6 +49,14 @@ export function managePaths(edition: "team" | "personal") {
        */
       auditLabel: "活动",
       audit: () => linkOptions({ to: "/settings/activity" }),
+      /*
+       * 审批与安全里团队版管理员那几行指向的子页，今天还在管理下面（Task 11 搬进 `/settings/approvals`
+       * 时只改这里）。个人版没有这些页，这几个只是让两个版本的形状一致。
+       */
+      reviewerGuidance: () => linkOptions({ to: "/admin/approvals/guidance" }),
+      describeTeamRules: () => linkOptions({ to: "/admin/approvals/describe" }),
+      boundaries: () => linkOptions({ to: "/admin/boundaries" }),
+      whatIf: () => linkOptions({ to: "/admin/what-if" }),
       /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
       deploymentName: productName(),
       /** Which edition these paths are for, for the sentences that differ beyond a name. */
@@ -86,6 +94,14 @@ export function managePaths(edition: "team" | "personal") {
       linkOptions({ to: "/settings/devices", hash: "team-computers" }),
     auditLabel: "审计",
     audit: () => linkOptions({ to: "/admin/audit" }),
+    /*
+     * 审批与安全里团队版管理员那几行指向的子页，今天还在管理下面（Task 11 搬进 `/settings/approvals`
+     * 时只改这里）。个人版没有这些页，这几个只是让两个版本的形状一致。
+     */
+    reviewerGuidance: () => linkOptions({ to: "/admin/approvals/guidance" }),
+    describeTeamRules: () => linkOptions({ to: "/admin/approvals/describe" }),
+    boundaries: () => linkOptions({ to: "/admin/boundaries" }),
+    whatIf: () => linkOptions({ to: "/admin/what-if" }),
     deploymentName: "本部署",
     edition: "team" as const,
   };
