@@ -37,13 +37,15 @@ test("creating wins over opening, as it did on /agents", () => {
   expect(legacyAgentsTarget({ new: true, agent: "agent_1" }).to).toBe("/bots");
 });
 
+test("LEGACY_PAGES 不再含 /approvals、/team-bots、/group/new（三页都是真页面）", () => {
+  for (const path of ["/approvals", "/team-bots", "/group/new"])
+    expect(Object.keys(LEGACY_PAGES)).not.toContain(path);
+});
+
 test("pages that left the sidebar send people to where their contents went", () => {
   // 熊宝版：/reachability（@Waker）留在主导航，/responsibilities 只在带 ?agent= 时转走，所以都不在这张表里。
   expect(LEGACY_PAGES).toEqual({
-    "/approvals": "/settings/approvals",
     "/memory": "/capabilities/memory",
-    "/group/new": "/channel/new",
-    "/team-bots": "/bots",
     "/knowledge": "/capabilities/knowledge",
     "/role-templates": "/capabilities/roles",
     "/plans": "/settings/plans",

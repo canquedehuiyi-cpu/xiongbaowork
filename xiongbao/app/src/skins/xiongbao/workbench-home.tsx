@@ -214,7 +214,7 @@ const MORE_TILES: readonly Tile[] = [
   },
   {
     id: "approvals",
-    label: "审批",
+    label: "待审批",
     detail: "等你拍板",
     icon: IconChecks,
     tone: "--wb-app-red",

@@ -405,8 +405,9 @@ export function BotActivitySections({ agentId }: { agentId: string }) {
 }
 
 /**
- * Where this Bot's actions are: the audit trail, narrowed to it. Admin › Audit only: upstream's
- * personal edition (Settings › Activity) is not part of this deployment.
+ * Where this Bot's actions are: the audit trail, narrowed to it. Its page is
+ * Settings › 审批与安全 › 审计记录 (`/settings/approvals/audit`; the old Admin › Audit and Settings ›
+ * Activity addresses land there).
  *
  * The lists above are tasks, routines and goals. A file saved, a page opened or an app called in a
  * conversation is none of those, so a Bot could work all day and this page said nothing had

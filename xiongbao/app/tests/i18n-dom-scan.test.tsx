@@ -18,9 +18,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
 import { ThemeProvider } from "@/components/theme-provider";
-import { authKeys } from "@/lib/auth/queries";
 import { CopilotProvider } from "@/lib/copilot/provider";
-import { deploymentKeys } from "@/lib/deployment/queries";
 import { Route as Approvals } from "@/routes/_authed/_app/approvals";
 import { Route as Autonomous } from "@/routes/_authed/_app/autonomous";
 import { Route as Bot } from "@/routes/_authed/_app/bot";
@@ -67,7 +65,6 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as AdminApprovals } from "@/routes/_authed/admin/approvals";
 import { Route as AdminComponentDetail } from "@/routes/_authed/admin/components/$name";
 import { Route as AdminComponents } from "@/routes/_authed/admin/components/index";
 import { Route as AdminCredentials } from "@/routes/_authed/admin/credentials";
@@ -113,6 +110,7 @@ import {
 } from "../../scripts/acceptance/i18n-scan";
 import { addressOf, SCANNED } from "./i18n-route-table";
 import { settleReactWork } from "./settle-react-work";
+import { seedTeamAdmin } from "./team-admin-client";
 
 /**
  * DoD-7：主路径路由的 DOM 扫描，纯英文文字行 = 0。
@@ -163,7 +161,6 @@ const REVEAL_MS = 400;
  */
 const ROUTES = new Map<string, unknown>([
   ["/admin", Admin],
-  ["/admin/approvals", AdminApprovals],
   ["/admin/components", AdminComponents],
   ["/admin/credentials", AdminCredentials],
   ["/admin/credentials/new", AdminCredentialsNew],
@@ -625,21 +622,7 @@ async function linesOf(
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });
   // 带受众守卫的页：先把团队版管理员放进缓存，守卫立刻放行（见 `Scanned.audience`）。
-  if (audience === "team-admin") {
-    client.setQueryData(authKeys.currentUser(), {
-      id: "admin-scan",
-      name: "Admin",
-      email: "admin@example.com",
-      role: "admin",
-      onboarding: null,
-    });
-    client.setQueryData(deploymentKeys.capabilities(), {
-      generativeUi: true,
-      selfHostBanner: false,
-      localEvaluation: false,
-      edition: "team",
-    });
-  }
+  if (audience === "team-admin") seedTeamAdmin(client);
   /*
    * 伪装根 = `_authed` 那一层：真树里 `routes/_authed.tsx` 把 `<Outlet/>` 包在 `CopilotProvider` 里，
    * 会话页读运行时库的上下文（缺了外层 Provider 会直接抛错）。不包这一层，

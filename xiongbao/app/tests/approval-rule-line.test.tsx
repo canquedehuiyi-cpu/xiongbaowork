@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
-import { RuleRow } from "@/components/approvals/inbox";
+import { RuleRow } from "@/components/approvals/rules";
 import type { ApprovalRuleRow } from "@/lib/approvals";
 import { settleReactWork } from "./settle-react-work";
 

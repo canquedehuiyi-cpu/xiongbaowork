@@ -278,7 +278,7 @@ test(
     for (const key of TEAM_KEYS) {
       expect(keys.filter((found) => found === key)).toEqual([key]);
     }
-    // 到子页的几行指向今天的地址（Task 11 搬子页时再改）。
+    // 到子页的几行指向子页现在的地址。
     const hrefs = (id: string) =>
       [...container.querySelectorAll(`section#${id} a`)].map((node) =>
         node.getAttribute("href"),

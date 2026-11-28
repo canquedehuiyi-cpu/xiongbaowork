@@ -218,7 +218,7 @@ const navRowClassName =
 
 /**
  * 熊宝 v0.2.7 侧栏「更多」里的两个直达入口，#452 去掉后找回：团队 Bot（同事发布的员工、你共享出去的员工）和
- * 审批收件箱（管理员还能在那里改团队规则、处理访问申请）。只画在熊宝自己的侧栏里，不进 `lib/navigation.ts`：
+ * 待审批页（管理员还能在那里处理访问申请和团队账号使用申请）。只画在熊宝自己的侧栏里，不进 `lib/navigation.ts`：
  * 那份清单是各皮肤共用的上游清单，皮肤照旧从员工页和设置里到达同样的内容。
  */
 export type SidebarOnlyLink = {
@@ -236,7 +236,7 @@ export const MORE_SIDEBAR_ONLY: readonly SidebarOnlyLink[] = [
     to: "/team-bots",
     icon: IconUsersGroup,
   },
-  { id: "approvals", label: "审批", to: "/approvals", icon: IconChecks },
+  { id: "approvals", label: "待审批", to: "/approvals", icon: IconChecks },
 ];
 
 /** Whether `pathname` is the entry's page, under it, or one it owns; `navigationOwns` for both kinds. */

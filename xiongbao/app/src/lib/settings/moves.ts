@@ -87,9 +87,25 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/admin/boundaries/$index",
     to: "/settings/approvals/boundaries/$index",
   },
-  { id: "U48", from: "/admin/audit", to: "/settings/approvals/audit" },
-  { id: "U49", from: "/settings/activity", to: "/settings/approvals/audit" },
-  { id: "U50", from: "/admin/what-if", to: "/settings/approvals/what-if" },
+  // 审计记录读 `?bot=`（某位员工的记录），动作推演读 `?action=`（推演一条动作）：旧链接带着它们来。
+  {
+    id: "U48",
+    from: "/admin/audit",
+    to: "/settings/approvals/audit",
+    search: ["bot"],
+  },
+  {
+    id: "U49",
+    from: "/settings/activity",
+    to: "/settings/approvals/audit",
+    search: ["bot"],
+  },
+  {
+    id: "U50",
+    from: "/admin/what-if",
+    to: "/settings/approvals/what-if",
+    search: ["action"],
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

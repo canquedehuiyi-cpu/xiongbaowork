@@ -85,7 +85,12 @@ export const SCANNED: readonly Scanned[] = [
     minLines: 2,
   },
   { at: "/admin/skills/new", file: "_authed/admin/skills_.new.tsx" },
-  { at: "/approvals", file: "_authed/_app/approvals.tsx" },
+  {
+    // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，三态各实测 6 行。
+    at: "/approvals",
+    file: "_authed/_app/approvals.tsx",
+    minLines: { pending: 6, loaded: 6, failed: 6 },
+  },
   { at: "/autonomous", file: "_authed/_app/autonomous.tsx" },
   { at: "/bots", file: "_authed/_app/bots.index.tsx" },
   {
@@ -158,11 +163,6 @@ export const SCANNED: readonly Scanned[] = [
    * 跑一遍，把每条每态画出来的行数读出来，再写回这里。往后改版如果某一态少了行，测试会红——那正是
    * 想要的行为，因为「这一态该画的东西没画出来」。
    */
-  {
-    at: "/admin/approvals",
-    file: "_authed/admin/approvals.tsx",
-    minLines: { pending: 2, loaded: 2, failed: 2 },
-  },
   {
     at: "/settings/approvals/describe",
     file: "_authed/settings/approvals/describe.tsx",

@@ -328,7 +328,7 @@ test("更多 holds 组团流程; the old pages are not linked from the sidebar",
      * 下面「只重定向、不该被链接」的清单里。
      */
     ["团队 Bot", "/team-bots"],
-    ["审批", "/approvals"],
+    ["待审批", "/approvals"],
   ]);
   // Each of these redirects to its new place now; the sidebar links the new places only.
   for (const href of [

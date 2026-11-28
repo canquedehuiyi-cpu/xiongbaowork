@@ -40,7 +40,6 @@ import { Route as AuthedAppWakersRouteImport } from './routes/_authed/_app/waker
 import { Route as AuthedAppWorkbenchRouteImport } from './routes/_authed/_app/workbench'
 import { Route as AuthedAdminIndexRouteImport } from './routes/_authed/admin/index'
 import { Route as AuthedAdminSplatRouteImport } from './routes/_authed/admin/$'
-import { Route as AuthedAdminApprovalsRouteImport } from './routes/_authed/admin/approvals'
 import { Route as AuthedAdminCredentialsRouteImport } from './routes/_authed/admin/credentials'
 import { Route as AuthedAdminEnterpriseRouteImport } from './routes/_authed/admin/enterprise'
 import { Route as AuthedAdminIdentityProvidersRouteImport } from './routes/_authed/admin/identity-providers'
@@ -289,11 +288,6 @@ const AuthedAdminIndexRoute = AuthedAdminIndexRouteImport.update({
 const AuthedAdminSplatRoute = AuthedAdminSplatRouteImport.update({
   id: '/$',
   path: '/$',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
-const AuthedAdminApprovalsRoute = AuthedAdminApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
   getParentRoute: () => AuthedAdminRouteRoute,
 } as any)
 const AuthedAdminCredentialsRoute = AuthedAdminCredentialsRouteImport.update({
@@ -859,7 +853,6 @@ export interface FileRoutesByFullPath {
   '/wakers': typeof AuthedAppWakersRoute
   '/workbench': typeof AuthedAppWorkbenchRoute
   '/admin/$': typeof AuthedAdminSplatRoute
-  '/admin/approvals': typeof AuthedAdminApprovalsRoute
   '/admin/credentials': typeof AuthedAdminCredentialsRoute
   '/admin/enterprise': typeof AuthedAdminEnterpriseRoute
   '/admin/identity-providers': typeof AuthedAdminIdentityProvidersRoute
@@ -982,7 +975,6 @@ export interface FileRoutesByTo {
   '/wakers': typeof AuthedAppWakersRoute
   '/workbench': typeof AuthedAppWorkbenchRoute
   '/admin/$': typeof AuthedAdminSplatRoute
-  '/admin/approvals': typeof AuthedAdminApprovalsRoute
   '/admin/credentials': typeof AuthedAdminCredentialsRoute
   '/admin/enterprise': typeof AuthedAdminEnterpriseRoute
   '/admin/identity-providers': typeof AuthedAdminIdentityProvidersRoute
@@ -1110,7 +1102,6 @@ export interface FileRoutesById {
   '/_authed/_app/wakers': typeof AuthedAppWakersRoute
   '/_authed/_app/workbench': typeof AuthedAppWorkbenchRoute
   '/_authed/admin/$': typeof AuthedAdminSplatRoute
-  '/_authed/admin/approvals': typeof AuthedAdminApprovalsRoute
   '/_authed/admin/credentials': typeof AuthedAdminCredentialsRoute
   '/_authed/admin/enterprise': typeof AuthedAdminEnterpriseRoute
   '/_authed/admin/identity-providers': typeof AuthedAdminIdentityProvidersRoute
@@ -1240,7 +1231,6 @@ export interface FileRouteTypes {
     | '/wakers'
     | '/workbench'
     | '/admin/$'
-    | '/admin/approvals'
     | '/admin/credentials'
     | '/admin/enterprise'
     | '/admin/identity-providers'
@@ -1363,7 +1353,6 @@ export interface FileRouteTypes {
     | '/wakers'
     | '/workbench'
     | '/admin/$'
-    | '/admin/approvals'
     | '/admin/credentials'
     | '/admin/enterprise'
     | '/admin/identity-providers'
@@ -1490,7 +1479,6 @@ export interface FileRouteTypes {
     | '/_authed/_app/wakers'
     | '/_authed/_app/workbench'
     | '/_authed/admin/$'
-    | '/_authed/admin/approvals'
     | '/_authed/admin/credentials'
     | '/_authed/admin/enterprise'
     | '/_authed/admin/identity-providers'
@@ -1812,13 +1800,6 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/admin/$'
       preLoaderRoute: typeof AuthedAdminSplatRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
-    '/_authed/admin/approvals': {
-      id: '/_authed/admin/approvals'
-      path: '/approvals'
-      fullPath: '/admin/approvals'
-      preLoaderRoute: typeof AuthedAdminApprovalsRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
     }
     '/_authed/admin/credentials': {
@@ -2491,7 +2472,6 @@ declare module '@tanstack/react-router' {
 
 interface AuthedAdminRouteRouteChildren {
   AuthedAdminSplatRoute: typeof AuthedAdminSplatRoute
-  AuthedAdminApprovalsRoute: typeof AuthedAdminApprovalsRoute
   AuthedAdminCredentialsRoute: typeof AuthedAdminCredentialsRoute
   AuthedAdminEnterpriseRoute: typeof AuthedAdminEnterpriseRoute
   AuthedAdminIdentityProvidersRoute: typeof AuthedAdminIdentityProvidersRoute
@@ -2519,7 +2499,6 @@ interface AuthedAdminRouteRouteChildren {
 
 const AuthedAdminRouteRouteChildren: AuthedAdminRouteRouteChildren = {
   AuthedAdminSplatRoute: AuthedAdminSplatRoute,
-  AuthedAdminApprovalsRoute: AuthedAdminApprovalsRoute,
   AuthedAdminCredentialsRoute: AuthedAdminCredentialsRoute,
   AuthedAdminEnterpriseRoute: AuthedAdminEnterpriseRoute,
   AuthedAdminIdentityProvidersRoute: AuthedAdminIdentityProvidersRoute,

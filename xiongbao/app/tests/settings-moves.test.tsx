@@ -426,6 +426,18 @@ test("服务器发来的动作推演旧地址换成新地址（U42、U45）", ()
   expect(movedHref("/settings/activity")).toBe("/settings/approvals/audit");
 });
 
+test("U48–U50 带着地址参数走：?bot= 和 ?action= 不丢", () => {
+  expect(movedHref("/admin/audit?bot=b1")).toBe(
+    "/settings/approvals/audit?bot=b1",
+  );
+  expect(movedHref("/settings/activity?bot=b1")).toBe(
+    "/settings/approvals/audit?bot=b1",
+  );
+  expect(movedHref("/admin/what-if?action=a1")).toBe(
+    "/settings/approvals/what-if?action=a1",
+  );
+});
+
 /** 返回按钮：文字是审批与安全、指向审批与安全某一节的那个链接。 */
 function backLink(container: HTMLElement): string | null {
   const link = [...container.querySelectorAll("a")].find(
@@ -458,6 +470,19 @@ test("U49 /settings/activity 与 U48 /admin/audit 都去 /settings/approvals/aud
   expect(admin.container.querySelector("h1")?.textContent).toBe("审计记录");
   expect(backLink(admin.container)).toBe("/settings/approvals#audit");
 }, 120000);
+
+test("U48–U50 路由级：参数在整条重定向里还在", async () => {
+  const audit = await renderAt("/admin/audit?bot=b1", "team-admin");
+  expect(audit.finalHref()).toBe("/settings/approvals/audit?bot=b1");
+  cleanup();
+  queryClient.clear();
+  const activity = await renderAt("/settings/activity?bot=b1", "personal");
+  expect(activity.finalHref()).toBe("/settings/approvals/audit?bot=b1");
+  cleanup();
+  queryClient.clear();
+  const whatIf = await renderAt("/admin/what-if?action=a1", "team-admin");
+  expect(whatIf.finalHref()).toBe("/settings/approvals/what-if?action=a1");
+}, 180000);
 
 test("团队版成员打开 /settings/approvals/boundaries 被送回 /settings/approvals", async () => {
   const { container, finalHref } = await renderAt(

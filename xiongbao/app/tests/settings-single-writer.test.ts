@@ -154,8 +154,9 @@ describe("写设置的 mutation 只被一个组件文件引用", () => {
 
   test("量具没有扫空：今天确实有写设置的文件", () => {
     expect(groups.size).toBeGreaterThan(0);
-    expect(groups.get("setApprovalEnabled *")).toEqual([
-      "app/src/components/approvals/inbox.tsx",
+    // 待审批页不再写审批设置（Task 12）；团队的审批设置只在 team-settings.tsx 写。
+    expect(groups.get("teamApprovalSettingsMutationOptions *")).toEqual([
+      "app/src/components/approvals/team-settings.tsx",
     ]);
   });
 

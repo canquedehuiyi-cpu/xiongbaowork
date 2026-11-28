@@ -1,9 +1,17 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { ApprovalInbox } from "@/components/approvals/inbox";
 import type { ApprovalInboxData } from "@/lib/approvals";
+import { Route as ApprovalsRoute } from "@/routes/_authed/_app/approvals";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -42,6 +50,7 @@ function waiting(
 }
 
 let requests: ApprovalInboxData["requests"] = [];
+let approvalsFail = false;
 let originalFetch: typeof fetch;
 
 beforeAll(() => {
@@ -59,6 +68,8 @@ beforeAll(() => {
           : input.url,
       "http://localhost",
     );
+    if (url.pathname === "/api/approvals" && approvalsFail)
+      return Response.json({ error: "boom" }, { status: 500 });
     if (url.pathname === "/api/approvals")
       return Response.json({
         enabled: true,
@@ -83,6 +94,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   requests = [];
+  approvalsFail = false;
 });
 afterAll(async () => {
   await settleReactWork();
@@ -93,7 +105,7 @@ afterAll(async () => {
 function inbox(focus?: string) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <ApprovalInbox focus={focus} waitingOnly />
+      <ApprovalInbox focus={focus} />
     </QueryClientProvider>,
   );
 }
@@ -130,4 +142,70 @@ test("an id naming nothing waiting marks no other row", async () => {
     expect(container.querySelector("#approval-approval-first")).not.toBeNull();
   });
   expect(container.querySelector("[data-focus]")).toBeNull();
+});
+
+function page(entry: string) {
+  const rootRoute = createRootRoute({ component: () => <Outlet /> });
+  const route = ApprovalsRoute.update({
+    id: "/approvals",
+    path: "/approvals",
+    getParentRoute: () => rootRoute,
+  } as Parameters<typeof ApprovalsRoute.update>[0]);
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: [entry] }),
+  });
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+test("/approvals?focus=<id> marks that row on the page itself", async () => {
+  requests = [
+    waiting("approval-first", "First, unrelated"),
+    waiting("approval-target", "The one"),
+  ];
+  const { container } = page("/approvals?focus=approval-target");
+  await waitFor(() => {
+    expect(container.querySelectorAll("[data-focus]")).toHaveLength(1);
+  });
+  expect(container.querySelector("[data-focus]")?.id).toBe(
+    "approval-approval-target",
+  );
+});
+
+test("/approvals is titled 待审批 and has no settings, rules or team settings", async () => {
+  requests = [waiting("approval-first", "First")];
+  const view = page("/approvals");
+  expect(
+    await view.findByRole("heading", { level: 1, name: "待审批" }),
+  ).toBeTruthy();
+  await view.findByRole("heading", { name: "等你处理" });
+  for (const gone of ["你的设置", "规则", "团队设置"])
+    expect(view.queryByRole("heading", { name: gone })).toBeNull();
+  expect(view.queryByRole("switch")).toBeNull();
+  expect(view.queryByText("还没有规则")).toBeNull();
+});
+
+test("/approvals?id=<id> still opens the phone approval detail (R07)", async () => {
+  const view = page("/approvals?id=approval-1");
+  await waitFor(() => {
+    expect(view.queryByRole("heading", { name: "待审批" })).toBeNull();
+  });
+  await waitFor(() => {
+    expect(view.container.textContent ?? "").not.toBe("");
+  });
+});
+
+test("an inbox that cannot be read says so, and does not claim nothing is waiting", async () => {
+  approvalsFail = true;
+  const view = page("/approvals");
+  expect(await view.findByRole("alert")).toBeTruthy();
+  expect(view.queryByText("没有需要你批准的动作。")).toBeNull();
 });
