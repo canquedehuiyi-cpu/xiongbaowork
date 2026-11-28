@@ -18,6 +18,12 @@
  * person's paired machine, and an action for a machine that is away is queued and run when it
  * reconnects (devices/selection.ts). Nothing in the run path refuses a run because a machine is
  * offline, so saying so here would disagree with the run.
+ *
+ * `plan_locked` is in the vocabulary but never answered either, for the same reason. A plan without
+ * `customModels` stops a person adding a model of their own (`POST /api/models`), but the run does not
+ * read the plan for a library binding (`bindingsFor` in models/runtime-resolver.ts asks only whether
+ * the entry is enabled, keyed and the tenant's): after a downgrade the bound library model still runs,
+ * so calling it blocked here would disagree with the run.
  */
 import { eq } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
@@ -27,7 +33,6 @@ import type { AppVariables } from "../auth/guards";
 import type { Database } from "../db/client";
 import { modelRegistry } from "../db/schema";
 import { bindingRefsFor, boundModelName } from "../models/runtime-resolver";
-import type { QuotaService } from "../quota/limits";
 import type { AgentPresenceReader } from "./presence";
 import type { AgentProfileStore } from "./profile-store";
 import type { AgentActor } from "./profile-types";
@@ -72,8 +77,6 @@ export type ReadinessDeps = {
   /** `get(actor, id)` is the rule the roster and `canRunAgent` apply: unreadable is 404. */
   agentProfileStore: Pick<AgentProfileStore, "get">;
   database: Database;
-  /** What each plan allows. Absent (a deployment that counts no quota), no plan locks anything. */
-  quota?: QuotaService;
   /**
    * The workbench's presence read (agents/presence.ts), whose "offline" for an external employee is
    * the same reachability the turn queue uses. Absent, an external employee is never offline here.
@@ -112,7 +115,9 @@ export async function judgeReadiness(
 
   if (!builtIn) {
     // 1. the switch; 2. a remote coworker chooses its own model, so only whether it can be reached.
+    // Its computer is asked about only when the switch lets it run at all.
     const offline =
+      useBots &&
       profile.type === "device_acp" &&
       deps.presence !== undefined &&
       (await deps.presence.read(actor, [agentId])).some(
@@ -158,7 +163,6 @@ export async function judgeReadiness(
       ? (
           await deps.database
             .select({
-              tenantId: modelRegistry.tenantId,
               lastTestAt: modelRegistry.lastTestAt,
               lastTestOk: modelRegistry.lastTestOk,
               lastTestStatus: modelRegistry.lastTestStatus,
@@ -179,25 +183,19 @@ export async function judgeReadiness(
         }
       : null;
 
-  const verdict = async (): Promise<
-    Pick<AgentReadiness, "verdict" | "reason">
-  > => {
+  const verdict = (): Pick<AgentReadiness, "verdict" | "reason"> => {
     if (!useBots) return blocked("capability_off");
     // Known only with the controls, which hold the deployment's model.
     if (judgment && !model) return blocked("no_model");
     if (judgment && !judgment.allowed) return blocked("not_allowed");
     if (source !== "model_library") return { verdict: "ready", reason: null };
-    if (
-      deps.quota &&
-      library &&
-      !(await deps.quota.planFor(library.tenantId)).limits.customModels
-    )
-      return blocked("plan_locked");
     if (!lastTest) return { verdict: "untested", reason: null };
     if (lastTest.ok) return { verdict: "ready", reason: null };
     if (lastTest.status === 401 || lastTest.status === 403)
       return blocked("key_rejected");
-    // 503, 429, no answer at all, and any other failure: the provider did not serve it; test again.
+    // 503, 429 and no answer at all, as the brief names them. Any other failure (400, 404, 500...) is
+    // put here too, by this file's own judgment beyond the brief: the provider did not serve the model,
+    // and testing again is the next step. The screen shows `lastTest.reason` beside it.
     return blocked("provider_unavailable");
   };
 
@@ -208,7 +206,7 @@ export async function judgeReadiness(
     source,
     deploymentDefault,
     lastTest,
-    ...(await verdict()),
+    ...verdict(),
   };
 }
 

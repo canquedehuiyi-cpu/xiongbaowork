@@ -27,7 +27,6 @@ import {
   subscriptions,
   users,
 } from "../src/db/schema";
-import { createQuotaService } from "../src/quota/limits";
 import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
@@ -43,7 +42,6 @@ const suite = randomUUID().slice(0, 8);
 const encryptionKey = Buffer.alloc(32, 7).toString("base64");
 const credentialStore = createCredentialStore(database);
 const profiles = createAgentProfileStore(database, undefined);
-const quota = createQuotaService(database);
 const DEPLOYMENT_MODEL = "openai/gpt-readiness";
 
 /** On Pro: may bring models of their own. */
@@ -179,7 +177,6 @@ app.route(
     {
       agentProfileStore: profiles,
       database,
-      quota,
       presence: {
         read: (actor, agentIds) =>
           readAgentPresence(database, actor, agentIds, {
@@ -212,10 +209,10 @@ async function readiness(
   return (await response.json()) as AgentReadiness;
 }
 
-const runViaGate = (agentId: string) =>
+const runViaGate = (agentId: string, as: string = member.id) =>
   app.request(`/api/runtime/agent/${agentId}/run`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-test-user": member.id },
+    headers: { "content-type": "application/json", "x-test-user": as },
     body: JSON.stringify({
       threadId: `rdy-thread-${suite}`,
       runId: `rdy-run-${randomUUID()}`,
@@ -381,7 +378,8 @@ describe("GET /api/agents/:agentId/readiness", () => {
     }
   });
 
-  test("套餐不支持自带模型：blocked / plan_locked", async () => {
+  test("套餐不支持自带模型：运行入口照样用模型库的模型，readiness 不报 plan_locked，两边一致", async () => {
+    // `other` 没有订阅，按 Free 算（customModels 为假）；运行时的绑定并不看套餐。
     const model = await connectModel(other.id, "openai", "gpt-free");
     const agent = await newCoworker(other, { modelRef: model.id });
     await lastTested(other.id, model.id, {
@@ -392,9 +390,17 @@ describe("GET /api/agents/:agentId/readiness", () => {
     expect(await readiness(agent, other.id)).toMatchObject({
       source: "model_library",
       model: "openai/gpt-free",
-      verdict: "blocked",
-      reason: "plan_locked",
+      verdict: "ready",
+      reason: null,
     });
+    expect((await runViaGate(agent, other.id)).status).toBe(200);
+    const usage = await asPlatform(() =>
+      database
+        .select({ model: modelUsage.model, source: modelUsage.source })
+        .from(modelUsage)
+        .where(eq(modelUsage.agentId, agent)),
+    );
+    expect(usage).toEqual([{ model: "openai/gpt-free", source: "bound" }]);
   });
 
   test("没测过但其余条件都满足：untested", async () => {
@@ -468,6 +474,21 @@ describe("GET /api/agents/:agentId/readiness", () => {
         verdict: "ready",
         reason: null,
       });
+      // 运行入口用的也是部署默认模型。
+      expect((await runViaGate(agent)).status).toBe(200);
+      const usage = await asPlatform(() =>
+        database
+          .select({
+            model: modelUsage.model,
+            source: modelUsage.source,
+            allowed: modelUsage.allowed,
+          })
+          .from(modelUsage)
+          .where(eq(modelUsage.agentId, agent)),
+      );
+      expect(usage).toEqual([
+        { model: DEPLOYMENT_MODEL, source: "configured", allowed: true },
+      ]);
     }
   });
 

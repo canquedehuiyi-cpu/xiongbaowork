@@ -1927,7 +1927,6 @@ export function createApp(
           {
             agentProfileStore,
             database: coworker.readiness.database,
-            ...(quota ? { quota } : {}),
             ...(coworker.presence ? { presence: coworker.presence } : {}),
           },
           requireUser,
