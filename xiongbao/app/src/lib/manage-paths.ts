@@ -59,6 +59,8 @@ export function managePaths(edition: "team" | "personal") {
         linkOptions({ to: "/settings/approvals/describe" }),
       boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
       whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
+      // 「使用员工」的开关：个人版没有管理页，回到设置。
+      capabilities: () => linkOptions({ to: "/settings" }),
       /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
       deploymentName: productName(),
       /** Which edition these paths are for, for the sentences that differ beyond a name. */
@@ -102,6 +104,8 @@ export function managePaths(edition: "team" | "personal") {
       linkOptions({ to: "/settings/approvals/describe" }),
     boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
     whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
+    // 能力开关（使用员工等）今天在 /admin/permissions；团队页建好后改这一处。
+    capabilities: () => linkOptions({ to: "/admin/permissions" }),
     deploymentName: "本部署",
     edition: "team" as const,
   };

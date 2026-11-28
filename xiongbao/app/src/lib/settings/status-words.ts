@@ -1,0 +1,179 @@
+import { type LinkOptions, linkOptions } from "@tanstack/react-router";
+import type {
+  AgentReadiness,
+  ReadinessModelSource,
+} from "@/lib/agents/readiness";
+import { managePaths } from "@/lib/manage-paths";
+
+/*
+ * 有效状态的原因词和下一步（settings consolidation §5.5，§16.1、§16.2 的补充）：模型和应用共用，
+ * 话题页摘要、发送区、员工与模型页都从这里取词，不各写各的。
+ */
+
+export type StatusLine = {
+  tone: "ok" | "warn" | "blocked" | "unknown";
+  /** 显示 */
+  text: string;
+  /** 第二行小字：最近一次测试留下的一句原因、读不到的原因。 */
+  detail?: string;
+  next: { label: string; to?: LinkOptions; action?: "retest" } | null;
+};
+
+export const MODEL_SOURCE_LABEL: Record<ReadinessModelSource, string> = {
+  deployment_default: "部署默认模型",
+  model_library: "我的模型库",
+  platform_pool: "平台体验模型",
+  // §16.1。「（当前：<名字>）」由读得到名字的页面补在后面。
+  conversation: "随对话里选的模型；没选时用部署默认",
+  remote: "由对方自己选择，运行时才知道",
+};
+
+type ModelCtx = {
+  isAdmin: boolean;
+  modelLabel: string;
+  sourceLabel: string;
+};
+
+const DEVICES = linkOptions({ to: "/settings/devices" });
+
+export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
+  if (r.verdict === "ready" || r.verdict === "untested") {
+    const text = `可以派活 · ${ctx.modelLabel} · 来自${ctx.sourceLabel}`;
+    return r.verdict === "ready"
+      ? { tone: "ok", text, next: null }
+      : {
+          tone: "warn",
+          text: `${text} · 未测`,
+          next: { label: "测试", action: "retest" },
+        };
+  }
+  if (r.verdict === "remote") {
+    return {
+      tone: "unknown",
+      text: MODEL_SOURCE_LABEL.remote,
+      next: null,
+    };
+  }
+
+  const setup = linkOptions({
+    to: "/bots/$agentId/setup",
+    params: { agentId: r.agentId },
+  });
+  const tell = { label: "告诉管理员" } as const;
+  switch (r.reason) {
+    case "key_rejected":
+      return {
+        tone: "blocked",
+        text: "模型服务商不认这把密钥",
+        next: ctx.isAdmin
+          ? { label: "改密钥", to: linkOptions({ to: "/capabilities/models" }) }
+          : tell,
+      };
+    case "provider_unavailable":
+      return {
+        tone: "blocked",
+        text: "模型服务商暂时没回应",
+        ...(r.lastTest?.reason ? { detail: r.lastTest.reason } : {}),
+        next: { label: "再测一次", action: "retest" },
+      };
+    case "not_allowed":
+      return {
+        tone: "blocked",
+        text: "管理员没有允许这个模型",
+        next: ctx.isAdmin
+          ? { label: "去允许", to: linkOptions({ to: "/admin/providers" }) }
+          : { label: "换一个允许的模型", to: setup },
+      };
+    case "plan_locked":
+      return {
+        tone: "blocked",
+        text: "当前套餐只能用部署自带的模型",
+        next: { label: "查看套餐", to: linkOptions({ to: "/settings/plans" }) },
+      };
+    case "device_offline":
+    case "remote_offline":
+      return {
+        tone: "blocked",
+        text: "它要用的电脑现在不在线",
+        next: { label: "查看设备", to: DEVICES },
+      };
+    case "capability_off":
+      return {
+        tone: "blocked",
+        text: "管理员关了使用员工",
+        next: ctx.isAdmin
+          ? {
+              label: "去团队管理 › 权限",
+              to: managePaths("team").capabilities(),
+            }
+          : tell,
+      };
+    default:
+      return {
+        tone: "blocked",
+        text: "这位员工还没选模型",
+        next: { label: "选模型", to: setup },
+      };
+  }
+}
+
+export type AppStatusInput =
+  | { kind: "not_connected"; app: string; canConnect: boolean }
+  | { kind: "not_granted"; app: string; bot: string }
+  | { kind: "granted"; app: string; writes: boolean }
+  | { kind: "needs_device" }
+  | { kind: "blocked_by_rule" }
+  | { kind: "unreadable"; reason: string };
+
+export function appStatusLine(
+  input: AppStatusInput,
+  ctx: { isAdmin: boolean },
+): StatusLine {
+  switch (input.kind) {
+    case "not_connected":
+      return {
+        tone: "warn",
+        text: `${input.app}尚未连接`,
+        next: input.canConnect
+          ? { label: "去连接", to: linkOptions({ to: "/connections" }) }
+          : null,
+      };
+    case "not_granted":
+      // 按员工写，不写总数（§5.5）。
+      return {
+        tone: "warn",
+        text: `${input.bot}还不能用${input.app}`,
+        next: ctx.isAdmin
+          ? { label: "查看可用员工", to: linkOptions({ to: "/bots" }) }
+          : { label: "申请管理员授权" },
+      };
+    case "granted":
+      return {
+        tone: "ok",
+        text: input.writes ? `可以使用${input.app}` : `可以读取${input.app}`,
+        next: { label: "发原任务或缩小资料范围" },
+      };
+    case "needs_device":
+      return {
+        tone: "blocked",
+        text: "这项能力需要在线设备",
+        next: { label: "查看设备", to: DEVICES },
+      };
+    case "blocked_by_rule":
+      return {
+        tone: "blocked",
+        text: "当前动作受团队规则限制",
+        next: {
+          label: "查看原因",
+          to: linkOptions({ to: "/settings/approvals/audit" }),
+        },
+      };
+    case "unreadable":
+      return {
+        tone: "unknown",
+        text: "读不到",
+        detail: input.reason,
+        next: null,
+      };
+  }
+}
