@@ -324,7 +324,7 @@ test("a guidance save reads on Audit as what was saved and how it was read, and 
     },
   };
   expect(auditEventWords("approval.guidance_changed")).toBe(
-    "修改自动审核的指引",
+    "修改自动审查的指引",
   );
   expect(decisionText(saveRow)).toBe("指引已保存");
   expect(decisionDetails(saveRow)).toEqual([

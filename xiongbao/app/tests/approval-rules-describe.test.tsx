@@ -285,6 +285,6 @@ test("the headline counts what changed and never what a safety requirement decid
   };
   expect(backtestHeadline(none)).toBe("不会改变任何决定。");
   expect(replayWords(none, true)).toBe(
-    "用熊宝最近检查过的 22 个动作重放了一遍。这些规则涉及其中 2 个。其中 2 个由安全要求、自动审核或任务决定，规则改变不了。没经过检查就执行的动作不会被记录，所以新的「先问」可能比这里显示的管得更多。",
+    "用熊宝最近检查过的 22 个动作重放了一遍。这些规则涉及其中 2 个。其中 2 个由安全要求、自动审查或任务决定，规则改变不了。没经过检查就执行的动作不会被记录，所以新的「先问」可能比这里显示的管得更多。",
   );
 });

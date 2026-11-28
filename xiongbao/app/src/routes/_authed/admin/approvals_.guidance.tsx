@@ -97,7 +97,7 @@ function ReviewerGuidancePage() {
     <PageShell
       backButton={BACK}
       description="告诉审核哪些事在你的组织里需要人来拍板，哪些是日常。它检查每个动作时都会读你的指引。保存之前什么都不会改变。"
-      title="自动审核的指引"
+      title="自动审查的指引"
     >
       {saved.isPending ? null : saved.error ? (
         <p className="text-destructive text-sm" role="alert">

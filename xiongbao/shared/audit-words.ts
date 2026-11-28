@@ -202,7 +202,7 @@ export const AUDIT_EVENT_WORDS: Readonly<Record<string, string>> = {
   "approval.withdrawn": "撤回请求",
   "approval.rule_changed": "修改审批规则",
   "approval.rules_translated": "根据描述写审批规则",
-  "approval.guidance_changed": "修改自动审核的指引",
+  "approval.guidance_changed": "修改自动审查的指引",
   "approval.settings_changed": "修改审批设置",
   "capability.changed": "修改权限",
   "capability.changes_translated": "根据描述写权限修改",

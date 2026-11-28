@@ -3,6 +3,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { ASK_FIRST_TITLE } from "@/components/approvals/ask-first-copy";
 import { InlineApproval } from "@/components/approvals/inline-approval";
 import { WaitingForYou } from "@/components/approvals/waiting";
 import { settleReactWork } from "./settle-react-work";
@@ -183,4 +184,8 @@ test("on the Bot's page, the row says what the Bot wants to do, over the app's n
     view.getByText("General Assistant 想要 get IMAP settings"),
   ).toBeTruthy();
   expect(view.container.textContent).not.toContain("composio");
+});
+
+test("改动前先问我只有一个名字：常量就是它，引导欢迎步和设置页共用同一个常量（R10）", () => {
+  expect(ASK_FIRST_TITLE).toBe("改动前先问我");
 });

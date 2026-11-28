@@ -16,7 +16,11 @@ import { settleReactWork } from "./settle-react-work";
  * 每个设置只渲染一处（spec §10.3）：每种受众下渲染所有话题页和子页，收集 `data-setting-key`，
  * 每个该看见的键恰好出现一次。后续 PR 往 PAGES 里加自己的话题页和子页、往 SETTING_KEYS 里加键。
  */
-const PAGES: readonly string[] = ["/settings", "/settings/devices"];
+const PAGES: readonly string[] = [
+  "/settings",
+  "/settings/devices",
+  "/settings/approvals",
+];
 
 const originalFetch = globalThis.fetch;
 const originalWebSocket = globalThis.WebSocket;
@@ -67,6 +71,22 @@ test("keyVisibleFor：企业设置、能力开关、团队审批、网络策略�
   }
   expect(keyVisibleFor("account.name", "personal")).toBe(true);
   expect(keyVisibleFor("approvals.autoReview", "team-member")).toBe(true);
+});
+
+test("keyVisibleFor：共享给你的员工（▲）团队版所有人看得到，个人版没有；其余审批键人人有", () => {
+  for (const audience of AUDIENCES) {
+    expect(keyVisibleFor("approvals.sharedConsents", audience)).toBe(
+      audience !== "personal",
+    );
+    for (const key of [
+      "approvals.enabled",
+      "approvals.autoReview",
+      "approvals.hostCommands",
+      "approvals.rules",
+    ]) {
+      expect(keyVisibleFor(key, audience)).toBe(true);
+    }
+  }
 });
 
 for (const audience of AUDIENCES) {

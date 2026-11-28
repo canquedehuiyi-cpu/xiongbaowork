@@ -58,7 +58,6 @@ import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settin
 import { Route as AuthedSettingsSplatRouteImport } from './routes/_authed/settings/$'
 import { Route as AuthedSettingsPersonalRouteImport } from './routes/_authed/settings/_personal'
 import { Route as AuthedSettingsAboutRouteImport } from './routes/_authed/settings/about'
-import { Route as AuthedSettingsApprovalsRouteImport } from './routes/_authed/settings/approvals'
 import { Route as AuthedSettingsDevicesRouteImport } from './routes/_authed/settings/devices'
 import { Route as AuthedSettingsLearningRouteImport } from './routes/_authed/settings/learning'
 import { Route as AuthedSettingsMemoryRouteImport } from './routes/_authed/settings/memory'
@@ -112,6 +111,7 @@ import { Route as AuthedAdminSkillsNewRouteImport } from './routes/_authed/admin
 import { Route as AuthedSettingsPersonalActivityRouteImport } from './routes/_authed/settings/_personal/activity'
 import { Route as AuthedSettingsPersonalCredentialsRouteImport } from './routes/_authed/settings/_personal/credentials'
 import { Route as AuthedSettingsPersonalSkillsRouteImport } from './routes/_authed/settings/_personal/skills'
+import { Route as AuthedSettingsApprovalsIndexRouteImport } from './routes/_authed/settings/approvals/index'
 import { Route as AuthedSettingsComponentsGalleryIndexRouteImport } from './routes/_authed/settings/components-gallery/index'
 import { Route as AuthedSettingsComponentsGalleryNameRouteImport } from './routes/_authed/settings/components-gallery/$name'
 import { Route as AuthedSettingsConnectedAccountsIndexRouteImport } from './routes/_authed/settings/connected-accounts/index'
@@ -380,11 +380,6 @@ const AuthedSettingsPersonalRoute = AuthedSettingsPersonalRouteImport.update({
 const AuthedSettingsAboutRoute = AuthedSettingsAboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => AuthedSettingsRouteRoute,
-} as any)
-const AuthedSettingsApprovalsRoute = AuthedSettingsApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
   getParentRoute: () => AuthedSettingsRouteRoute,
 } as any)
 const AuthedSettingsDevicesRoute = AuthedSettingsDevicesRouteImport.update({
@@ -682,6 +677,12 @@ const AuthedSettingsPersonalSkillsRoute =
     path: '/skills',
     getParentRoute: () => AuthedSettingsPersonalRoute,
   } as any)
+const AuthedSettingsApprovalsIndexRoute =
+  AuthedSettingsApprovalsIndexRouteImport.update({
+    id: '/approvals/',
+    path: '/approvals/',
+    getParentRoute: () => AuthedSettingsRouteRoute,
+  } as any)
 const AuthedSettingsComponentsGalleryIndexRoute =
   AuthedSettingsComponentsGalleryIndexRouteImport.update({
     id: '/components-gallery/',
@@ -878,7 +879,6 @@ export interface FileRoutesByFullPath {
   '/admin/what-if': typeof AuthedAdminWhatIfRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
-  '/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
   '/settings/learning': typeof AuthedSettingsLearningRoute
   '/settings/memory': typeof AuthedSettingsMemoryRoute
@@ -936,6 +936,7 @@ export interface FileRoutesByFullPath {
   '/wakerflows/': typeof AuthedAppWakerflowsIndexRoute
   '/admin/components/': typeof AuthedAdminComponentsIndexRoute
   '/admin/plugins/': typeof AuthedAdminPluginsIndexRoute
+  '/settings/approvals/': typeof AuthedSettingsApprovalsIndexRoute
   '/settings/components-gallery/': typeof AuthedSettingsComponentsGalleryIndexRoute
   '/settings/connected-accounts/': typeof AuthedSettingsConnectedAccountsIndexRoute
   '/bots/$agentId/access': typeof AuthedAppBotsAgentIdAccessRoute
@@ -1003,7 +1004,6 @@ export interface FileRoutesByTo {
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings': typeof AuthedSettingsIndexRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
-  '/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
   '/settings/learning': typeof AuthedSettingsLearningRoute
   '/settings/memory': typeof AuthedSettingsMemoryRoute
@@ -1060,6 +1060,7 @@ export interface FileRoutesByTo {
   '/wakerflows': typeof AuthedAppWakerflowsIndexRoute
   '/admin/components': typeof AuthedAdminComponentsIndexRoute
   '/admin/plugins': typeof AuthedAdminPluginsIndexRoute
+  '/settings/approvals': typeof AuthedSettingsApprovalsIndexRoute
   '/settings/components-gallery': typeof AuthedSettingsComponentsGalleryIndexRoute
   '/settings/connected-accounts': typeof AuthedSettingsConnectedAccountsIndexRoute
   '/bots/$agentId/access': typeof AuthedAppBotsAgentIdAccessRoute
@@ -1132,7 +1133,6 @@ export interface FileRoutesById {
   '/_authed/settings/$': typeof AuthedSettingsSplatRoute
   '/_authed/settings/_personal': typeof AuthedSettingsPersonalRouteWithChildren
   '/_authed/settings/about': typeof AuthedSettingsAboutRoute
-  '/_authed/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/_authed/settings/devices': typeof AuthedSettingsDevicesRoute
   '/_authed/settings/learning': typeof AuthedSettingsLearningRoute
   '/_authed/settings/memory': typeof AuthedSettingsMemoryRoute
@@ -1191,6 +1191,7 @@ export interface FileRoutesById {
   '/_authed/_app/wakerflows/': typeof AuthedAppWakerflowsIndexRoute
   '/_authed/admin/components/': typeof AuthedAdminComponentsIndexRoute
   '/_authed/admin/plugins/': typeof AuthedAdminPluginsIndexRoute
+  '/_authed/settings/approvals/': typeof AuthedSettingsApprovalsIndexRoute
   '/_authed/settings/components-gallery/': typeof AuthedSettingsComponentsGalleryIndexRoute
   '/_authed/settings/connected-accounts/': typeof AuthedSettingsConnectedAccountsIndexRoute
   '/_authed/_app/bots/$agentId/access': typeof AuthedAppBotsAgentIdAccessRoute
@@ -1262,7 +1263,6 @@ export interface FileRouteTypes {
     | '/admin/what-if'
     | '/settings/$'
     | '/settings/about'
-    | '/settings/approvals'
     | '/settings/devices'
     | '/settings/learning'
     | '/settings/memory'
@@ -1320,6 +1320,7 @@ export interface FileRouteTypes {
     | '/wakerflows/'
     | '/admin/components/'
     | '/admin/plugins/'
+    | '/settings/approvals/'
     | '/settings/components-gallery/'
     | '/settings/connected-accounts/'
     | '/bots/$agentId/access'
@@ -1387,7 +1388,6 @@ export interface FileRouteTypes {
     | '/settings/$'
     | '/settings'
     | '/settings/about'
-    | '/settings/approvals'
     | '/settings/devices'
     | '/settings/learning'
     | '/settings/memory'
@@ -1444,6 +1444,7 @@ export interface FileRouteTypes {
     | '/wakerflows'
     | '/admin/components'
     | '/admin/plugins'
+    | '/settings/approvals'
     | '/settings/components-gallery'
     | '/settings/connected-accounts'
     | '/bots/$agentId/access'
@@ -1515,7 +1516,6 @@ export interface FileRouteTypes {
     | '/_authed/settings/$'
     | '/_authed/settings/_personal'
     | '/_authed/settings/about'
-    | '/_authed/settings/approvals'
     | '/_authed/settings/devices'
     | '/_authed/settings/learning'
     | '/_authed/settings/memory'
@@ -1574,6 +1574,7 @@ export interface FileRouteTypes {
     | '/_authed/_app/wakerflows/'
     | '/_authed/admin/components/'
     | '/_authed/admin/plugins/'
+    | '/_authed/settings/approvals/'
     | '/_authed/settings/components-gallery/'
     | '/_authed/settings/connected-accounts/'
     | '/_authed/_app/bots/$agentId/access'
@@ -1949,13 +1950,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsAboutRouteImport
       parentRoute: typeof AuthedSettingsRouteRoute
     }
-    '/_authed/settings/approvals': {
-      id: '/_authed/settings/approvals'
-      path: '/approvals'
-      fullPath: '/settings/approvals'
-      preLoaderRoute: typeof AuthedSettingsApprovalsRouteImport
-      parentRoute: typeof AuthedSettingsRouteRoute
-    }
     '/_authed/settings/devices': {
       id: '/_authed/settings/devices'
       path: '/devices'
@@ -2327,6 +2321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsPersonalSkillsRouteImport
       parentRoute: typeof AuthedSettingsPersonalRoute
     }
+    '/_authed/settings/approvals/': {
+      id: '/_authed/settings/approvals/'
+      path: '/approvals'
+      fullPath: '/settings/approvals/'
+      preLoaderRoute: typeof AuthedSettingsApprovalsIndexRouteImport
+      parentRoute: typeof AuthedSettingsRouteRoute
+    }
     '/_authed/settings/components-gallery/': {
       id: '/_authed/settings/components-gallery/'
       path: '/components-gallery'
@@ -2612,7 +2613,6 @@ interface AuthedSettingsRouteRouteChildren {
   AuthedSettingsSplatRoute: typeof AuthedSettingsSplatRoute
   AuthedSettingsPersonalRoute: typeof AuthedSettingsPersonalRouteWithChildren
   AuthedSettingsAboutRoute: typeof AuthedSettingsAboutRoute
-  AuthedSettingsApprovalsRoute: typeof AuthedSettingsApprovalsRoute
   AuthedSettingsDevicesRoute: typeof AuthedSettingsDevicesRoute
   AuthedSettingsLearningRoute: typeof AuthedSettingsLearningRoute
   AuthedSettingsMemoryRoute: typeof AuthedSettingsMemoryRoute
@@ -2623,6 +2623,7 @@ interface AuthedSettingsRouteRouteChildren {
   AuthedSettingsIndexRoute: typeof AuthedSettingsIndexRoute
   AuthedSettingsComponentsGalleryNameRoute: typeof AuthedSettingsComponentsGalleryNameRoute
   AuthedSettingsConnectedAccountsKeyRoute: typeof AuthedSettingsConnectedAccountsKeyRoute
+  AuthedSettingsApprovalsIndexRoute: typeof AuthedSettingsApprovalsIndexRoute
   AuthedSettingsComponentsGalleryIndexRoute: typeof AuthedSettingsComponentsGalleryIndexRoute
   AuthedSettingsConnectedAccountsIndexRoute: typeof AuthedSettingsConnectedAccountsIndexRoute
 }
@@ -2631,7 +2632,6 @@ const AuthedSettingsRouteRouteChildren: AuthedSettingsRouteRouteChildren = {
   AuthedSettingsSplatRoute: AuthedSettingsSplatRoute,
   AuthedSettingsPersonalRoute: AuthedSettingsPersonalRouteWithChildren,
   AuthedSettingsAboutRoute: AuthedSettingsAboutRoute,
-  AuthedSettingsApprovalsRoute: AuthedSettingsApprovalsRoute,
   AuthedSettingsDevicesRoute: AuthedSettingsDevicesRoute,
   AuthedSettingsLearningRoute: AuthedSettingsLearningRoute,
   AuthedSettingsMemoryRoute: AuthedSettingsMemoryRoute,
@@ -2644,6 +2644,7 @@ const AuthedSettingsRouteRouteChildren: AuthedSettingsRouteRouteChildren = {
     AuthedSettingsComponentsGalleryNameRoute,
   AuthedSettingsConnectedAccountsKeyRoute:
     AuthedSettingsConnectedAccountsKeyRoute,
+  AuthedSettingsApprovalsIndexRoute: AuthedSettingsApprovalsIndexRoute,
   AuthedSettingsComponentsGalleryIndexRoute:
     AuthedSettingsComponentsGalleryIndexRoute,
   AuthedSettingsConnectedAccountsIndexRoute:

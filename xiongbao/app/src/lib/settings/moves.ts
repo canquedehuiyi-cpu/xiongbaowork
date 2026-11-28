@@ -46,6 +46,14 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     hash: "this-computer",
     kept: true,
   },
+  // 审批收件箱搬回 /approvals：群里「去审批」带着 focus 的旧链接。不带 focus 的 /settings/approvals 是审批与安全页本身。
+  {
+    id: "U41",
+    from: "/settings/approvals",
+    to: "/approvals",
+    search: ["focus"],
+    only: (search) => typeof search.focus === "string",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

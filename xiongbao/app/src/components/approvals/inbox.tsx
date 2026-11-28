@@ -495,7 +495,7 @@ export function ApprovalInbox({
                   <label htmlFor="host-commands" className={SETTING_ROW}>
                     <span className="min-w-0">
                       <span className="block font-semibold text-[14px]">
-                        在你电脑上执行命令
+                        在你电脑上运行命令
                       </span>
                       <span className="text-[13px] text-muted-foreground">
                         {inbox.data.hostCommands &&
@@ -508,7 +508,7 @@ export function ApprovalInbox({
                     </span>
                     <select
                       id="host-commands"
-                      aria-label="在你电脑上执行命令"
+                      aria-label="在你电脑上运行命令"
                       className={selectClass}
                       value={inbox.data.preferences.hostCommands}
                       disabled={preferences.isPending}

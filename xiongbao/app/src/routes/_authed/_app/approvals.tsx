@@ -16,7 +16,14 @@ import { PageShell } from "@/components/layout/page-shell";
  * 带 `?id=<审批 id>` 时画那一条的详情（外部员工 Task 12，设计稿第 5 屏）：手机网页上批，按钮大、贴在底部。
  */
 export const Route = createFileRoute("/_authed/_app/approvals")({
-  validateSearch: z.object({ id: z.string().optional() }),
+  /**
+   * `focus` is one approval's id: a line in a group that is stopped on it links here with it (and the
+   * old `/settings/approvals?focus=` address lands here, U41). Marking that row in the inbox is Task 12's.
+   */
+  validateSearch: z.object({
+    id: z.string().optional(),
+    focus: z.string().optional(),
+  }),
   component: ApprovalsPage,
 });
 

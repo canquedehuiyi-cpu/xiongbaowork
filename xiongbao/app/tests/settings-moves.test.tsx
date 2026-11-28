@@ -376,3 +376,30 @@ test("服务器发来的电脑页旧地址换成新地址（部署清单、动�
     "/settings/devices#this-computer",
   );
 });
+
+/* -------------------- U41：审批收件箱的 focus 链接（Task 9） -------------------- */
+
+test("U41 /settings/approvals?focus=r1 转到 /approvals?focus=r1；不带 focus 不转", () => {
+  expect(resolveMove("/settings/approvals", { focus: "r1" })).toBe(
+    "/approvals?focus=r1",
+  );
+  expect(resolveMove("/settings/approvals", {})).toBeNull();
+  expect(resolveMove("/settings/approvals", { focus: 1 })).toBeNull();
+  expect(movedHref("/settings/approvals?focus=r1")).toBe("/approvals?focus=r1");
+  expect(movedHref("/settings/approvals#my-rules")).toBe(
+    "/settings/approvals#my-rules",
+  );
+});
+
+test("U41 经真实路由：带 focus 落到 /approvals?focus=r1，不带 focus 留在审批与安全", async () => {
+  const withFocus = await renderAt(
+    "/settings/approvals?focus=r1",
+    "team-member",
+  );
+  expect(withFocus.finalHref()).toBe("/approvals?focus=r1");
+  cleanup();
+  queryClient.clear();
+  const plain = await renderAt("/settings/approvals", "team-member");
+  expect(plain.finalHref()).toBe("/settings/approvals");
+  expect(plain.container.querySelector("h1")?.textContent).toBe("审批与安全");
+}, 90000);

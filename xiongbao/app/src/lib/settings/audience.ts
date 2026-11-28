@@ -91,3 +91,12 @@ export function guardSubpage(
     if (user?.role !== "admin") throw redirect({ to: fallback });
   };
 }
+
+/**
+ * 与 `guardSubpage("team-admin-or-personal")` 同一条规则：个人版人人看得到，团队版只有管理员。
+ * 读完用户与版本之前一律 false（不闪）。
+ */
+export function showsToAdminOrPersonal(audience: SettingsAudience): boolean {
+  if (!audience.ready) return false;
+  return audience.edition === "personal" || audience.isAdmin;
+}

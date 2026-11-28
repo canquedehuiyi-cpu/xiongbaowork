@@ -7,11 +7,8 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
-import {
-  PageEmpty,
-  PageRows,
-  PageSection,
-} from "@/components/layout/page-shell";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
+import { SettingsSection } from "@/components/settings/settings-section";
 import {
   Item,
   ItemActions,
@@ -31,7 +28,6 @@ import {
   ruleCoversBot,
   updateApprovalRuleMutationOptions,
 } from "@/lib/approvals";
-import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { shortName } from "@/lib/brand";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { queryClient } from "@/query-client";
@@ -45,16 +41,15 @@ import { HOST_LABELS, LabelSelect, RuleForm, RuleRow } from "./rules";
 
 /**
  * The person's own approval settings: whether their employees ask before changing things, and the
- * rules that apply to every one of them. Team rules are listed so the person can see them, locked;
- * administrators change them in 管理 → 审批. Rules for a single employee are on that employee's page.
+ * rules that apply to every one of them. Team rules are listed so the person can see them, locked.
+ * Rules for a single employee are on that employee's page.
  *
  * What always asks (the floor) is stated in ask-first-copy.ts's words and is decided by the server
  * before any of these switches or rules is read; nothing here can loosen it.
  */
 export function ApprovalSettings() {
   const inbox = useQuery(approvalInboxOptions());
-  const me = useQuery(currentUserQueryOptions()).data;
-  // The personal edition has no Admin to point at, and no team for team settings to govern.
+  // The personal edition has no team, so no team rules to say are locked.
   const personal =
     useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
   const agents = useQuery(agentListQueryOptions());
@@ -97,16 +92,7 @@ export function ApprovalSettings() {
           {error.message}
         </p>
       ) : null}
-      {me?.role === "admin" && !personal ? (
-        <p className="mt-6 text-muted-foreground text-sm">
-          团队设置、共享账号申请和同事替员工申请的应用，在{" "}
-          <Link className="underline underline-offset-4" to="/admin/approvals">
-            管理 → 审批
-          </Link>
-          。
-        </p>
-      ) : null}
-      <PageSection
+      <SettingsSection
         description={
           /*
            * What asks whatever these settings say (server/src/approvals/policy.ts), in the same words
@@ -121,7 +107,8 @@ export function ApprovalSettings() {
             员工在自己的工作区里新建、编辑和删除文件不用问你，除非你的设置或规则另有要求。
           </>
         }
-        title="员工动手之前"
+        id="my-approvals"
+        title="你的设置"
       >
         <PageRows>
           <Item size="sm">
@@ -138,6 +125,7 @@ export function ApprovalSettings() {
               <Switch
                 aria-label={ASK_FIRST_TITLE}
                 checked={inbox.data?.enabled ?? false}
+                data-setting-key="approvals.enabled"
                 disabled={inbox.isLoading || preferences.isPending}
                 onCheckedChange={(enabled) => preferences.mutate({ enabled })}
               />
@@ -151,7 +139,7 @@ export function ApprovalSettings() {
                   <IconEyeCheck />
                 </ItemMedia>
                 <ItemContent>
-                  <ItemTitle id="auto-review-title">自动审核</ItemTitle>
+                  <ItemTitle id="auto-review-title">自动审查</ItemTitle>
                   <ItemDescription
                     className="line-clamp-none"
                     id="auto-review-description"
@@ -169,6 +157,7 @@ export function ApprovalSettings() {
                     aria-describedby="auto-review-description"
                     aria-labelledby="auto-review-title"
                     checked={enforced || inbox.data.preferences.autoReview}
+                    data-setting-key="approvals.autoReview"
                     disabled={enforced || preferences.isPending}
                     onCheckedChange={(autoReview) =>
                       preferences.mutate({ autoReview })
@@ -195,6 +184,7 @@ export function ApprovalSettings() {
                 <ItemActions>
                   <LabelSelect
                     disabled={preferences.isPending}
+                    settingKey="approvals.hostCommands"
                     label="在你电脑上运行命令"
                     labels={HOST_LABELS}
                     onChange={(hostCommands) =>
@@ -207,8 +197,8 @@ export function ApprovalSettings() {
             </>
           ) : null}
         </PageRows>
-      </PageSection>
-      <PageSection
+      </SettingsSection>
+      <SettingsSection
         description={
           <>
             多条规则同时匹配时，以最严格的为准：「先问」胜过「允许」。
@@ -222,6 +212,7 @@ export function ApprovalSettings() {
               : ""}
           </>
         }
+        id="my-rules"
         title="对所有员工生效的规则"
       >
         {saved === 0 ? (
@@ -259,15 +250,21 @@ export function ApprovalSettings() {
             {canAdd ? (
               <>
                 {saved > 0 ? <Separator /> : null}
-                <RuleForm botField={false} label="添加规则" save={addRule} />
+                <RuleForm
+                  botField={false}
+                  label="添加规则"
+                  save={addRule}
+                  settingKey="approvals.rules"
+                />
               </>
             ) : null}
           </PageRows>
         ) : null}
-      </PageSection>
+      </SettingsSection>
       {agents.data !== undefined && otherBots.length > 0 ? (
-        <PageSection
+        <SettingsSection
           description="这些规则对不上你能打开的任何一位员工，但仍对它们匹配到的员工生效。不需要的可以移除。"
+          id="other-rules"
           title="其他员工的规则"
         >
           <PageRows>
@@ -286,7 +283,7 @@ export function ApprovalSettings() {
               </Fragment>
             ))}
           </PageRows>
-        </PageSection>
+        </SettingsSection>
       ) : null}
     </>
   );

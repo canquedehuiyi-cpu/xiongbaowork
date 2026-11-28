@@ -272,6 +272,8 @@ const TEAM_ADMIN_ONLY_PREFIXES = [
 ];
 
 export function keyVisibleFor(key: string, audience: AudienceName): boolean {
+  // ▲ 只在团队版（所有人）：共享给你的员工，个人版没有。
+  if (key === "approvals.sharedConsents") return audience !== "personal";
   if (TEAM_ADMIN_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
     return audience === "team-admin" || audience === "unknown-edition";
   }

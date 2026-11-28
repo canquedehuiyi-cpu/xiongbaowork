@@ -57,7 +57,7 @@ export const reviewerGuidanceQueryOptions = () =>
     queryKey: reviewerGuidanceKeys.saved,
     queryFn: (): Promise<string | null> =>
       client("/api/approvals/team/guidance", "guidance", {
-        fallback: "读不到自动审核的指引。",
+        fallback: "读不到自动审查的指引。",
       }),
   });
 

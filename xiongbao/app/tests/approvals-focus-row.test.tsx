@@ -9,7 +9,7 @@ import { settleReactWork } from "./settle-react-work";
 /**
  * Landing on the one approval a group line is stopped on.
  *
- * A line in a group that waits on a person links to `/settings/approvals?focus=<id>`; the page
+ * A line in a group that waits on a person links to `/approvals?focus=<id>`; the page
  * hands that id down and the row it names is the one marked as arrived-at, so a person coming from
  * the line does not have to look for it among everything else waiting. A focus that names nothing
  * waiting -- already decided, or another person's -- marks nothing rather than pointing at a

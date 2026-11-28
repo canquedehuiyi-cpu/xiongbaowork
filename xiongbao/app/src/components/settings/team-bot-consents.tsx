@@ -1,5 +1,6 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { PageRows, PageSection } from "@/components/layout/page-shell";
+import { useMutation } from "@tanstack/react-query";
+import { PageRows } from "@/components/layout/page-shell";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -8,24 +9,26 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import type { SectionAudience } from "@/lib/settings/audience";
 import { clearTeamBotConsentsMutationOptions } from "@/lib/team-bots";
 
 /**
  * A Bot someone shared with you uses its owner's connected apps unless you let it use yours on the
  * card it shows you. This forgets every one of those answers, so each such Bot asks again.
  *
- * On Approvals rather than Connections because it is an answer to "may this Bot use my apps",
- * which is the question every other row on Approvals answers, not a connection of its own.
+ * On 审批与安全 rather than Connections because it is an answer to "may this Bot use my apps",
+ * which is the question every other row there answers, not a connection of its own. Team edition
+ * only (▲): the personal edition has no shared Bots.
  */
+const TEAM_EDITION: SectionAudience = { who: "everyone", edition: "team" };
+
 export function TeamBotConsents() {
-  const personal =
-    useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
   const clear = useMutation(clearTeamBotConsentsMutationOptions());
-  if (personal) return null;
   return (
-    <PageSection
+    <SettingsSection
+      audience={TEAM_EDITION}
       description="共享给你的员工用的是它主人的应用。只有你在对话里同意过的地方，它才会用你的应用。"
+      id="shared-consents"
       title="共享给你的员工"
     >
       {clear.error ? (
@@ -45,6 +48,7 @@ export function TeamBotConsents() {
           </ItemContent>
           <ItemActions>
             <Button
+              data-setting-key="approvals.sharedConsents"
               disabled={clear.isPending}
               onClick={() => clear.mutate()}
               size="sm"
@@ -55,6 +59,6 @@ export function TeamBotConsents() {
           </ItemActions>
         </Item>
       </PageRows>
-    </PageSection>
+    </SettingsSection>
   );
 }

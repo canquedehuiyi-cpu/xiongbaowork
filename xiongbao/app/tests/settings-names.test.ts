@@ -14,6 +14,10 @@ const RETIRED: readonly string[] = [
   "我的电脑",
   "我的设备",
   "全部高级设置",
+  "做任何改动前都先问我",
+  "员工动手之前",
+  "自动审核",
+  "在你电脑上执行命令",
 ];
 
 type Kept = { file: string; text: string; reason: string };

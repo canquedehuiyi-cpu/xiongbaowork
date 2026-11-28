@@ -95,7 +95,7 @@ import { Route as SettingsCredentialsNew } from "@/routes/_authed/settings/_pers
 import { Route as SettingsSkills } from "@/routes/_authed/settings/_personal/skills";
 import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/_personal/skills_.$slug";
 import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/_personal/skills_.new";
-import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals";
+import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals/index";
 import { Route as GalleryDetail } from "@/routes/_authed/settings/components-gallery/$name";
 import { Route as SettingsComponentsGallery } from "@/routes/_authed/settings/components-gallery/index";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
