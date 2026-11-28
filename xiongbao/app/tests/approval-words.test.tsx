@@ -186,6 +186,6 @@ test("on the Bot's page, the row says what the Bot wants to do, over the app's n
   expect(view.container.textContent).not.toContain("composio");
 });
 
-test("改动前先问我只有一个名字：常量就是它，引导欢迎步和设置页共用同一个常量（R10）", () => {
+test("改动前先问我的常量叫「改动前先问我」（R10）", () => {
   expect(ASK_FIRST_TITLE).toBe("改动前先问我");
 });

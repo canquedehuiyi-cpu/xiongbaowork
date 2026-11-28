@@ -117,11 +117,11 @@ export const SCANNED: readonly Scanned[] = [
   // 整页就是个空状态：加载时 5 行，读完了 6 行。
   { at: "/pipelines", file: "_authed/_app/pipelines.tsx", minLines: 5 },
   { at: "/settings", file: "_authed/settings/index.tsx" },
-  // 加载时 4 行（审批读回来前 ApprovalSettings 不画，只有页头和后面几节），读完了 23 行。
+  // 实测：加载中 4 行（审批读回来前 ApprovalSettings 不画，只有页头和后面几节），读完了 23 行，请求失败 24 行。
   {
     at: "/settings/approvals",
     file: "_authed/settings/approvals/index.tsx",
-    minLines: 4,
+    minLines: { pending: 4, loaded: 23, failed: 24 },
   },
   {
     at: "/settings/credentials/new",

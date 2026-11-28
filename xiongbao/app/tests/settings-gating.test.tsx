@@ -251,6 +251,9 @@ describe("审批与安全页", () => {
     queryClient.clear();
     const personal = await renderAt("/settings/approvals", "personal");
     expect(
+      personal.container.querySelector("section#my-approvals"),
+    ).not.toBeNull();
+    expect(
       personal.container.querySelector("section#shared-consents"),
     ).toBeNull();
     expect(personal.container.textContent).not.toContain("共享给你的员工");
@@ -270,6 +273,9 @@ describe("审批与安全页", () => {
     cleanup();
     queryClient.clear();
     const member = await renderAt("/settings/approvals", "team-member");
+    expect(
+      member.container.querySelector("section#my-approvals"),
+    ).not.toBeNull();
     expect(member.container.querySelector("section#audit")).toBeNull();
     expect(member.container.textContent).not.toContain("审计记录");
   }, 120000);
