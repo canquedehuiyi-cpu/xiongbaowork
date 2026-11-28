@@ -218,12 +218,18 @@ test("an administrator adds a team rule for every Bot", async () => {
 
 /* -------------------- 整页：审批与安全 · 团队的节（Task 10，spec §5.3.3） -------------------- */
 
+const ACTION_KIND_KEYS = [
+  "approvals.team.actionKinds.sending",
+  "approvals.team.actionKinds.deleting",
+  "approvals.team.actionKinds.sharing",
+  "approvals.team.actionKinds.publishing",
+];
 const TEAM_KEYS = [
   "approvals.team.enforceAutoReview",
   "approvals.team.customRulesEnabled",
   "approvals.team.enforceDangerousCommands",
   "approvals.team.hostCommandsCap",
-  "approvals.team.actionKinds",
+  ...ACTION_KIND_KEYS,
   "approvals.team.desktopActionWords",
   "approvals.team.rules",
   "enterprise.actionRecording",
@@ -386,6 +392,53 @@ test(
     const approvals = await renderAt("/admin/approvals", "team-admin");
     expect(approvals.container.textContent).not.toContain("团队的审批设置");
     expect(approvals.container.textContent).not.toContain("团队规则");
+  },
+  PAGE_MS,
+);
+
+test(
+  "读不到版本的管理员（按团队版）也看得到团队节",
+  async () => {
+    const { container } = await renderAt(
+      "/settings/approvals",
+      "unknown-edition",
+    );
+    expect(sectionIds(container)).toContain("team-approvals");
+    expect(sectionIds(container)).toContain("records");
+  },
+  PAGE_MS,
+);
+
+test(
+  "团队成员打开审批与安全，不请求只有管理员读得到的边界规则",
+  async () => {
+    const base = globalThis.fetch;
+    const urls: string[] = [];
+    // renderAt 会换掉 fetch，所以包在 renderAt 之后再记也来不及：先记下 renderAt 内部装的桩。
+    const original = Object.getOwnPropertyDescriptor(globalThis, "fetch");
+    let installed = base;
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      get: () => installed,
+      set: (next: typeof fetch) => {
+        installed = Object.assign(
+          async (input: RequestInfo | URL, init?: RequestInit) => {
+            urls.push(String(input instanceof Request ? input.url : input));
+            return next(input, init);
+          },
+          { preconnect: base.preconnect },
+        );
+      },
+    });
+    try {
+      await renderAt("/settings/approvals", "team-member");
+    } finally {
+      if (original) Object.defineProperty(globalThis, "fetch", original);
+    }
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((url) => url.includes("/api/computers/policy"))).toEqual(
+      [],
+    );
   },
   PAGE_MS,
 );

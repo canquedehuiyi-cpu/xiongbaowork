@@ -75,8 +75,7 @@ const SECTIONS: {
       },
       {
         title: "审批",
-        description:
-          "成员的员工动手前要不要先问、团队规则，以及共享账号和应用的使用申请。",
+        description: "处理共享账号的使用申请和同事替员工提出的访问申请。",
         icon: IconChecks,
         linkOptions: { to: "/admin/approvals" },
       },

@@ -346,8 +346,8 @@ function TeamApprovalRows() {
 }
 
 /**
- * 总要先问的操作（`#always-ask`，N12）：七类操作各自的处理方式。键 `approvals.team.actionKinds` 只落在
- * 第一个能改的选项（对外发送）上，七行写的是同一份数据。
+ * 总要先问的操作（`#always-ask`，N12）：七类操作各自的处理方式。四个能改的选项各有自己的键
+ * `approvals.team.actionKinds.<kind>`；交给成员本人的三类没有控制，也没有键。
  */
 export function AlwaysAskSection() {
   return (
@@ -368,7 +368,6 @@ function AlwaysAskRows() {
   const error = inbox.error ?? team.error;
   const settings = inbox.data?.team;
   if (!settings) return <TeamError error={error} />;
-  const firstWritable = ACTION_KIND_ROWS.find((row) => !row.handedOff)?.kind;
 
   return (
     <>
@@ -398,11 +397,7 @@ function AlwaysAskRows() {
                       onChange={(policy) =>
                         team.mutate({ actionKinds: { [kind]: policy } })
                       }
-                      settingKey={
-                        kind === firstWritable
-                          ? "approvals.team.actionKinds"
-                          : undefined
-                      }
+                      settingKey={`approvals.team.actionKinds.${kind}`}
                       value={settings.actionKinds?.[kind] ?? "open"}
                     />
                   )}
