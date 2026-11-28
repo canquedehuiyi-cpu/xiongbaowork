@@ -64,6 +64,8 @@ html {
   --signal-foreground: oklch(1 0 0);
   --signal-ink: oklch(0.538 0.189 24.6);
   --signal-soft: oklch(0.538 0.189 24.6 / 10%);
+  /* The system approval card's frame and tag: a blue the brand red never is, so it cannot be mistaken for an employee's card. */
+  --approval-accent: oklch(0.45 0.15 255);
   --chart-1: oklch(0.538 0.189 24.6);
   --chart-2: oklch(0.179 0.004 286);
   --chart-3: oklch(0.487 0.006 286.2);
@@ -117,6 +119,7 @@ html {
   --signal-foreground: oklch(0.16 0.002 286.2);
   --signal-ink: oklch(0.804 0.112 17.8);
   --signal-soft: oklch(0.673 0.205 23 / 11%);
+  --approval-accent: oklch(0.78 0.11 255);
   --chart-1: oklch(0.673 0.205 23);
   --chart-2: oklch(0.967 0 0);
   --chart-3: oklch(0.767 0.003 286.3);
@@ -211,6 +214,7 @@ body {
   --color-signal-foreground: var(--signal-foreground);
   --color-signal-ink: var(--signal-ink);
   --color-signal-soft: var(--signal-soft);
+  --color-approval-accent: var(--approval-accent);
   --color-faint: var(--faint);
   --font-mono:
     ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;

@@ -56,6 +56,8 @@ export function DecisionCard({
   kicker,
   caption,
   footnote,
+  tag,
+  frameClassName,
   children,
   options,
   other,
@@ -71,6 +73,10 @@ export function DecisionCard({
   caption?: ReactNode;
   /** A line of small print at the bottom, there before and after the answer. */
   footnote?: ReactNode;
+  /** A strip across the top of the frame, above everything: only the system's own approval card has one. */
+  tag?: ReactNode;
+  /** Replaces the plain frame's border colours; only the system's own approval card passes it. */
+  frameClassName?: string;
   /** What the person needs to decide, between the header and the answers. */
   children?: ReactNode;
   options: DecisionOption[];
@@ -141,9 +147,13 @@ export function DecisionCard({
   return (
     <figure
       ref={card}
-      className="my-2 w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card dark:border-transparent"
+      className={cn(
+        "my-2 w-full max-w-2xl overflow-hidden rounded-xl border bg-card",
+        frameClassName ?? "border-border dark:border-transparent",
+      )}
       data-slot="decision-card"
     >
+      {tag}
       <figcaption className="flex items-start gap-4 px-4 pt-3 pb-2">
         <div className="min-w-0 flex-1">
           {kicker ? (
