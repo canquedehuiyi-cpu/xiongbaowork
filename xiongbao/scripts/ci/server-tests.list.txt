@@ -44,6 +44,7 @@ tests/agent-on-this-machine.test.ts
 tests/agent-presence.integration.test.ts
 tests/agent-profile-policy.test.ts
 tests/agent-profile-store.integration.test.ts
+tests/agent-readiness.integration.test.ts
 tests/agent-registry.test.ts
 tests/agent-resolver.test.ts
 tests/agent-role-bible.integration.test.ts

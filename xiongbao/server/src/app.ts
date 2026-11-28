@@ -32,6 +32,7 @@ import {
 import type { AgentPresenceReader } from "./agents/presence";
 import type { BotAccessCheck } from "./agents/profile-policy";
 import type { AgentProfileStore } from "./agents/profile-store";
+import { createReadinessRoutes } from "./agents/readiness";
 import { createAgentRoutes } from "./agents/routes";
 import type { SummonServices } from "./agents/summon";
 import { createReviewerGuidanceRoutes } from "./approvals/reviewer-guidance";
@@ -542,6 +543,11 @@ export function createApp(
      * `GET /api/agents/presence` (agents/presence.ts). Absent, that route answers 404.
      */
     presence?: AgentPresenceReader;
+    /**
+     * Whether a coworker can be given work right now, by the run gate's own judgment, for
+     * `GET /api/agents/:agentId/readiness` (agents/readiness.ts). Read-only. Absent, not mounted.
+     */
+    readiness?: { database: Database };
     /** Pause, reset, Activity and attention for a person's own Bots. See agents/lifecycle.ts. */
     lifecycle?: BotLifecycleServices;
     /**
@@ -1913,6 +1919,20 @@ export function createApp(
   }
 
   if (agentProfileStore) {
+    // Before the agents router: `/:agentId/readiness` is answered here, read-only (agents/readiness.ts).
+    if (coworker?.readiness)
+      app.route(
+        "/api/agents",
+        createReadinessRoutes(
+          {
+            agentProfileStore,
+            database: coworker.readiness.database,
+            ...(quota ? { quota } : {}),
+            ...(coworker.presence ? { presence: coworker.presence } : {}),
+          },
+          requireUser,
+        ),
+      );
     app.route(
       "/api/agents",
       createAgentRoutes(
