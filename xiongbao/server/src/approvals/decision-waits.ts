@@ -24,7 +24,6 @@ import type {
   RunAgentInput,
 } from "@ag-ui/client";
 import {
-  DECISION_TOOLS,
   type DecisionToolName,
   isDecisionTool,
 } from "@xiongbao/shared/decision-tools";
@@ -35,10 +34,8 @@ import { workItems } from "../db/schema/work";
 
 export const DECISION_KIND = "person.decision";
 
-/** The cards counted as approvals; every other card is a question. */
-export const APPROVAL_CARDS: readonly string[] = Object.entries(DECISION_TOOLS)
-  .filter(([, kind]) => kind === "approval")
-  .map(([name]) => name);
+// Every decision card, the approval card too, is the Bot asking the person: it counts as a question
+// and is listed as one. Approvals are only the system's, from the approval inbox.
 
 /** What is saved for one waiting card. */
 export type DecisionPayload = {

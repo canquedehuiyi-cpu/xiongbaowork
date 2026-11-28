@@ -327,7 +327,7 @@ describe("a card the Bot asks with in the conversation", () => {
     expect((await activity.waitingIn(owner)).has(bot)).toBe(false);
   });
 
-  test("an approval card counts as an approval, through the runner's startup way in too", async () => {
+  test("an employee's askApproval card counts as an employee question, not an approval, through the runner's startup way in too", async () => {
     const id = `${prefix}-approval`;
     const card = { title: "Refund this order?", approveLabel: "Refund" };
     await runTurn(
@@ -337,7 +337,7 @@ describe("a card the Bot asks with in the conversation", () => {
       "startup",
     );
 
-    expect(await botRow(owner)).toMatchObject({ questions: 0, approvals: 1 });
+    expect(await botRow(owner)).toMatchObject({ questions: 1, approvals: 0 });
     expect((await activity.waitingIn(owner)).get(bot)).toBe(conversation);
 
     await runTurn(
@@ -351,7 +351,35 @@ describe("a card the Bot asks with in the conversation", () => {
       "startup",
     );
 
+    expect((await botRow(owner))?.questions ?? 0).toBe(0);
     expect((await botRow(owner))?.approvals ?? 0).toBe(0);
+  });
+
+  test("the activity entry of an employee's askApproval card has kind question", async () => {
+    const id = `${prefix}-approval-kind`;
+    await runTurn(
+      conversation,
+      new CallingAgent({
+        id,
+        name: "askApproval",
+        args: { title: "Send the quote?", approveLabel: "Send" },
+      }),
+      [{ id: `${id}-ask`, role: "user", content: "Send it" }],
+    );
+
+    const items = (await activity.forBot(owner, bot)).inProgress;
+    expect(items.find((item) => item.kind === "approval")).toBeUndefined();
+    expect(items.find((item) => item.kind === "question")).toMatchObject({
+      title: "Send the quote?",
+      needsYou: true,
+    });
+
+    await runTurn(conversation, new ReplyingAgent(), [
+      { id: `${id}-ask`, role: "user", content: "Send it" },
+      askedWith(id, "askApproval", { title: "Send the quote?" }),
+      answer(id, { decision: "approved" }),
+    ]);
+    expect((await botRow(owner))?.questions ?? 0).toBe(0);
   });
 
   test("a call to any other tool the browser answers is not a card waiting on the person", async () => {

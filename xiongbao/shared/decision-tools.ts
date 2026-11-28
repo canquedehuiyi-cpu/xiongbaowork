@@ -7,11 +7,12 @@
  * is left waiting, which is what puts the Bot under Needs you (`server/src/approvals/decision-waits.ts`).
  * A card renamed on one side only would draw and never be counted.
  *
- * What each one asks for, as the Needs you counts file it: the approval card is an approval, the
- * choice and the form are questions.
+ * What each one asks for, as the Needs you counts file it: every card a Bot draws is that Bot asking
+ * the person something, so all three are questions, the approval card included. Approvals are only
+ * the system's own, from the approval inbox, and no card a Bot draws is one.
  */
 export const DECISION_TOOLS = {
-  askApproval: "approval",
+  askApproval: "question",
   askChoice: "question",
   askForm: "question",
 } as const;
