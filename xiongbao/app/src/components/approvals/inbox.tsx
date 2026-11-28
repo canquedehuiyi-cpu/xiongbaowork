@@ -93,7 +93,7 @@ export function ApprovalInbox({
       <section aria-labelledby="approvals-waiting" className="flex flex-col">
         <SectionTitle
           count={
-            inbox.isLoading || inbox.isError
+            inbox.isLoading || (inbox.isError && !inbox.data)
               ? undefined
               : pending.length + (inbox.data?.questions.length ?? 0)
           }
@@ -152,7 +152,7 @@ export function ApprovalInbox({
               <p className="sr-only">正在读取审批…</p>
               <Skeleton className="h-[132px] rounded-[13px]" />
             </div>
-          ) : inbox.isError ? null : pending.length === 0 ? (
+          ) : inbox.isError && !inbox.data ? null : pending.length === 0 ? (
             <p className="rounded-[13px] border border-border border-dashed px-4 py-6 text-center text-[13px] text-muted-foreground">
               没有需要你批准的动作。
             </p>

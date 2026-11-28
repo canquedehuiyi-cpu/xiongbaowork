@@ -23,7 +23,6 @@ afterEach(cleanup);
 afterAll(() => GlobalRegistrator.unregister());
 
 const originalFetch = global.fetch;
-const role: "user" | "admin" = "user";
 const sent: { path: string; method: string; body: unknown }[] = [];
 
 const inbox = {
@@ -98,7 +97,7 @@ beforeEach(() => {
       if (url === "/api/approvals") return Response.json(inbox);
       if (url === "/api/me")
         return Response.json({
-          user: { id: "me", email: "me@example.test", role },
+          user: { id: "me", email: "me@example.test", role: "user" },
         });
       return new Response(null, { status: 404 });
     },

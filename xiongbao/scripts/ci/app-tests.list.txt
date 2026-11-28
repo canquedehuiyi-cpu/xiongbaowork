@@ -50,6 +50,7 @@ tests/approval-card-description.test.ts
 tests/approval-card-internals.test.tsx
 tests/approval-carry-on-running.test.tsx
 tests/approval-decided-via.test.tsx
+tests/approval-member-settings.test.tsx
 tests/approval-over-computer-sheet.test.tsx
 tests/approval-placeholder-replay.test.ts
 tests/approval-reviewer-guidance.test.tsx

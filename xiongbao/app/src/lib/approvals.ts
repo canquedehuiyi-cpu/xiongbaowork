@@ -304,8 +304,6 @@ export const revokeApprovalRule = (id: string) =>
     method: "DELETE",
     fallback: "这项许可没能收回。",
   });
-export const setApprovalEnabled = (enabled: boolean) =>
-  setApprovalPreferences({ enabled });
 export const setApprovalPreferences = (input: {
   enabled?: boolean;
   autoReview?: boolean;

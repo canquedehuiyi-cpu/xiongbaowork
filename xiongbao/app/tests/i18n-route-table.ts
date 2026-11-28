@@ -86,10 +86,11 @@ export const SCANNED: readonly Scanned[] = [
   },
   { at: "/admin/skills/new", file: "_authed/admin/skills_.new.tsx" },
   {
-    // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，三态各实测 6 行。
+    // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，团队管理员身份下三态实测 8 / 9 / 9 行（含访问申请一节）。
     at: "/approvals",
     file: "_authed/_app/approvals.tsx",
-    minLines: { pending: 6, loaded: 6, failed: 6 },
+    audience: "team-admin",
+    minLines: { pending: 8, loaded: 9, failed: 9 },
   },
   { at: "/autonomous", file: "_authed/_app/autonomous.tsx" },
   { at: "/bots", file: "_authed/_app/bots.index.tsx" },

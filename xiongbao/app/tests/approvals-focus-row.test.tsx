@@ -70,6 +70,8 @@ beforeAll(() => {
     );
     if (url.pathname === "/api/approvals" && approvalsFail)
       return Response.json({ error: "boom" }, { status: 500 });
+    if (url.pathname === "/api/approvals/approval-1")
+      return Response.json(waiting("approval-1", "Detail"));
     if (url.pathname === "/api/approvals")
       return Response.json({
         enabled: true,
@@ -195,12 +197,37 @@ test("/approvals is titled 待审批 and has no settings, rules or team settings
 
 test("/approvals?id=<id> still opens the phone approval detail (R07)", async () => {
   const view = page("/approvals?id=approval-1");
-  await waitFor(() => {
-    expect(view.queryByRole("heading", { name: "待审批" })).toBeNull();
+  expect(
+    await view.findByRole("heading", { level: 1, name: "等你确认" }),
+  ).toBeTruthy();
+  expect(view.container.querySelector("[data-approval-detail]")).not.toBeNull();
+  expect(
+    view.container.querySelector(
+      'section[aria-labelledby="approvals-waiting"]',
+    ),
+  ).toBeNull();
+});
+
+test("after data has loaded, a failed refetch keeps the rows", async () => {
+  requests = [waiting("approval-first", "First")];
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
   });
+  const { container } = render(
+    <QueryClientProvider client={queryClient}>
+      <ApprovalInbox />
+    </QueryClientProvider>,
+  );
   await waitFor(() => {
-    expect(view.container.textContent ?? "").not.toBe("");
+    expect(container.querySelector("#approval-approval-first")).not.toBeNull();
   });
+  approvalsFail = true;
+  await queryClient.invalidateQueries({ queryKey: ["approvals"] });
+  await waitFor(() => {
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  });
+  expect(container.querySelector("#approval-approval-first")).not.toBeNull();
+  expect(container.textContent).toContain("1 项");
 });
 
 test("an inbox that cannot be read says so, and does not claim nothing is waiting", async () => {
