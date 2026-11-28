@@ -8,7 +8,7 @@
  * playground, or one a later build adds — is shown with the title it came with.
  */
 const DISPLAY_TITLES: Record<string, string> = {
-  askApproval: "审批",
+  askApproval: "向你确认",
   askChoice: "选择",
   askForm: "表单",
   showActivityReport: "活动报告",

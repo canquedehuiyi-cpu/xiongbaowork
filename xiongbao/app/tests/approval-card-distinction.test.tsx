@@ -5,6 +5,7 @@ import { cleanup, render, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import {
   ApprovalCard,
+  ApprovalCardProps,
   GALLERY,
   safeDecisionLabel,
 } from "@/components/gallery/decisions";
@@ -14,6 +15,7 @@ import {
   HELD_BY_SYSTEM_APPROVAL,
   systemApprovalHolding,
 } from "@/lib/approvals";
+import { componentDisplayTitle } from "@/lib/components/display-title";
 import { ActiveBotProvider, useActiveBot } from "@/lib/copilot/active-bot";
 import { settleReactWork } from "./settle-react-work";
 
@@ -174,8 +176,44 @@ test("结果是「已由系统审批」那句话时什么都不画", () => {
 
 const approval = GALLERY.find((component) => component.name === "askApproval");
 
-test("卡片标题是「向你确认」", () => {
+test("卡片标题是「向你确认」，列组件的地方显示的名字也是", () => {
   expect(approval?.title).toBe("向你确认");
+  expect(
+    componentDisplayTitle({ name: "askApproval", title: "Approval" }),
+  ).toBe("向你确认");
+});
+
+test("没同意时徽标写「没同意」，选项说明不用「拒绝」", () => {
+  render(
+    <ApprovalCard
+      args={{ title: "t", summary: "s" }}
+      respond={undefined}
+      result={JSON.stringify({ decision: "declined" })}
+      status="complete"
+    />,
+  );
+  expect(page().getByText("没同意")).toBeTruthy();
+  expect(page().queryByText("已拒绝")).toBeNull();
+  cleanup();
+
+  render(
+    <ApprovalCard
+      args={{ title: "t", summary: "s" }}
+      respond={noop}
+      result={undefined}
+      status="executing"
+    />,
+  );
+  expect(page().getByText("员工不会做，并且会知道你没同意。")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("拒绝");
+});
+
+test("command 参数只用于员工自己带的工具运行命令", () => {
+  const command = ApprovalCardProps.shape.command.description ?? "";
+  expect(command).toContain("只在用你自己带的、系统没给你的工具运行命令");
+  expect(command).toContain(
+    "系统给你的工具运行命令时由系统审批，不要为它画这张卡。",
+  );
 });
 
 test("工具说明含「不要用它请求写文件、运行命令、改动应用或网站」", () => {

@@ -1,5 +1,8 @@
 import { QueryClientContext } from "@tanstack/react-query";
-import type { DecisionToolName } from "@xiongbao/shared/decision-tools";
+import {
+  DECISION_TOOL_BUILD,
+  type DecisionToolName,
+} from "@xiongbao/shared/decision-tools";
 import { useContext, useState } from "react";
 import { z } from "zod";
 import { DecisionCard, OTHER } from "@/components/decisions/decision-card";
@@ -47,7 +50,7 @@ export const ApprovalCardProps = z.object({
     .string()
     .optional()
     .describe(
-      "When you are asking before running a command on your computer: that command, exactly as you will run it. It is shown on the card, and listed with their answer in your computer's Activity.",
+      "只在用你自己带的、系统没给你的工具运行命令、并且要先问对方时填：照你要运行的原样写。它显示在卡片上，并和对方的回答一起列在电脑的活动里。系统给你的工具运行命令时由系统审批，不要为它画这张卡。",
     ),
   approveLabel: z
     .string()
@@ -131,7 +134,7 @@ export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
           ? decided.decision === "approved"
             ? { label: "已同意", choice: approve, tone: "positive" }
             : decided.decision === "declined"
-              ? { label: "已拒绝", choice: decline, tone: "negative" }
+              ? { label: "没同意", choice: decline, tone: "negative" }
               : { label: "已回答", note: decided.note, tone: "neutral" }
           : undefined
       }
@@ -154,7 +157,7 @@ export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
         {
           value: "declined",
           label: decline,
-          description: "员工不会做，并且会知道你拒绝了。",
+          description: "员工不会做，并且会知道你没同意。",
         },
       ]}
       footnote={NOT_A_SYSTEM_APPROVAL}
@@ -313,11 +316,10 @@ function readChoice(
 export const GALLERY: GalleryComponent[] = [
   {
     name: "askApproval" satisfies DecisionToolName,
-    title: "向你确认",
+    title: DECISION_TOOL_BUILD.askApproval.title,
     kind: "decision",
     summary: "员工遇到只有你能做的决定时向你确认，会等你回答。",
-    description:
-      "请对方同意或不同意一件事，并等对方回答。你会拿到对方的决定：`approved`、`declined`，或 `other` 加上对方另写的 `note`。只用于只有本人能做的业务决定，例如「给这笔订单退款吗」。不要用它请求写文件、运行命令、改动应用或网站：这些由系统审批，系统会自己问。被系统拦下时不要再画这张卡，等系统审批的结果。也不要用它确认对方已经让你做的那一步。",
+    description: DECISION_TOOL_BUILD.askApproval.buildDescription,
     parameters: ApprovalCardProps,
     Component: ApprovalCard as GalleryComponent["Component"],
     preview: {
@@ -339,11 +341,10 @@ export const GALLERY: GalleryComponent[] = [
   },
   {
     name: "askChoice" satisfies DecisionToolName,
-    title: "Choice",
+    title: DECISION_TOOL_BUILD.askChoice.title,
     kind: "decision",
     summary: "请你从几个选项里选一个，员工会等你回答。",
-    description:
-      "Ask the person to pick one of several options, and wait for their answer. Use it only when the options lead to materially different work and nothing you can read settles it; otherwise pick the most reasonable one, say which, and carry on. You are given the id of the option they chose as `choice`, or `answer`, what they wrote instead.",
+    description: DECISION_TOOL_BUILD.askChoice.buildDescription,
     parameters: ChoiceCardProps,
     Component: ChoiceCard as GalleryComponent["Component"],
     preview: {
