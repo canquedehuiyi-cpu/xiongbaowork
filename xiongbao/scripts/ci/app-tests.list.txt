@@ -608,6 +608,7 @@ tests/update-feed-guard.test.ts
 tests/update-routing-configured.test.tsx
 tests/update-routing-settings.test.tsx
 tests/update-routing-wechat.test.tsx
+tests/use-anchor-scroll.test.tsx
 tests/use-search-draft.test.ts
 tests/user-preferences.test.tsx
 tests/vite-listen.test.ts

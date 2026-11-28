@@ -19,6 +19,7 @@ import {
   type AudienceName,
   OfflineWebSocket,
   renderAt,
+  spyScrollIntoView,
   stubFetchFor,
 } from "./settings-audience-kit";
 import { settleReactWork } from "./settle-react-work";
@@ -288,16 +289,12 @@ describe("审批与安全页", () => {
   }, 120000);
 
   test("地址里的锚点滚到对应的节", async () => {
-    const original = Element.prototype.scrollIntoView;
-    const scrolled: string[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this.id);
-    };
+    const { scrolled, restore } = spyScrollIntoView();
     try {
       await renderAt("/settings/approvals#my-rules", "team-admin");
       await waitFor(() => expect(scrolled).toContain("my-rules"));
     } finally {
-      Element.prototype.scrollIntoView = original;
+      restore();
     }
   }, 60000);
 });

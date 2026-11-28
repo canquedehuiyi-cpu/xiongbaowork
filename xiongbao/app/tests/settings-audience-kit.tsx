@@ -285,3 +285,31 @@ export function keyVisibleFor(key: string, audience: AudienceName): boolean {
   }
   return true;
 }
+
+/**
+ * 记下 `scrollIntoView` 落在哪些元素上。补丁打在「当前文档里真实元素」继承链上自带该方法的那一层：
+ * 同一进程里先后注册过多个 happy-dom 窗口时，全局 `Element` 可能不是当前文档元素的原型。
+ */
+export function spyScrollIntoView(): {
+  scrolled: string[];
+  restore: () => void;
+} {
+  const scrolled: string[] = [];
+  let proto: object | null = document.body;
+  while (proto && !Object.hasOwn(proto, "scrollIntoView")) {
+    proto = Object.getPrototypeOf(proto);
+  }
+  const holder = (proto ?? Element.prototype) as {
+    scrollIntoView: (this: Element) => void;
+  };
+  const original = holder.scrollIntoView;
+  holder.scrollIntoView = function (this: Element) {
+    scrolled.push(this.id);
+  };
+  return {
+    scrolled,
+    restore: () => {
+      holder.scrollIntoView = original;
+    },
+  };
+}
