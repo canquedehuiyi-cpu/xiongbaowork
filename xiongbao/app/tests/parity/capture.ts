@@ -92,6 +92,8 @@ export const ROUTES: RouteSpec[] = [
   { path: "/settings/plans" },
   { path: "/settings/about" },
   { path: "/settings/devices" },
+  { path: "/settings/approvals/audit" },
+  { path: "/settings/approvals/boundaries" },
   { path: "/settings/passwords" },
   { path: "/settings/connected-accounts" },
   { path: "/settings/components-gallery" },
@@ -99,11 +101,9 @@ export const ROUTES: RouteSpec[] = [
   { path: "/admin/people" },
   { path: "/admin/plugins" },
   { path: "/admin/skills" },
-  { path: "/admin/audit" },
   { path: "/admin/credentials" },
   { path: "/admin/enterprise" },
   { path: "/admin/identity-providers" },
-  { path: "/admin/boundaries" },
   { path: "/admin/components" },
 ];
 

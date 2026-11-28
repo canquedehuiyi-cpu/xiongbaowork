@@ -50,6 +50,12 @@ export type Scanned = {
    * 看到 `agt-scan` 就知道这是量具造的夹具，不是某个人真删了数据。
    */
   readonly params?: Readonly<Record<string, string>>;
+  /**
+   * 页面带受众守卫（`guardSubpage("team-admin")`）时以谁的身份量。守卫要先读当前用户与版本，`pending`
+   * 态永远等不到回答，页面一个字都不画；所以量具先把「团队版管理员」放进缓存，守卫立刻放行，量的是
+   * 管理员真正看到的那一页。守卫本身的去向在 `settings-moves.test.tsx` 里测。
+   */
+  readonly audience?: "team-admin";
 };
 
 /**
@@ -66,7 +72,11 @@ export type Scanned = {
  */
 export const SCANNED: readonly Scanned[] = [
   { at: "/admin", file: "_authed/admin/index.tsx" },
-  { at: "/admin/boundaries/new", file: "_authed/admin/boundaries_.new.tsx" },
+  {
+    at: "/settings/approvals/boundaries/new",
+    file: "_authed/settings/approvals/boundaries_.new.tsx",
+    audience: "team-admin",
+  },
   { at: "/admin/credentials/new", file: "_authed/admin/credentials_.new.tsx" },
   // 加载时只有「插件」两个字和一行提示：实测 2 行。读完了是 12 行。
   {
@@ -75,7 +85,13 @@ export const SCANNED: readonly Scanned[] = [
     minLines: 2,
   },
   { at: "/admin/skills/new", file: "_authed/admin/skills_.new.tsx" },
-  { at: "/approvals", file: "_authed/_app/approvals.tsx" },
+  {
+    // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，团队管理员身份下三态实测 8 / 9 / 9 行（含访问申请一节）。
+    at: "/approvals",
+    file: "_authed/_app/approvals.tsx",
+    audience: "team-admin",
+    minLines: { pending: 8, loaded: 9, failed: 9 },
+  },
   { at: "/autonomous", file: "_authed/_app/autonomous.tsx" },
   { at: "/bots", file: "_authed/_app/bots.index.tsx" },
   {
@@ -117,7 +133,12 @@ export const SCANNED: readonly Scanned[] = [
   // 整页就是个空状态：加载时 5 行，读完了 6 行。
   { at: "/pipelines", file: "_authed/_app/pipelines.tsx", minLines: 5 },
   { at: "/settings", file: "_authed/settings/index.tsx" },
-  { at: "/settings/approvals", file: "_authed/settings/approvals.tsx" },
+  // 实测：加载中 4 行（审批读回来前 ApprovalSettings 不画，只有页头和后面几节），读完了 23 行，请求失败 24 行。
+  {
+    at: "/settings/approvals",
+    file: "_authed/settings/approvals/index.tsx",
+    minLines: { pending: 4, loaded: 23, failed: 24 },
+  },
   {
     at: "/settings/credentials/new",
     file: "_authed/settings/_personal/credentials_.new.tsx",
@@ -144,24 +165,23 @@ export const SCANNED: readonly Scanned[] = [
    * 想要的行为，因为「这一态该画的东西没画出来」。
    */
   {
-    at: "/admin/approvals",
-    file: "_authed/admin/approvals.tsx",
-    minLines: { pending: 2, loaded: 9, failed: 10 },
-  },
-  {
-    at: "/admin/approvals/describe",
-    file: "_authed/admin/approvals_.describe.tsx",
+    at: "/settings/approvals/describe",
+    file: "_authed/settings/approvals/describe.tsx",
+    audience: "team-admin",
     minLines: { pending: 8, loaded: 8, failed: 8 },
   },
   {
-    at: "/admin/approvals/guidance",
-    file: "_authed/admin/approvals_.guidance.tsx",
+    at: "/settings/approvals/guidance",
+    file: "_authed/settings/approvals/guidance.tsx",
+    audience: "team-admin",
     minLines: { pending: 3, loaded: 9, failed: 4 },
   },
   {
-    at: "/admin/boundaries",
-    file: "_authed/admin/boundaries.tsx",
-    minLines: { pending: 2, loaded: 14, failed: 3 },
+    at: "/settings/approvals/boundaries",
+    file: "_authed/settings/approvals/boundaries.tsx",
+    audience: "team-admin",
+    // 搬进审批与安全后多了一个返回按钮（「审批与安全」），三态各多一行：2026-11-28 实测 3 / 15 / 4。
+    minLines: { pending: 3, loaded: 15, failed: 4 },
   },
   {
     at: "/admin/components",
@@ -416,9 +436,10 @@ export const SCANNED: readonly Scanned[] = [
   },
   // 管理端详情页。
   {
-    at: "/admin/boundaries/$index",
-    file: "_authed/admin/boundaries_.$index.tsx",
+    at: "/settings/approvals/boundaries/$index",
+    file: "_authed/settings/approvals/boundaries_.$index.tsx",
     params: { index: "0" },
+    audience: "team-admin",
     minLines: { pending: 2, loaded: 3, failed: 3 },
   },
   {
@@ -568,13 +589,12 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/routines_.new.tsx",
       "_authed/_app/connections.browse.arcade.tsx",
       "_authed/_app/connections.browse.composio.tsx",
-      "_authed/admin/audit.tsx",
       "_authed/admin/enterprise.tsx",
       "_authed/admin/people.tsx",
       "_authed/admin/proactive.tsx",
-      "_authed/admin/what-if.tsx",
       "_authed/onboarding.tsx",
-      "_authed/settings/_personal/activity.tsx",
+      "_authed/settings/approvals/audit.tsx",
+      "_authed/settings/approvals/what-if.tsx",
       "_authed/settings/learning.tsx",
       "_authed/_app/reachability.tsx",
       /*

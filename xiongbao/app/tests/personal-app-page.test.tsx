@@ -219,7 +219,7 @@ describe("an app's page in the personal edition", () => {
     expect(await view.findByText("Search")).toBeTruthy();
     // The setting by its name in Settings > Approvals; it was once "Ask before acting", named nowhere.
     expect(view.getByText(/每位员工都能用这些/).textContent).toContain(
-      "「做任何改动前都先问我」打开时，",
+      "「改动前先问我」打开时，",
     );
     expect(view.container.textContent).not.toContain("行动前先问");
     expect(view.queryByRole("button", { name: "授予工具…" })).toBeNull();

@@ -24,6 +24,7 @@ import { ActionChips } from "@/components/what-if/action-chips";
 import { WhatIfResultView } from "@/components/what-if/what-if-result";
 import { shortName } from "@/lib/brand";
 import { isComposing } from "@/lib/composing";
+import { guardSubpage } from "@/lib/settings/audience";
 import {
   askWhatIf,
   checkWhatIf,
@@ -35,10 +36,17 @@ import { whatIfVocabularyQueryOptions } from "@/lib/what-if/queries";
  * `action` is an action to start from, as JSON: what "Try a change" on an Audit row's "Why did this
  * happen?" hands over, so the admin can change one thing and check again.
  */
-export const Route = createFileRoute("/_authed/admin/what-if")({
+export const Route = createFileRoute("/_authed/settings/approvals/what-if")({
   validateSearch: z.object({ action: z.string().optional() }),
+  // 审批与安全的子页（N45），只有团队版管理员进得去；旧地址 `/admin/what-if` 由 U50 转来。
+  beforeLoad: guardSubpage("team-admin", "/settings/approvals"),
   component: WhatIfPage,
 });
+
+const BACK = {
+  label: "审批与安全",
+  linkProps: { to: "/settings/approvals" as const, hash: "what-if" },
+};
 
 /** The longest question the server takes. */
 const QUESTION_LIMIT = 500;
@@ -96,7 +104,7 @@ function actionFrom(raw: string | undefined): WhatIfAction | null {
  * the question as the action, shown as chips the admin can change; Check then asks every control in
  * the order XiongBao asks them, and says which one decides.
  *
- * Under What happened in Admin, beside Audit, whose rows answer the same question about the past.
+ * 在审批与安全的最后一节，和审计记录同在一页话题下：审计记录的每一行回答的是过去的同一个问题。
  */
 function WhatIfPage() {
   const search = Route.useSearch();
@@ -160,6 +168,7 @@ function WhatIfPage() {
 
   return (
     <PageShell
+      backButton={BACK}
       description={`问问员工做某个动作时${shortName()}会怎么处理。每一道管控按${shortName()}检查的顺序作答，你能看到是哪一道做的决定。`}
       title="动作推演"
     >

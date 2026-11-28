@@ -984,9 +984,11 @@ test("a command the person declines on the Bot's own approval card is listed onc
   // Nothing reached the computer or its gate.
   expect(gated).toEqual([]);
   expect(direct.filter((route) => route === "/exec")).toEqual([]);
-  // The card says the same: declined, the command shown once. Activity's terminal block says it in its
-  // header and its status, so the word appears three times: once on the card and twice in the pane.
-  expect(view.getAllByText("已拒绝")).toHaveLength(3);
+  // The card says the same: not agreed, the command shown once. The employee's card says 「没同意」
+  // (spec §5.6: 「拒绝」 is the system approval's word), and Activity's terminal block says 「已拒绝」 in
+  // its header and its status.
+  expect(view.getAllByText("没同意")).toHaveLength(1);
+  expect(view.getAllByText("已拒绝")).toHaveLength(2);
   expect(activityOf(view).getAllByText("已拒绝")).toHaveLength(2);
   // The card's own command line, not the inline code the Bot wrote into its summary, which the card
   // now draws as markdown the way a reply would.

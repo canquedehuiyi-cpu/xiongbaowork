@@ -65,12 +65,6 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as AdminApprovals } from "@/routes/_authed/admin/approvals";
-import { Route as AdminApprovalsDescribe } from "@/routes/_authed/admin/approvals_.describe";
-import { Route as AdminApprovalsGuidance } from "@/routes/_authed/admin/approvals_.guidance";
-import { Route as AdminBoundaries } from "@/routes/_authed/admin/boundaries";
-import { Route as AdminBoundaryDetail } from "@/routes/_authed/admin/boundaries_.$index";
-import { Route as AdminBoundariesNew } from "@/routes/_authed/admin/boundaries_.new";
 import { Route as AdminComponentDetail } from "@/routes/_authed/admin/components/$name";
 import { Route as AdminComponents } from "@/routes/_authed/admin/components/index";
 import { Route as AdminCredentials } from "@/routes/_authed/admin/credentials";
@@ -95,7 +89,12 @@ import { Route as SettingsCredentialsNew } from "@/routes/_authed/settings/_pers
 import { Route as SettingsSkills } from "@/routes/_authed/settings/_personal/skills";
 import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/_personal/skills_.$slug";
 import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/_personal/skills_.new";
-import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals";
+import { Route as SettingsBoundaries } from "@/routes/_authed/settings/approvals/boundaries";
+import { Route as SettingsBoundaryDetail } from "@/routes/_authed/settings/approvals/boundaries_.$index";
+import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approvals/boundaries_.new";
+import { Route as SettingsApprovalsDescribe } from "@/routes/_authed/settings/approvals/describe";
+import { Route as SettingsApprovalsGuidance } from "@/routes/_authed/settings/approvals/guidance";
+import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals/index";
 import { Route as GalleryDetail } from "@/routes/_authed/settings/components-gallery/$name";
 import { Route as SettingsComponentsGallery } from "@/routes/_authed/settings/components-gallery/index";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
@@ -111,6 +110,7 @@ import {
 } from "../../scripts/acceptance/i18n-scan";
 import { addressOf, SCANNED } from "./i18n-route-table";
 import { settleReactWork } from "./settle-react-work";
+import { seedTeamAdmin } from "./team-admin-client";
 
 /**
  * DoD-7：主路径路由的 DOM 扫描，纯英文文字行 = 0。
@@ -161,11 +161,6 @@ const REVEAL_MS = 400;
  */
 const ROUTES = new Map<string, unknown>([
   ["/admin", Admin],
-  ["/admin/approvals", AdminApprovals],
-  ["/admin/approvals/describe", AdminApprovalsDescribe],
-  ["/admin/approvals/guidance", AdminApprovalsGuidance],
-  ["/admin/boundaries", AdminBoundaries],
-  ["/admin/boundaries/new", AdminBoundariesNew],
   ["/admin/components", AdminComponents],
   ["/admin/credentials", AdminCredentials],
   ["/admin/credentials/new", AdminCredentialsNew],
@@ -201,6 +196,10 @@ const ROUTES = new Map<string, unknown>([
   ["/pipelines", Pipelines],
   ["/settings", Settings],
   ["/settings/approvals", SettingsApprovals],
+  ["/settings/approvals/boundaries", SettingsBoundaries],
+  ["/settings/approvals/boundaries/new", SettingsBoundariesNew],
+  ["/settings/approvals/describe", SettingsApprovalsDescribe],
+  ["/settings/approvals/guidance", SettingsApprovalsGuidance],
   ["/settings/components-gallery", SettingsComponentsGallery],
   ["/settings/credentials", SettingsCredentials],
   ["/settings/credentials/new", SettingsCredentialsNew],
@@ -235,7 +234,7 @@ const ROUTES = new Map<string, unknown>([
   ["/tasks/$taskId", TaskDetail],
   ["/wakerflows/$flowId", WakerflowDetail],
   ["/wakerflows/import/$token", WakerflowImport],
-  ["/admin/boundaries/$index", AdminBoundaryDetail],
+  ["/settings/approvals/boundaries/$index", SettingsBoundaryDetail],
   ["/admin/components/$name", AdminComponentDetail],
   ["/admin/plugins/$key", AdminPluginDetail],
   ["/admin/plugins/$key/bots/$agentId", AdminPluginBots],
@@ -253,6 +252,7 @@ const MAIN_PATH = SCANNED.map((one) => ({
   params: one.params,
   states: one.states,
   minLines: one.minLines,
+  audience: one.audience,
 }));
 
 /*
@@ -611,6 +611,7 @@ async function linesOf(
   state: State,
   params?: Readonly<Record<string, string>>,
   file?: string,
+  audience?: "team-admin",
 ): Promise<string[]> {
   if (state === "pending") answerNothing();
   else if (state === "failed") answerFailing();
@@ -620,6 +621,8 @@ async function linesOf(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });
+  // 带受众守卫的页：先把团队版管理员放进缓存，守卫立刻放行（见 `Scanned.audience`）。
+  if (audience === "team-admin") seedTeamAdmin(client);
   /*
    * 伪装根 = `_authed` 那一层：真树里 `routes/_authed.tsx` 把 `<Outlet/>` 包在 `CopilotProvider` 里，
    * 会话页读运行时库的上下文（缺了外层 Provider 会直接抛错）。不包这一层，
@@ -750,9 +753,10 @@ async function scanOne(
   state: State,
   params?: Readonly<Record<string, string>>,
   file?: string,
+  audience?: "team-admin",
 ): Promise<RouteReport> {
   cleanup();
-  const lines = await linesOf(at, state, params, file);
+  const lines = await linesOf(at, state, params, file, audience);
   if (lines.includes(ROUTER_FALLBACK))
     throw new Error(
       `${at} · ${LABEL[state]} 渲染崩了（错误组件顶上来），这一条没扫到`,
@@ -812,10 +816,10 @@ describe("主路径没有纯英文文字行", () => {
     expect(problems).toEqual([]);
   });
 
-  for (const { at, file, params, states, minLines } of MAIN_PATH) {
+  for (const { at, file, params, states, minLines, audience } of MAIN_PATH) {
     for (const state of states ?? STATES) {
       test(`${at} · ${LABEL[state]}`, async () => {
-        const one = await scanOne(at, state, params, file);
+        const one = await scanOne(at, state, params, file, audience);
         scans.push(one);
         // 逐路由可下调（`Scanned.minLines`），理由写在台账那一条上。可以按状态各配一个。
         const floor =

@@ -2,7 +2,11 @@ import {
   useCopilotKit as useChatRuntime,
   useFrontendTool,
 } from "@copilotkit/react-core/v2";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  QueryClientContext,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { NOT_SHOWN, NOT_SHOWN_TAIL } from "@xiongbao/shared/component-markers";
 import {
   useCallback,
@@ -26,6 +30,11 @@ import {
   GalleryStreamingContext,
   TurnInFlightContext,
 } from "@/components/gallery/streaming";
+import {
+  approvalInboxOptions,
+  HELD_BY_SYSTEM_APPROVAL,
+  systemApprovalHolding,
+} from "@/lib/approvals";
 import {
   agentComponentsQueryOptions,
   announceGallery,
@@ -362,6 +371,8 @@ export function useDecisionTool(
   register: (tool: FrontendTool) => void = useHumanInTheLoopTool,
 ) {
   const description = held.get(spec.name);
+  // Absent in tests that register a decision on its own; then nothing is held back.
+  const queryClient = useContext(QueryClientContext);
   // The calls waiting for an answer, by tool call id: how to answer each, and how to stop listening.
   const waitingRef = useRef(
     new Map<string, { resolve: (result: unknown) => void; stop: () => void }>(),
@@ -375,9 +386,19 @@ export function useDecisionTool(
     waiting.resolve(result);
   }, []);
 
+  /*
+   * 员工的「向你确认」卡：同一个动作已经在等系统审批时不画，也不挂起，直接回给员工固定的那句话
+   * （spec §5.6、§14 问题 4）。先看审批收件箱查询的缓存；缓存没有，照常等回答，同时再读一次最新的收件箱
+   * （它每 10 秒才轮询一次，同一条消息里刚被拦下的那一步多半还没读到），读到了且这张卡还没人回答，就回
+   * 那句话。读不到收件箱就照常画卡。只看这一条，不看参数里的 `command`（计划「自定」）。
+   */
+  const gated = spec.name === "askApproval" ? queryClient : null;
   const handler = useCallback(
-    async (_args: unknown, context: ToolCallContext = {}) =>
-      new Promise<unknown>((resolve, reject) => {
+    async (_args: unknown, context: ToolCallContext = {}) => {
+      const holding = gated ? heldBySystemApproval(context) : undefined;
+      const cached = gated?.getQueryData(approvalInboxOptions().queryKey);
+      if (holding?.(cached)) return HELD_BY_SYSTEM_APPROVAL;
+      return new Promise<unknown>((resolve, reject) => {
         const signal = context.signal;
         if (signal?.aborted) {
           reject(new Error("Human-in-the-loop interaction aborted"));
@@ -390,12 +411,22 @@ export function useDecisionTool(
           reject(new Error("Human-in-the-loop interaction aborted"));
         };
         signal?.addEventListener("abort", onAbort, { once: true });
-        waitingRef.current.set(id, {
-          resolve,
-          stop: () => signal?.removeEventListener("abort", onAbort),
-        });
-      }),
-    [],
+        const stop = () => signal?.removeEventListener("abort", onAbort);
+        waitingRef.current.set(id, { resolve, stop });
+        if (!gated || !holding) return;
+        void gated
+          .fetchQuery({ ...approvalInboxOptions(), staleTime: 0 })
+          .then((inbox) => {
+            if (!holding(inbox)) return;
+            if (waitingRef.current.get(id)?.resolve !== resolve) return;
+            waitingRef.current.delete(id);
+            stop();
+            resolve(HELD_BY_SYSTEM_APPROVAL);
+          })
+          .catch(() => undefined);
+      });
+    },
+    [gated],
   );
 
   // Created once, for the same reason as `makeGalleryRender`.
@@ -409,6 +440,32 @@ export function useDecisionTool(
     handler,
     render: Render,
   } as FrontendTool);
+}
+
+/**
+ * 这次调用所在的对话和同一条助手消息里的工具调用，交给 `systemApprovalHolding` 判定；拿不到对话就是
+ * undefined（不判定，照常画卡）。
+ *
+ * 都取自 SDK 交给处理函数的运行时 agent（`ToolCallContext.agent`，即 ag-ui 的 `AbstractAgent`）：
+ * `agent.threadId` 是对话，系统审批的 `action.threadId` 记的就是它（`approval-context.ts` 送审时用的同一个
+ * 值）；`agent.messages` 里 `toolCalls` 含这次调用 id 的那条助手消息，它的全部 `toolCalls` 就是兄弟调用。
+ * 找不到那条消息时只用这次调用自己的 id。
+ */
+function heldBySystemApproval(context: ToolCallContext) {
+  const threadId = context.agent?.threadId;
+  const id = context.toolCall?.id;
+  if (!threadId || !id) return undefined;
+  const message = context.agent?.messages?.find(
+    (candidate) =>
+      candidate.role === "assistant" &&
+      candidate.toolCalls?.some((call) => call.id === id),
+  );
+  const calls =
+    message?.role === "assistant" && message.toolCalls
+      ? message.toolCalls.map((call) => call.id)
+      : [id];
+  return (inbox: Parameters<typeof systemApprovalHolding>[0]) =>
+    systemApprovalHolding(inbox, threadId, calls);
 }
 
 /**

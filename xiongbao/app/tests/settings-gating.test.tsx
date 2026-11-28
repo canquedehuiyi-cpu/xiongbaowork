@@ -19,6 +19,7 @@ import {
   type AudienceName,
   OfflineWebSocket,
   renderAt,
+  spyScrollIntoView,
   stubFetchFor,
 } from "./settings-audience-kit";
 import { settleReactWork } from "./settle-react-work";
@@ -196,5 +197,106 @@ describe("renderAt 夹具", () => {
     queryClient.clear();
     const member = await renderAt("/admin/proactive", "team-member");
     expect(member.finalHref()).toBe("/");
+  }, 60000);
+});
+
+/* -------------------- 审批与安全（Task 9，spec §5.3.3 前五项） -------------------- */
+
+describe("审批与安全页", () => {
+  test("页标题审批与安全；第一节「你的设置」里第一个开关叫「改动前先问我」", async () => {
+    const { container } = await renderAt("/settings/approvals", "team-admin");
+    expect(container.querySelector("h1")?.textContent).toBe("审批与安全");
+    const first = container.querySelector("section#my-approvals");
+    expect(first?.querySelector("h2")?.textContent).toBe("你的设置");
+    expect(
+      first?.querySelector('[role="switch"]')?.getAttribute("aria-label"),
+    ).toBe("改动前先问我");
+    expect(first?.textContent).toContain("自动审查");
+    expect(first?.textContent).not.toContain("自动审核");
+    expect(container.textContent).not.toContain("员工动手之前");
+    expect(container.textContent).not.toContain("做任何改动前都先问我");
+  }, 60000);
+
+  test("没有「等你处理」，也没有「团队设置……在 管理 → 审批」的提示（D02、D03）", async () => {
+    const { container } = await renderAt("/settings/approvals", "team-admin");
+    expect(container.textContent).not.toContain("等你处理");
+    expect(container.textContent).not.toContain("管理 → 审批");
+    expect(container.textContent).not.toContain("团队设置、共享账号申请");
+  }, 60000);
+
+  test("节的锚点：你的设置、规则、共享给你的员工、审计记录，然后是管理员的团队节", async () => {
+    const { container } = await renderAt("/settings/approvals", "team-admin");
+    const ids = [...container.querySelectorAll("section[id]")].map(
+      (node) => node.id,
+    );
+    expect(ids).toEqual([
+      "my-approvals",
+      "my-rules",
+      "shared-consents",
+      "audit",
+      "team-approvals",
+      "always-ask",
+      "desktop-words",
+      "team-rules",
+      "boundaries",
+      "records",
+      "what-if",
+    ]);
+    expect(container.querySelector("section#my-rules h2")?.textContent).toBe(
+      "对所有员工生效的规则",
+    );
+    expect(container.querySelector("section#audit h2")?.textContent).toBe(
+      "审计记录",
+    );
+  }, 60000);
+
+  test("共享给你的员工只在团队版画（▲）", async () => {
+    const member = await renderAt("/settings/approvals", "team-member");
+    expect(
+      member.container.querySelector("section#shared-consents"),
+    ).not.toBeNull();
+    cleanup();
+    queryClient.clear();
+    const personal = await renderAt("/settings/approvals", "personal");
+    expect(
+      personal.container.querySelector("section#my-approvals"),
+    ).not.toBeNull();
+    expect(
+      personal.container.querySelector("section#shared-consents"),
+    ).toBeNull();
+    expect(personal.container.textContent).not.toContain("共享给你的员工");
+  }, 60000);
+
+  test("审计记录一行：个人版所有人看得到；团队版只有管理员看得到（D11）", async () => {
+    const row = (container: HTMLElement) =>
+      container.querySelector("section#audit a");
+    const personal = await renderAt("/settings/approvals", "personal");
+    expect(row(personal.container)?.getAttribute("href")).toBe(
+      "/settings/approvals/audit",
+    );
+    cleanup();
+    queryClient.clear();
+    const admin = await renderAt("/settings/approvals", "team-admin");
+    expect(row(admin.container)?.getAttribute("href")).toBe(
+      "/settings/approvals/audit",
+    );
+    cleanup();
+    queryClient.clear();
+    const member = await renderAt("/settings/approvals", "team-member");
+    expect(
+      member.container.querySelector("section#my-approvals"),
+    ).not.toBeNull();
+    expect(member.container.querySelector("section#audit")).toBeNull();
+    expect(member.container.textContent).not.toContain("审计记录");
+  }, 120000);
+
+  test("地址里的锚点滚到对应的节", async () => {
+    const { scrolled, restore } = spyScrollIntoView();
+    try {
+      await renderAt("/settings/approvals#my-rules", "team-admin");
+      await waitFor(() => expect(scrolled).toContain("my-rules"));
+    } finally {
+      restore();
+    }
   }, 60000);
 });

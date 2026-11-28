@@ -43,12 +43,22 @@ export function managePaths(edition: "team" | "personal") {
       computers: () =>
         linkOptions({ to: "/settings/devices", hash: "this-computer" }),
       /*
-       * What the trail is called, on its page and wherever another page sends a person to it:
-       * 活动 where one person reads what their own Bots did, 审计 under Admin, where an admin reviews
-       * everybody's Bots for policy.
+       * What the trail is called, on its page and wherever another page sends a person to it: 审计记录
+       * in both editions, a page under 审批与安全. Here a person reads what their own Bots did; in the
+       * team edition an admin reads everybody's.
        */
-      auditLabel: "活动",
-      audit: () => linkOptions({ to: "/settings/activity" }),
+      auditLabel: "审计记录",
+      audit: () => linkOptions({ to: "/settings/approvals/audit" }),
+      /*
+       * 审批与安全里团队版管理员那几行指向的子页。个人版进不去这些页（守卫送回 /settings），这几个只是让
+       * 两个版本的形状一致。
+       */
+      reviewerGuidance: () =>
+        linkOptions({ to: "/settings/approvals/guidance" }),
+      describeTeamRules: () =>
+        linkOptions({ to: "/settings/approvals/describe" }),
+      boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
+      whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
       /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
       deploymentName: productName(),
       /** Which edition these paths are for, for the sentences that differ beyond a name. */
@@ -84,8 +94,14 @@ export function managePaths(edition: "team" | "personal") {
     // 电脑与设备里团队的电脑一节；锚点与 SETTINGS_MOVES 的 U51 一致。
     computers: () =>
       linkOptions({ to: "/settings/devices", hash: "team-computers" }),
-    auditLabel: "审计",
-    audit: () => linkOptions({ to: "/admin/audit" }),
+    auditLabel: "审计记录",
+    audit: () => linkOptions({ to: "/settings/approvals/audit" }),
+    /* 审批与安全里团队版管理员那几行指向的子页（N17、N18、N04、N45）。 */
+    reviewerGuidance: () => linkOptions({ to: "/settings/approvals/guidance" }),
+    describeTeamRules: () =>
+      linkOptions({ to: "/settings/approvals/describe" }),
+    boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
+    whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
     deploymentName: "本部署",
     edition: "team" as const,
   };
@@ -113,7 +129,6 @@ export function personalAppsAddress(rest: string): string {
 const MOVED: readonly (readonly [admin: string, settings: string])[] = [
   ["/admin/skills", "/settings/skills"],
   ["/admin/credentials", "/settings/credentials"],
-  ["/admin/audit", "/settings/activity"],
 ];
 
 /**

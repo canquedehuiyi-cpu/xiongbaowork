@@ -223,7 +223,7 @@ const hrefOf = (node: Element | null | undefined) =>
 const textOf = (node: Element | null | undefined) =>
   node?.textContent?.replace(/\s+/g, " ").trim();
 
-test("更多 carries 团队 Bot and 审批 after 组团流程, and each opens its page", async () => {
+test("更多 carries 团队 Bot and 待审批 after 组团流程, and each opens its page", async () => {
   const { view, router } = renderApp("/tasks", client());
   await userEvent.click(await view.findByRole("button", { name: "更多" }));
   const more = view.getByRole("navigation", { name: "更多入口" });
@@ -234,20 +234,20 @@ test("更多 carries 团队 Bot and 审批 after 组团流程, and each opens it
   ).toEqual([
     ["组团流程", "/pipelines"],
     ["团队 Bot", "/team-bots"],
-    ["审批", "/approvals"],
+    ["待审批", "/approvals"],
   ]);
-  await userEvent.click(within(more).getByRole("link", { name: "审批" }));
+  await userEvent.click(within(more).getByRole("link", { name: "待审批" }));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe("/approvals"),
   );
   expect(
     within(more)
-      .getByRole("link", { name: "审批" })
+      .getByRole("link", { name: "待审批" })
       .getAttribute("aria-current"),
   ).toBe("page");
 });
 
-test("on 审批 or 团队 Bot, 更多 is open with that entry marked", async () => {
+test("on 待审批 or 团队 Bot, 更多 is open with that entry marked", async () => {
   const { view } = renderApp("/team-bots", client());
   const more = await view.findByRole("navigation", { name: "更多入口" });
   expect(
@@ -343,7 +343,7 @@ function renderRoute(
   return { view, router };
 }
 
-test("审批 is a page again; an administrator changes the team's settings and rules on it", async () => {
+test("待审批 is a page of what waits: no settings, rules or team settings on it", async () => {
   answer = (url) =>
     url === "/api/approvals" ? Response.json(INBOX) : undefined;
   const { view, router } = renderRoute(
@@ -352,19 +352,13 @@ test("审批 is a page again; an administrator changes the team's settings and r
     client("admin"),
   );
   expect(
-    await view.findByRole("heading", { level: 1, name: "审批" }),
+    await view.findByRole("heading", { level: 1, name: "待审批" }),
   ).toBeTruthy();
-  expect(await view.findByRole("heading", { name: "团队设置" })).toBeTruthy();
-  expect(view.getByRole("heading", { name: "等你处理" })).toBeTruthy();
-  expect(router.state.location.pathname).toBe("/approvals");
-});
-
-test("a member's 审批 page has no team settings to change", async () => {
-  answer = (url) =>
-    url === "/api/approvals" ? Response.json(INBOX) : undefined;
-  const { view } = renderRoute(ApprovalsRoute, "/approvals", client("user"));
   expect(await view.findByRole("heading", { name: "等你处理" })).toBeTruthy();
-  expect(view.queryByRole("heading", { name: "团队设置" })).toBeNull();
+  for (const gone of ["你的设置", "规则", "团队设置"])
+    expect(view.queryByRole("heading", { name: gone })).toBeNull();
+  expect(view.queryByRole("switch")).toBeNull();
+  expect(router.state.location.pathname).toBe("/approvals");
 });
 
 test("团队 Bot is a page again, listing what teammates published", async () => {
@@ -545,37 +539,44 @@ test("routing that cannot be read says so on the employee's page", async () => {
   );
 });
 
-test("a member's 审批 page has no access requests either", async () => {
+test("a member's 待审批 page has no access requests or shared-use requests", async () => {
   answer = (url) =>
     url === "/api/approvals" ? Response.json(INBOX) : undefined;
   const { view } = renderRoute(ApprovalsRoute, "/approvals", client("user"));
   expect(await view.findByRole("heading", { name: "等你处理" })).toBeTruthy();
   expect(view.queryByRole("heading", { name: "访问申请" })).toBeNull();
+  expect(view.queryByRole("heading", { name: "团队账号使用申请" })).toBeNull();
 });
 
-test("an administrator's switch on 审批 changes the team's settings", async () => {
-  answer = (url, method) =>
+test("管理员在待审批看得到访问申请和团队账号使用申请", async () => {
+  answer = (url) =>
     url === "/api/approvals"
       ? Response.json(INBOX)
-      : url === "/api/approvals/team" && method === "PATCH"
-        ? Response.json({ ok: true })
-        : url === "/api/plugins/access-requests"
-          ? Response.json({ requests: [] })
+      : url === "/api/plugins/access-requests"
+        ? Response.json({ requests: [] })
+        : url === "/api/plugins/shared-use"
+          ? Response.json({
+              requests: [
+                {
+                  id: "su-1",
+                  botName: "小报",
+                  title: "Gmail",
+                  reason: "grant",
+                  current: null,
+                  proposed: {
+                    audience: "team",
+                    outsideInput: false,
+                    members: [],
+                  },
+                },
+              ],
+            })
           : undefined;
   const { view } = renderRoute(ApprovalsRoute, "/approvals", client("admin"));
   expect(await view.findByRole("heading", { name: "访问申请" })).toBeTruthy();
-  await userEvent.click(
-    await view.findByRole("switch", { name: "要求所有人开启自动审查" }),
-  );
-  await waitFor(() =>
-    expect(writes).toEqual([
-      {
-        url: "/api/approvals/team",
-        method: "PATCH",
-        body: { enforceAutoReview: true },
-      },
-    ]),
-  );
+  expect(
+    await view.findByRole("heading", { name: "团队账号使用申请" }),
+  ).toBeTruthy();
 });
 
 test("an administrator can start a chat only with what is published to them; the rest is listed apart", async () => {

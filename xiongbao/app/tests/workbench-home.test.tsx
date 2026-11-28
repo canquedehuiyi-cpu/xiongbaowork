@@ -285,12 +285,12 @@ const APPS: readonly (readonly [string, string])[] = [
   ["连接", "/connections"],
   ["组团流程", "/pipelines"],
   ["团队 Bot", "/team-bots"],
-  ["审批", "/approvals"],
+  ["待审批", "/approvals"],
 ];
 
 const ADMIN: readonly (readonly [string, string])[] = [
   ["模型与套餐", "/admin/providers"],
-  ["审计记录", "/admin/audit"],
+  ["审计记录", "/settings/approvals/audit"],
   ["平台设置", "/admin/platform"],
 ];
 
@@ -448,10 +448,10 @@ describe("工作台首页", () => {
     expect(view.queryByText(/日报/)).toBeNull();
   });
 
-  test("「审批」格子的说明是「等你拍板」", async () => {
+  test("「待审批」格子的说明是「等你拍板」", async () => {
     const { view } = renderHome();
     const apps = within(await view.findByRole("region", { name: "应用" }));
-    const link = apps.getByRole("link", { name: "审批" });
+    const link = apps.getByRole("link", { name: "待审批" });
     const detail = document.getElementById(
       link.getAttribute("aria-describedby") ?? "",
     );

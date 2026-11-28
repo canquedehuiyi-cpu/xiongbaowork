@@ -338,7 +338,7 @@ test("Welcome asks to set up permissions, with Always ask before making changes 
   const permissions = view.getByRole("heading", { name: "设置权限" });
   expect(permissions.tagName).toBe("H2");
   const ask = await view.findByRole("switch", {
-    name: "做任何改动前都先问我",
+    name: "改动前先问我",
   });
   // A real control: with the words, and nowhere inside the inert illustration.
   expect(ask.closest("[data-onboarding-intro]")).not.toBeNull();
@@ -360,7 +360,7 @@ test("Welcome says what always asks before the switch, and the switch says it co
   await heading(view, WELCOME);
 
   const ask = await view.findByRole("switch", {
-    name: "做任何改动前都先问我",
+    name: "改动前先问我",
   });
   const always = view.getByText(
     /^员工在你的应用或网站上删除、发送、分享或发布内容之前，总会先征得你的同意。/,
@@ -374,7 +374,7 @@ test("Welcome says what always asks before the switch, and the switch says it co
   ).toBeTruthy();
 
   const row = ask.closest("[data-slot='item']");
-  expect(row?.textContent).toContain("做任何改动前都先问我");
+  expect(row?.textContent).toContain("改动前先问我");
   expect(row?.textContent).toContain(
     "对你的应用、网站和文件的每一处改动都要先经你同意，日常的编辑和更新也不例外。",
   );
@@ -399,7 +399,7 @@ test("switching Always ask before making changes on Welcome saves it, and moves 
   await heading(view, WELCOME);
 
   const ask = await view.findByRole("switch", {
-    name: "做任何改动前都先问我",
+    name: "改动前先问我",
   });
   await waitFor(() => expect(ask.hasAttribute("data-disabled")).toBe(false));
   expect(ask.getAttribute("aria-checked")).toBe("false");
@@ -410,7 +410,7 @@ test("switching Always ask before making changes on Welcome saves it, and moves 
   await waitFor(() =>
     expect(
       view
-        .getByRole("switch", { name: "做任何改动前都先问我" })
+        .getByRole("switch", { name: "改动前先问我" })
         .getAttribute("aria-checked"),
     ).toBe("true"),
   );

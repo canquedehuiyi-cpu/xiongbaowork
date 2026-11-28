@@ -46,6 +46,66 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     hash: "this-computer",
     kept: true,
   },
+  // 审批收件箱搬回 /approvals：群里「去审批」带着 focus 的旧链接。不带 focus 的 /settings/approvals 是审批与安全页本身。
+  {
+    id: "U41",
+    from: "/settings/approvals",
+    to: "/approvals",
+    search: ["focus"],
+    only: (search) => typeof search.focus === "string",
+  },
+  // 审批与安全的子页（Task 11）。U42、U45 也是动作推演（server/src/what-if-check.ts）发来的地址。
+  {
+    id: "U42",
+    from: "/admin/approvals",
+    to: "/settings/approvals",
+    hash: "team-approvals",
+  },
+  {
+    id: "U43",
+    from: "/admin/approvals/guidance",
+    to: "/settings/approvals/guidance",
+  },
+  {
+    id: "U44",
+    from: "/admin/approvals/describe",
+    to: "/settings/approvals/describe",
+  },
+  {
+    id: "U45",
+    from: "/admin/boundaries",
+    to: "/settings/approvals/boundaries",
+  },
+  // 具体的 /new 排在参数的 /$index 前面。
+  {
+    id: "U46",
+    from: "/admin/boundaries/new",
+    to: "/settings/approvals/boundaries/new",
+  },
+  {
+    id: "U47",
+    from: "/admin/boundaries/$index",
+    to: "/settings/approvals/boundaries/$index",
+  },
+  // 审计记录读 `?bot=`（某位员工的记录），动作推演读 `?action=`（推演一条动作）：旧链接带着它们来。
+  {
+    id: "U48",
+    from: "/admin/audit",
+    to: "/settings/approvals/audit",
+    search: ["bot"],
+  },
+  {
+    id: "U49",
+    from: "/settings/activity",
+    to: "/settings/approvals/audit",
+    search: ["bot"],
+  },
+  {
+    id: "U50",
+    from: "/admin/what-if",
+    to: "/settings/approvals/what-if",
+    search: ["action"],
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

@@ -230,8 +230,11 @@ afterAll(async () => {
 const LOAD = { timeout: 25000 };
 const TEST_MS = 30000;
 
-function openAt(path: string) {
-  queryClient.setQueryData(authKeys.currentUser(), member);
+function openAt(path: string, as: "member" | "admin" = "member") {
+  queryClient.setQueryData(
+    authKeys.currentUser(),
+    as === "admin" ? { ...member, role: "admin" } : member,
+  );
   const router = createRouter({
     routeTree,
     context: { queryClient },
@@ -263,13 +266,17 @@ function expected(row: SettingsMove): string {
 }
 
 describe("每一行经真实路由落到新地址", () => {
+  /*
+   * 以团队版管理员打开（能力接口没答，按团队版）：只有管理员进得去的子页（`guardSubpage("team-admin")`）
+   * 才不被守卫送走。成员与个人版的去向由各行的专门用例覆盖。
+   */
   for (const row of SETTINGS_MOVES) {
     // 带 only 的行要特定的查询参数才转，由各自的专门用例覆盖。
     if (row.only) continue;
     test(
       `${row.id} ${row.from} 落到 ${row.to}${row.hash ? `#${row.hash}` : ""}`,
       async () => {
-        const { finalHref } = openAt(sample(row));
+        const { finalHref } = openAt(sample(row), "admin");
         await waitFor(() => expect(finalHref()).toBe(expected(row)), LOAD);
       },
       TEST_MS,
@@ -376,3 +383,170 @@ test("服务器发来的电脑页旧地址换成新地址（部署清单、动�
     "/settings/devices#this-computer",
   );
 });
+
+/* -------------------- U41：审批收件箱的 focus 链接（Task 9） -------------------- */
+
+test("U41 /settings/approvals?focus=r1 转到 /approvals?focus=r1；不带 focus 不转", () => {
+  expect(resolveMove("/settings/approvals", { focus: "r1" })).toBe(
+    "/approvals?focus=r1",
+  );
+  expect(resolveMove("/settings/approvals", {})).toBeNull();
+  expect(resolveMove("/settings/approvals", { focus: 1 })).toBeNull();
+  expect(movedHref("/settings/approvals?focus=r1")).toBe("/approvals?focus=r1");
+  expect(movedHref("/settings/approvals#my-rules")).toBe(
+    "/settings/approvals#my-rules",
+  );
+});
+
+test("U41 经真实路由：带 focus 落到 /approvals?focus=r1，不带 focus 留在审批与安全", async () => {
+  const withFocus = await renderAt(
+    "/settings/approvals?focus=r1",
+    "team-member",
+  );
+  expect(withFocus.finalHref()).toBe("/approvals?focus=r1");
+  cleanup();
+  queryClient.clear();
+  const plain = await renderAt("/settings/approvals", "team-member");
+  expect(plain.finalHref()).toBe("/settings/approvals");
+  expect(plain.container.querySelector("h1")?.textContent).toBe("审批与安全");
+}, 90000);
+
+/* -------------------- U42–U50：审批与安全的子页（Task 11） -------------------- */
+
+test("服务器发来的动作推演旧地址换成新地址（U42、U45）", () => {
+  expect(movedHref("/admin/approvals")).toBe(
+    "/settings/approvals#team-approvals",
+  );
+  expect(movedHref("/admin/boundaries")).toBe("/settings/approvals/boundaries");
+  expect(movedHref("/admin/boundaries/3")).toBe(
+    "/settings/approvals/boundaries/3",
+  );
+  expect(movedHref("/admin/what-if")).toBe("/settings/approvals/what-if");
+  expect(movedHref("/admin/audit")).toBe("/settings/approvals/audit");
+  expect(movedHref("/settings/activity")).toBe("/settings/approvals/audit");
+});
+
+test("U48–U50 带着地址参数走：?bot= 和 ?action= 不丢", () => {
+  expect(movedHref("/admin/audit?bot=b1")).toBe(
+    "/settings/approvals/audit?bot=b1",
+  );
+  expect(movedHref("/settings/activity?bot=b1")).toBe(
+    "/settings/approvals/audit?bot=b1",
+  );
+  expect(movedHref("/admin/what-if?action=a1")).toBe(
+    "/settings/approvals/what-if?action=a1",
+  );
+});
+
+/** 返回按钮：文字是审批与安全、指向审批与安全某一节的那个链接。 */
+function backLink(container: HTMLElement): string | null {
+  const link = [...container.querySelectorAll("a")].find(
+    (a) =>
+      a.textContent?.trim() === "审批与安全" &&
+      (a.getAttribute("href") ?? "").startsWith("/settings/approvals#"),
+  );
+  return link?.getAttribute("href") ?? null;
+}
+
+test("U45 /admin/boundaries 去 /settings/approvals/boundaries，返回按钮回审批与安全", async () => {
+  const { container, finalHref } = await renderAt(
+    "/admin/boundaries",
+    "team-admin",
+  );
+  expect(finalHref()).toBe("/settings/approvals/boundaries");
+  expect(container.querySelector("h1")?.textContent).toBe("边界规则");
+  expect(backLink(container)).toBe("/settings/approvals#boundaries");
+}, 60000);
+
+test("U49 /settings/activity 与 U48 /admin/audit 都去 /settings/approvals/audit，标题审计记录", async () => {
+  const personal = await renderAt("/settings/activity", "personal");
+  expect(personal.finalHref()).toBe("/settings/approvals/audit");
+  expect(personal.container.querySelector("h1")?.textContent).toBe("审计记录");
+  expect(backLink(personal.container)).toBe("/settings/approvals#audit");
+  cleanup();
+  queryClient.clear();
+  const admin = await renderAt("/admin/audit", "team-admin");
+  expect(admin.finalHref()).toBe("/settings/approvals/audit");
+  expect(admin.container.querySelector("h1")?.textContent).toBe("审计记录");
+  expect(backLink(admin.container)).toBe("/settings/approvals#audit");
+}, 120000);
+
+test("U48–U50 路由级：参数在整条重定向里还在", async () => {
+  const audit = await renderAt("/admin/audit?bot=b1", "team-admin");
+  expect(audit.finalHref()).toBe("/settings/approvals/audit?bot=b1");
+  cleanup();
+  queryClient.clear();
+  const activity = await renderAt("/settings/activity?bot=b1", "personal");
+  expect(activity.finalHref()).toBe("/settings/approvals/audit?bot=b1");
+  cleanup();
+  queryClient.clear();
+  const whatIf = await renderAt("/admin/what-if?action=a1", "team-admin");
+  expect(whatIf.finalHref()).toBe("/settings/approvals/what-if?action=a1");
+}, 180000);
+
+test("团队版成员打开 /settings/approvals/boundaries 被送回 /settings/approvals", async () => {
+  const { container, finalHref } = await renderAt(
+    "/settings/approvals/boundaries",
+    "team-member",
+  );
+  expect(finalHref()).toBe("/settings/approvals");
+  expect(container.querySelector("h1")?.textContent).toBe("审批与安全");
+}, 60000);
+
+test("个人版打开 /admin/boundaries：U45 → /settings/approvals/boundaries → 送回 /settings", async () => {
+  const { finalHref } = await renderAt("/admin/boundaries", "personal");
+  expect(finalHref()).toBe("/settings");
+}, 60000);
+
+test("团队版成员打开审计记录（新旧地址）被送回 /settings/approvals", async () => {
+  const fresh = await renderAt("/settings/approvals/audit", "team-member");
+  expect(fresh.finalHref()).toBe("/settings/approvals");
+  cleanup();
+  queryClient.clear();
+  const old = await renderAt("/admin/audit", "team-member");
+  expect(old.finalHref()).toBe("/settings/approvals");
+}, 120000);
+
+describe("只有团队版管理员进得去的子页：成员被送回审批与安全", () => {
+  for (const path of [
+    "/settings/approvals/boundaries/new",
+    "/settings/approvals/boundaries/0",
+    "/settings/approvals/guidance",
+    "/settings/approvals/describe",
+    "/settings/approvals/what-if",
+    "/admin/approvals/guidance",
+    "/admin/what-if",
+  ]) {
+    test(
+      path,
+      async () => {
+        const { finalHref } = openAt(path);
+        await waitFor(
+          () => expect(finalHref()).toBe("/settings/approvals"),
+          LOAD,
+        );
+      },
+      TEST_MS,
+    );
+  }
+});
+
+test("U42 /admin/approvals 对成员落在审批与安全页顶，团队的审批设置一节不画、不报错", async () => {
+  const { container, finalHref } = await renderAt(
+    "/admin/approvals",
+    "team-member",
+  );
+  expect(finalHref()).toBe("/settings/approvals#team-approvals");
+  expect(container.querySelector("h1")?.textContent).toBe("审批与安全");
+  expect(container.querySelector("#team-approvals")).toBeNull();
+  expect(container.textContent).not.toContain("出了点问题");
+}, 60000);
+
+test("U42 /admin/approvals 对管理员落到团队的审批设置一节", async () => {
+  const { container, finalHref } = await renderAt(
+    "/admin/approvals",
+    "team-admin",
+  );
+  expect(finalHref()).toBe("/settings/approvals#team-approvals");
+  expect(container.querySelector("section#team-approvals")).not.toBeNull();
+}, 60000);

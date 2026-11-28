@@ -642,7 +642,7 @@ export function GroupLine({
             </span>{" "}
             <Link
               className="font-medium underline underline-offset-2"
-              to="/settings/approvals"
+              to="/approvals"
               /*
                * The line knows which approval would resume it, so the link names it and the page
                * lands on that row. A durable wait has none -- nothing to land on -- and goes to the

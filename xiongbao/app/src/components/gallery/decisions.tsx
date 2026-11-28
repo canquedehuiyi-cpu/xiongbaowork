@@ -1,7 +1,14 @@
-import type { DecisionToolName } from "@xiongbao/shared/decision-tools";
-import { useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
+import {
+  DECISION_TOOL_BUILD,
+  type DecisionToolName,
+} from "@xiongbao/shared/decision-tools";
+import { useContext, useState } from "react";
 import { z } from "zod";
 import { DecisionCard, OTHER } from "@/components/decisions/decision-card";
+import { useBotNames } from "@/lib/agents/bot-names";
+import { HELD_BY_SYSTEM_APPROVAL } from "@/lib/approvals";
+import { useDeclaredBotId } from "@/lib/copilot/active-bot";
 import type { GalleryComponent } from "@/lib/copilot/gallery-registry";
 import { GalleryFrame } from "./frame";
 import { GalleryMarkdown } from "./markdown";
@@ -43,13 +50,57 @@ export const ApprovalCardProps = z.object({
     .string()
     .optional()
     .describe(
-      "When you are asking before running a command on your computer: that command, exactly as you will run it. It is shown on the card, and listed with their answer in your computer's Activity.",
+      "只在用你自己带的、系统没给你的工具运行命令、并且要先问对方时填：照你要运行的原样写。它显示在卡片上，并和对方的回答一起列在电脑的活动里。系统给你的工具运行命令时由系统审批，不要为它画这张卡。",
     ),
-  approveLabel: z.string().optional().describe("Defaults to Approve"),
-  rejectLabel: z.string().optional().describe("Defaults to Decline"),
+  approveLabel: z
+    .string()
+    .optional()
+    .describe(
+      "默认「同意」。「批准」「允许」这类系统审批的词会被换回「同意」。",
+    ),
+  rejectLabel: z.string().optional().describe("默认「不同意」。"),
 });
 
 type ApprovalArgs = z.infer<typeof ApprovalCardProps>;
+
+/**
+ * 系统审批卡的按钮词（spec §5.6 第 3 条）。员工卡用了就像系统在问，点了却只是回答员工，所以去掉空白后
+ * 等于或以这些词开头的一律换成默认词。
+ */
+const SYSTEM_DECISION_WORDS = ["批准", "允许", "允许一次", "同意执行"];
+
+/** 冒充系统的按钮词换成默认词 */
+export function safeDecisionLabel(
+  label: string | undefined,
+  fallback: "同意" | "不同意",
+): string {
+  const bare = (label ?? "").replace(/\s+/g, "");
+  if (!bare) return fallback;
+  return SYSTEM_DECISION_WORDS.some((word) => bare.startsWith(word))
+    ? fallback
+    : (label ?? "").trim();
+}
+
+/** 员工卡卡底的那行小字：和系统审批卡分开（§5.6 外观区分）。 */
+const NOT_A_SYSTEM_APPROVAL =
+  "这是员工的提问，不是系统审批。受保护的动作由系统另行审批。";
+
+const askedBy = (name: string) => `${name || "员工"}在问你`;
+
+/**
+ * 卡顶「<员工名>在问你」。名字取对话所在屏幕的员工（渲染时拿不到调用方，授权卡片也按这位读），只在有
+ * 查询客户端时去读名册：组件展示页的预览和测试里没有，写「员工在问你」。
+ */
+function AskingBot() {
+  const queryClient = useContext(QueryClientContext);
+  const botId = useDeclaredBotId();
+  return queryClient && botId ? <NamedAskingBot botId={botId} /> : askedBy("");
+}
+
+function NamedAskingBot({ botId }: { botId: string }) {
+  const nameFor = useBotNames();
+  return askedBy(nameFor(botId));
+}
 
 export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
   const { args, status, respond } = props;
@@ -62,9 +113,12 @@ export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
       </GalleryFrame>
     );
   }
+  // 同一个动作已经在等系统审批，处理函数没让它挂起（gallery-tools.tsx）：这张卡不画。
+  if (status === "complete" && props.result === HELD_BY_SYSTEM_APPROVAL)
+    return null;
 
-  const approve = args.approveLabel ?? "批准";
-  const decline = args.rejectLabel ?? "拒绝";
+  const approve = safeDecisionLabel(args.approveLabel, "同意");
+  const decline = safeDecisionLabel(args.rejectLabel, "不同意");
   const decided =
     status === "complete" ? readDecision(props.result) : undefined;
   const command = args.command?.trim() || undefined;
@@ -78,9 +132,9 @@ export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
       answer={
         decided
           ? decided.decision === "approved"
-            ? { label: "已批准", choice: approve, tone: "positive" }
+            ? { label: "已同意", choice: approve, tone: "positive" }
             : decided.decision === "declined"
-              ? { label: "已拒绝", choice: decline, tone: "negative" }
+              ? { label: "没同意", choice: decline, tone: "negative" }
               : { label: "已回答", note: decided.note, tone: "neutral" }
           : undefined
       }
@@ -103,9 +157,11 @@ export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
         {
           value: "declined",
           label: decline,
-          description: "员工不会做，并且会知道你拒绝了。",
+          description: "员工不会做，并且会知道你没同意。",
         },
       ]}
+      footnote={NOT_A_SYSTEM_APPROVAL}
+      kicker={<AskingBot />}
       other={{ placeholder: "跟员工说点别的…" }}
       submitting={sending || !respond}
       title={args.title}
@@ -260,11 +316,10 @@ function readChoice(
 export const GALLERY: GalleryComponent[] = [
   {
     name: "askApproval" satisfies DecisionToolName,
-    title: "Approval",
+    title: DECISION_TOOL_BUILD.askApproval.title,
     kind: "decision",
-    summary: "请你批准或拒绝一件事，员工会等你回答。",
-    description:
-      "Ask the person to approve or decline something, and wait for their answer. You are given their decision: `approved`, `declined`, or `other` with `note`, what they wrote instead. Use it only before something you cannot undo that nothing else asks them about (your instructions say which kinds of action the person is already asked about), or for a decision only they can make. Do not use it to confirm a step they already asked you to take.",
+    summary: "员工遇到只有你能做的决定时向你确认，会等你回答。",
+    description: DECISION_TOOL_BUILD.askApproval.buildDescription,
     parameters: ApprovalCardProps,
     Component: ApprovalCard as GalleryComponent["Component"],
     preview: {
@@ -286,11 +341,10 @@ export const GALLERY: GalleryComponent[] = [
   },
   {
     name: "askChoice" satisfies DecisionToolName,
-    title: "Choice",
+    title: DECISION_TOOL_BUILD.askChoice.title,
     kind: "decision",
     summary: "请你从几个选项里选一个，员工会等你回答。",
-    description:
-      "Ask the person to pick one of several options, and wait for their answer. Use it only when the options lead to materially different work and nothing you can read settles it; otherwise pick the most reasonable one, say which, and carry on. You are given the id of the option they chose as `choice`, or `answer`, what they wrote instead.",
+    description: DECISION_TOOL_BUILD.askChoice.buildDescription,
     parameters: ChoiceCardProps,
     Component: ChoiceCard as GalleryComponent["Component"],
     preview: {

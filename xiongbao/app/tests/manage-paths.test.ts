@@ -42,7 +42,8 @@ describe("where the pages a person manages live", () => {
     expect(href(paths.newCredential())).toBe("/admin/credentials/new");
     // 电脑与设备的团队的电脑一节，与 movedHref("/admin/computers") 同一处（U51）。
     expect(href(paths.computers())).toBe("/settings/devices#team-computers");
-    expect(href(paths.audit())).toBe("/admin/audit");
+    expect(href(paths.audit())).toBe("/settings/approvals/audit");
+    expect(paths.auditLabel).toBe("审计记录");
     expect(paths.pluginsLabel).toBe("插件");
   });
 
@@ -75,7 +76,22 @@ describe("where the pages a person manages live", () => {
     expect(href(paths.newCredential())).toBe("/settings/credentials/new");
     // 电脑与设备的你的员工的浏览器一节，与 movedHref("/settings/computer") 同一处（U52）。
     expect(href(paths.computers())).toBe("/settings/devices#this-computer");
-    expect(href(paths.audit())).toBe("/settings/activity");
+    expect(href(paths.audit())).toBe("/settings/approvals/audit");
+    expect(paths.auditLabel).toBe("审计记录");
+  });
+
+  test("审批与安全的子页两个版本同一处（Task 11）", () => {
+    for (const edition of ["team", "personal"] as const) {
+      const paths = managePaths(edition);
+      expect(href(paths.reviewerGuidance())).toBe(
+        "/settings/approvals/guidance",
+      );
+      expect(href(paths.describeTeamRules())).toBe(
+        "/settings/approvals/describe",
+      );
+      expect(href(paths.boundaries())).toBe("/settings/approvals/boundaries");
+      expect(href(paths.whatIf())).toBe("/settings/approvals/what-if");
+    }
   });
 
   test("an old Admin address goes to the same page in the personal edition", () => {
@@ -89,7 +105,8 @@ describe("where the pages a person manages live", () => {
     expect(personalAdminRedirect("/admin/credentials/new")).toBe(
       "/settings/credentials/new",
     );
-    expect(personalAdminRedirect("/admin/audit")).toBe("/settings/activity");
+    // 审计的旧地址归 SETTINGS_MOVES（U48），这张表不再写它。
+    expect(personalAdminRedirect("/admin/audit")).toBe("/settings");
     // 电脑页的旧地址归 SETTINGS_MOVES（U51），这张表不再写它。
     expect(personalAdminRedirect("/admin/computers")).toBe("/settings");
     expect(personalAdminRedirect("/admin/enterprise")).toBe("/settings");

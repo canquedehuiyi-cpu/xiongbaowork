@@ -20,7 +20,7 @@ import { RuleForm, RuleRow } from "./rules";
 
 /**
  * The person's approval rules for one Bot, and the team rules that reach it, locked, as one card of
- * rows ending in the row that adds one. Rules for every Bot are in 设置 › 审批. A rule's
+ * rows ending in the row that adds one. Rules for every Bot are in 设置 › 审批与安全. A rule's
  * `botId` is the Bot's id, or a pattern covering it.
  */
 export function BotApprovalRules({ agentId }: { agentId: string }) {
@@ -50,9 +50,10 @@ export function BotApprovalRules({ agentId }: { agentId: string }) {
           匹配的规则里最严的那条说了算：「先问我」压过「允许」。对所有员工生效的规则在
           <Link
             className="text-foreground underline underline-offset-4"
+            hash="my-rules"
             to="/settings/approvals"
           >
-            设置 › 审批
+            设置 › 审批与安全
           </Link>
           里。审批底线管的动作（对外发送、删除、分享、发帖等）不受这里的规则放宽。
           {rulesOff

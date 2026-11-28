@@ -1,4 +1,4 @@
-import { IconCheck } from "@tabler/icons-react";
+import { IconCheck, IconShieldCheck } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { offersStandingRule } from "@xiongbao/shared/standing-rule";
 import { approvalPhrase } from "@xiongbao/shared/tool-name";
@@ -87,6 +87,25 @@ const CHOICE_WORDS: Record<
   },
 };
 
+/**
+ * 系统审批卡顶部固定的一条标签（spec §5.6）：盾牌加「系统审批」，让它和员工自己画的「向你确认」卡一眼分开。
+ * 只有这里画它，生成式组件拿不到；已处理过的那一行（`ApprovalOutcome`）没有按钮，不戴它。
+ */
+function SystemApprovalTag() {
+  return (
+    <div
+      className="flex items-center gap-1.5 border-approval-accent/30 border-b bg-approval-accent/10 px-4 py-1.5 font-medium text-approval-accent text-xs"
+      data-approval-tag=""
+    >
+      <IconShieldCheck aria-hidden className="size-3.5 shrink-0" />
+      系统审批
+    </div>
+  );
+}
+
+/** 系统审批卡的外框：审批专用强调色，不是普通卡片的边线。 */
+const APPROVAL_FRAME = "border-approval-accent/60";
+
 export function InlineApproval({
   toolCallId,
   threadId,
@@ -174,22 +193,27 @@ export function InlineApproval({
             }}
           >
             {acp ? (
-              <AcpPermissionCard
-                answered={
-                  answered === "allow_once" ||
-                  answered === "deny" ||
-                  answered === "allow_conversation"
-                    ? answered
-                    : null
-                }
-                card={acp}
-                error={decisionErrorText(decision.error)}
-                onDecide={(choice: AcpChoice) => decision.mutate(choice)}
-                raw={acpRawText(request.action.args)}
-                submitting={decision.isPending}
-              />
+              <>
+                <SystemApprovalTag />
+                <AcpPermissionCard
+                  answered={
+                    answered === "allow_once" ||
+                    answered === "deny" ||
+                    answered === "allow_conversation"
+                      ? answered
+                      : null
+                  }
+                  card={acp}
+                  error={decisionErrorText(decision.error)}
+                  onDecide={(choice: AcpChoice) => decision.mutate(choice)}
+                  raw={acpRawText(request.action.args)}
+                  submitting={decision.isPending}
+                />
+              </>
             ) : (
               <DecisionCard
+                frameClassName={APPROVAL_FRAME}
+                tag={<SystemApprovalTag />}
                 answer={
                   answered
                     ? {

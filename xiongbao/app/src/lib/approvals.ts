@@ -190,6 +190,33 @@ export const approvalInboxOptions = () =>
 export type ApprovalRequestData = ApprovalInboxData["requests"][number];
 
 /**
+ * 员工的「向你确认」卡在同一个动作已有系统审批时不画，回给员工的就是这句话（spec §5.6、§14 问题 4）。
+ * 写给模型看的，也是这次工具调用的结果。
+ */
+export const HELD_BY_SYSTEM_APPROVAL =
+  "这一步由系统审批，已经在等本人处理，不要重复请求。";
+
+/**
+ * 同一个动作已有待处理的系统审批：同一 threadId，且 action.toolCallId 是这张卡所在助手消息里的某个工具
+ * 调用（含它自己）。不看 runId（§14 问题 4）。没有对话（threadId 为空）、没有工具调用 id 的审批都不算。
+ */
+export function systemApprovalHolding(
+  inbox: ApprovalInboxData | undefined,
+  threadId: string,
+  toolCallIds: readonly string[],
+): ApprovalInboxData["requests"][number] | undefined {
+  if (!inbox || !threadId) return undefined;
+  const calls = new Set(toolCallIds.filter((id) => id !== ""));
+  return inbox.requests.find(
+    (request) =>
+      request.status === "pending" &&
+      request.action.threadId === threadId &&
+      request.action.toolCallId !== undefined &&
+      calls.has(request.action.toolCallId),
+  );
+}
+
+/**
  * 在别的渠道决定的审批怎么说：「已由 小熊 在 微信 批准」。网页上决定的（`web`）、没记渠道的旧数据、还在等的
  * 返回 null，各处保持原来的文案，不为它们硬加「在 网页」。渠道的中文名在 shared/approval-via.ts。
  */
@@ -304,8 +331,6 @@ export const revokeApprovalRule = (id: string) =>
     method: "DELETE",
     fallback: "这项许可没能收回。",
   });
-export const setApprovalEnabled = (enabled: boolean) =>
-  setApprovalPreferences({ enabled });
 export const setApprovalPreferences = (input: {
   enabled?: boolean;
   autoReview?: boolean;

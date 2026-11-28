@@ -1,3 +1,4 @@
+import { DECISION_TOOL_BUILD } from "@xiongbao/shared/decision-tools";
 import { SYSTEM_MARKER_PREFIX } from "@xiongbao/shared/xiongbao-actor";
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
@@ -24,6 +25,32 @@ import {
 
 /** Who a component's data grant names when XiongBao Personal gave it, not a person. */
 export const PERSONAL_GRANTED_BY = `${SYSTEM_MARKER_PREFIX}personal-defaults`;
+
+/**
+ * The title and description this build ships for every component the server keeps a copy of: the
+ * display components a headless turn records (`HEADLESS_COMPONENTS`), and the three decision cards,
+ * whose words both sides read from `@xiongbao/shared/decision-tools` (`DECISION_TOOL_BUILD`). A
+ * catalogue row nobody here has edited follows it (`followBuild`); one an admin touched keeps theirs.
+ * Exported for its tests.
+ */
+export const BUILD_COPY: readonly {
+  name: string;
+  title: string;
+  description: string;
+}[] = [
+  ...HEADLESS_COMPONENTS.map(({ name, title, buildDescription }) => ({
+    name,
+    title,
+    description: buildDescription,
+  })),
+  ...Object.entries(DECISION_TOOL_BUILD).map(
+    ([name, { title, buildDescription }]) => ({
+      name,
+      title,
+      description: buildDescription,
+    }),
+  ),
+];
 
 /**
  * Granting, publishing and asking whether a Bot may use a component.
@@ -108,7 +135,7 @@ export function createComponentRoutes(
    * component, its publication state, its title or its description.
    *
    * Announcing also brings each description nobody here has edited up to the one this server was
-   * built with (`followBuild`). That text is the server's own copy in `HEADLESS_COMPONENTS`, never
+   * built with (`followBuild`). That text is the server's own copy (`BUILD_COPY`), never
    * the request's: a description is what the model reads in every Bot, so a person who sent their
    * own wording would be writing into every Bot's instructions. Started here only because it is the
    * moment the catalogue is known to exist; the request decides nothing about it.
@@ -196,13 +223,7 @@ export function createComponentRoutes(
     }
     // A description nobody here had edited, brought up to this server's own copy of the build's.
     // Only rows this call changed are named, so two page loads at once write one row each.
-    for (const name of await store.followBuild(
-      HEADLESS_COMPONENTS.map(({ name, title, buildDescription }) => ({
-        name,
-        title,
-        description: buildDescription,
-      })),
-    )) {
+    for (const name of await store.followBuild(BUILD_COPY)) {
       await audit(
         context,
         "component.description_updated",

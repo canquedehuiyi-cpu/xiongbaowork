@@ -1,6 +1,6 @@
 /*
- * The words for what always asks and for the "做任何改动前都先问我" switch, shared by
- * onboarding's Welcome and Settings → Approvals so the two never say different things.
+ * The words for what always asks and for the "改动前先问我" switch, shared by
+ * onboarding's Welcome and Settings → 审批与安全 so the two never say different things.
  *
  * Each sentence is what server/src/approvals/policy.ts does:
  * - Deleting, sending, sharing and posting in an app or on a website are safety asks, decided before
@@ -20,7 +20,7 @@ export const ALWAYS_ASKS =
 
 export const HANDED_TO_YOU = "付款和账号安全设置的改动，员工会留给你亲自处理。";
 
-export const ASK_FIRST_TITLE = "做任何改动前都先问我";
+export const ASK_FIRST_TITLE = "改动前先问我";
 
 export const ASK_FIRST_DESCRIPTION =
   "对你的应用、网站和文件的每一处改动都要先经你同意，日常的编辑和更新也不例外。";

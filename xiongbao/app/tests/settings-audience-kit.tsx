@@ -237,19 +237,25 @@ export async function renderAt(
     const { pathname, searchStr, hash } = router.state.location;
     return `${pathname}${searchStr}${hash ? `#${hash}` : ""}`;
   };
-  // 路由空闲、没有请求在飞，且连续两次采样位置不变：重定向链和受众读取都走完了。
-  let last = "";
-  await waitFor(
-    () => {
-      const idle =
-        router.state.status === "idle" && queryClient.isFetching() === 0;
-      const now = finalHref();
-      const stable = idle && now === last;
-      last = now;
-      expect(stable).toBe(true);
-    },
-    { timeout: 25000, interval: 60 },
-  );
+  // 路由空闲、没有请求在飞，且连续两次「空闲」采样位置不变；判定稳定后让出一个宏任务（query-core 用
+  // 零延时通知观察者，下一波组件可能刚挂上就开始读取），再确认一次仍然空闲。
+  const idleNow = () =>
+    router.state.status === "idle" && queryClient.isFetching() === 0;
+  let last: string | null = null;
+  for (;;) {
+    await waitFor(
+      () => {
+        const now = finalHref();
+        const stable = idleNow() && now === last;
+        last = idleNow() ? now : null;
+        expect(stable).toBe(true);
+      },
+      { timeout: 25000, interval: 60 },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (idleNow() && finalHref() === last) break;
+    last = null;
+  }
   return { container: view.container, finalHref };
 }
 
@@ -272,8 +278,38 @@ const TEAM_ADMIN_ONLY_PREFIXES = [
 ];
 
 export function keyVisibleFor(key: string, audience: AudienceName): boolean {
+  // ▲ 只在团队版（所有人）：共享给你的员工，个人版没有。
+  if (key === "approvals.sharedConsents") return audience !== "personal";
   if (TEAM_ADMIN_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
     return audience === "team-admin" || audience === "unknown-edition";
   }
   return true;
+}
+
+/**
+ * 记下 `scrollIntoView` 落在哪些元素上。补丁打在「当前文档里真实元素」继承链上自带该方法的那一层：
+ * 同一进程里先后注册过多个 happy-dom 窗口时，全局 `Element` 可能不是当前文档元素的原型。
+ */
+export function spyScrollIntoView(): {
+  scrolled: string[];
+  restore: () => void;
+} {
+  const scrolled: string[] = [];
+  let proto: object | null = document.body;
+  while (proto && !Object.hasOwn(proto, "scrollIntoView")) {
+    proto = Object.getPrototypeOf(proto);
+  }
+  const holder = (proto ?? Element.prototype) as {
+    scrollIntoView: (this: Element) => void;
+  };
+  const original = holder.scrollIntoView;
+  holder.scrollIntoView = function (this: Element) {
+    scrolled.push(this.id);
+  };
+  return {
+    scrolled,
+    restore: () => {
+      holder.scrollIntoView = original;
+    },
+  };
 }

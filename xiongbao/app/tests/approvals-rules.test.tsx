@@ -9,7 +9,6 @@ import {
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { ApprovalInbox } from "@/components/approvals/inbox";
 import { InlineApproval } from "@/components/approvals/inline-approval";
 import { toVisibleChatItems } from "@/components/channels/chat-messages";
@@ -24,7 +23,6 @@ afterEach(cleanup);
 afterAll(() => GlobalRegistrator.unregister());
 
 const originalFetch = global.fetch;
-let role: "user" | "admin" = "user";
 const sent: { path: string; method: string; body: unknown }[] = [];
 
 const inbox = {
@@ -99,7 +97,7 @@ beforeEach(() => {
       if (url === "/api/approvals") return Response.json(inbox);
       if (url === "/api/me")
         return Response.json({
-          user: { id: "me", email: "me@example.test", role },
+          user: { id: "me", email: "me@example.test", role: "user" },
         });
       return new Response(null, { status: 404 });
     },
@@ -134,94 +132,6 @@ test("a hand-off is marked done by the person, never allowed on their behalf", a
       body: { decision: "handled" },
     }),
   );
-});
-
-test("team rules are locked for members, enforced auto-review is shown as required, and the host cap is named", async () => {
-  const view = draw();
-  await view.findByText("做之前先问（团队规则）");
-  const mine = view.getByRole("combobox", {
-    name: "「Gmail 上的任何操作」的处理方式",
-  }) as HTMLSelectElement;
-  expect(mine.value).toBe("allow");
-  expect(view.getByText("已锁定")).toBeTruthy();
-  const review = view.getByRole("switch", { name: "自动审查" });
-  expect(review.getAttribute("aria-checked")).toBe("true");
-  expect(view.getByText(/团队要求开启/)).toBeTruthy();
-  expect(view.getByText(/团队把这一项限定为「每次都问」/)).toBeTruthy();
-  expect(view.queryByText("团队设置")).toBeNull();
-});
-
-test("a member changes a saved rule in place", async () => {
-  const view = draw();
-  const mine = await view.findByRole("combobox", {
-    name: "「Gmail 上的任何操作」的处理方式",
-  });
-  fireEvent.change(mine, { target: { value: "hand_off" } });
-  await waitFor(() =>
-    expect(sent).toContainEqual({
-      path: "/api/approvals/rules/mine",
-      method: "PATCH",
-      body: { behaviour: "hand_off" },
-    }),
-  );
-  expect(
-    view.queryByRole("combobox", { name: "「mcp/drive/share」的处理方式" }),
-  ).toBeNull();
-});
-
-test("a member adds a rule with one of the four behaviours", async () => {
-  const view = draw();
-  await view.findByText("添加规则");
-  const user = userEvent.setup({ document });
-  await user.type(
-    view.getByRole("textbox", { name: "工具或应用" }),
-    "mcp/slack/*",
-  );
-  fireEvent.change(
-    view.getAllByRole("combobox", { name: "处理方式" })[0] as HTMLElement,
-    {
-      target: { value: "pre_approved" },
-    },
-  );
-  const save = view.getByRole("button", { name: "保存规则" });
-  fireEvent.submit(save.closest("form") as HTMLFormElement);
-  await waitFor(() =>
-    expect(sent).toContainEqual({
-      path: "/api/approvals/rules",
-      method: "POST",
-      body: {
-        botId: "*",
-        toolRef: "mcp/slack/*",
-        effect: "*",
-        scope: "*",
-        behaviour: "pre_approved",
-      },
-    }),
-  );
-});
-
-test("an administrator sets the team-wide controls", async () => {
-  role = "admin";
-  try {
-    const view = draw();
-    await view.findByText("团队设置");
-    fireEvent.change(
-      view.getByRole("combobox", {
-        name: "成员电脑上执行命令的上限",
-      }),
-      { target: { value: "never" } },
-    );
-    await waitFor(() =>
-      expect(sent).toContainEqual({
-        path: "/api/approvals/team",
-        method: "PATCH",
-        body: { hostCommandsCap: "never" },
-      }),
-    );
-    expect(view.getAllByRole("button", { name: "移除" }).length).toBe(2);
-  } finally {
-    role = "user";
-  }
 });
 
 test("a pending change is drawn in the conversation where the action was, and decided there", async () => {
@@ -391,59 +301,13 @@ test("desktop requests name 桌面会话 and 桌面操作", async () => {
   }
 });
 
-test("SEC1: 禁用 is shown as its own behaviour, and a request set by the Bot's owner names that layer", async () => {
+test("a request set by the Bot's owner names that layer", async () => {
   inbox.requests.push(ownerAsked as unknown as (typeof inbox.requests)[number]);
-  inbox.teamRules.unshift({
-    id: "locked-off",
-    botId: "*",
-    toolRef: "host/*",
-    effect: "*",
-    scope: "*",
-    behaviour: "deny",
-  });
-  try {
-    await ownerLayerShown();
-  } finally {
-    inbox.requests.pop();
-    inbox.teamRules.shift();
-  }
-});
-async function ownerLayerShown() {
-  const view = draw();
-  await view.findByText("禁用（团队规则）");
-  expect(view.getByText(/（来源：员工所有者设定）/)).toBeTruthy();
-  // A member can choose 禁用 for a rule of their own.
-  const mine = view.getByRole("combobox", {
-    name: "「Gmail 上的任何操作」的处理方式",
-  });
-  fireEvent.change(mine, { target: { value: "deny" } });
-  await waitFor(() =>
-    expect(sent).toContainEqual({
-      path: "/api/approvals/rules/mine",
-      method: "PATCH",
-      body: { behaviour: "deny" },
-    }),
-  );
-  expect(view.queryByText("强制危险命令审批")).toBeNull();
-}
-
-test("SEC1: only an administrator sees and sets the team's 强制危险命令审批 switch (D10)", async () => {
-  role = "admin";
   try {
     const view = draw();
-    const toggle = await view.findByRole("switch", {
-      name: "强制危险命令审批",
-    });
-    fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(sent).toContainEqual({
-        path: "/api/approvals/team",
-        method: "PATCH",
-        body: { enforceDangerousCommands: true },
-      }),
-    );
+    expect(await view.findByText(/（来源：员工所有者设定）/)).toBeTruthy();
   } finally {
-    role = "user";
+    inbox.requests.pop();
   }
 });
 

@@ -128,7 +128,7 @@ export function WhyButton({ event }: { event: AuditEvent }) {
                   <Link
                     {...props}
                     search={{ action: JSON.stringify(answer.action) }}
-                    to="/admin/what-if"
+                    to="/settings/approvals/what-if"
                   />
                 )}
                 size="sm"

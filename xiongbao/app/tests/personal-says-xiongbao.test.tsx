@@ -26,7 +26,7 @@ import {
   type PluginsPage,
   pluginKeys,
 } from "@/lib/plugins/queries";
-import { Route as ActivityRoute } from "@/routes/_authed/settings/_personal/activity";
+import { Route as ActivityRoute } from "@/routes/_authed/settings/approvals/audit";
 import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 import { seedAuditPage } from "./seed-audit-page";
 import { settleReactWork } from "./settle-react-work";

@@ -40,17 +40,22 @@ import {
   actionPolicyQueryOptions,
   policyDryRunQueryOptions,
 } from "@/lib/computers/queries";
+import { guardSubpage } from "@/lib/settings/audience";
 
 /** How long the rule has to rest before it is replayed, as on Add rule. */
 const PREVIEW_DELAY_MS = 400;
 
-export const Route = createFileRoute("/_authed/admin/boundaries_/$index")({
+/** 边界规则 › 一条规则（N06）；旧地址 `/admin/boundaries/$index` 由 U47 转来。 */
+export const Route = createFileRoute(
+  "/_authed/settings/approvals/boundaries_/$index",
+)({
+  beforeLoad: guardSubpage("team-admin", "/settings/approvals"),
   component: RulePage,
 });
 
 const BACK = {
   label: "边界规则",
-  linkProps: { to: "/admin/boundaries" as const },
+  linkProps: { to: "/settings/approvals/boundaries" as const },
 };
 
 /**
@@ -105,7 +110,7 @@ function RuleDetail({ policy, rule }: { policy: ActionPolicy; rule: string }) {
 
   const remove = () =>
     savePolicy.mutate(withoutRule(policy, rule), {
-      onSuccess: () => void navigate({ to: "/admin/boundaries" }),
+      onSuccess: () => void navigate({ to: "/settings/approvals/boundaries" }),
     });
 
   return (

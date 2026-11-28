@@ -85,7 +85,7 @@ export type ComponentStore = {
   /**
    * Bring the rows nobody here has touched up to the build's own title and description.
    *
-   * `defaults` is the server's own copy of what this build ships (`HEADLESS_COMPONENTS`), never a
+   * `defaults` is the server's own copy of what this build ships (`BUILD_COPY` in routes.ts), never a
    * page's announcement: a description is what the model reads in every Bot, and a person's browser
    * is not a source of it. A row an administrator has touched (a draft, a publish, an unpublish set
    * `updatedBy` to them) is never overwritten. Grants, functions and the published flag are never

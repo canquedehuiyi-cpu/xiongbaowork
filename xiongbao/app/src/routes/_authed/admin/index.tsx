@@ -2,19 +2,16 @@ import {
   IconBrain,
   IconBuildingBank,
   IconBuildingSkyscraper,
-  IconChecks,
   IconChevronRight,
   IconCode,
   IconKey,
   IconLayoutGrid,
-  IconListDetails,
   IconLockAccess,
   IconPuzzle,
   IconRadar,
   IconShieldCheck,
   IconSlash,
   IconUsers,
-  IconZoomQuestion,
 } from "@tabler/icons-react";
 import {
   createFileRoute,
@@ -35,7 +32,6 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
-import { shortName } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authed/admin/")({
   component: RouteComponent,
@@ -66,19 +62,6 @@ const SECTIONS: {
         description: "为这个部署保管的密钥和令牌。",
         icon: IconKey,
         linkOptions: { to: "/admin/credentials" },
-      },
-      {
-        title: "边界规则",
-        description: "决定员工绝不能做什么的规则。",
-        icon: IconShieldCheck,
-        linkOptions: { to: "/admin/boundaries" },
-      },
-      {
-        title: "审批",
-        description:
-          "成员的员工动手前要不要先问、团队规则，以及共享账号和应用的使用申请。",
-        icon: IconChecks,
-        linkOptions: { to: "/admin/approvals" },
       },
     ],
   },
@@ -155,25 +138,6 @@ const SECTIONS: {
           "公司自己的 SAML 或 OpenID Connect 身份提供方，按邮箱域名分流，并可强制 SSO。",
         icon: IconBuildingBank,
         linkOptions: { to: "/admin/identity-providers" },
-      },
-    ],
-  },
-  {
-    title: "发生过什么",
-    description: "",
-    items: [
-      {
-        title: "审计",
-        description:
-          "这个部署里发生的每个动作、是谁做的，以及员工执行过的命令记录。",
-        icon: IconListDetails,
-        linkOptions: { to: "/admin/audit" },
-      },
-      {
-        title: "动作推演",
-        description: `问问员工做某个动作时${shortName()}会怎么处理，看是哪一道管控做的决定。`,
-        icon: IconZoomQuestion,
-        linkOptions: { to: "/admin/what-if" },
       },
     ],
   },

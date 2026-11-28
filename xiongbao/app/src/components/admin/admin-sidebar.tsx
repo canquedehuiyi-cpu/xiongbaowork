@@ -3,18 +3,14 @@ import {
   IconBrain,
   IconBuildingBank,
   IconBuildingSkyscraper,
-  IconChecks,
   IconCode,
   IconKey,
   IconLayoutGrid,
-  IconListDetails,
   IconLockAccess,
   IconPuzzle,
   IconRadar,
-  IconShieldCheck,
   IconSlash,
   IconUsers,
-  IconZoomQuestion,
 } from "@tabler/icons-react";
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import type * as React from "react";
@@ -29,7 +25,6 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { managePaths } from "@/lib/manage-paths";
 
 const appLinkOptions = { to: "/" } satisfies LinkOptions;
 const adminLinkOptions = { to: "/admin" } satisfies LinkOptions;
@@ -56,17 +51,6 @@ const GROUPS: {
         title: "凭据",
         icon: IconKey,
         linkOptions: { to: "/admin/credentials" },
-      },
-      {
-        title: "边界规则",
-        icon: IconShieldCheck,
-        linkOptions: { to: "/admin/boundaries" },
-      },
-      {
-        /* Team approval settings, shared-account requests and the access requests from /approvals. */
-        title: "审批",
-        icon: IconChecks,
-        linkOptions: { to: "/admin/approvals" },
       },
     ],
   },
@@ -122,21 +106,6 @@ const GROUPS: {
         title: "身份提供方",
         icon: IconBuildingBank,
         linkOptions: { to: "/admin/identity-providers" },
-      },
-    ],
-  },
-  {
-    label: "发生过什么",
-    items: [
-      {
-        title: managePaths("team").auditLabel,
-        icon: IconListDetails,
-        linkOptions: { to: "/admin/audit" },
-      },
-      {
-        title: "动作推演",
-        icon: IconZoomQuestion,
-        linkOptions: { to: "/admin/what-if" },
       },
     ],
   },

@@ -5,10 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { RequestError } from "@/lib/client";
 import { newId } from "@/lib/new-id";
-import { FlowInputFields } from "./flow-input-fields";
-import { CARD_FACE, StateBadge } from "./flow-ui";
-import { Flowchart } from "./flowchart";
-import { RunTimeline } from "./run-timeline";
 import {
   abortWakerFlowRun,
   answerWakerFlowConfirmation,
@@ -30,6 +26,10 @@ import {
   type WakerFlowRunSummary,
   wakerFlowKeys,
 } from "@/lib/wakerflows";
+import { FlowInputFields } from "./flow-input-fields";
+import { CARD_FACE, StateBadge } from "./flow-ui";
+import { Flowchart } from "./flowchart";
+import { RunTimeline } from "./run-timeline";
 
 /** How often a run that has not ended is asked about again. */
 const POLL_INTERVAL_MS = 2000;
@@ -487,7 +487,7 @@ function RunDetail(props: {
                 // D5: an approval has one place to be answered, and it is not here.
                 <p className="mt-2 text-xs">
                   这一步在等审批。{" "}
-                  <Link className="underline" to="/settings/approvals">
+                  <Link className="underline" to="/approvals">
                     去审批
                   </Link>
                 </p>

@@ -156,3 +156,11 @@ test("a personal rule whose Bot is a pattern matching this Bot is shown and can 
     }),
   ).toBeTruthy();
 });
+
+test("规则说明里的入口叫「设置 › 审批与安全」，链到 /settings/approvals#my-rules（S07）", async () => {
+  serving();
+  const view = draw();
+  const link = await view.findByRole("link", { name: "设置 › 审批与安全" });
+  expect(link.getAttribute("href")).toBe("/settings/approvals#my-rules");
+  expect(view.queryByText("设置 › 审批")).toBeNull();
+});

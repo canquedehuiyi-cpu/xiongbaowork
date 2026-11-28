@@ -10,21 +10,6 @@
     "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
   },
   {
-    "file": "app/src/components/admin/controls/recording-section.tsx",
-    "text": "Recording and export",
-    "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
-  },
-  {
-    "file": "app/src/components/admin/controls/recording-section.tsx",
-    "text": "Action Recording",
-    "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
-  },
-  {
-    "file": "app/src/components/admin/controls/recording-section.tsx",
-    "text": "No commands recorded yet",
-    "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
-  },
-  {
     "file": "app/src/components/admin/controls/sign-in-section.tsx",
     "text": "Sign-in",
     "reason": "unwired: 上游 enterprise 分区，随目录改名原样搬进来，本仓库没有任何引用；哪天接上线，这条豁免会自己失效"
@@ -145,7 +130,7 @@
     "reason": "example-value: 邮箱示例"
   },
   {
-    "file": "app/src/routes/_authed/admin/boundaries_.new.tsx",
+    "file": "app/src/routes/_authed/settings/approvals/boundaries_.new.tsx",
     "text": "tool.name == \"computer_click\" && contains(element.name, \"delete\")",
     "reason": "example-value: 边界规则表达式示例"
   },

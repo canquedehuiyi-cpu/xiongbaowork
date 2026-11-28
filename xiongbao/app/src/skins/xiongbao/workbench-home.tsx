@@ -214,7 +214,7 @@ const MORE_TILES: readonly Tile[] = [
   },
   {
     id: "approvals",
-    label: "审批",
+    label: "待审批",
     detail: "等你拍板",
     icon: IconChecks,
     tone: "--wb-app-red",
@@ -238,7 +238,7 @@ const ADMIN_TILES: readonly Tile[] = [
     detail: "仅管理员",
     icon: IconListDetails,
     tone: "--wb-app-admin",
-    link: { to: "/admin/audit" },
+    link: { to: "/settings/approvals/audit" },
   },
   {
     id: "platform",

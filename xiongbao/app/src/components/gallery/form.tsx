@@ -1,4 +1,7 @@
-import type { DecisionToolName } from "@xiongbao/shared/decision-tools";
+import {
+  DECISION_TOOL_BUILD,
+  type DecisionToolName,
+} from "@xiongbao/shared/decision-tools";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -378,11 +381,10 @@ function FormEntry({
 export const GALLERY: GalleryComponent[] = [
   {
     name: "askForm" satisfies DecisionToolName,
-    title: "Form",
+    title: DECISION_TOOL_BUILD.askForm.title,
     kind: "decision",
     summary: "请你填一份简短的表单，员工会等你填完。",
-    description:
-      "Ask the person to fill in a short form and WAIT for their answers. Use when several related details are needed together. Provide up to eight labeled text, email, number, select, or textarea fields with unique IDs. Mark required fields and give options for selects. Never request passwords or secrets. The result has status submitted and values keyed by field ID; numbers are returned as numbers and blank optional fields are omitted.",
+    description: DECISION_TOOL_BUILD.askForm.buildDescription,
     parameters: FormCardArgs,
     Component: FormCard,
     preview: {

@@ -158,11 +158,11 @@ describe("团队版管理员有「团队的电脑」「网络」「闲置电脑�
       expect(within(team).getAllByRole("button", { name: "重置" }).length).toBe(
         1,
       );
-      // 审计记录的链接留在团队版的审计页。
+      // 审计记录的链接去审批与安全的审计记录。
       const audit = within(team)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"));
-      expect(audit).toContain("/admin/audit");
+      expect(audit).toContain("/settings/approvals/audit");
     },
     TEST_MS,
   );

@@ -280,7 +280,7 @@ function draw(answers: Answers, page: Page = "activity") {
       stub("/bots"),
       stub("/bots/$agentId/setup"),
       stub("/tasks"),
-      stub("/admin/audit"),
+      stub("/settings/approvals/audit"),
       stub("/channel/$channelId"),
     ]),
   });

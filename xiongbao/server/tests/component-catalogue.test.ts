@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DECISION_TOOL_BUILD } from "@xiongbao/shared/decision-tools";
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import type { AuditEventInput, AuditStore } from "../src/audit";
@@ -30,7 +31,8 @@ const asSignedIn: MiddlewareHandler<{ Variables: AppVariables }> = async (
 
 function harness(refreshed: string[] = []) {
   const published: CatalogueEntry[] = [];
-  const followed: { name: string; description: string }[][] = [];
+  const followed: { name: string; title?: string; description: string }[][] =
+    [];
   const trail: AuditEventInput[] = [];
   const auditStore: AuditStore = {
     insert: async (event) => {
@@ -42,7 +44,9 @@ function harness(refreshed: string[] = []) {
       published.push(...entries);
       return { added: entries.map((entry) => entry.name) };
     },
-    followBuild: async (defaults: { name: string; description: string }[]) => {
+    followBuild: async (
+      defaults: { name: string; title?: string; description: string }[],
+    ) => {
       followed.push(defaults);
       return refreshed;
     },
@@ -177,6 +181,26 @@ describe("a build announcing what it can draw", () => {
     expect(
       followed.flat().some((spec) => spec.description.includes("Ignore")),
     ).toBeFalse();
+  });
+
+  test("the decision cards follow the build too, the confirm card in its new words", async () => {
+    /*
+     * Decision components are never answered headless, so they were left out of the build copy and
+     * kept the first wording a deployment saw forever. The confirm card's new words (spec §5.6) have
+     * to reach the model on deployments that already had it.
+     */
+    const { followed, announce } = harness();
+    await announce([entry()]);
+    const approval = followed[0]?.find((spec) => spec.name === "askApproval");
+    expect(approval).toEqual({
+      name: "askApproval",
+      title: "向你确认",
+      description: DECISION_TOOL_BUILD.askApproval.buildDescription,
+    });
+    for (const name of ["askChoice", "askForm"] as const)
+      expect(followed[0]?.find((spec) => spec.name === name)?.description).toBe(
+        DECISION_TOOL_BUILD[name].buildDescription,
+      );
   });
 
   test("still refuses a list that is not a list", async () => {

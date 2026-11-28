@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
-import { RuleRow } from "@/components/approvals/inbox";
+import { RuleRow } from "@/components/approvals/rules";
 import type { ApprovalRuleRow } from "@/lib/approvals";
 import { settleReactWork } from "./settle-react-work";
 
@@ -12,8 +12,8 @@ import { settleReactWork } from "./settle-react-work";
  * id XiongBao gave a folder, and the Bot's id. It names the folder as Settings → Computer does, the
  * Bot by its name, and the kind of action in words.
  *
- * M4: the fork's rule row lives in the approvals inbox (`/approvals`), not upstream's settings page;
- * it had the same fault (it printed toolRef, effect, scope and botId as they were stored).
+ * M4: the fork's rule row (then in the approvals inbox, now `components/approvals/rules.tsx` on
+ * 设置 › 审批与安全) had the same fault (it printed toolRef, effect, scope and botId as they were stored).
  */
 
 beforeAll(() => GlobalRegistrator.register());

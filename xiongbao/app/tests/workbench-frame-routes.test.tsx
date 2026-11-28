@@ -179,11 +179,11 @@ test(
 );
 
 test(
-  "管理员打开 /admin/audit 仍在工作台外壳里，亮「工作台」",
+  "管理员打开 /admin/people 仍在工作台外壳里，亮「工作台」",
   async () => {
-    const { view, router } = renderApp("/admin/audit", admin, "xiongbao");
+    const { view, router } = renderApp("/admin/people", admin, "xiongbao");
     await view.findByRole("navigation", { name: "入口" }, LOAD);
-    expect(router.state.location.pathname).toBe("/admin/audit");
+    expect(router.state.location.pathname).toBe("/admin/people");
     expect(pressedRails(view)).toEqual(["工作台"]);
     const main = view.getByRole("main");
     expect(

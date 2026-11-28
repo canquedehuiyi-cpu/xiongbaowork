@@ -24,7 +24,6 @@ import {
 import { HANDOFF_KIND } from "../agents/handoff";
 import { readWakeUpPayload, wakeUpsOwnedBy } from "../agents/wake-up";
 import {
-  APPROVAL_CARDS,
   DECISION_KIND,
   type DecisionPayload,
 } from "../approvals/decision-waits";
@@ -516,13 +515,10 @@ export function createActivityStore(database: Database) {
         .limit(50);
       for (const row of decisions) {
         const decision = row.payload as DecisionPayload;
-        const approval = APPROVAL_CARDS.includes(decision.toolName);
         activity.inProgress.push({
           id: `decision:${row.key}`,
-          kind: approval ? "approval" : "question",
-          title:
-            clip(decision.title, 160) ??
-            (approval ? "An approval" : "A question"),
+          kind: "question",
+          title: clip(decision.title, 160) ?? "A question",
           detail: null,
           status: "waiting for you",
           at: iso(row.createdAt),
@@ -677,11 +673,10 @@ export function createActivityStore(database: Database) {
       for (const row of approvals)
         if (row.agentId) entry(row.agentId).approvals += row.total;
 
-      // Cards asked in the conversation: the approval card is an approval, the rest are questions.
+      // Cards a Bot asked with in the conversation: all of them are questions; approvals are only the inbox's.
       const decisions = await database
         .select({
           agentId: sql<string>`${workItems.payload}->>'botId'`,
-          toolName: sql<string>`${workItems.payload}->>'toolName'`,
           total: sql<number>`count(*)::int`,
         })
         .from(workItems)
@@ -695,15 +690,9 @@ export function createActivityStore(database: Database) {
             )}`,
           ),
         )
-        .groupBy(
-          sql`${workItems.payload}->>'botId'`,
-          sql`${workItems.payload}->>'toolName'`,
-        );
+        .groupBy(sql`${workItems.payload}->>'botId'`);
       for (const row of decisions)
-        if (row.agentId)
-          entry(row.agentId)[
-            APPROVAL_CARDS.includes(row.toolName) ? "approvals" : "questions"
-          ] += row.total;
+        if (row.agentId) entry(row.agentId).questions += row.total;
 
       // A delegated task that ran out of attempts: the chain stopped and only the person can pick it up.
       const handoffs = await database

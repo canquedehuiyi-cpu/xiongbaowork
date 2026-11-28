@@ -54,7 +54,6 @@ function literalsInMutateCalls(source: string, field: string): string[] {
 
 const MUTATIONS: Mutation[] = [
   { name: "setApprovalPreferences" },
-  { name: "setApprovalEnabled" },
   { name: "approvalPreferencesMutationOptions" },
   { name: "teamApprovalSettingsMutationOptions" },
   { name: "setNetworkPolicyMutationOptions" },
@@ -154,8 +153,9 @@ describe("写设置的 mutation 只被一个组件文件引用", () => {
 
   test("量具没有扫空：今天确实有写设置的文件", () => {
     expect(groups.size).toBeGreaterThan(0);
-    expect(groups.get("setApprovalEnabled *")).toEqual([
-      "app/src/components/approvals/inbox.tsx",
+    // 待审批页不再写审批设置（Task 12）；团队的审批设置只在 team-settings.tsx 写。
+    expect(groups.get("teamApprovalSettingsMutationOptions *")).toEqual([
+      "app/src/components/approvals/team-settings.tsx",
     ]);
   });
 
@@ -199,12 +199,12 @@ describe("量具自检：合成源码", () => {
   test("两个文件引用同一个不分键的 mutation 记为同一组", () => {
     const groups = writersByGroup(
       sources({
-        "app/src/components/a.tsx": "useMutation(setApprovalEnabled)",
-        "app/src/routes/b.tsx": "useMutation(setApprovalEnabled)",
-        "app/src/lib/c.ts": "setApprovalEnabled",
+        "app/src/components/a.tsx": "useMutation(setApprovalPreferences)",
+        "app/src/routes/b.tsx": "useMutation(setApprovalPreferences)",
+        "app/src/lib/c.ts": "setApprovalPreferences",
       }),
     );
-    expect(groups.get("setApprovalEnabled *")).toEqual([
+    expect(groups.get("setApprovalPreferences *")).toEqual([
       "app/src/components/a.tsx",
       "app/src/routes/b.tsx",
     ]);

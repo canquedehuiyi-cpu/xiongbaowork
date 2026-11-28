@@ -47,9 +47,11 @@ tests/app-resilience-guards.test.ts
 tests/app-shell-parity.test.tsx
 tests/app-sidebar-shell.test.tsx
 tests/approval-card-description.test.ts
+tests/approval-card-distinction.test.tsx
 tests/approval-card-internals.test.tsx
 tests/approval-carry-on-running.test.tsx
 tests/approval-decided-via.test.tsx
+tests/approval-member-settings.test.tsx
 tests/approval-over-computer-sheet.test.tsx
 tests/approval-placeholder-replay.test.ts
 tests/approval-reviewer-guidance.test.tsx
@@ -608,6 +610,7 @@ tests/update-feed-guard.test.ts
 tests/update-routing-configured.test.tsx
 tests/update-routing-settings.test.tsx
 tests/update-routing-wechat.test.tsx
+tests/use-anchor-scroll.test.tsx
 tests/use-search-draft.test.ts
 tests/user-preferences.test.tsx
 tests/vite-listen.test.ts

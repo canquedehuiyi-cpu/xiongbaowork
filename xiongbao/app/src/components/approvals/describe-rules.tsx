@@ -237,7 +237,7 @@ export function replayWords(
       ? "这些规则跟其中任何一个都无关。"
       : `这些规则涉及其中 ${report.matched} 个。`,
     report.fixed > 0
-      ? `其中 ${report.fixed} 个由安全要求、自动审核或任务决定，规则改变不了。`
+      ? `其中 ${report.fixed} 个由安全要求、自动审查或任务决定，规则改变不了。`
       : null,
     asksMore
       ? "没经过检查就执行的动作不会被记录，所以新的「先问」可能比这里显示的管得更多。"

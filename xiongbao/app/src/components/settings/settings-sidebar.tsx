@@ -4,7 +4,6 @@ import {
   IconBook,
   IconChecks,
   IconDevices,
-  IconHistory,
   IconKey,
   IconLayoutGrid,
   IconLink,
@@ -16,7 +15,6 @@ import {
 } from "@tabler/icons-react";
 import { Link, type LinkOptions, useRouterState } from "@tanstack/react-router";
 import type * as React from "react";
-import { managePaths } from "@/lib/manage-paths";
 import {
   type SectionAudience,
   type SettingsAudience,
@@ -115,7 +113,7 @@ type LegacyItem = {
 };
 
 /*
- * 过渡分组：旧侧栏里还没搬走的项。每个 PR 搬走一项就删一项（任务 11 删活动、任务 20 删组件展示、
+ * 过渡分组：旧侧栏里还没搬走的项。每个 PR 搬走一项就删一项（任务 11 已删活动、任务 20 删组件展示、
  * 任务 24 删技能、任务 25 删其余）。
  */
 const LEGACY_TAIL: LegacyItem[] = [
@@ -140,12 +138,6 @@ const LEGACY_TAIL: LegacyItem[] = [
     title: "技能",
     icon: IconBook,
     linkOptions: { to: "/settings/skills" },
-    personalOnly: true,
-  },
-  {
-    title: managePaths("personal").auditLabel,
-    icon: IconHistory,
-    linkOptions: { to: "/settings/activity" },
     personalOnly: true,
   },
 ];

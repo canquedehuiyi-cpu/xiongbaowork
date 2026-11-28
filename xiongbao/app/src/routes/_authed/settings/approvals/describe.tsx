@@ -18,16 +18,21 @@ import {
 } from "@/lib/approval-rules/translate";
 import type { ApprovalRuleInput } from "@/lib/approvals";
 import { shortName } from "@/lib/brand";
+import { guardSubpage } from "@/lib/settings/audience";
 import { queryClient } from "@/query-client";
 
-export const Route = createFileRoute("/_authed/admin/approvals_/describe")({
+/**
+ * 用一句话描述团队规则（N18），在审批与安全「团队规则」一节里有一行进来；旧地址
+ * `/admin/approvals/describe` 由 U44 转来。返回、取消和保存后都回到那一节。
+ */
+export const Route = createFileRoute("/_authed/settings/approvals/describe")({
+  beforeLoad: guardSubpage("team-admin", "/settings/approvals"),
   component: DescribeTeamRulesPage,
 });
 
-const BACK = {
-  label: "审批",
-  linkProps: { to: "/admin/approvals" as const },
-};
+const BACK_TO = { to: "/settings/approvals" as const, hash: "team-rules" };
+
+const BACK = { label: "审批与安全", linkProps: BACK_TO };
 
 /** How long the rules rest before they are replayed, so typing is not a request per keystroke. */
 const PREVIEW_DELAY_MS = 400;
@@ -84,7 +89,7 @@ function DescribeTeamRulesPage() {
           ? { authoring: { source: "english" as const, text: written.text } }
           : {}),
       },
-      { onSuccess: () => void navigate({ to: "/admin/approvals" }) },
+      { onSuccess: () => void navigate(BACK_TO) },
     );
   };
 
@@ -105,7 +110,7 @@ function DescribeTeamRulesPage() {
           footer={
             <>
               <Button
-                render={(props) => <Link {...props} to="/admin/approvals" />}
+                render={(props) => <Link {...props} {...BACK_TO} />}
                 variant="outline"
               >
                 取消

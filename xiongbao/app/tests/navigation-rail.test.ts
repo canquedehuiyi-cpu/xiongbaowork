@@ -24,7 +24,7 @@ const CASES: [string, string][] = [
   ["/pipelines", "work"],
   ["/team-bots", "work"],
   ["/approvals", "work"],
-  ["/admin/audit", "work"],
+  ["/admin/platform", "work"],
   ["/workbench", "work"],
   ["/settings", "me"],
   ["/settings/plans", "me"],
