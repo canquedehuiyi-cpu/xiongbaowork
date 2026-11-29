@@ -85,7 +85,7 @@ mock.module("../src/telemetry/otel", () => ({
   ...realOtel,
   createOtelEventExporter: (
     ...args: Parameters<typeof realOtel.createOtelEventExporter>
-  ): EventExporter => {
+  ): ReturnType<typeof realOtel.createOtelEventExporter> => {
     if (!fakePostgres) return realOtel.createOtelEventExporter(...args);
     const owner = current;
     owner.events.push("exporter");
