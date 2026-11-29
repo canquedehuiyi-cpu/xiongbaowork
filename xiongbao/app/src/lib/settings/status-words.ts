@@ -17,6 +17,8 @@ export type StatusLine = {
   /** 第二行小字：最近一次测试留下的一句原因、读不到的原因。 */
   detail?: string;
   next: { label: string; to?: LinkOptions; action?: "retest" } | null;
+  /** 表里的「或」：第二条路，同样一行小字，不抢主按钮。 */
+  alt?: { label: string; to?: LinkOptions } | null;
 };
 
 export const MODEL_SOURCE_LABEL: Record<ReadinessModelSource, string> = {
@@ -28,8 +30,19 @@ export const MODEL_SOURCE_LABEL: Record<ReadinessModelSource, string> = {
   remote: "由对方自己选择，运行时才知道",
 };
 
+/** §16.1：内置员工没绑定模型时的来源写法，带上读得到的部署默认模型名。 */
+export function sourceLabel(
+  source: ReadinessModelSource,
+  deploymentDefault: string | null,
+): string {
+  if (source === "conversation" && deploymentDefault)
+    return `${MODEL_SOURCE_LABEL.conversation}（当前：${deploymentDefault}）`;
+  return MODEL_SOURCE_LABEL[source];
+}
+
 type ModelCtx = {
   isAdmin: boolean;
+  edition?: "team" | "personal";
   modelLabel: string;
   sourceLabel: string;
 };
@@ -55,6 +68,7 @@ export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
     };
   }
 
+  const paths = managePaths(ctx.edition ?? "team");
   const setup = linkOptions({
     to: "/bots/$agentId/setup",
     params: { agentId: r.agentId },
@@ -66,7 +80,7 @@ export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
         tone: "blocked",
         text: "模型服务商不认这把密钥",
         next: ctx.isAdmin
-          ? { label: "改密钥", to: linkOptions({ to: "/capabilities/models" }) }
+          ? { label: "改密钥", to: paths.modelLibrary() }
           : tell,
       };
     case "provider_unavailable":
@@ -81,7 +95,7 @@ export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
         tone: "blocked",
         text: "管理员没有允许这个模型",
         next: ctx.isAdmin
-          ? { label: "去允许", to: linkOptions({ to: "/admin/providers" }) }
+          ? { label: "去允许", to: paths.providers() }
           : { label: "换一个允许的模型", to: setup },
       };
     case "plan_locked":
@@ -104,7 +118,7 @@ export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
         next: ctx.isAdmin
           ? {
               label: "去团队管理 › 权限",
-              to: managePaths("team").capabilities(),
+              to: paths.capabilities(),
             }
           : tell,
       };
@@ -121,7 +135,7 @@ export type AppStatusInput =
   | { kind: "not_connected"; app: string; canConnect: boolean }
   | { kind: "not_granted"; app: string; bot: string }
   | { kind: "granted"; app: string; writes: boolean }
-  | { kind: "needs_device" }
+  | { kind: "needs_device"; bot: { id: string } }
   | { kind: "blocked_by_rule" }
   | { kind: "unreadable"; reason: string };
 
@@ -154,10 +168,18 @@ export function appStatusLine(
         next: { label: "发原任务或缩小资料范围" },
       };
     case "needs_device":
+      // §16.2：「改选获准环境」一律写「去员工设置改执行位置」。
       return {
         tone: "blocked",
         text: "这项能力需要在线设备",
         next: { label: "查看设备", to: DEVICES },
+        alt: {
+          label: "去员工设置改执行位置",
+          to: linkOptions({
+            to: "/bots/$agentId/setup",
+            params: { agentId: input.bot.id },
+          }),
+        },
       };
     case "blocked_by_rule":
       return {
@@ -167,6 +189,7 @@ export function appStatusLine(
           label: "查看原因",
           to: linkOptions({ to: "/settings/approvals/audit" }),
         },
+        alt: { label: "按授权流程申请" },
       };
     case "unreadable":
       return {

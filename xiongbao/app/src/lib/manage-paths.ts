@@ -61,6 +61,9 @@ export function managePaths(edition: "team" | "personal") {
       whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
       // 「使用员工」的开关：个人版没有管理页，回到设置。
       capabilities: () => linkOptions({ to: "/settings" }),
+      // 模型库与模型提供方：个人版只有模型库一处。
+      modelLibrary: () => linkOptions({ to: "/capabilities/models" }),
+      providers: () => linkOptions({ to: "/capabilities/models" }),
       /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
       deploymentName: productName(),
       /** Which edition these paths are for, for the sentences that differ beyond a name. */
@@ -106,6 +109,8 @@ export function managePaths(edition: "team" | "personal") {
     whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
     // 能力开关（使用员工等）今天在 /admin/permissions；团队页建好后改这一处。
     capabilities: () => linkOptions({ to: "/admin/permissions" }),
+    modelLibrary: () => linkOptions({ to: "/capabilities/models" }),
+    providers: () => linkOptions({ to: "/admin/providers" }),
     deploymentName: "本部署",
     edition: "team" as const,
   };

@@ -6,6 +6,7 @@ import {
   appStatusLine,
   MODEL_SOURCE_LABEL,
   modelStatusLine,
+  sourceLabel,
 } from "@/lib/settings/status-words";
 
 /*
@@ -167,7 +168,7 @@ describe("应用状态", () => {
     ],
     [
       "需要在线设备",
-      { kind: "needs_device" },
+      { kind: "needs_device", bot: { id: "bot-1" } },
       "这项能力需要在线设备",
       "查看设备",
     ],
@@ -181,6 +182,18 @@ describe("应用状态", () => {
     const l = line(input as AppStatusInput);
     expect(l.text).toBe(text);
     expect(l.next?.label).toBe(next);
+  });
+
+  test("需要在线设备：第二条路是去员工设置改执行位置", () => {
+    const l = line({ kind: "needs_device", bot: { id: "bot-7" } });
+    expect(l.next?.to?.to).toBe("/settings/devices");
+    expect(l.alt?.label).toBe("去员工设置改执行位置");
+    expect(l.alt?.to?.to).toBe("/bots/$agentId/setup");
+    expect(l.alt?.to?.params).toEqual({ agentId: "bot-7" });
+  });
+
+  test("规则阻止：第二条路「按授权流程申请」", () => {
+    expect(line({ kind: "blocked_by_rule" }).alt?.label).toBe("按授权流程申请");
   });
 
   test("未连接且无权连接：没有下一步", () => {
@@ -212,4 +225,22 @@ test("readiness 查询不轮询，且有 staleTime", () => {
   expect(options.refetchInterval).toBeUndefined();
   expect(options.staleTime).toBeGreaterThan(0);
   expect(options.queryKey).toContain("bot-1");
+});
+
+test("capability_off 按版本取地址", () => {
+  const to = (edition: "team" | "personal") =>
+    modelStatusLine(blockedBy("capability_off"), { ...ctx(true), edition }).next
+      ?.to?.to;
+  expect(to("team")).toBe("/admin/permissions");
+  expect(to("personal")).toBe("/settings");
+});
+
+test("sourceLabel：随对话选的带上部署默认的名字", () => {
+  expect(sourceLabel("conversation", "gpt-x")).toBe(
+    "随对话里选的模型；没选时用部署默认（当前：gpt-x）",
+  );
+  expect(sourceLabel("conversation", null)).toBe(
+    MODEL_SOURCE_LABEL.conversation,
+  );
+  expect(sourceLabel("model_library", "gpt-x")).toBe("我的模型库");
 });
