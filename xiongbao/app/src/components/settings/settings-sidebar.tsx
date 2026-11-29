@@ -1,7 +1,6 @@
 import {
   IconArrowLeft,
   IconBell,
-  IconBook,
   IconChecks,
   IconDevices,
   IconKey,
@@ -110,7 +109,7 @@ type LegacyItem = {
 
 /*
  * 过渡分组：旧侧栏里还没搬走的项。每个 PR 搬走一项就删一项（任务 11 已删活动、任务 20 删组件展示、
- * 任务 24 删技能、任务 25 删其余）。
+ * 任务 24 删技能，任务 25 删其余）。
  */
 const LEGACY_TAIL: LegacyItem[] = [
   {
@@ -123,12 +122,6 @@ const LEGACY_TAIL: LegacyItem[] = [
     title: "密钥",
     icon: IconLock,
     linkOptions: { to: "/settings/credentials" },
-    personalOnly: true,
-  },
-  {
-    title: "技能",
-    icon: IconBook,
-    linkOptions: { to: "/settings/skills" },
     personalOnly: true,
   },
 ];

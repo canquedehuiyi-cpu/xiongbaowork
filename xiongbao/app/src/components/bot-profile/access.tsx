@@ -278,7 +278,9 @@ function YourSkills({ agentId }: { agentId: string }) {
         <PageEmpty
           action={
             <Button
-              render={(props) => <Link {...props} to="/capabilities/skills" />}
+              render={(props) => (
+                <Link {...props} to="/settings/connections/skills" />
+              )}
               size="sm"
               variant="outline"
             >

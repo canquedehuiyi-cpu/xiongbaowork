@@ -148,7 +148,7 @@ for (const audience of [
   "personal",
 ] as AudienceName[]) {
   test(
-    `${audience}：话题页「连接与技能」有应用和应用能不能用两节，应用一行进连接子页；4b 的节不画空壳`,
+    `${audience}：话题页「连接与技能」有应用、应用能不能用、技能三节，应用一行进连接子页、技能一行进技能子页；4b 其余的节不画空壳`,
     async () => {
       const { container } = await renderAt("/settings/connections", audience);
       expect(h1(container)).toBe("连接与技能");
@@ -160,13 +160,20 @@ for (const audience of [
       expect(row).toBeTruthy();
       expect(row?.textContent).toContain("连接");
       expect(row?.textContent).toMatch(/已连接 \d+ 个应用/);
-      for (const id of ["skills", "learning", "logins", "keys"]) {
+      // Task 24：技能一行「你写的 N 个 · 团队的 M 个」进技能子页。夹具里演示用户自己写了一条，部署有三条。
+      const skills = container.querySelector("section#skills");
+      if (!skills) throw new Error("没有 #skills 一节");
+      const skillsRow = [...skills.querySelectorAll("a")].find(
+        (a) => a.getAttribute("href") === "/settings/connections/skills",
+      );
+      expect(skillsRow?.textContent).toContain("你写的 1 个 · 团队的 3 个");
+      for (const id of ["learning", "logins", "keys"]) {
         expect(container.querySelector(`#${id}`)).toBeNull();
       }
-      // Task 23：应用之后是应用能不能用（`#app-status`），一共两节，顺序固定。
+      // 应用、应用能不能用（Task 23，`#app-status`）、技能（Task 24），一共三节，顺序固定。
       expect(
         [...container.querySelectorAll("section")].map((part) => part.id),
-      ).toEqual(["apps", "app-status"]);
+      ).toEqual(["apps", "app-status", "skills"]);
       // 侧栏亮「连接与技能」。
       const current = container.querySelector(
         'nav[aria-label="设置导航"] [aria-current="page"]',

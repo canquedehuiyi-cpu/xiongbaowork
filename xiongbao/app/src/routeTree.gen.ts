@@ -47,7 +47,6 @@ import { Route as AuthedAdminPeopleRouteImport } from './routes/_authed/admin/pe
 import { Route as AuthedAdminPermissionsRouteImport } from './routes/_authed/admin/permissions'
 import { Route as AuthedAdminPlatformRouteImport } from './routes/_authed/admin/platform'
 import { Route as AuthedAdminProactiveRouteImport } from './routes/_authed/admin/proactive'
-import { Route as AuthedAdminSkillsRouteImport } from './routes/_authed/admin/skills'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsSplatRouteImport } from './routes/_authed/settings/$'
 import { Route as AuthedSettingsPersonalRouteImport } from './routes/_authed/settings/_personal'
@@ -70,7 +69,6 @@ import { Route as AuthedAppCapabilitiesMemoryRouteImport } from './routes/_authe
 import { Route as AuthedAppCapabilitiesMineRouteImport } from './routes/_authed/_app/capabilities.mine'
 import { Route as AuthedAppCapabilitiesProjectsRouteImport } from './routes/_authed/_app/capabilities.projects'
 import { Route as AuthedAppCapabilitiesRolesRouteImport } from './routes/_authed/_app/capabilities.roles'
-import { Route as AuthedAppCapabilitiesSkillsRouteImport } from './routes/_authed/_app/capabilities.skills'
 import { Route as AuthedAppCapabilitiesWakerflowsRouteImport } from './routes/_authed/_app/capabilities.wakerflows'
 import { Route as AuthedAppChannelChannelIdRouteImport } from './routes/_authed/_app/channel/$channelId'
 import { Route as AuthedAppChannelNewRouteImport } from './routes/_authed/_app/channel/new'
@@ -88,10 +86,7 @@ import { Route as AuthedAppWakerflowsNewRouteImport } from './routes/_authed/_ap
 import { Route as AuthedAppWakersAgentIdRouteImport } from './routes/_authed/_app/wakers_.$agentId'
 import { Route as AuthedAdminCredentialsNewRouteImport } from './routes/_authed/admin/credentials_.new'
 import { Route as AuthedAdminPermissionsDescribeRouteImport } from './routes/_authed/admin/permissions_.describe'
-import { Route as AuthedAdminSkillsSlugRouteImport } from './routes/_authed/admin/skills_.$slug'
-import { Route as AuthedAdminSkillsNewRouteImport } from './routes/_authed/admin/skills_.new'
 import { Route as AuthedSettingsPersonalCredentialsRouteImport } from './routes/_authed/settings/_personal/credentials'
-import { Route as AuthedSettingsPersonalSkillsRouteImport } from './routes/_authed/settings/_personal/skills'
 import { Route as AuthedSettingsApprovalsIndexRouteImport } from './routes/_authed/settings/approvals/index'
 import { Route as AuthedSettingsApprovalsAuditRouteImport } from './routes/_authed/settings/approvals/audit'
 import { Route as AuthedSettingsApprovalsBoundariesRouteImport } from './routes/_authed/settings/approvals/boundaries'
@@ -115,12 +110,13 @@ import { Route as AuthedAppBotsAgentIdSetupRouteImport } from './routes/_authed/
 import { Route as AuthedAppBotsAgentIdSharingRouteImport } from './routes/_authed/_app/bots.$agentId.sharing'
 import { Route as AuthedAppWakerflowsImportTokenRouteImport } from './routes/_authed/_app/wakerflows.import.$token'
 import { Route as AuthedSettingsPersonalCredentialsNewRouteImport } from './routes/_authed/settings/_personal/credentials_.new'
-import { Route as AuthedSettingsPersonalSkillsSlugRouteImport } from './routes/_authed/settings/_personal/skills_.$slug'
-import { Route as AuthedSettingsPersonalSkillsNewRouteImport } from './routes/_authed/settings/_personal/skills_.new'
 import { Route as AuthedSettingsApprovalsBoundariesIndexRouteImport } from './routes/_authed/settings/approvals/boundaries_.$index'
 import { Route as AuthedSettingsApprovalsBoundariesNewRouteImport } from './routes/_authed/settings/approvals/boundaries_.new'
 import { Route as AuthedSettingsConnectionsAppsIndexRouteImport } from './routes/_authed/settings/connections/apps/index'
 import { Route as AuthedSettingsConnectionsAppsKeyRouteImport } from './routes/_authed/settings/connections/apps/$key'
+import { Route as AuthedSettingsConnectionsSkillsIndexRouteImport } from './routes/_authed/settings/connections/skills/index'
+import { Route as AuthedSettingsConnectionsSkillsSlugRouteImport } from './routes/_authed/settings/connections/skills/$slug'
+import { Route as AuthedSettingsConnectionsSkillsNewRouteImport } from './routes/_authed/settings/connections/skills/new'
 import { Route as AuthedSettingsModelsComponentsIndexRouteImport } from './routes/_authed/settings/models/components/index'
 import { Route as AuthedSettingsModelsComponentsNameRouteImport } from './routes/_authed/settings/models/components/$name'
 import { Route as AuthedSettingsConnectionsAppsBrowseArcadeRouteImport } from './routes/_authed/settings/connections/apps/browse.arcade'
@@ -318,11 +314,6 @@ const AuthedAdminProactiveRoute = AuthedAdminProactiveRouteImport.update({
   path: '/proactive',
   getParentRoute: () => AuthedAdminRouteRoute,
 } as any)
-const AuthedAdminSkillsRoute = AuthedAdminSkillsRouteImport.update({
-  id: '/skills',
-  path: '/skills',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
 const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -441,12 +432,6 @@ const AuthedAppCapabilitiesRolesRoute =
     path: '/roles',
     getParentRoute: () => AuthedAppCapabilitiesRoute,
   } as any)
-const AuthedAppCapabilitiesSkillsRoute =
-  AuthedAppCapabilitiesSkillsRouteImport.update({
-    id: '/skills',
-    path: '/skills',
-    getParentRoute: () => AuthedAppCapabilitiesRoute,
-  } as any)
 const AuthedAppCapabilitiesWakerflowsRoute =
   AuthedAppCapabilitiesWakerflowsRouteImport.update({
     id: '/wakerflows',
@@ -540,26 +525,10 @@ const AuthedAdminPermissionsDescribeRoute =
     path: '/permissions/describe',
     getParentRoute: () => AuthedAdminRouteRoute,
   } as any)
-const AuthedAdminSkillsSlugRoute = AuthedAdminSkillsSlugRouteImport.update({
-  id: '/skills_/$slug',
-  path: '/skills/$slug',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
-const AuthedAdminSkillsNewRoute = AuthedAdminSkillsNewRouteImport.update({
-  id: '/skills_/new',
-  path: '/skills/new',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
 const AuthedSettingsPersonalCredentialsRoute =
   AuthedSettingsPersonalCredentialsRouteImport.update({
     id: '/credentials',
     path: '/credentials',
-    getParentRoute: () => AuthedSettingsPersonalRoute,
-  } as any)
-const AuthedSettingsPersonalSkillsRoute =
-  AuthedSettingsPersonalSkillsRouteImport.update({
-    id: '/skills',
-    path: '/skills',
     getParentRoute: () => AuthedSettingsPersonalRoute,
   } as any)
 const AuthedSettingsApprovalsIndexRoute =
@@ -700,18 +669,6 @@ const AuthedSettingsPersonalCredentialsNewRoute =
     path: '/credentials/new',
     getParentRoute: () => AuthedSettingsPersonalRoute,
   } as any)
-const AuthedSettingsPersonalSkillsSlugRoute =
-  AuthedSettingsPersonalSkillsSlugRouteImport.update({
-    id: '/skills_/$slug',
-    path: '/skills/$slug',
-    getParentRoute: () => AuthedSettingsPersonalRoute,
-  } as any)
-const AuthedSettingsPersonalSkillsNewRoute =
-  AuthedSettingsPersonalSkillsNewRouteImport.update({
-    id: '/skills_/new',
-    path: '/skills/new',
-    getParentRoute: () => AuthedSettingsPersonalRoute,
-  } as any)
 const AuthedSettingsApprovalsBoundariesIndexRoute =
   AuthedSettingsApprovalsBoundariesIndexRouteImport.update({
     id: '/approvals/boundaries_/$index',
@@ -734,6 +691,24 @@ const AuthedSettingsConnectionsAppsKeyRoute =
   AuthedSettingsConnectionsAppsKeyRouteImport.update({
     id: '/connections/apps/$key',
     path: '/connections/apps/$key',
+    getParentRoute: () => AuthedSettingsRouteRoute,
+  } as any)
+const AuthedSettingsConnectionsSkillsIndexRoute =
+  AuthedSettingsConnectionsSkillsIndexRouteImport.update({
+    id: '/connections/skills/',
+    path: '/connections/skills/',
+    getParentRoute: () => AuthedSettingsRouteRoute,
+  } as any)
+const AuthedSettingsConnectionsSkillsSlugRoute =
+  AuthedSettingsConnectionsSkillsSlugRouteImport.update({
+    id: '/connections/skills/$slug',
+    path: '/connections/skills/$slug',
+    getParentRoute: () => AuthedSettingsRouteRoute,
+  } as any)
+const AuthedSettingsConnectionsSkillsNewRoute =
+  AuthedSettingsConnectionsSkillsNewRouteImport.update({
+    id: '/connections/skills/new',
+    path: '/connections/skills/new',
     getParentRoute: () => AuthedSettingsRouteRoute,
   } as any)
 const AuthedSettingsModelsComponentsIndexRoute =
@@ -809,7 +784,6 @@ export interface FileRoutesByFullPath {
   '/admin/permissions': typeof AuthedAdminPermissionsRoute
   '/admin/platform': typeof AuthedAdminPlatformRoute
   '/admin/proactive': typeof AuthedAdminProactiveRoute
-  '/admin/skills': typeof AuthedAdminSkillsRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -829,7 +803,6 @@ export interface FileRoutesByFullPath {
   '/capabilities/mine': typeof AuthedAppCapabilitiesMineRoute
   '/capabilities/projects': typeof AuthedAppCapabilitiesProjectsRoute
   '/capabilities/roles': typeof AuthedAppCapabilitiesRolesRoute
-  '/capabilities/skills': typeof AuthedAppCapabilitiesSkillsRoute
   '/capabilities/wakerflows': typeof AuthedAppCapabilitiesWakerflowsRoute
   '/channel/$channelId': typeof AuthedAppChannelChannelIdRoute
   '/channel/new': typeof AuthedAppChannelNewRoute
@@ -845,10 +818,7 @@ export interface FileRoutesByFullPath {
   '/wakers/$agentId': typeof AuthedAppWakersAgentIdRoute
   '/admin/credentials/new': typeof AuthedAdminCredentialsNewRoute
   '/admin/permissions/describe': typeof AuthedAdminPermissionsDescribeRoute
-  '/admin/skills/$slug': typeof AuthedAdminSkillsSlugRoute
-  '/admin/skills/new': typeof AuthedAdminSkillsNewRoute
   '/settings/credentials': typeof AuthedSettingsPersonalCredentialsRoute
-  '/settings/skills': typeof AuthedSettingsPersonalSkillsRoute
   '/settings/approvals/audit': typeof AuthedSettingsApprovalsAuditRoute
   '/settings/approvals/boundaries': typeof AuthedSettingsApprovalsBoundariesRoute
   '/settings/approvals/describe': typeof AuthedSettingsApprovalsDescribeRoute
@@ -876,14 +846,15 @@ export interface FileRoutesByFullPath {
   '/bots/$agentId/sharing': typeof AuthedAppBotsAgentIdSharingRoute
   '/wakerflows/import/$token': typeof AuthedAppWakerflowsImportTokenRoute
   '/settings/credentials/new': typeof AuthedSettingsPersonalCredentialsNewRoute
-  '/settings/skills/$slug': typeof AuthedSettingsPersonalSkillsSlugRoute
-  '/settings/skills/new': typeof AuthedSettingsPersonalSkillsNewRoute
   '/settings/approvals/boundaries/$index': typeof AuthedSettingsApprovalsBoundariesIndexRoute
   '/settings/approvals/boundaries/new': typeof AuthedSettingsApprovalsBoundariesNewRoute
   '/settings/connections/apps/$key': typeof AuthedSettingsConnectionsAppsKeyRoute
+  '/settings/connections/skills/$slug': typeof AuthedSettingsConnectionsSkillsSlugRoute
+  '/settings/connections/skills/new': typeof AuthedSettingsConnectionsSkillsNewRoute
   '/settings/models/components/$name': typeof AuthedSettingsModelsComponentsNameRoute
   '/bots/$agentId/': typeof AuthedAppBotsAgentIdIndexRoute
   '/settings/connections/apps/': typeof AuthedSettingsConnectionsAppsIndexRoute
+  '/settings/connections/skills/': typeof AuthedSettingsConnectionsSkillsIndexRoute
   '/settings/models/components/': typeof AuthedSettingsModelsComponentsIndexRoute
   '/settings/connections/apps/browse/arcade': typeof AuthedSettingsConnectionsAppsBrowseArcadeRoute
   '/settings/connections/apps/browse/composio': typeof AuthedSettingsConnectionsAppsBrowseComposioRoute
@@ -923,7 +894,6 @@ export interface FileRoutesByTo {
   '/admin/permissions': typeof AuthedAdminPermissionsRoute
   '/admin/platform': typeof AuthedAdminPlatformRoute
   '/admin/proactive': typeof AuthedAdminProactiveRoute
-  '/admin/skills': typeof AuthedAdminSkillsRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings': typeof AuthedSettingsIndexRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
@@ -943,7 +913,6 @@ export interface FileRoutesByTo {
   '/capabilities/mine': typeof AuthedAppCapabilitiesMineRoute
   '/capabilities/projects': typeof AuthedAppCapabilitiesProjectsRoute
   '/capabilities/roles': typeof AuthedAppCapabilitiesRolesRoute
-  '/capabilities/skills': typeof AuthedAppCapabilitiesSkillsRoute
   '/capabilities/wakerflows': typeof AuthedAppCapabilitiesWakerflowsRoute
   '/channel/$channelId': typeof AuthedAppChannelChannelIdRoute
   '/channel/new': typeof AuthedAppChannelNewRoute
@@ -959,10 +928,7 @@ export interface FileRoutesByTo {
   '/wakers/$agentId': typeof AuthedAppWakersAgentIdRoute
   '/admin/credentials/new': typeof AuthedAdminCredentialsNewRoute
   '/admin/permissions/describe': typeof AuthedAdminPermissionsDescribeRoute
-  '/admin/skills/$slug': typeof AuthedAdminSkillsSlugRoute
-  '/admin/skills/new': typeof AuthedAdminSkillsNewRoute
   '/settings/credentials': typeof AuthedSettingsPersonalCredentialsRoute
-  '/settings/skills': typeof AuthedSettingsPersonalSkillsRoute
   '/settings/approvals/audit': typeof AuthedSettingsApprovalsAuditRoute
   '/settings/approvals/boundaries': typeof AuthedSettingsApprovalsBoundariesRoute
   '/settings/approvals/describe': typeof AuthedSettingsApprovalsDescribeRoute
@@ -990,14 +956,15 @@ export interface FileRoutesByTo {
   '/bots/$agentId/sharing': typeof AuthedAppBotsAgentIdSharingRoute
   '/wakerflows/import/$token': typeof AuthedAppWakerflowsImportTokenRoute
   '/settings/credentials/new': typeof AuthedSettingsPersonalCredentialsNewRoute
-  '/settings/skills/$slug': typeof AuthedSettingsPersonalSkillsSlugRoute
-  '/settings/skills/new': typeof AuthedSettingsPersonalSkillsNewRoute
   '/settings/approvals/boundaries/$index': typeof AuthedSettingsApprovalsBoundariesIndexRoute
   '/settings/approvals/boundaries/new': typeof AuthedSettingsApprovalsBoundariesNewRoute
   '/settings/connections/apps/$key': typeof AuthedSettingsConnectionsAppsKeyRoute
+  '/settings/connections/skills/$slug': typeof AuthedSettingsConnectionsSkillsSlugRoute
+  '/settings/connections/skills/new': typeof AuthedSettingsConnectionsSkillsNewRoute
   '/settings/models/components/$name': typeof AuthedSettingsModelsComponentsNameRoute
   '/bots/$agentId': typeof AuthedAppBotsAgentIdIndexRoute
   '/settings/connections/apps': typeof AuthedSettingsConnectionsAppsIndexRoute
+  '/settings/connections/skills': typeof AuthedSettingsConnectionsSkillsIndexRoute
   '/settings/models/components': typeof AuthedSettingsModelsComponentsIndexRoute
   '/settings/connections/apps/browse/arcade': typeof AuthedSettingsConnectionsAppsBrowseArcadeRoute
   '/settings/connections/apps/browse/composio': typeof AuthedSettingsConnectionsAppsBrowseComposioRoute
@@ -1042,7 +1009,6 @@ export interface FileRoutesById {
   '/_authed/admin/permissions': typeof AuthedAdminPermissionsRoute
   '/_authed/admin/platform': typeof AuthedAdminPlatformRoute
   '/_authed/admin/proactive': typeof AuthedAdminProactiveRoute
-  '/_authed/admin/skills': typeof AuthedAdminSkillsRoute
   '/_authed/settings/$': typeof AuthedSettingsSplatRoute
   '/_authed/settings/_personal': typeof AuthedSettingsPersonalRouteWithChildren
   '/_authed/settings/about': typeof AuthedSettingsAboutRoute
@@ -1064,7 +1030,6 @@ export interface FileRoutesById {
   '/_authed/_app/capabilities/mine': typeof AuthedAppCapabilitiesMineRoute
   '/_authed/_app/capabilities/projects': typeof AuthedAppCapabilitiesProjectsRoute
   '/_authed/_app/capabilities/roles': typeof AuthedAppCapabilitiesRolesRoute
-  '/_authed/_app/capabilities/skills': typeof AuthedAppCapabilitiesSkillsRoute
   '/_authed/_app/capabilities/wakerflows': typeof AuthedAppCapabilitiesWakerflowsRoute
   '/_authed/_app/channel/$channelId': typeof AuthedAppChannelChannelIdRoute
   '/_authed/_app/channel/new': typeof AuthedAppChannelNewRoute
@@ -1080,10 +1045,7 @@ export interface FileRoutesById {
   '/_authed/_app/wakers_/$agentId': typeof AuthedAppWakersAgentIdRoute
   '/_authed/admin/credentials_/new': typeof AuthedAdminCredentialsNewRoute
   '/_authed/admin/permissions_/describe': typeof AuthedAdminPermissionsDescribeRoute
-  '/_authed/admin/skills_/$slug': typeof AuthedAdminSkillsSlugRoute
-  '/_authed/admin/skills_/new': typeof AuthedAdminSkillsNewRoute
   '/_authed/settings/_personal/credentials': typeof AuthedSettingsPersonalCredentialsRoute
-  '/_authed/settings/_personal/skills': typeof AuthedSettingsPersonalSkillsRoute
   '/_authed/settings/approvals/audit': typeof AuthedSettingsApprovalsAuditRoute
   '/_authed/settings/approvals/boundaries': typeof AuthedSettingsApprovalsBoundariesRoute
   '/_authed/settings/approvals/describe': typeof AuthedSettingsApprovalsDescribeRoute
@@ -1111,14 +1073,15 @@ export interface FileRoutesById {
   '/_authed/_app/bots/$agentId/sharing': typeof AuthedAppBotsAgentIdSharingRoute
   '/_authed/_app/wakerflows/import/$token': typeof AuthedAppWakerflowsImportTokenRoute
   '/_authed/settings/_personal/credentials_/new': typeof AuthedSettingsPersonalCredentialsNewRoute
-  '/_authed/settings/_personal/skills_/$slug': typeof AuthedSettingsPersonalSkillsSlugRoute
-  '/_authed/settings/_personal/skills_/new': typeof AuthedSettingsPersonalSkillsNewRoute
   '/_authed/settings/approvals/boundaries_/$index': typeof AuthedSettingsApprovalsBoundariesIndexRoute
   '/_authed/settings/approvals/boundaries_/new': typeof AuthedSettingsApprovalsBoundariesNewRoute
   '/_authed/settings/connections/apps/$key': typeof AuthedSettingsConnectionsAppsKeyRoute
+  '/_authed/settings/connections/skills/$slug': typeof AuthedSettingsConnectionsSkillsSlugRoute
+  '/_authed/settings/connections/skills/new': typeof AuthedSettingsConnectionsSkillsNewRoute
   '/_authed/settings/models/components/$name': typeof AuthedSettingsModelsComponentsNameRoute
   '/_authed/_app/bots/$agentId/': typeof AuthedAppBotsAgentIdIndexRoute
   '/_authed/settings/connections/apps/': typeof AuthedSettingsConnectionsAppsIndexRoute
+  '/_authed/settings/connections/skills/': typeof AuthedSettingsConnectionsSkillsIndexRoute
   '/_authed/settings/models/components/': typeof AuthedSettingsModelsComponentsIndexRoute
   '/_authed/settings/connections/apps/browse/arcade': typeof AuthedSettingsConnectionsAppsBrowseArcadeRoute
   '/_authed/settings/connections/apps/browse/composio': typeof AuthedSettingsConnectionsAppsBrowseComposioRoute
@@ -1163,7 +1126,6 @@ export interface FileRouteTypes {
     | '/admin/permissions'
     | '/admin/platform'
     | '/admin/proactive'
-    | '/admin/skills'
     | '/settings/$'
     | '/settings/about'
     | '/settings/devices'
@@ -1183,7 +1145,6 @@ export interface FileRouteTypes {
     | '/capabilities/mine'
     | '/capabilities/projects'
     | '/capabilities/roles'
-    | '/capabilities/skills'
     | '/capabilities/wakerflows'
     | '/channel/$channelId'
     | '/channel/new'
@@ -1199,10 +1160,7 @@ export interface FileRouteTypes {
     | '/wakers/$agentId'
     | '/admin/credentials/new'
     | '/admin/permissions/describe'
-    | '/admin/skills/$slug'
-    | '/admin/skills/new'
     | '/settings/credentials'
-    | '/settings/skills'
     | '/settings/approvals/audit'
     | '/settings/approvals/boundaries'
     | '/settings/approvals/describe'
@@ -1230,14 +1188,15 @@ export interface FileRouteTypes {
     | '/bots/$agentId/sharing'
     | '/wakerflows/import/$token'
     | '/settings/credentials/new'
-    | '/settings/skills/$slug'
-    | '/settings/skills/new'
     | '/settings/approvals/boundaries/$index'
     | '/settings/approvals/boundaries/new'
     | '/settings/connections/apps/$key'
+    | '/settings/connections/skills/$slug'
+    | '/settings/connections/skills/new'
     | '/settings/models/components/$name'
     | '/bots/$agentId/'
     | '/settings/connections/apps/'
+    | '/settings/connections/skills/'
     | '/settings/models/components/'
     | '/settings/connections/apps/browse/arcade'
     | '/settings/connections/apps/browse/composio'
@@ -1277,7 +1236,6 @@ export interface FileRouteTypes {
     | '/admin/permissions'
     | '/admin/platform'
     | '/admin/proactive'
-    | '/admin/skills'
     | '/settings/$'
     | '/settings'
     | '/settings/about'
@@ -1297,7 +1255,6 @@ export interface FileRouteTypes {
     | '/capabilities/mine'
     | '/capabilities/projects'
     | '/capabilities/roles'
-    | '/capabilities/skills'
     | '/capabilities/wakerflows'
     | '/channel/$channelId'
     | '/channel/new'
@@ -1313,10 +1270,7 @@ export interface FileRouteTypes {
     | '/wakers/$agentId'
     | '/admin/credentials/new'
     | '/admin/permissions/describe'
-    | '/admin/skills/$slug'
-    | '/admin/skills/new'
     | '/settings/credentials'
-    | '/settings/skills'
     | '/settings/approvals/audit'
     | '/settings/approvals/boundaries'
     | '/settings/approvals/describe'
@@ -1344,14 +1298,15 @@ export interface FileRouteTypes {
     | '/bots/$agentId/sharing'
     | '/wakerflows/import/$token'
     | '/settings/credentials/new'
-    | '/settings/skills/$slug'
-    | '/settings/skills/new'
     | '/settings/approvals/boundaries/$index'
     | '/settings/approvals/boundaries/new'
     | '/settings/connections/apps/$key'
+    | '/settings/connections/skills/$slug'
+    | '/settings/connections/skills/new'
     | '/settings/models/components/$name'
     | '/bots/$agentId'
     | '/settings/connections/apps'
+    | '/settings/connections/skills'
     | '/settings/models/components'
     | '/settings/connections/apps/browse/arcade'
     | '/settings/connections/apps/browse/composio'
@@ -1395,7 +1350,6 @@ export interface FileRouteTypes {
     | '/_authed/admin/permissions'
     | '/_authed/admin/platform'
     | '/_authed/admin/proactive'
-    | '/_authed/admin/skills'
     | '/_authed/settings/$'
     | '/_authed/settings/_personal'
     | '/_authed/settings/about'
@@ -1417,7 +1371,6 @@ export interface FileRouteTypes {
     | '/_authed/_app/capabilities/mine'
     | '/_authed/_app/capabilities/projects'
     | '/_authed/_app/capabilities/roles'
-    | '/_authed/_app/capabilities/skills'
     | '/_authed/_app/capabilities/wakerflows'
     | '/_authed/_app/channel/$channelId'
     | '/_authed/_app/channel/new'
@@ -1433,10 +1386,7 @@ export interface FileRouteTypes {
     | '/_authed/_app/wakers_/$agentId'
     | '/_authed/admin/credentials_/new'
     | '/_authed/admin/permissions_/describe'
-    | '/_authed/admin/skills_/$slug'
-    | '/_authed/admin/skills_/new'
     | '/_authed/settings/_personal/credentials'
-    | '/_authed/settings/_personal/skills'
     | '/_authed/settings/approvals/audit'
     | '/_authed/settings/approvals/boundaries'
     | '/_authed/settings/approvals/describe'
@@ -1464,14 +1414,15 @@ export interface FileRouteTypes {
     | '/_authed/_app/bots/$agentId/sharing'
     | '/_authed/_app/wakerflows/import/$token'
     | '/_authed/settings/_personal/credentials_/new'
-    | '/_authed/settings/_personal/skills_/$slug'
-    | '/_authed/settings/_personal/skills_/new'
     | '/_authed/settings/approvals/boundaries_/$index'
     | '/_authed/settings/approvals/boundaries_/new'
     | '/_authed/settings/connections/apps/$key'
+    | '/_authed/settings/connections/skills/$slug'
+    | '/_authed/settings/connections/skills/new'
     | '/_authed/settings/models/components/$name'
     | '/_authed/_app/bots/$agentId/'
     | '/_authed/settings/connections/apps/'
+    | '/_authed/settings/connections/skills/'
     | '/_authed/settings/models/components/'
     | '/_authed/settings/connections/apps/browse/arcade'
     | '/_authed/settings/connections/apps/browse/composio'
@@ -1752,13 +1703,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAdminProactiveRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
     }
-    '/_authed/admin/skills': {
-      id: '/_authed/admin/skills'
-      path: '/skills'
-      fullPath: '/admin/skills'
-      preLoaderRoute: typeof AuthedAdminSkillsRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
     '/_authed/settings/': {
       id: '/_authed/settings/'
       path: '/'
@@ -1913,13 +1857,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAppCapabilitiesRolesRouteImport
       parentRoute: typeof AuthedAppCapabilitiesRoute
     }
-    '/_authed/_app/capabilities/skills': {
-      id: '/_authed/_app/capabilities/skills'
-      path: '/skills'
-      fullPath: '/capabilities/skills'
-      preLoaderRoute: typeof AuthedAppCapabilitiesSkillsRouteImport
-      parentRoute: typeof AuthedAppCapabilitiesRoute
-    }
     '/_authed/_app/capabilities/wakerflows': {
       id: '/_authed/_app/capabilities/wakerflows'
       path: '/wakerflows'
@@ -2039,32 +1976,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAdminPermissionsDescribeRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
     }
-    '/_authed/admin/skills_/$slug': {
-      id: '/_authed/admin/skills_/$slug'
-      path: '/skills/$slug'
-      fullPath: '/admin/skills/$slug'
-      preLoaderRoute: typeof AuthedAdminSkillsSlugRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
-    '/_authed/admin/skills_/new': {
-      id: '/_authed/admin/skills_/new'
-      path: '/skills/new'
-      fullPath: '/admin/skills/new'
-      preLoaderRoute: typeof AuthedAdminSkillsNewRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
     '/_authed/settings/_personal/credentials': {
       id: '/_authed/settings/_personal/credentials'
       path: '/credentials'
       fullPath: '/settings/credentials'
       preLoaderRoute: typeof AuthedSettingsPersonalCredentialsRouteImport
-      parentRoute: typeof AuthedSettingsPersonalRoute
-    }
-    '/_authed/settings/_personal/skills': {
-      id: '/_authed/settings/_personal/skills'
-      path: '/skills'
-      fullPath: '/settings/skills'
-      preLoaderRoute: typeof AuthedSettingsPersonalSkillsRouteImport
       parentRoute: typeof AuthedSettingsPersonalRoute
     }
     '/_authed/settings/approvals/': {
@@ -2228,20 +2144,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsPersonalCredentialsNewRouteImport
       parentRoute: typeof AuthedSettingsPersonalRoute
     }
-    '/_authed/settings/_personal/skills_/$slug': {
-      id: '/_authed/settings/_personal/skills_/$slug'
-      path: '/skills/$slug'
-      fullPath: '/settings/skills/$slug'
-      preLoaderRoute: typeof AuthedSettingsPersonalSkillsSlugRouteImport
-      parentRoute: typeof AuthedSettingsPersonalRoute
-    }
-    '/_authed/settings/_personal/skills_/new': {
-      id: '/_authed/settings/_personal/skills_/new'
-      path: '/skills/new'
-      fullPath: '/settings/skills/new'
-      preLoaderRoute: typeof AuthedSettingsPersonalSkillsNewRouteImport
-      parentRoute: typeof AuthedSettingsPersonalRoute
-    }
     '/_authed/settings/approvals/boundaries_/$index': {
       id: '/_authed/settings/approvals/boundaries_/$index'
       path: '/approvals/boundaries/$index'
@@ -2268,6 +2170,27 @@ declare module '@tanstack/react-router' {
       path: '/connections/apps/$key'
       fullPath: '/settings/connections/apps/$key'
       preLoaderRoute: typeof AuthedSettingsConnectionsAppsKeyRouteImport
+      parentRoute: typeof AuthedSettingsRouteRoute
+    }
+    '/_authed/settings/connections/skills/': {
+      id: '/_authed/settings/connections/skills/'
+      path: '/connections/skills'
+      fullPath: '/settings/connections/skills/'
+      preLoaderRoute: typeof AuthedSettingsConnectionsSkillsIndexRouteImport
+      parentRoute: typeof AuthedSettingsRouteRoute
+    }
+    '/_authed/settings/connections/skills/$slug': {
+      id: '/_authed/settings/connections/skills/$slug'
+      path: '/connections/skills/$slug'
+      fullPath: '/settings/connections/skills/$slug'
+      preLoaderRoute: typeof AuthedSettingsConnectionsSkillsSlugRouteImport
+      parentRoute: typeof AuthedSettingsRouteRoute
+    }
+    '/_authed/settings/connections/skills/new': {
+      id: '/_authed/settings/connections/skills/new'
+      path: '/connections/skills/new'
+      fullPath: '/settings/connections/skills/new'
+      preLoaderRoute: typeof AuthedSettingsConnectionsSkillsNewRouteImport
       parentRoute: typeof AuthedSettingsRouteRoute
     }
     '/_authed/settings/models/components/': {
@@ -2324,12 +2247,9 @@ interface AuthedAdminRouteRouteChildren {
   AuthedAdminPermissionsRoute: typeof AuthedAdminPermissionsRoute
   AuthedAdminPlatformRoute: typeof AuthedAdminPlatformRoute
   AuthedAdminProactiveRoute: typeof AuthedAdminProactiveRoute
-  AuthedAdminSkillsRoute: typeof AuthedAdminSkillsRoute
   AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
   AuthedAdminCredentialsNewRoute: typeof AuthedAdminCredentialsNewRoute
   AuthedAdminPermissionsDescribeRoute: typeof AuthedAdminPermissionsDescribeRoute
-  AuthedAdminSkillsSlugRoute: typeof AuthedAdminSkillsSlugRoute
-  AuthedAdminSkillsNewRoute: typeof AuthedAdminSkillsNewRoute
 }
 
 const AuthedAdminRouteRouteChildren: AuthedAdminRouteRouteChildren = {
@@ -2341,12 +2261,9 @@ const AuthedAdminRouteRouteChildren: AuthedAdminRouteRouteChildren = {
   AuthedAdminPermissionsRoute: AuthedAdminPermissionsRoute,
   AuthedAdminPlatformRoute: AuthedAdminPlatformRoute,
   AuthedAdminProactiveRoute: AuthedAdminProactiveRoute,
-  AuthedAdminSkillsRoute: AuthedAdminSkillsRoute,
   AuthedAdminIndexRoute: AuthedAdminIndexRoute,
   AuthedAdminCredentialsNewRoute: AuthedAdminCredentialsNewRoute,
   AuthedAdminPermissionsDescribeRoute: AuthedAdminPermissionsDescribeRoute,
-  AuthedAdminSkillsSlugRoute: AuthedAdminSkillsSlugRoute,
-  AuthedAdminSkillsNewRoute: AuthedAdminSkillsNewRoute,
 }
 
 const AuthedAdminRouteRouteWithChildren =
@@ -2354,22 +2271,15 @@ const AuthedAdminRouteRouteWithChildren =
 
 interface AuthedSettingsPersonalRouteChildren {
   AuthedSettingsPersonalCredentialsRoute: typeof AuthedSettingsPersonalCredentialsRoute
-  AuthedSettingsPersonalSkillsRoute: typeof AuthedSettingsPersonalSkillsRoute
   AuthedSettingsPersonalCredentialsNewRoute: typeof AuthedSettingsPersonalCredentialsNewRoute
-  AuthedSettingsPersonalSkillsSlugRoute: typeof AuthedSettingsPersonalSkillsSlugRoute
-  AuthedSettingsPersonalSkillsNewRoute: typeof AuthedSettingsPersonalSkillsNewRoute
 }
 
 const AuthedSettingsPersonalRouteChildren: AuthedSettingsPersonalRouteChildren =
   {
     AuthedSettingsPersonalCredentialsRoute:
       AuthedSettingsPersonalCredentialsRoute,
-    AuthedSettingsPersonalSkillsRoute: AuthedSettingsPersonalSkillsRoute,
     AuthedSettingsPersonalCredentialsNewRoute:
       AuthedSettingsPersonalCredentialsNewRoute,
-    AuthedSettingsPersonalSkillsSlugRoute:
-      AuthedSettingsPersonalSkillsSlugRoute,
-    AuthedSettingsPersonalSkillsNewRoute: AuthedSettingsPersonalSkillsNewRoute,
   }
 
 const AuthedSettingsPersonalRouteWithChildren =
@@ -2403,8 +2313,11 @@ interface AuthedSettingsRouteRouteChildren {
   AuthedSettingsApprovalsBoundariesIndexRoute: typeof AuthedSettingsApprovalsBoundariesIndexRoute
   AuthedSettingsApprovalsBoundariesNewRoute: typeof AuthedSettingsApprovalsBoundariesNewRoute
   AuthedSettingsConnectionsAppsKeyRoute: typeof AuthedSettingsConnectionsAppsKeyRoute
+  AuthedSettingsConnectionsSkillsSlugRoute: typeof AuthedSettingsConnectionsSkillsSlugRoute
+  AuthedSettingsConnectionsSkillsNewRoute: typeof AuthedSettingsConnectionsSkillsNewRoute
   AuthedSettingsModelsComponentsNameRoute: typeof AuthedSettingsModelsComponentsNameRoute
   AuthedSettingsConnectionsAppsIndexRoute: typeof AuthedSettingsConnectionsAppsIndexRoute
+  AuthedSettingsConnectionsSkillsIndexRoute: typeof AuthedSettingsConnectionsSkillsIndexRoute
   AuthedSettingsModelsComponentsIndexRoute: typeof AuthedSettingsModelsComponentsIndexRoute
   AuthedSettingsConnectionsAppsBrowseArcadeRoute: typeof AuthedSettingsConnectionsAppsBrowseArcadeRoute
   AuthedSettingsConnectionsAppsBrowseComposioRoute: typeof AuthedSettingsConnectionsAppsBrowseComposioRoute
@@ -2443,10 +2356,16 @@ const AuthedSettingsRouteRouteChildren: AuthedSettingsRouteRouteChildren = {
   AuthedSettingsApprovalsBoundariesNewRoute:
     AuthedSettingsApprovalsBoundariesNewRoute,
   AuthedSettingsConnectionsAppsKeyRoute: AuthedSettingsConnectionsAppsKeyRoute,
+  AuthedSettingsConnectionsSkillsSlugRoute:
+    AuthedSettingsConnectionsSkillsSlugRoute,
+  AuthedSettingsConnectionsSkillsNewRoute:
+    AuthedSettingsConnectionsSkillsNewRoute,
   AuthedSettingsModelsComponentsNameRoute:
     AuthedSettingsModelsComponentsNameRoute,
   AuthedSettingsConnectionsAppsIndexRoute:
     AuthedSettingsConnectionsAppsIndexRoute,
+  AuthedSettingsConnectionsSkillsIndexRoute:
+    AuthedSettingsConnectionsSkillsIndexRoute,
   AuthedSettingsModelsComponentsIndexRoute:
     AuthedSettingsModelsComponentsIndexRoute,
   AuthedSettingsConnectionsAppsBrowseArcadeRoute:
@@ -2469,7 +2388,6 @@ interface AuthedAppCapabilitiesRouteChildren {
   AuthedAppCapabilitiesMineRoute: typeof AuthedAppCapabilitiesMineRoute
   AuthedAppCapabilitiesProjectsRoute: typeof AuthedAppCapabilitiesProjectsRoute
   AuthedAppCapabilitiesRolesRoute: typeof AuthedAppCapabilitiesRolesRoute
-  AuthedAppCapabilitiesSkillsRoute: typeof AuthedAppCapabilitiesSkillsRoute
   AuthedAppCapabilitiesWakerflowsRoute: typeof AuthedAppCapabilitiesWakerflowsRoute
   AuthedAppCapabilitiesIndexRoute: typeof AuthedAppCapabilitiesIndexRoute
 }
@@ -2481,7 +2399,6 @@ const AuthedAppCapabilitiesRouteChildren: AuthedAppCapabilitiesRouteChildren = {
   AuthedAppCapabilitiesMineRoute: AuthedAppCapabilitiesMineRoute,
   AuthedAppCapabilitiesProjectsRoute: AuthedAppCapabilitiesProjectsRoute,
   AuthedAppCapabilitiesRolesRoute: AuthedAppCapabilitiesRolesRoute,
-  AuthedAppCapabilitiesSkillsRoute: AuthedAppCapabilitiesSkillsRoute,
   AuthedAppCapabilitiesWakerflowsRoute: AuthedAppCapabilitiesWakerflowsRoute,
   AuthedAppCapabilitiesIndexRoute: AuthedAppCapabilitiesIndexRoute,
 }

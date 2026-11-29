@@ -21,7 +21,7 @@ const TOOLS_HINT =
  * The things a person decides about a skill: what they type, what it is called, what it is for,
  * what the Bot is told, and which tools it needs.
  *
- * Two layouts of the same form. In the Capabilities panel it is one stacked column. On a page of its
+ * Two layouts of the same form. In the skills page's panel it is one stacked column. On a page of its
  * own (`sections`) it is three sections, Name, Instructions and Tools: the name's fields in a card,
  * the instructions as one text box, and the tools as rows, with Cancel and the submit button below.
  */

@@ -962,3 +962,154 @@ test(
   },
   TEST_MS,
 );
+
+/* ------------------ U23–U30：技能搬到 连接与技能 › 技能（Task 24） ------------------ */
+
+test("服务器与旧链接里的技能地址换成技能子页（U23–U30）", () => {
+  expect(resolveMove("/admin/skills", {})).toBe(
+    "/settings/connections/skills#team-skills",
+  );
+  expect(resolveMove("/admin/skills/new", {})).toBe(
+    "/settings/connections/skills/new",
+  );
+  expect(resolveMove("/admin/skills/weekly", {})).toBe(
+    "/settings/connections/skills/weekly",
+  );
+  expect(resolveMove("/settings/skills", {})).toBe(
+    "/settings/connections/skills#team-skills",
+  );
+  expect(resolveMove("/settings/skills/new", {})).toBe(
+    "/settings/connections/skills/new",
+  );
+  expect(resolveMove("/settings/skills/weekly", {})).toBe(
+    "/settings/connections/skills/weekly",
+  );
+  expect(
+    resolveMove("/capabilities/skills", {
+      new: true,
+      edit: "a",
+      view: "b",
+      q: "c",
+      zzz: "d",
+    }),
+  ).toBe("/settings/connections/skills?new=true&edit=a&view=b&q=c");
+  expect(resolveMove("/skills", { new: true, edit: "a", q: "c" })).toBe(
+    "/settings/connections/skills?new=true&edit=a",
+  );
+});
+
+test(
+  "U29 /capabilities/skills?edit=s1&q=x 去 /settings/connections/skills，带 edit 和 q",
+  async () => {
+    const { finalHref } = openAt("/capabilities/skills?edit=s1&q=x");
+    await waitFor(
+      () =>
+        expect(finalHref()).toBe("/settings/connections/skills?edit=s1&q=x"),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U29 /capabilities/skills?view=s1 带 view，?new=true 带 new",
+  async () => {
+    const view = openAt("/capabilities/skills?view=s1");
+    await waitFor(
+      () =>
+        expect(view.finalHref()).toBe("/settings/connections/skills?view=s1"),
+      LOAD,
+    );
+    cleanup();
+    const compose = openAt("/capabilities/skills?new=true");
+    await waitFor(
+      () =>
+        expect(compose.finalHref()).toBe(
+          "/settings/connections/skills?new=true",
+        ),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U30 /skills?new=true&edit=42 去 /settings/connections/skills，带 new 和 edit（对话里提议的技能链过来）",
+  async () => {
+    const { router, visited } = openAsProduction("/skills?new=true&edit=42");
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/skills",
+        ),
+      LOAD,
+    );
+    const landed = visited.find(
+      (stop) => stop.pathname === "/settings/connections/skills",
+    );
+    if (!landed)
+      throw new Error(`没有落到技能子页：${JSON.stringify(visited)}`);
+    expect(searchText(landed.search.new)).toBe("true");
+    expect(searchText(landed.search.edit)).toBe("42");
+  },
+  TEST_MS,
+);
+
+test(
+  "U26 个人版的 /settings/skills 落到技能子页的技能管理一节",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/settings/skills",
+      "personal",
+    );
+    expect(finalHref()).toBe("/settings/connections/skills#team-skills");
+    expect(container.querySelector("section#team-skills h2")?.textContent).toBe(
+      "技能管理",
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U23 /admin/skills 对成员也先转走，落在技能子页顶，团队的技能一节不画",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/admin/skills",
+      "team-member",
+    );
+    expect(finalHref()).toBe("/settings/connections/skills#team-skills");
+    expect(container.querySelector("h1")?.textContent).toBe("技能");
+    expect(container.querySelector("#team-skills")).toBeNull();
+  },
+  TEST_MS,
+);
+
+describe("写团队技能、技能详情：团队版管理员和个人版进得去，成员送回技能子页（N33）", () => {
+  for (const path of [
+    "/settings/connections/skills/new",
+    "/settings/connections/skills/weekly-report",
+    "/admin/skills/new",
+  ]) {
+    test(
+      `成员打开 ${path} 被送回 /settings/connections/skills`,
+      async () => {
+        const { finalHref } = await renderAt(path, "team-member");
+        expect(finalHref()).toBe("/settings/connections/skills");
+      },
+      TEST_MS,
+    );
+  }
+
+  test(
+    "个人版留在 /settings/connections/skills/new",
+    async () => {
+      const { container, finalHref } = await renderAt(
+        "/settings/skills/new",
+        "personal",
+      );
+      expect(finalHref()).toBe("/settings/connections/skills/new");
+      expect(container.querySelector("h1")?.textContent).toBe("新建技能");
+    },
+    TEST_MS,
+  );
+});

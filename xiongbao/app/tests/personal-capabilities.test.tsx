@@ -41,7 +41,7 @@ function draw(edition: "team" | "personal", at: string) {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [at] }),
     routeTree: root.addChildren([
-      page("/capabilities/skills"),
+      page("/capabilities/knowledge"),
       page("/capabilities/memory"),
     ]),
   });
@@ -52,9 +52,10 @@ function draw(edition: "team" | "personal", at: string) {
   );
 }
 
-test("in the personal edition, 技能 is its own page that goes back to 人才市场", async () => {
-  const view = draw("personal", "/capabilities/skills");
-  expect(await view.findByRole("heading", { name: "技能" })).toBeTruthy();
+// 技能搬进了 设置 › 连接与技能 › 技能（A53，Task 24），不再画能力的外壳；这里拿知识库量。
+test("in the personal edition, a capability tab is its own page that goes back to 人才市场", async () => {
+  const view = draw("personal", "/capabilities/knowledge");
+  expect(await view.findByRole("heading", { name: "知识库" })).toBeTruthy();
   expect(
     view.getByRole("button", { name: /人才市场/ }).getAttribute("href"),
   ).toBe("/bots");
@@ -62,12 +63,13 @@ test("in the personal edition, 技能 is its own page that goes back to 人才�
 });
 
 test("the team edition keeps the 能力 page and its tabs", async () => {
-  const view = draw("team", "/capabilities/skills");
+  const view = draw("team", "/capabilities/knowledge");
   expect(await view.findByRole("heading", { name: "能力" })).toBeTruthy();
   const tabs = view.getByRole("navigation", { name: "能力" });
   expect(
     within(tabs)
-      .getByRole("link", { name: "技能" })
+      .getByRole("link", { name: "知识库" })
       .getAttribute("aria-current"),
   ).toBe("page");
+  expect(within(tabs).queryByRole("link", { name: "技能" })).toBeNull();
 });

@@ -26,8 +26,9 @@ export const APPS_BACK = backTo(
 
 /**
  * Where the pages that set up what Bots can reach live. Apps are under 设置 › 连接与技能 › 连接 in both
- * editions (Task 22: an app's page is one page, with the admin's part as its 团队设置 section); the
- * rest is under Admin in the team edition and under 设置 in the personal one. Both render the same
+ * editions (Task 22: an app's page is one page, with the admin's part as its 团队设置 section), and
+ * skills under 设置 › 连接与技能 › 技能 (Task 24); the rest is under Admin in the team edition and
+ * under 设置 in the personal one. Both render the same
  * page components, so every link between those pages goes through here rather than naming `/admin`.
  */
 export function managePaths(edition: "team" | "personal") {
@@ -57,10 +58,18 @@ export function managePaths(edition: "team" | "personal") {
         directory === "composio"
           ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
           : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
-      skills: () => linkOptions({ to: "/settings/skills" }),
-      newSkill: () => linkOptions({ to: "/settings/skills/new" }),
+      // 设置 › 连接与技能 › 技能的技能管理一节（U26）；写技能、详情是它下面的两页。
+      skills: () =>
+        linkOptions({
+          to: "/settings/connections/skills",
+          hash: "team-skills",
+        }),
+      newSkill: () => linkOptions({ to: "/settings/connections/skills/new" }),
       skill: (slug: string) =>
-        linkOptions({ to: "/settings/skills/$slug", params: { slug } }),
+        linkOptions({
+          to: "/settings/connections/skills/$slug",
+          params: { slug },
+        }),
       // Under Settings, and linked from Connections beside the apps that use them.
       credentialsLabel: "密钥",
       credentials: () => linkOptions({ to: "/settings/credentials" }),
@@ -125,10 +134,15 @@ export function managePaths(edition: "team" | "personal") {
       directory === "composio"
         ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
         : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
-    skills: () => linkOptions({ to: "/admin/skills" }),
-    newSkill: () => linkOptions({ to: "/admin/skills/new" }),
+    // 技能子页里团队的技能一节（U23）；写团队技能、详情与个人版同两页。
+    skills: () =>
+      linkOptions({ to: "/settings/connections/skills", hash: "team-skills" }),
+    newSkill: () => linkOptions({ to: "/settings/connections/skills/new" }),
     skill: (slug: string) =>
-      linkOptions({ to: "/admin/skills/$slug", params: { slug } }),
+      linkOptions({
+        to: "/settings/connections/skills/$slug",
+        params: { slug },
+      }),
     credentialsLabel: "凭据",
     credentials: () => linkOptions({ to: "/admin/credentials" }),
     newCredential: () => linkOptions({ to: "/admin/credentials/new" }),
@@ -178,7 +192,6 @@ export function personalAppsAddress(rest: string): string {
 
 /** Each other Admin page the personal edition keeps, and where it is now. */
 const MOVED: readonly (readonly [admin: string, settings: string])[] = [
-  ["/admin/skills", "/settings/skills"],
   ["/admin/credentials", "/settings/credentials"],
 ];
 

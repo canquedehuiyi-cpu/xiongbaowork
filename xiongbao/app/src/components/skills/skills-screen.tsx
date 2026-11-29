@@ -34,8 +34,9 @@ import {
 import { useZh } from "@/lib/translations/queries";
 
 /**
- * 能力与资源 › 技能: the whole skills screen, the one place a person writes, edits and deletes their
- * own `/` skills and sees the deployment's.
+ * 设置 › 连接与技能 › 技能 (it was 能力与资源 › 技能): the whole skills screen, the one place a person
+ * writes, edits and deletes their own `/` skills and sees the deployment's. `children` follow it in
+ * the main pane (团队的技能 / 技能管理), so a panel opened here sits beside them too.
  *
  * It used to be two screens — the standalone `/skills` page with the authoring panel, and a summary
  * tab here that linked out to it. The page was archived into this tab (`/skills` now redirects
@@ -63,6 +64,7 @@ export function SkillsScreen({
   onCompose,
   onEdit,
   onClose,
+  children,
 }: {
   query: string;
   onQuery: (value: string) => void;
@@ -75,6 +77,8 @@ export function SkillsScreen({
   onCompose: () => void;
   onEdit: (slug: string) => void;
   onClose: () => void;
+  /** Drawn after the two groups, in the main pane beside the panel. */
+  children?: ReactNode;
 }) {
   const zh = useZh();
   const queryClient = useQueryClient();
@@ -268,6 +272,7 @@ export function SkillsScreen({
           </>
         )}
       </QueryState>
+      {children}
     </DetailPanel>
   );
 }

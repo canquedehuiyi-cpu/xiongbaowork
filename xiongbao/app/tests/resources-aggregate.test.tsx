@@ -252,9 +252,9 @@ function draw({ fail = [], tab }: { fail?: string[]; tab: string }) {
   return { view, requested };
 }
 
-/** Where each zone is now: its tab of 能力. */
+/** Where each zone is now: its tab of 能力, and skills 设置 › 连接与技能 › 技能 (A53, Task 24). */
 const ADDRESS: Record<string, string> = {
-  skills: "/capabilities/skills",
+  skills: "/settings/connections/skills",
   knowledge: "/capabilities/knowledge",
   sources: "/capabilities/memory",
 };
@@ -293,6 +293,11 @@ type View = ReturnType<typeof draw>["view"];
 
 /** The open zone's content, so a row is asserted in the tab it belongs to. */
 async function panel(view: View) {
+  // 技能不再是能力的页签，而是自己一页（设置 › 连接与技能 › 技能）：整页就是它。
+  if (openTab === "skills") {
+    await view.findByRole("heading", { level: 1, name: LABEL.skills });
+    return within(view.container);
+  }
   return within(await view.findByRole("region", { name: LABEL[openTab] }));
 }
 

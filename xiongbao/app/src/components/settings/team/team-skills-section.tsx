@@ -1,14 +1,13 @@
 import { IconChevronRight, IconFileText, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useState } from "react";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import {
-  PageEmpty,
-  PageRows,
-  PageSection,
-  PageShell,
-} from "@/components/layout/page-shell";
+  SettingsPart,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -23,6 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useBotNames } from "@/lib/agents/bot-names";
 import { agentListQueryOptions } from "@/lib/agents/queries";
+import { useManagePaths } from "@/lib/manage-paths";
 import {
   crewMembers,
   crewSummary,
@@ -43,25 +43,39 @@ import {
   wakerGroupsQueryOptions,
 } from "@/lib/waker-groups/queries";
 
+const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
+
 /**
- * The deployment's skills: named instructions a person invokes with `/` and a Bot follows.
+ * 技能子页里团队版管理员的「团队的技能」（spec §5.3.4 `#team-skills`，N32）：原来的 管理 › 技能。上面是每个人
+ * 自己的技能那一屏（团队的技能在那里只读），这一节是管理员管整个部署的技能：已安装、每位员工一个按钮、交给
+ * 群组、上架开关、移除，和「写一个团队技能」。
  *
- * Its own screen rather than a tab on Plugins, because a skill is not a connector. It adds no
- * capability at all — it can only ask a Bot to use tools that Bot was already granted, and every one
- * of those calls is still decided, policy-checked and audited. That is why anybody may write one for
- * themselves on their own Skills page, while adding an MCP server stays an administrator's decision.
- * Sitting in a list of vendors made it look like a third kind of thing a Bot could reach.
+ * A skill is named instructions a person invokes with `/` and a Bot follows. It adds no capability
+ * at all — it can only ask a Bot to use tools that Bot was already granted, and every one of those
+ * calls is still decided, policy-checked and audited. That is why anybody may write one for
+ * themselves above, while adding an MCP server stays an administrator's decision.
  *
  * Kept as the fork's one list (crews, listings, a chip per coworker) rather than upstream's
- * `components/manage/skills-page.tsx`. Each row's name opens the skill's own page (upstream's
- * `admin/skills_.$slug.tsx`: a switch per coworker, editing its words and tools, deleting it), and
- * writing one is upstream's page of its own (`admin/skills_.new.tsx`), which picks its tools too.
+ * `components/manage/skills-page.tsx`, which is the personal edition's 技能管理. Each row's name
+ * opens the skill's own page (`skill-page.tsx`: a switch per coworker, editing its words and tools,
+ * deleting it), and writing one is a page of its own (`new-skill-page.tsx`), which picks its tools too.
  */
-export const Route = createFileRoute("/_authed/admin/skills")({
-  component: RouteComponent,
-});
+export function TeamSkillsSection() {
+  return (
+    <SettingsSection
+      audience={TEAM_ADMIN}
+      description="这里的技能整个部署都能用斜杠调用。技能不会增加能力：它只能请员工使用它已经拥有的东西，每一次调用照样要经过决定并留下记录。"
+      id="team-skills"
+      title="团队的技能"
+    >
+      <TeamSkillsParts />
+    </SettingsSection>
+  );
+}
 
-function RouteComponent() {
+/** 只在节画出来以后才读：成员和个人版不碰群组和上架目录。 */
+function TeamSkillsParts() {
+  const paths = useManagePaths();
   const queryClient = useQueryClient();
   const plugins = useQuery(pluginsPageQueryOptions());
   const { data: agents } = useQuery(agentListQueryOptions());
@@ -134,33 +148,32 @@ function RouteComponent() {
   }
 
   return (
-    <PageShell
-      action={
-        <Button
-          render={(props) => <Link to="/admin/skills/new" {...props} />}
-          size="lg"
-        >
-          <IconPlus />
-          写一个技能
-        </Button>
-      }
-      description="这里任何人都能用斜杠调用的具名指令。技能不会增加能力：它只能请员工使用它已经拥有的东西，而且每一次调用照样要经过决定并留下记录。"
-      title="技能"
-    >
+    <>
       {error ? (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="mt-4 text-destructive text-sm" role="alert">
           {error}
         </p>
       ) : null}
 
-      <PageSection
-        description="为整个部署写的。个人在自己的技能页里写自己的。打开「上架」后，员工的主人可以在装配页里自己给员工装上或卸下这个技能。"
+      <SettingsPart
+        action={
+          <Button
+            render={(props) => <Link {...props} {...paths.newSkill()} />}
+            size="sm"
+            variant="outline"
+          >
+            <IconPlus />
+            写一个团队技能
+          </Button>
+        }
+        description="这些技能为整个部署而写，你自己的写在上面的「我的」里。打开「上架」后，员工的主人可以在装配页里自己给员工装上或卸下这个技能。"
+        first
         title="已安装"
       >
         {/* A read that failed says so; `isPending` goes false on it too, and it is not "none". */}
         {plugins.isPending ? null : !plugins.data ? (
           <p className="mt-4 text-destructive text-sm" role="alert">
-            读不到技能。
+            读不到团队的技能。请刷新页面。
           </p>
         ) : skills.length === 0 ? (
           <PageEmpty>还没有技能。</PageEmpty>
@@ -182,8 +195,7 @@ function RouteComponent() {
                     <ItemTitle>
                       <Link
                         className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-                        params={{ slug: skill.slug }}
-                        to="/admin/skills/$slug"
+                        {...paths.skill(skill.slug)}
                       >
                         <code className="font-mono text-foreground/80 text-xs">
                           /{skill.slug}
@@ -304,7 +316,7 @@ function RouteComponent() {
             ))}
           </PageRows>
         )}
-      </PageSection>
-    </PageShell>
+      </SettingsPart>
+    </>
   );
 }

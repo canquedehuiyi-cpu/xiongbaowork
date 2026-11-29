@@ -49,7 +49,7 @@ export function NewSkillPage() {
         defaultValues={emptySkillForm}
         error={saveSkill.error}
         onSubmit={async (values) => {
-          // Admin-authored skills are the deployment's; a person's own are made on Capabilities.
+          // Admin-authored skills are the deployment's; a person's own are written in 我的 on the skills page.
           await saveSkill.mutateAsync({ ...values, global: true });
           await navigate(paths.skill(values.slug.trim()));
         }}

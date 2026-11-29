@@ -120,7 +120,8 @@ test("each /resources tab has a new home; sources is memory and connectors is Co
   expect(LEGACY_RESOURCE_TABS).toEqual({
     // 能力 › 插件归档（A52），插件页签的旧地址落在连接（U62、U17）。
     plugins: "/settings/connections/apps",
-    skills: "/capabilities/skills",
+    // 技能搬到 设置 › 连接与技能 › 技能（U62 的技能那一格，Task 24）。
+    skills: "/settings/connections/skills",
     connectors: "/settings/connections/apps",
     knowledge: "/capabilities/knowledge",
     wakerflows: "/capabilities/wakerflows",
@@ -151,9 +152,9 @@ test("/resources without a tab was the plugins tab: it lands on 连接 now, keep
   });
 });
 
-test("/resources?tab=skills and /skills keep new and edit", () => {
+test("/resources?tab=skills keeps new and edit, on the skills page under 连接与技能", () => {
   const skills = {
-    to: "/capabilities/skills",
+    to: "/settings/connections/skills",
     search: { new: true, edit: "weekly" },
     replace: true,
   } as const;

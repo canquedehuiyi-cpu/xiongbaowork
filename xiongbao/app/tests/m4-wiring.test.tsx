@@ -31,11 +31,11 @@ import type { ReactNode } from "react";
 import { AgentDialog } from "@/components/agents/agent-dialog";
 import { KEY_FROM_XIONGBAO } from "@/components/agents/callback-token-panel";
 import { BotResponsibilities } from "@/components/responsibilities/bot-responsibilities";
+import { TeamSkillsSection } from "@/components/settings/team/team-skills-section";
 import type { AgentProfile } from "@/lib/agents/queries";
 import type { PluginSkill, PluginsPage } from "@/lib/plugins/queries";
 import type { ResponsibilityRecord } from "@/lib/responsibilities";
 import { Route as ResponsibilitiesRoute } from "@/routes/_authed/_app/responsibilities";
-import { Route as AdminSkillsRoute } from "@/routes/_authed/admin/skills";
 import { settleReactWork } from "./settle-react-work";
 
 let registeredHere = false;
@@ -165,7 +165,7 @@ describe("员工设置的连接分区", () => {
   });
 });
 
-describe("管理 › 技能", () => {
+describe("技能子页 › 团队的技能（原 管理 › 技能）", () => {
   const skill: PluginSkill = {
     id: "skill-1",
     slug: "weekly-report",
@@ -187,21 +187,37 @@ describe("管理 › 技能", () => {
     composioConfigured: false,
   };
 
-  test("技能名链到它自己的页面，「写一个技能」链到新建页", async () => {
-    serve({ "/api/plugins": page, "/api/agents": { agents: [] } });
-    const { view } = drawAt(
-      "/admin/skills",
-      {
-        path: "/admin/skills",
-        component: AdminSkillsRoute.options.component as () => ReactNode,
+  test("技能名链到它自己的页面，「写一个团队技能」链到新建页", async () => {
+    serve({
+      "/api/plugins": page,
+      "/api/agents": { agents: [] },
+      // 团队的技能只画给团队版管理员。
+      "/api/me": {
+        user: {
+          id: "admin",
+          name: "Admin",
+          email: "admin@example.com",
+          role: "admin",
+          onboarding: null,
+        },
       },
-      ["/admin/skills/new", "/admin/skills/$slug"],
+      "/api/capabilities": { edition: "team" },
+    });
+    const { view } = drawAt(
+      "/settings/connections/skills",
+      { path: "/settings/connections/skills", component: TeamSkillsSection },
+      [
+        "/settings/connections/skills/new",
+        "/settings/connections/skills/$slug",
+      ],
     );
     const name = (await view.findByText("周报")).closest("a");
-    expect(name?.getAttribute("href")).toBe("/admin/skills/weekly-report");
+    expect(name?.getAttribute("href")).toBe(
+      "/settings/connections/skills/weekly-report",
+    );
     expect(
-      view.getByText("写一个技能").closest("a")?.getAttribute("href"),
-    ).toBe("/admin/skills/new");
+      view.getByText("写一个团队技能").closest("a")?.getAttribute("href"),
+    ).toBe("/settings/connections/skills/new");
     // Writing one is no longer a dialog over the list.
     expect(view.queryByRole("dialog")).toBeNull();
   });

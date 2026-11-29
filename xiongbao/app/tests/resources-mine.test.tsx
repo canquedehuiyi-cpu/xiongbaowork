@@ -234,11 +234,12 @@ const renderMine = async (
     component: () => <p>团队频道</p>,
   });
   /*
-   * 技能卡的「看正文」落在技能页的只读面板上（`?view=<slug>`），地址参数由那张页自己解析。
+   * 技能卡的「看正文」落在技能页（设置 › 连接与技能 › 技能，P13）的只读面板上（`?view=<slug>`），地址参数由
+   * 那张页自己解析。
    */
   const skillView = createRoute({
     getParentRoute: () => root,
-    path: "/capabilities/skills",
+    path: "/settings/connections/skills",
     component: () => <p>技能页</p>,
   });
   const router = createRouter({
@@ -1023,7 +1024,7 @@ test("落点的灯会熄；地址没变时再点同一个入口，还是会亮�
 /**
  * 技能卡说「这条技能能干什么」，但说不清「它到底教员工做什么」——正文（`instructions`）在这一页
  * 从来没有一个读的地方，要看得去技能页，而那页翻开的是编辑面板、只有自己的技能点得开。清单里列
- * 出来的每一样都该能走过去读，所以卡片给一条到正文的路：`/capabilities/skills?view=<slug>`。
+ * 出来的每一样都该能走过去读，所以卡片给一条到正文的路：`/settings/connections/skills?view=<slug>`（P13）。
  *
  * 没有正文的技能不画这个入口：那个地址打开只会说「这条技能没有正文」，画出来是个空承诺。
  */
@@ -1042,7 +1043,7 @@ test("a skill card gives the way to read its body, and one with no body draws no
     view.getByText("写周报").closest("li") as HTMLElement,
   ).getByRole("link", { name: "看正文：写周报" });
   expect(link.getAttribute("href")).toBe(
-    "/capabilities/skills?view=report-writer",
+    "/settings/connections/skills?view=report-writer",
   );
   expect(
     within(view.getByText("空技能").closest("li") as HTMLElement).queryByRole(

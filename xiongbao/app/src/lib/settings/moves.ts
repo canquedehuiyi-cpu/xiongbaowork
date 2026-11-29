@@ -288,6 +288,56 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     to: "/settings/connections/apps",
     search: ["q"],
   },
+  /*
+   * 技能（Task 24）：管理 › 技能、个人版的 设置 › 技能、能力 › 技能都并进 设置 › 连接与技能 › 技能。列表落在
+   * 团队的技能一节（个人版叫技能管理，同一个锚点）；写技能的 `/new` 排在详情的 `$slug` 前面。
+   */
+  {
+    id: "U23",
+    from: "/admin/skills",
+    to: "/settings/connections/skills",
+    hash: "team-skills",
+  },
+  {
+    id: "U24",
+    from: "/admin/skills/new",
+    to: "/settings/connections/skills/new",
+  },
+  {
+    id: "U25",
+    from: "/admin/skills/$slug",
+    to: "/settings/connections/skills/$slug",
+  },
+  {
+    id: "U26",
+    from: "/settings/skills",
+    to: "/settings/connections/skills",
+    hash: "team-skills",
+  },
+  {
+    id: "U27",
+    from: "/settings/skills/new",
+    to: "/settings/connections/skills/new",
+  },
+  {
+    id: "U28",
+    from: "/settings/skills/$slug",
+    to: "/settings/connections/skills/$slug",
+  },
+  // 写技能、改技能、读正文、搜索都是地址参数，照带。
+  {
+    id: "U29",
+    from: "/capabilities/skills",
+    to: "/settings/connections/skills",
+    search: ["new", "edit", "view", "q"],
+  },
+  // 对话里提议的技能链到 `/skills?new=true`、`?edit=<slug>`，那些消息还留在历史里。
+  {
+    id: "U30",
+    from: "/skills",
+    to: "/settings/connections/skills",
+    search: ["new", "edit"],
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

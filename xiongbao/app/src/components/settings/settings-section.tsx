@@ -12,9 +12,10 @@ const EVERYONE: SectionAudience = { who: "everyone", edition: "both" };
 
 /**
  * 设置话题页上的一节。受众不满足时返回 null；受众受限的节在用户与版本都读完之前也不画（不闪）。
- * `id` 是锚点，落在节的 `<section>` 上。
+ * `id` 是锚点，落在节的 `<section>` 上；`action` 在节标题行右侧。
  */
 export function SettingsSection({
+  action,
   audience = EVERYONE,
   children,
   description,
@@ -24,6 +25,7 @@ export function SettingsSection({
   id: string;
   title: string;
   description?: React.ReactNode;
+  action?: React.ReactNode;
   audience?: SectionAudience;
   children: React.ReactNode;
 }) {
@@ -31,6 +33,7 @@ export function SettingsSection({
   if (!shows(audience, current)) return null;
   return (
     <PageSection
+      action={action}
       description={
         audience.who === "team-admin" ? (
           <>

@@ -78,7 +78,6 @@ export const SCANNED: readonly Scanned[] = [
     audience: "team-admin",
   },
   { at: "/admin/credentials/new", file: "_authed/admin/credentials_.new.tsx" },
-  { at: "/admin/skills/new", file: "_authed/admin/skills_.new.tsx" },
   {
     // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，团队管理员身份下三态实测 8 / 9 / 9 行（含访问申请一节）。
     at: "/approvals",
@@ -104,7 +103,6 @@ export const SCANNED: readonly Scanned[] = [
     file: "_authed/_app/capabilities.projects.tsx",
   },
   { at: "/capabilities/roles", file: "_authed/_app/capabilities.roles.tsx" },
-  { at: "/capabilities/skills", file: "_authed/_app/capabilities.skills.tsx" },
   {
     at: "/capabilities/wakerflows",
     file: "_authed/_app/capabilities.wakerflows.tsx",
@@ -124,10 +122,6 @@ export const SCANNED: readonly Scanned[] = [
   },
   { at: "/settings/notifications", file: "_authed/settings/notifications.tsx" },
   { at: "/settings/plans", file: "_authed/settings/plans.tsx" },
-  {
-    at: "/settings/skills/new",
-    file: "_authed/settings/_personal/skills_.new.tsx",
-  },
   { at: "/tasks", file: "_authed/_app/tasks.tsx" },
   { at: "/team-bots", file: "_authed/_app/team-bots.tsx" },
   { at: "/wakerflows/new", file: "_authed/_app/wakerflows.new.tsx" },
@@ -205,11 +199,6 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { loaded: 7, failed: 1 },
   },
   {
-    at: "/admin/skills",
-    file: "_authed/admin/skills.tsx",
-    minLines: { pending: 5, loaded: 6, failed: 6 },
-  },
-  {
     at: "/bot",
     file: "_authed/_app/bot.tsx",
     // 请求没回来时一个字都不画（连骨架都没有），扫「加载中」是空转：只扫读完与失败两态。
@@ -250,12 +239,13 @@ export const SCANNED: readonly Scanned[] = [
   },
   // 员工与模型：以团队版管理员量，团队的模型一节也画出来。三态实测：加载中 22 行、读完了 41 行、
   // 请求失败 33 行。
-  // 连接与技能（Task 21）：以团队版管理员量。话题页只有应用一节（4b 的节还没画），三态实测都是 7 行。
+  // 连接与技能（Task 21）：以团队版管理员量。应用、应用能不能用（Task 23）、技能（Task 24）三节，
+  // 2026-11-29 实测 12 / 14 / 13 行。
   {
     at: "/settings/connections",
     file: "_authed/settings/connections/index.tsx",
     audience: "team-admin",
-    minLines: { pending: 7, loaded: 7, failed: 7 },
+    minLines: { pending: 12, loaded: 14, failed: 13 },
   },
   // 连接子页：你的格子、员工可用的连接器、团队的应用、MCP 服务器。三态实测：加载中 14 行、读完了 31 行、
   // 请求失败 22 行。
@@ -264,6 +254,22 @@ export const SCANNED: readonly Scanned[] = [
     file: "_authed/settings/connections/apps/index.tsx",
     audience: "team-admin",
     minLines: { pending: 14, loaded: 31, failed: 22 },
+  },
+  // 技能子页（Task 24）：你的技能那一屏，团队版管理员多团队的技能一节。
+  {
+    at: "/settings/connections/skills",
+    file: "_authed/settings/connections/skills/index.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 12 / 19 / 17。
+    minLines: { pending: 12, loaded: 19, failed: 17 },
+  },
+  // 写一个团队技能（Task 24：原 管理 › 技能 › 写一个技能与个人版的新建技能）。守卫读当前用户，以管理员量。
+  {
+    at: "/settings/connections/skills/new",
+    file: "_authed/settings/connections/skills/new.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 21 / 22 / 22。
+    minLines: { pending: 21, loaded: 22, failed: 22 },
   },
   {
     at: "/settings/models",
@@ -275,11 +281,6 @@ export const SCANNED: readonly Scanned[] = [
     at: "/settings/passwords",
     file: "_authed/settings/passwords.tsx",
     minLines: { pending: 6, loaded: 6, failed: 6 },
-  },
-  {
-    at: "/settings/skills",
-    file: "_authed/settings/_personal/skills.tsx",
-    minLines: { pending: 3, loaded: 6, failed: 4 },
   },
   {
     at: "/wakerflows",
@@ -469,16 +470,14 @@ export const SCANNED: readonly Scanned[] = [
     audience: "team-admin",
     minLines: { pending: 1, loaded: 4, failed: 3 },
   },
+  // 技能详情（Task 24：原 管理 › 技能 › 详情与个人版 设置 › 技能 › 详情合成一页）。守卫读当前用户，以团队版
+  // 管理员量。
   {
-    at: "/admin/skills/$slug",
-    file: "_authed/admin/skills_.$slug.tsx",
+    at: "/settings/connections/skills/$slug",
+    file: "_authed/settings/connections/skills/$slug.tsx",
     params: { slug: "summarise" },
-    minLines: { pending: 2, loaded: 4, failed: 3 },
-  },
-  {
-    at: "/settings/skills/$slug",
-    file: "_authed/settings/_personal/skills_.$slug.tsx",
-    params: { slug: "summarise" },
+    audience: "team-admin",
+    // 2026-11-29 实测 2 / 4 / 3（夹具里没有这条技能，读完了是「找不到这个技能」）。
     minLines: { pending: 2, loaded: 4, failed: 3 },
   },
   // 私密登录表单：链接发到 Slack / 短信 / 手机上，落到的就是这一页。

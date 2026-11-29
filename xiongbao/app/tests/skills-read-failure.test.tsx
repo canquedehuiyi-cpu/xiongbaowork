@@ -18,10 +18,10 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
+import { TeamSkillsSection } from "@/components/settings/team/team-skills-section";
 import { EditSkill } from "@/components/skills/edit-skill";
 import { type PluginsPage, pluginKeys } from "@/lib/plugins/queries";
-import { Route as SkillsTabRoute } from "@/routes/_authed/_app/capabilities.skills";
-import { Route as AdminSkillsRoute } from "@/routes/_authed/admin/skills";
+import { Route as SkillsTabRoute } from "@/routes/_authed/settings/connections/skills/index";
 
 /**
  * The three places skills are listed or opened, when `GET /api/plugins` fails.
@@ -129,8 +129,9 @@ afterEach(() => {
 });
 
 /**
- * 能力 › 技能 (`/capabilities/skills`, which the standalone `/skills` page and 能力与资源's 技能 tab
- * were archived into), at the id its `Route.useSearch()` reads: `/_authed/_app/capabilities/skills`.
+ * 设置 › 连接与技能 › 技能 (`/settings/connections/skills`, which 能力 › 技能, the standalone `/skills`
+ * page and 能力与资源's 技能 tab were archived into), at the id its `Route.useSearch()` reads:
+ * `/_authed/settings/connections/skills/`.
  */
 function renderSkills(client: QueryClient) {
   const rootRoute = createRootRoute({ component: Outlet });
@@ -139,23 +140,26 @@ function renderSkills(client: QueryClient) {
     getParentRoute: () => rootRoute,
     component: Outlet,
   });
-  const appRoute = createRoute({
-    id: "/_app",
+  const settingsRoute = createRoute({
+    path: "/settings",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const skills = (
     SkillsTabRoute as unknown as { update: (options: unknown) => unknown }
   ).update({
-    path: "/capabilities/skills",
-    getParentRoute: () => appRoute,
+    id: "/connections/skills/",
+    path: "/connections/skills/",
+    getParentRoute: () => settingsRoute,
   });
   const tree = rootRoute.addChildren([
-    authedRoute.addChildren([appRoute.addChildren([skills as never])]),
+    authedRoute.addChildren([settingsRoute.addChildren([skills as never])]),
   ]);
   const router = createRouter({
     routeTree: tree,
-    history: createMemoryHistory({ initialEntries: ["/capabilities/skills"] }),
+    history: createMemoryHistory({
+      initialEntries: ["/settings/connections/skills"],
+    }),
   });
   return render(
     <QueryClientProvider client={client}>
@@ -177,12 +181,20 @@ function renderAlone(client: QueryClient, Component: ComponentType) {
   );
 }
 
+/** The skills screen's own alert (it offers 重试); 团队的技能 below says its own sentence too. */
+async function screenAlert(view: ReturnType<typeof render>) {
+  const alerts = await view.findAllByRole("alert");
+  const alert = alerts.find((one) => one.textContent?.includes("读不到技能"));
+  if (!alert) throw new Error("技能那一屏没有说读不到");
+  return alert;
+}
+
 test("a person's skills page says the skills failed to load, not that they have none", async () => {
   const client = failingQueryClient();
   const view = renderSkills(client);
   await waitForFailedRead(client);
 
-  const alert = await view.findByRole("alert");
+  const alert = await screenAlert(view);
   expect(alert.textContent).toContain("读不到技能");
   expect(within(alert).getByRole("button", { name: "重试" })).toBeTruthy();
   expect(view.queryByText("你还没有写过技能。")).toBeNull();
@@ -198,31 +210,25 @@ test("a person with genuinely no skills is still told so", async () => {
   // rather than replacing it.
   expect(await view.findByText("你还没有写过技能。")).toBeTruthy();
   expect(view.getByText("这个部署还没有管理员写的技能。")).toBeTruthy();
-  expect((await view.findByRole("alert")).textContent).toContain("读不到技能");
+  expect((await screenAlert(view)).textContent).toContain("读不到技能");
 });
 
-test("the admin skills page says the skills failed to load, not that there are none", async () => {
+test("团队的技能 says the skills failed to load, not that there are none", async () => {
   const client = failingQueryClient();
-  const view = renderAlone(
-    client,
-    AdminSkillsRoute.options.component as ComponentType,
-  );
+  const view = renderAlone(client, TeamSkillsSection);
   await waitForFailedRead(client);
 
-  expect(await view.findByText("读不到技能。")).toBeTruthy();
+  expect(await view.findByText("读不到团队的技能。请刷新页面。")).toBeTruthy();
   expect(view.queryByText("还没有技能。")).toBeNull();
 });
 
-test("a deployment with genuinely no skills still says so on the admin page", async () => {
+test("a deployment with genuinely no skills still says so in 团队的技能", async () => {
   const client = answeredEmpty();
-  const view = renderAlone(
-    client,
-    AdminSkillsRoute.options.component as ComponentType,
-  );
+  const view = renderAlone(client, TeamSkillsSection);
   await waitForFailedRead(client);
 
   expect(await view.findByText("还没有技能。")).toBeTruthy();
-  expect(view.queryByText("读不到技能。")).toBeNull();
+  expect(view.queryByText("读不到团队的技能。请刷新页面。")).toBeNull();
 });
 
 test("opening a skill to edit says it failed to load, not that it no longer exists", async () => {

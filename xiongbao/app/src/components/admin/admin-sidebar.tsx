@@ -5,7 +5,6 @@ import {
   IconKey,
   IconLockAccess,
   IconRadar,
-  IconSlash,
   IconUsers,
 } from "@tabler/icons-react";
 import { Link, type LinkOptions } from "@tanstack/react-router";
@@ -53,11 +52,6 @@ const GROUPS: {
   {
     label: "员工能做什么",
     items: [
-      {
-        title: "技能",
-        icon: IconSlash,
-        linkOptions: { to: "/admin/skills" },
-      },
       {
         title: "主动巡检",
         icon: IconRadar,

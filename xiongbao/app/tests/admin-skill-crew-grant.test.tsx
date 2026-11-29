@@ -16,14 +16,14 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentType } from "react";
+import { TeamSkillsSection } from "@/components/settings/team/team-skills-section";
 import type { PluginSkill, PluginsPage } from "@/lib/plugins/queries";
 import type { WakerGroup } from "@/lib/waker-groups/queries";
-import { Route as AdminSkillsRoute } from "@/routes/_authed/admin/skills";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * Spec E2 on the deployment's skills: an administrator hands a skill to a whole crew in one press.
+ * Spec E2 on the deployment's skills: an administrator hands a skill to a whole crew in one press,
+ * in 团队的技能 on 设置 › 连接与技能 › 技能 (Task 24; it was 管理 › 技能).
  *
  * The crew is only a way to say WHICH coworkers. What is asserted is what the person relies on: the
  * chip's number is the writes it will make (members not already holding it, and only coworkers the
@@ -111,6 +111,19 @@ beforeEach(() => {
           ? Response.json({ error: "这位员工已停用。" }, { status: 403 })
           : Response.json({ ok: true });
       }
+      // 团队的技能只画给团队版管理员。
+      if (path === "/api/me")
+        return Response.json({
+          user: {
+            id: "admin",
+            name: "Admin",
+            email: "admin@example.com",
+            role: "admin",
+            onboarding: null,
+          },
+        });
+      if (path === "/api/capabilities")
+        return Response.json({ edition: "team" });
       if (path === "/api/plugins") return Response.json(page);
       if (path === "/api/agents") {
         return Response.json({
@@ -134,10 +147,9 @@ function draw() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const Component = AdminSkillsRoute.options.component as ComponentType;
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({ component: () => <Component /> }),
+    routeTree: createRootRoute({ component: () => <TeamSkillsSection /> }),
   });
   return render(
     <QueryClientProvider client={client}>

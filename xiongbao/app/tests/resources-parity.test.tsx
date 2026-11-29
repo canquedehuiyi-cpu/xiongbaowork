@@ -18,9 +18,10 @@ import { settleReactWork } from "./settle-react-work";
 
 /**
  * Parity plan F4, 能力（M5b 起照上游的 `/capabilities/*`）: every tab is its own address under one
- * shell — 技能 · 知识库 · WakerFlow · 公开项目 as the 资源入口 entry cards, then
+ * shell — 知识库 · WakerFlow · 公开项目 as the 资源入口 entry cards, then
  * 记忆与信息源 · 角色模板 · 我的 as the secondary links on the section's title line — and only the open
- * tab's reads are made. 连接器 and the old 插件 tab (A52) are under 设置 › 连接与技能 › 连接.
+ * tab's reads are made. 连接器 and the old 插件 tab (A52) are under 设置 › 连接与技能 › 连接, and 技能
+ * (A53) is 设置 › 连接与技能 › 技能.
  * Everything is drawn from a fake `fetch` keyed by path.
  */
 let registeredHere = false;
@@ -224,7 +225,7 @@ beforeEach(resetResponses);
 type View = ReturnType<typeof draw>["view"];
 
 const ORDER = [
-  "技能",
+  // 技能并进了 设置 › 连接与技能 › 技能（A53）。
   "知识库",
   "WakerFlow",
   "公开项目",
@@ -243,7 +244,7 @@ function tabLink(view: View, name: string) {
   );
 }
 
-test("the four entry cards come first in order, then the three secondary links; /capabilities opens 知识库", async () => {
+test("the three entry cards come first in order, then the three secondary links; /capabilities opens 知识库", async () => {
   const { view, router } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   await waitFor(() =>
@@ -261,10 +262,10 @@ test("the four entry cards come first in order, then the three secondary links; 
     expect(tabLink(view, "知识库").getAttribute("aria-current")).toBe("page"),
   );
 
-  // Four entry cards, then the section's own secondary links on its title line.
+  // Three entry cards, then the section's own secondary links on its title line.
   const cards = nav.querySelector("[data-slot='resource-entry-cards']");
   const more = nav.querySelector("[data-slot='resource-more-tabs']");
-  expect(within(cards as HTMLElement).getAllByRole("link")).toHaveLength(4);
+  expect(within(cards as HTMLElement).getAllByRole("link")).toHaveLength(3);
   expect(
     within(more as HTMLElement)
       .getAllByRole("link")
@@ -272,9 +273,8 @@ test("the four entry cards come first in order, then the three secondary links; 
   ).toEqual(["记忆与信息源", "角色模板", "我的"]);
 
   // Each tab is a real address, and the open tab's content is a region named for it. 插件页签归档
-  // 进 设置 › 连接与技能 › 连接（A52），不再在这里。
+  // 进 设置 › 连接与技能 › 连接（A52），技能页签进了 设置 › 连接与技能 › 技能（A53），都不再在这里。
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
-    "/capabilities/skills",
     "/capabilities/knowledge",
     "/capabilities/wakerflows",
     "/capabilities/projects",
@@ -292,12 +292,12 @@ test("the open tab is the address: a click, Back and a deep link all land on it"
     await view.findByRole("list", { name: "知识库列表" }),
   ).findByText("产品手册");
 
-  await user.click(tabLink(view, "技能"));
+  await user.click(tabLink(view, "公开项目"));
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/capabilities/skills"),
+    expect(router.state.location.pathname).toBe("/capabilities/projects"),
   );
-  expect(await view.findByText("周报")).toBeTruthy();
-  expect(tabLink(view, "技能").getAttribute("aria-current")).toBe("page");
+  expect(await view.findByRole("region", { name: "公开项目" })).toBeTruthy();
+  expect(tabLink(view, "公开项目").getAttribute("aria-current")).toBe("page");
 
   router.history.back();
   await waitFor(() =>

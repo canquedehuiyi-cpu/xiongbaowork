@@ -6,7 +6,6 @@ import {
   IconLockAccess,
   IconRadar,
   IconShieldCheck,
-  IconSlash,
   IconUsers,
 } from "@tabler/icons-react";
 import {
@@ -63,14 +62,8 @@ const SECTIONS: {
   },
   {
     title: "员工能做什么",
-    description: "所有员工能用的技能和主动巡检。",
+    description: "所有员工的主动巡检。",
     items: [
-      {
-        title: "技能",
-        description: "任何人都能用斜杠调用的具名指令。",
-        icon: IconSlash,
-        linkOptions: { to: "/admin/skills" },
-      },
       {
         title: "主动巡检",
         description: "开关主动巡检、限制频率，并查看大家多常接手员工提出的事。",

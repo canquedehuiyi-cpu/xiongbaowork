@@ -44,7 +44,6 @@ import { Route as CapabilitiesMemory } from "@/routes/_authed/_app/capabilities.
 import { Route as CapabilitiesMine } from "@/routes/_authed/_app/capabilities.mine";
 import { Route as CapabilitiesProjects } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRoles } from "@/routes/_authed/_app/capabilities.roles";
-import { Route as CapabilitiesSkills } from "@/routes/_authed/_app/capabilities.skills";
 import { Route as CapabilitiesWakerflows } from "@/routes/_authed/_app/capabilities.wakerflows";
 import { Route as ChannelDetail } from "@/routes/_authed/_app/channel/$channelId";
 import { Route as ChannelNew } from "@/routes/_authed/_app/channel/new";
@@ -67,14 +66,8 @@ import { Route as Admin } from "@/routes/_authed/admin/index";
 import { Route as AdminPermissions } from "@/routes/_authed/admin/permissions";
 import { Route as AdminPermissionsDescribe } from "@/routes/_authed/admin/permissions_.describe";
 import { Route as AdminPlatform } from "@/routes/_authed/admin/platform";
-import { Route as AdminSkills } from "@/routes/_authed/admin/skills";
-import { Route as AdminSkillDetail } from "@/routes/_authed/admin/skills_.$slug";
-import { Route as AdminSkillsNew } from "@/routes/_authed/admin/skills_.new";
 import { Route as SettingsCredentials } from "@/routes/_authed/settings/_personal/credentials";
 import { Route as SettingsCredentialsNew } from "@/routes/_authed/settings/_personal/credentials_.new";
-import { Route as SettingsSkills } from "@/routes/_authed/settings/_personal/skills";
-import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/_personal/skills_.$slug";
-import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/_personal/skills_.new";
 import { Route as SettingsBoundaries } from "@/routes/_authed/settings/approvals/boundaries";
 import { Route as SettingsBoundaryDetail } from "@/routes/_authed/settings/approvals/boundaries_.$index";
 import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approvals/boundaries_.new";
@@ -87,6 +80,9 @@ import { Route as SettingsAppTools } from "@/routes/_authed/settings/connections
 import { Route as SettingsAppsBrowseComposio } from "@/routes/_authed/settings/connections/apps/browse.composio";
 import { Route as SettingsConnectionsApps } from "@/routes/_authed/settings/connections/apps/index";
 import { Route as SettingsConnections } from "@/routes/_authed/settings/connections/index";
+import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/connections/skills/$slug";
+import { Route as SettingsSkills } from "@/routes/_authed/settings/connections/skills/index";
+import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/connections/skills/new";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
 import { Route as Settings } from "@/routes/_authed/settings/index";
 import { Route as ModelsComponentDetail } from "@/routes/_authed/settings/models/components/$name";
@@ -161,8 +157,6 @@ const ROUTES = new Map<string, unknown>([
   ["/admin/permissions", AdminPermissions],
   ["/admin/permissions/describe", AdminPermissionsDescribe],
   ["/admin/platform", AdminPlatform],
-  ["/admin/skills", AdminSkills],
-  ["/admin/skills/new", AdminSkillsNew],
   ["/approvals", Approvals],
   ["/autonomous", Autonomous],
   ["/bot", Bot],
@@ -173,7 +167,6 @@ const ROUTES = new Map<string, unknown>([
   ["/capabilities/mine", CapabilitiesMine],
   ["/capabilities/projects", CapabilitiesProjects],
   ["/capabilities/roles", CapabilitiesRoles],
-  ["/capabilities/skills", CapabilitiesSkills],
   ["/capabilities/wakerflows", CapabilitiesWakerflows],
   ["/channel/new", ChannelNew],
   ["/contacts", Contacts],
@@ -192,13 +185,13 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/connections", SettingsConnections],
   ["/settings/connections/apps", SettingsConnectionsApps],
   ["/settings/connections/apps/browse/composio", SettingsAppsBrowseComposio],
+  ["/settings/connections/skills", SettingsSkills],
+  ["/settings/connections/skills/new", SettingsSkillsNew],
   ["/settings/devices", SettingsDevices],
   ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
   ["/settings/passwords", SettingsPasswords],
   ["/settings/plans", SettingsPlans],
-  ["/settings/skills", SettingsSkills],
-  ["/settings/skills/new", SettingsSkillsNew],
   ["/tasks", Tasks],
   ["/team-bots", TeamBots],
   ["/wakerflows", WakerflowsIndex],
@@ -227,8 +220,7 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/approvals/boundaries/$index", SettingsBoundaryDetail],
   ["/settings/connections/apps/$key/bots/$agentId", SettingsAppBots],
   ["/settings/connections/apps/$key/tools/$tool", SettingsAppTools],
-  ["/admin/skills/$slug", AdminSkillDetail],
-  ["/settings/skills/$slug", SettingsSkillDetail],
+  ["/settings/connections/skills/$slug", SettingsSkillDetail],
   ["/settings/models/components/$name", ModelsComponentDetail],
   ["/sign-in/$requestId", SignInDetail],
 ]);
@@ -317,7 +309,7 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
   ["/api/plugins/access-requests", "[]"],
   // `pluginsPageQueryOptions`：整页 `PluginsPage`，`marketCards` 直接 `.map` 它的 `catalogue`。
   //
-  // `skills` 是第四轮补的：`/settings/skills/$slug` 与 `/admin/skills/$slug` 都用这一条查询，
+  // `skills` 是第四轮补的：技能详情 `/settings/connections/skills/$slug` 用这一条查询，
   // 而且读的是 `plugins.data.skills.find(…)`——可选链挂在 `data` 上，`skills` 缺了就在 `undefined`
   // 上取 `.find`，整页崩成路由错误组件。`botsMayCallBack` / `redirectUri` 同理，都是 `PluginsPage`
   // 的必填字段。
@@ -592,8 +584,8 @@ function fillParams(
  * `/_authed/_app/bots/$agentId/`（尾部斜杠是 TanStack 的 index 写法）。
  *
  * 为什么要单独推 id，而不是拿地址当 id：`routeTree.gen.ts` 里 id 与 path 是两件事，
- * `_authed/settings/_personal/skills_.$slug.tsx` 的 id 是 `…/skills_/$slug`、地址是
- * `/settings/skills/$slug`——多一个 `_`，因为 `skills_` 逃出了 `_personal` 布局。页面里那句
+ * `_authed/settings/connections/apps/$key_.tools.$tool.tsx` 的 id 是 `…/$key_/tools/$tool`、地址是
+ * `/settings/connections/apps/$key/tools/$tool`——多一个 `_`，因为 `$key_` 逃出了应用页的布局。页面里那句
  * `useParams({ from: "/_authed/_app/connections/$key" })` 写死的是 **id**，id 错了就
  * `Invariant failed: Could not find an active match`。生成器怎么拼，这里就怎么拼。
  */

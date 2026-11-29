@@ -59,8 +59,8 @@ export const ROUTES: RouteSpec[] = [
   // The reference's `/management?tab=groups`; ours deep-links the same way.
   { path: "/wakers?tab=groups", slug: "wakers-groups" },
   { path: "/resources", main: true },
-  // `/skills` and `/knowledge` were archived into these tabs and only redirect now.
-  { path: "/resources?tab=skills", slug: "resources-skills" },
+  // `/knowledge` was archived into this tab and only redirects now. 技能 moved to 设置 › 连接与技能 ›
+  // 技能 (Task 24), captured below at its own address.
   { path: "/resources?tab=knowledge", slug: "resources-knowledge" },
   { path: "/resources?tab=wakerflows", slug: "resources-wakerflows" },
   { path: "/autonomous?view=agents", slug: "autonomous-agents" },
@@ -101,13 +101,16 @@ export const ROUTES: RouteSpec[] = [
   // 应用页（Task 22：原来的 /connections/$key 与 /admin/plugins/$key 合成一页）和它下面的工具页。
   { path: "/settings/connections/apps/feishu" },
   { path: "/settings/connections/apps/feishu/tools/read_doc" },
+  // 技能子页（Task 24：能力 › 技能与管理 › 技能合成一页）、写一个团队技能、技能详情。
+  { path: "/settings/connections/skills" },
+  { path: "/settings/connections/skills/new" },
+  { path: "/settings/connections/skills/weekly-report" },
   { path: "/settings/approvals/audit" },
   { path: "/settings/approvals/boundaries" },
   { path: "/settings/passwords" },
   { path: "/settings/connected-accounts" },
   { path: "/admin", slug: "admin" },
   { path: "/admin/people" },
-  { path: "/admin/skills" },
   { path: "/admin/credentials" },
   { path: "/admin/enterprise" },
   { path: "/admin/identity-providers" },
