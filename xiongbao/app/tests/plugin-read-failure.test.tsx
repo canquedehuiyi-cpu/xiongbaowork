@@ -17,10 +17,13 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { authKeys } from "@/lib/auth/queries";
 import { type PluginsPage, pluginKeys } from "@/lib/plugins/queries";
-import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
-import { Route as AdminToolRoute } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
-import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
+import {
+  Route as AdminAppRoute,
+  Route as ConnectedAccountRoute,
+} from "@/routes/_authed/settings/connections/apps/$key";
+import { Route as AdminToolRoute } from "@/routes/_authed/settings/connections/apps/$key_.tools.$tool";
 
 /**
  * A connector's own pages, when `GET /api/plugins` fails.
@@ -121,8 +124,18 @@ afterEach(() => {
 
 type Updatable = { update: (options: unknown) => unknown };
 
-/** `/admin/plugins/$key` and `/admin/plugins/$key/tools/$tool`, at the ids their `useParams` read. */
+/**
+ * 应用页和工具页（Task 22 从 `/admin/plugins/*` 搬到连接子页下面），挂在它们的 `useParams` 读的 id 上，
+ * 以团队版管理员打开：工具页的守卫读当前用户，应用页的团队设置一节也只给管理员。
+ */
 function renderAdmin(client: QueryClient, at: string) {
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
     id: "/_authed",
@@ -130,23 +143,23 @@ function renderAdmin(client: QueryClient, at: string) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
   const app = (AdminAppRoute as unknown as Updatable).update({
-    id: "/plugins/$key",
-    path: "/plugins/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
   });
   const tool = (AdminToolRoute as unknown as Updatable).update({
-    id: "/plugins/$key_/tools/$tool",
-    path: "/plugins/$key/tools/$tool",
+    id: "/apps/$key_/tools/$tool",
+    path: "/apps/$key/tools/$tool",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
@@ -156,6 +169,7 @@ function renderAdmin(client: QueryClient, at: string) {
   ]);
   const router = createRouter({
     routeTree: tree,
+    context: { queryClient: client },
     history: createMemoryHistory({ initialEntries: [at] }),
   });
   return render(
@@ -165,7 +179,7 @@ function renderAdmin(client: QueryClient, at: string) {
   );
 }
 
-/** `/connections/$key`（M5b 从设置搬来）, at the id its `useParams` reads. */
+/** 应用页（Task 22 起在 设置 › 连接与技能 › 连接 下）, at the id its `useParams` reads. */
 function renderAccount(client: QueryClient) {
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
@@ -174,18 +188,18 @@ function renderAccount(client: QueryClient) {
     component: Outlet,
   });
   const settingsRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const indexRoute = createRoute({
-    path: "/connections/",
+    path: "/apps/",
     getParentRoute: () => settingsRoute,
     component: () => null,
   });
   const account = (ConnectedAccountRoute as unknown as Updatable).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => settingsRoute,
   });
   const tree = rootRoute.addChildren([
@@ -196,7 +210,7 @@ function renderAccount(client: QueryClient) {
   const router = createRouter({
     routeTree: tree,
     history: createMemoryHistory({
-      initialEntries: [`/connections/${APP_KEY}`],
+      initialEntries: [`/settings/connections/apps/${APP_KEY}`],
     }),
   });
   return render(
@@ -212,30 +226,41 @@ async function waitForFailedRead(client: QueryClient) {
   });
 }
 
-test("a connector's admin page says the plugin list failed, not that there is no such plugin", async () => {
+/*
+ * 应用页与管理员插件页合成一页（Task 22）：管理员读到的上半页和别人一样，读失败时说读不到，团队设置一节
+ * 什么都不画（它的每一行都出自同一个读取）。
+ */
+test("the app page, read by an admin, says the plugin list failed, not that there is no such app", async () => {
   const client = failingQueryClient();
-  const view = renderAdmin(client, `/admin/plugins/${APP_KEY}`);
+  const view = renderAdmin(client, `/settings/connections/apps/${APP_KEY}`);
   await waitForFailedRead(client);
 
-  expect(await view.findByText("读不到插件。")).toBeTruthy();
-  expect(view.queryByText("不是插件")).toBeNull();
+  expect(
+    await view.findByText(
+      "读不到这个应用。请刷新页面；如果一直这样，请告诉管理员。",
+    ),
+  ).toBeTruthy();
+  expect(view.queryByText("找不到这个应用")).toBeNull();
   expect(view.queryByText("没有可配置的。")).toBeNull();
+  expect(view.container.querySelector("#team-app")).toBeNull();
 });
 
-test("a list that genuinely lacks the connector still says it is not a plugin", async () => {
+test("a list that genuinely lacks the app still says there is no such app, to an admin too", async () => {
   const client = answeredWithout();
-  const view = renderAdmin(client, `/admin/plugins/${APP_KEY}`);
+  // 不用 slack：没有同名应用时，slack 和 github 的应用页画的是账号关联。
+  const view = renderAdmin(client, "/settings/connections/apps/tracker");
   await waitForFailedRead(client);
 
-  expect(await view.findByText("不是插件")).toBeTruthy();
-  expect(view.queryByText("读不到插件。")).toBeNull();
+  expect(await view.findByText("找不到这个应用")).toBeTruthy();
+  expect(view.queryByText(/读不到/)).toBeNull();
+  expect(view.container.querySelector("#team-app")).toBeNull();
 });
 
 test("a tool's admin page says the plugin list failed, not that the connector is off", async () => {
   const client = failingQueryClient();
   const view = renderAdmin(
     client,
-    `/admin/plugins/${APP_KEY}/tools/${TOOL_NAME}`,
+    `/settings/connections/apps/${APP_KEY}/tools/${TOOL_NAME}`,
   );
   await waitForFailedRead(client);
 
@@ -248,7 +273,7 @@ test("a list that genuinely lacks the connector still says it is not enabled, on
   const client = answeredWithout();
   const view = renderAdmin(
     client,
-    `/admin/plugins/${APP_KEY}/tools/${TOOL_NAME}`,
+    `/settings/connections/apps/${APP_KEY}/tools/${TOOL_NAME}`,
   );
   await waitForFailedRead(client);
 

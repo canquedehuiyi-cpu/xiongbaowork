@@ -113,7 +113,7 @@ export function ConnectAppCard({
           <Link
             className="underline underline-offset-2"
             params={{ key: serverId }}
-            to="/connections/$key"
+            to="/settings/connections/apps/$key"
           >
             {title} 的页面
           </Link>{" "}

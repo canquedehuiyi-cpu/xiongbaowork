@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/item";
 import { IDENTITY_SUMMARIES, isBrokeredGithub } from "@/lib/connections/rows";
 import { linkedAccountsQueryOptions } from "@/lib/identity/queries";
+import { APPS_BACK } from "@/lib/manage-paths";
 import {
   appKeyOf,
   connectionsQueryOptions,
@@ -76,10 +77,7 @@ export function IdentityConnectionPage({
 
   return (
     <PageShell
-      backButton={{
-        label: "全部连接",
-        linkProps: { to: "/settings/connections/apps" },
-      }}
+      backButton={APPS_BACK}
       description={IDENTITY_SUMMARIES[provider]}
       title={title}
     >
@@ -141,7 +139,7 @@ function IdentityAppTools({ provider }: { provider: "github" | "slack" }) {
           render={
             <Link
               params={{ key: brokered ? app.id : provider }}
-              to="/connections/$key"
+              to="/settings/connections/apps/$key"
             />
           }
           size="sm"

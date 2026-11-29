@@ -4,8 +4,6 @@ import {
   LEGACY_RESOURCE_TABS,
   legacyAgentsTarget,
   legacyAssembleTarget,
-  legacyConnectedAccountsTarget,
-  legacyConnectedAccountTarget,
   legacyResourcesTarget,
   legacyResponsibilitiesTarget,
   legacySkillsTarget,
@@ -120,7 +118,8 @@ test("/responsibilities?agent=X opens X's responsibilities; without it the page 
 
 test("each /resources tab has a new home; sources is memory and connectors is Connections", () => {
   expect(LEGACY_RESOURCE_TABS).toEqual({
-    plugins: "/capabilities/plugins",
+    // 能力 › 插件归档（A52），插件页签的旧地址落在连接（U62、U17）。
+    plugins: "/settings/connections/apps",
     skills: "/capabilities/skills",
     connectors: "/settings/connections/apps",
     knowledge: "/capabilities/knowledge",
@@ -132,7 +131,7 @@ test("each /resources tab has a new home; sources is memory and connectors is Co
   });
 });
 
-test("/resources without a tab is the plugins tab, with its own parameters", () => {
+test("/resources without a tab was the plugins tab: it lands on 连接 now, keeping only the search (U17)", () => {
   expect(
     legacyResourcesTarget({
       view: "mine",
@@ -141,12 +140,12 @@ test("/resources without a tab is the plugins tab, with its own parameters", () 
       q: "表",
     }),
   ).toEqual({
-    to: "/capabilities/plugins",
-    search: { view: "mine", category: "office", page: 2, q: "表" },
+    to: "/settings/connections/apps",
+    search: { q: "表" },
     replace: true,
   });
   expect(legacyResourcesTarget({})).toEqual({
-    to: "/capabilities/plugins",
+    to: "/settings/connections/apps",
     search: {},
     replace: true,
   });
@@ -176,24 +175,6 @@ test("the searchable tabs keep the search; the others take nothing", () => {
   });
   expect(legacyResourcesTarget({ tab: "connectors" })).toEqual({
     to: "/settings/connections/apps",
-    replace: true,
-  });
-});
-
-test("old connected-account addresses keep the consent's report on the way to Connections", () => {
-  expect(
-    legacyConnectedAccountsTarget({ connected: "notion", linked: "github" }),
-  ).toEqual({
-    to: "/settings/connections/apps",
-    search: { connected: "notion", linked: "github" },
-    replace: true,
-  });
-  expect(
-    legacyConnectedAccountTarget("github", { action: "send", connect: true }),
-  ).toEqual({
-    to: "/connections/$key",
-    params: { key: "github" },
-    search: { action: "send", connect: true },
     replace: true,
   });
 });

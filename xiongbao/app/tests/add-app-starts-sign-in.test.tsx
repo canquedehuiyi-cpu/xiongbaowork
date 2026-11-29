@@ -196,7 +196,7 @@ function draw(edition: "team" | "personal") {
     component: () => <BrokerDirectory provider={provider} />,
   });
   const page = createRoute({
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     getParentRoute: () => root,
     validateSearch: (search: Record<string, unknown>) => search,
     component: () => <p data-testid="app-page">the app's page</p>,
@@ -275,7 +275,7 @@ describe("Add in the personal edition", () => {
     await user.click(within(row).getByRole("button", { name: "添加" }));
 
     await waitFor(() => {
-      expect(history.location.pathname).toBe("/connections/composio-posthog");
+      expect(history.location.pathname).toBe("/settings/connections/apps/composio-posthog");
     });
     expect(history.location.search).toContain("connect=true");
     expect(writes).toEqual(["add posthog"]);

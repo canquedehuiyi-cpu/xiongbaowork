@@ -24,17 +24,19 @@ function href(link: {
 describe("where the pages a person manages live", () => {
   test("in the team edition, under Admin", () => {
     const paths = managePaths("team");
-    // 列表是连接子页里团队的应用一节（U11，Task 21）；单个应用页 Task 22 搬。
+    // 列表是连接子页里团队的应用一节（U11，Task 21）；应用页、工具页、员工页与目录页都在它下面（Task 22）。
     expect(href(paths.plugins())).toBe("/settings/connections/apps#team-apps");
-    expect(href(paths.plugin("notion"))).toBe("/admin/plugins/notion");
+    expect(href(paths.plugin("notion"))).toBe(
+      "/settings/connections/apps/notion",
+    );
     expect(href(paths.pluginTool("notion", "search"))).toBe(
-      "/admin/plugins/notion/tools/search",
+      "/settings/connections/apps/notion/tools/search",
     );
     expect(href(paths.pluginBot("notion", "bot-1"))).toBe(
-      "/admin/plugins/notion/bots/bot-1",
+      "/settings/connections/apps/notion/bots/bot-1",
     );
     expect(href(paths.brokerDirectory("composio"))).toBe(
-      "/admin/plugins/composio",
+      "/settings/connections/apps/browse/composio",
     );
     expect(href(paths.skills())).toBe("/admin/skills");
     expect(href(paths.newSkill())).toBe("/admin/skills/new");
@@ -45,30 +47,43 @@ describe("where the pages a person manages live", () => {
     expect(href(paths.computers())).toBe("/settings/devices#team-computers");
     expect(href(paths.audit())).toBe("/settings/approvals/audit");
     expect(paths.auditLabel).toBe("审计记录");
-    expect(paths.pluginsLabel).toBe("插件");
+    expect(paths.pluginsLabel).toBe("连接");
   });
 
-  test("Arcade's directory has its own page under Admin", () => {
+  test("Arcade's directory is beside Composio's, under 连接", () => {
     expect(href(managePaths("team").brokerDirectory("arcade"))).toBe(
-      "/admin/plugins/arcade",
+      "/settings/connections/apps/browse/arcade",
     );
+  });
+
+  test("返回按钮两个版本都叫「连接」；可及名「返回连接」，不和页上的「连接」按钮同名（§5.8）", () => {
+    for (const edition of ["team", "personal"] as const) {
+      const back = managePaths(edition).pluginsBack();
+      expect(back.label).toBe("连接");
+      expect(back.ariaLabel).toBe("返回连接");
+      expect(href(back.linkProps)).toBe(href(managePaths(edition).plugins()));
+    }
   });
 
   test("in the personal edition, apps under Connections and the rest under Settings", () => {
     const paths = managePaths("personal");
     expect(href(paths.plugins())).toBe("/settings/connections/apps");
-    expect(href(paths.plugin("notion"))).toBe("/connections/notion");
+    expect(paths.pluginsLabel).toBe("连接");
+    expect(href(paths.plugin("notion"))).toBe(
+      "/settings/connections/apps/notion",
+    );
+    // 个人版每位员工都有已连接应用的每个工具：没有单个工具、单个员工的页，都落在应用页。
     expect(href(paths.pluginTool("notion", "search"))).toBe(
-      "/connections/notion",
+      "/settings/connections/apps/notion",
     );
     expect(href(paths.pluginBot("notion", "bot-1"))).toBe(
-      "/connections/notion",
+      "/settings/connections/apps/notion",
     );
     expect(href(paths.brokerDirectory("composio"))).toBe(
-      "/connections/browse/composio",
+      "/settings/connections/apps/browse/composio",
     );
     expect(href(paths.brokerDirectory("arcade"))).toBe(
-      "/connections/browse/arcade",
+      "/settings/connections/apps/browse/arcade",
     );
     expect(href(paths.skills())).toBe("/settings/skills");
     expect(href(paths.newSkill())).toBe("/settings/skills/new");
@@ -108,12 +123,14 @@ describe("where the pages a person manages live", () => {
   });
 
   test("an old Admin address goes to the same page in the personal edition", () => {
-    expect(personalAdminRedirect("/admin/plugins")).toBe("/connections");
+    expect(personalAdminRedirect("/admin/plugins")).toBe(
+      "/settings/connections/apps",
+    );
     expect(personalAdminRedirect("/admin/plugins/notion")).toBe(
-      "/connections/notion",
+      "/settings/connections/apps/notion",
     );
     expect(personalAdminRedirect("/admin/plugins/composio")).toBe(
-      "/connections/browse/composio",
+      "/settings/connections/apps/browse/composio",
     );
     expect(personalAdminRedirect("/admin/credentials/new")).toBe(
       "/settings/credentials/new",
@@ -123,6 +140,14 @@ describe("where the pages a person manages live", () => {
     // 电脑页的旧地址归 SETTINGS_MOVES（U51），这张表不再写它。
     expect(personalAdminRedirect("/admin/computers")).toBe("/settings");
     expect(personalAdminRedirect("/admin/enterprise")).toBe("/settings");
-    expect(personalAppsAddress("/arcade/")).toBe("/connections/browse/arcade");
+    expect(personalAppsAddress("/arcade/")).toBe(
+      "/settings/connections/apps/browse/arcade",
+    );
+    // 空的余下部分是连接列表本身，不再先去旧的 /connections 再转一跳（Task 21 审查 Minor 1）。
+    expect(personalAppsAddress("")).toBe("/settings/connections/apps");
+    expect(personalAppsAddress("/")).toBe("/settings/connections/apps");
+    expect(personalAppsAddress("notion/tools/search")).toBe(
+      "/settings/connections/apps/notion/tools/search",
+    );
   });
 });

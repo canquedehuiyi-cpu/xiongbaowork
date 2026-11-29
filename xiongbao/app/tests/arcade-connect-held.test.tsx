@@ -194,7 +194,7 @@ function mount(children: ReactNode) {
   });
   const settings = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => null,
   });
   const router = createRouter({

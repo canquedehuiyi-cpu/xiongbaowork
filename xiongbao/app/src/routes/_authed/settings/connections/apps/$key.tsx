@@ -7,7 +7,7 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { IdentityConnectionPage } from "@/components/connections/identity-connection-page";
 import {
   PageEmpty,
@@ -42,7 +42,7 @@ import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { shortName } from "@/lib/brand";
 import { ALWAYS_ON_APP } from "@/lib/connections/rows";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
-import { useManagePaths } from "@/lib/manage-paths";
+import { APPS_BACK, useManagePaths } from "@/lib/manage-paths";
 import {
   connectAccountMutationOptions,
   invalidatePlugins,
@@ -61,6 +61,8 @@ import {
   pluginsProvider,
 } from "@/lib/plugins/queries";
 import { searchTextEntry } from "@/lib/search-text";
+import { shows, useSettingsAudience } from "@/lib/settings/audience";
+import { useAnchorScroll } from "@/lib/settings/use-anchor-scroll";
 
 /**
  * Whether this server is reached through Composio AS THIS PERSON.
@@ -112,49 +114,56 @@ export function landedActionNotice(action: string): string {
  * fixed. Drive needs one consent and nothing else; a vendor that scopes access per workspace, or per
  * folder, or asks which of several accounts to use, needs somewhere to ask. This is that somewhere,
  * before there is anything to put in it.
+ *
+ * 设置 › 连接与技能 › 连接 › 应用页（Task 22，原来的 `/connections/$key`，旧地址连同参数由 U05 转来）。应用页
+ * 与管理员插件页（原来的 `/admin/plugins/$key`，U10）合成一页：上半页是你的账号、团队账号、访问权限，人人
+ * 一样；团队版管理员在下面多一节「团队设置」`#team-app`，是原来那一页的全部管理员行（N24），照个人版今天
+ * 就合在一页的形态（§11）。
  */
-export const Route = createFileRoute("/_authed/_app/connections/$key")({
-  component: RouteComponent,
-  /*
-   * `?linked=` is how the GitHub account-link callback reports back to GitHub's page: `github` on
-   * success, `github-taken` when that account belongs to another XiongBao user, `failed` otherwise.
-   *
-   * `?action=` is the verifier's redirect saying WHICH action the consent just completed was for,
-   * so an app's page can land on it rather than on the app.
-   *
-   * Each key is omitted when absent rather than set to undefined, which would make `search` a
-   * required prop on every Link to this route. Read as text whatever the router parsed it into
-   * (`searchText`): an action name made of digits or shaped like JSON arrives as a number or an
-   * object, and a `typeof` guard would land the page on the app as though the verifier had never
-   * said which action it was.
-   */
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): {
-    linked?: string;
-    action?: string;
-    connect?: true;
-    identity?: true;
-  } => ({
-    ...searchTextEntry("linked", search.linked),
-    ...searchTextEntry("action", search.action),
+export const Route = createFileRoute("/_authed/settings/connections/apps/$key")(
+  {
+    component: RouteComponent,
     /*
-     * `?identity=true` opens GitHub's or Slack's account-link page even where this deployment has
-     * also enabled the app of the same name（熊宝的目录里有 `github`、`slack` 两个按提问者身份读取的应用，
-     * 与上游只把这两个键当身份关联不同）。The tiles on Connections that link an account carry it.
+     * `?linked=` is how the GitHub account-link callback reports back to GitHub's page: `github` on
+     * success, `github-taken` when that account belongs to another XiongBao user, `failed` otherwise.
+     *
+     * `?action=` is the verifier's redirect saying WHICH action the consent just completed was for,
+     * so an app's page can land on it rather than on the app.
+     *
+     * Each key is omitted when absent rather than set to undefined, which would make `search` a
+     * required prop on every Link to this route. Read as text whatever the router parsed it into
+     * (`searchText`): an action name made of digits or shaped like JSON arrives as a number or an
+     * object, and a `typeof` guard would land the page on the app as though the verifier had never
+     * said which action it was.
      */
-    ...(search.identity === true || search.identity === "true"
-      ? { identity: true as const }
-      : {}),
-    /*
-     * `?connect=true` is Browse apps sending somebody here to finish adding an app that takes a
-     * key: the page opens with the key form. Read once and dropped, so a reload does not reopen it.
-     */
-    ...(search.connect === true || search.connect === "true"
-      ? { connect: true as const }
-      : {}),
-  }),
-});
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): {
+      linked?: string;
+      action?: string;
+      connect?: true;
+      identity?: true;
+    } => ({
+      ...searchTextEntry("linked", search.linked),
+      ...searchTextEntry("action", search.action),
+      /*
+       * `?identity=true` opens GitHub's or Slack's account-link page even where this deployment has
+       * also enabled the app of the same name（熊宝的目录里有 `github`、`slack` 两个按提问者身份读取的应用，
+       * 与上游只把这两个键当身份关联不同）。The tiles on Connections that link an account carry it.
+       */
+      ...(search.identity === true || search.identity === "true"
+        ? { identity: true as const }
+        : {}),
+      /*
+       * `?connect=true` is Browse apps sending somebody here to finish adding an app that takes a
+       * key: the page opens with the key form. Read once and dropped, so a reload does not reopen it.
+       */
+      ...(search.connect === true || search.connect === "true"
+        ? { connect: true as const }
+        : {}),
+    }),
+  },
+);
 
 /**
  * GitHub and Slack are accounts this deployment links to a person, not apps an administrator
@@ -166,6 +175,14 @@ function RouteComponent() {
   const plugins = useQuery(pluginsPageQueryOptions());
   const personal =
     useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
+  /*
+   * 团队版管理员多的那一节。受众读完之前不画（不闪）；旧的 `/admin/plugins/$key` 带着 `#team-app` 来（U10），
+   * 那一节要等受众和应用列表都读完才画，所以锚点盯着文档等它出现。
+   */
+  const audience = useSettingsAudience();
+  const teamAdmin = shows(TEAM_ADMIN, audience);
+  useAnchorScroll(audience.ready);
+  const team = teamAdmin ? <PluginPage part="team" pluginKey={key} /> : null;
   // Held for this visit, keyed on the app, and dropped from the address below.
   const [arrival] = useState(() => ({
     key,
@@ -191,18 +208,27 @@ function RouteComponent() {
     const appHere = (plugins.data?.servers ?? []).some(
       (server) => server.id === key || appKeyOf(server) === key,
     );
+    /*
+     * 团队版管理员要能在这一页把目录里同名的应用为团队打开（原来在 管理 › 插件 › 这个应用 上做）：没点名要
+     * 关联账号时，目录里有这个应用就画应用页和它的团队设置，不画账号关联页。
+     */
+    const adminMayEnable =
+      teamAdmin &&
+      (plugins.data?.catalogue ?? []).some((entry) => entry.key === key);
     if (
       identity === true ||
       linked !== undefined ||
       (arrival.key === key && arrival.identity) ||
-      (plugins.data !== undefined && !appHere)
+      (plugins.data !== undefined && !appHere && !adminMayEnable)
     ) {
       return <IdentityConnectionPage linked={linked} provider={key} />;
     }
     /* Otherwise the app's page, which waits for the same read and says so if it failed. */
   }
   // Routines has nothing to connect or switch: its page says what it is and leads to the routines.
-  if (key === ALWAYS_ON_APP) return <RoutinesConnectionPage />;
+  // 团队版管理员在下面多它的团队设置（它的工具、按员工逐个开关）。
+  if (key === ALWAYS_ON_APP)
+    return <RoutinesConnectionPage>{team}</RoutinesConnectionPage>;
   /*
    * The personal edition's app page is the whole app: turning it on, your account, its tools and
    * which Bots use them, because one person makes all of those decisions. A per-action
@@ -210,12 +236,31 @@ function RouteComponent() {
    */
   if (personal && action === undefined)
     return <PluginPage pluginKey={key} startConnect={startConnect} />;
-  return <AppConnectionPage startConnect={startConnect} />;
+  return (
+    <AppConnectionPage
+      startConnect={startConnect}
+      team={team}
+      teamAdmin={teamAdmin}
+    />
+  );
 }
 
-function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
+/** 「团队设置」一节的受众：只有团队版管理员。 */
+const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
+
+function AppConnectionPage({
+  startConnect,
+  team,
+  teamAdmin,
+}: {
+  startConnect: boolean;
+  /** 团队版管理员的「团队设置」一节，画在每一种上半页的下面；别人是 null。 */
+  team: ReactNode;
+  /** 团队版管理员读这一页：没设置好的中转点名要设置什么，而不是请他联系管理员。 */
+  teamAdmin: boolean;
+}) {
   const { key } = useParams({
-    from: "/_authed/_app/connections/$key",
+    from: "/_authed/settings/connections/apps/$key",
   });
   const { action } = Route.useSearch();
   const paths = useManagePaths();
@@ -411,10 +456,10 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
     return <PageShell title="账号">{null}</PageShell>;
   }
 
-  const back = {
-    label: "全部连接",
-    linkProps: { to: "/settings/connections/apps" as const },
-  };
+  /*
+   * 回连接子页。看得见的字是「连接」（§5.8）；读屏念「返回连接」，和下面那个去授权的「连接」按钮分得开。
+   */
+  const back = APPS_BACK;
 
   /*
    * AND A CONNECTIONS READ THAT FAILED IS SAID RATHER THAN DEFAULTED, WHICH IS WHAT THIS PAGE DID
@@ -438,6 +483,8 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
         <p className="mt-12 text-destructive text-sm" role="alert">
           读不到这个连接，所以这里什么都不显示，免得显示错的。请刷新页面；如果一直这样，请告诉管理员。
         </p>
+        {/* 团队设置不读这个连接：管理员的开关、凭据和授权在连接读不到时照样能用。 */}
+        {team}
       </PageShell>
     );
   }
@@ -464,7 +511,14 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
    * brokered row's own sentence for this case names an environment variable — an instruction for
    * whoever runs the deployment, read by somebody who cannot act on it.
    */
-  if (server?.provenance === "composio" && !plugins.data.composioConfigured) {
+  /*
+   * 不给团队版管理员画这一句：要设置的正是他，下面的行（`reader="admin"`）点名要设置什么。
+   */
+  if (
+    server?.provenance === "composio" &&
+    !plugins.data.composioConfigured &&
+    !teamAdmin
+  ) {
     return (
       <PageShell backButton={back} title={server.title}>
         <PageEmpty icon={IconPlugOff} title="还没有设置">
@@ -527,6 +581,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
             serverId={key}
           />
         ) : null}
+        {team}
       </PageShell>
     );
   }
@@ -555,6 +610,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
         <PageEmpty icon={IconUsers} title="只能作为团队账号">
           管理员把 {server.title} 作为团队账号连接一次，再把它给员工。
         </PageEmpty>
+        {team}
       </PageShell>
     );
   }
@@ -598,7 +654,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
             <BrokeredAccountRow
               account={brokeredAccount}
               edition={paths.edition}
-              reader="person"
+              reader={teamAdmin ? "admin" : "person"}
               startConnect={startConnect}
               /* Said beside the button rather than after it: disconnecting ends the account at
                  Composio, so what it undoes is not the row here but the grant on your own mailbox,
@@ -626,6 +682,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
             serverId={key}
           />
         ) : null}
+        {team}
       </PageShell>
     );
   }
@@ -650,6 +707,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
             ? "员工用这个应用的一个团队账号，所有人都一样。"
             : `${shortName()}没有叫这个名字的应用。`}
         </PageEmpty>
+        {team}
       </PageShell>
     );
   }
@@ -787,6 +845,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
           </PageRows>
         </PageSection>
       ) : null}
+      {team}
     </PageShell>
   );
 }

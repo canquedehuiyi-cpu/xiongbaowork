@@ -1,14 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { connectsPerPerson as assembleConnectsPerPerson } from "@/components/bot-profile/assemble";
 import { connectsPerPerson as capabilityConnectsPerPerson } from "@/components/resources/capability-tabs";
-import { howItConnects } from "@/components/resources/plugins-tab";
-import { installedCards } from "@/lib/plugins/market";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
 
 /*
- * 选用 Arcade 时应用行的 `provenance` 是 "arcade"。插件页的卡片与详情、员工能力页、装配页原来只把
- * "composio" 当成 broker 应用，Arcade 应用就读成「管理员按地址添加的插件」、归进「自定义」，也不提示本人先
- * 连接自己的账号。四处现在和已连接的账号页一样，共用 `isBrokeredProvenance`。
+ * 选用 Arcade 时应用行的 `provenance` 是 "arcade"。员工能力页、装配页原来只把 "composio" 当成 broker 应用，
+ * Arcade 应用就不提示本人先连接自己的账号。两处现在和已连接的账号页一样，共用 `isBrokeredProvenance`。
+ * （插件页的卡片与详情随能力 › 插件一起归档，Task 22，A52、X13。）
  */
 const server = (
   provenance: string,
@@ -30,42 +28,7 @@ const server = (
 const page = (servers: PluginServer[]): PluginsPage =>
   ({ catalogue: [], servers, skills: [] }) as unknown as PluginsPage;
 
-const cardOf = (row: PluginServer) => {
-  const [card] = installedCards(page([row]), undefined);
-  if (!card) throw new Error("no card");
-  return card;
-};
-
-describe("an Arcade app on the plugin, capability and assembly screens", () => {
-  test("is a third-party app each person connects their own account to, as a Composio one is", () => {
-    for (const provenance of ["composio", "arcade"]) {
-      expect(cardOf(server(provenance))).toMatchObject({
-        category: "composio",
-        perPerson: true,
-      });
-      expect(cardOf(server(provenance, "NO_AUTH")).perPerson).toBe(false);
-    }
-    expect(cardOf(server("custom", null))).toMatchObject({
-      category: "custom",
-      perPerson: false,
-    });
-  });
-
-  test("its details say it is connected through the broker, not added by address", () => {
-    expect(howItConnects(cardOf(server("arcade")))).toBe(
-      howItConnects(cardOf(server("composio"))),
-    );
-    expect(howItConnects(cardOf(server("arcade")))).toBe(
-      "通过熊宝连接，每个人连接自己的账号。",
-    );
-    expect(howItConnects(cardOf(server("arcade", "NO_AUTH")))).toBe(
-      "通过熊宝连接，不需要账号。",
-    );
-    expect(howItConnects(cardOf(server("custom", null)))).toBe(
-      "管理员按地址添加的插件。",
-    );
-  });
-
+describe("an Arcade app on the capability and assembly screens", () => {
   test("the capability tabs and the assembly page ask the person to connect their own account first", () => {
     for (const connectsPerPerson of [
       capabilityConnectsPerPerson,

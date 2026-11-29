@@ -110,12 +110,12 @@ function draw() {
   });
   const grants = createRoute({
     getParentRoute: () => root,
-    path: "/admin/plugins/$key/bots/$agentId",
+    path: "/settings/connections/apps/$key/bots/$agentId",
     component: () => null,
   });
   const settings = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => null,
   });
   const router = createRouter({
@@ -213,7 +213,7 @@ test("an admin keeps the way to this Bot's grants on each app, beside the action
     name: "管理这位员工的 Gmail",
   });
   expect(manage.getAttribute("href")).toBe(
-    "/admin/plugins/composio-gmail/bots/expenses",
+    "/settings/connections/apps/composio-gmail/bots/expenses",
   );
   expect(gmail.getByRole("button", { name: "连接 Gmail" })).toBeTruthy();
 });

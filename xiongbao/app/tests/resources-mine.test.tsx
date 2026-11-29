@@ -221,7 +221,7 @@ const renderMine = async (
    */
   const connectionDetail = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => <p>连接详情</p>,
   });
   /*
@@ -324,7 +324,7 @@ test("a badged row answers 缺什么 under the badge; full and hand-written rows
  * 用部署那一份凭据的应用：缺凭据就是「待绑定」，并给出连接入口；已经有凭据的什么都不画——
  * 无事发生不需要一个徽章，也不需要按一下没有结果的动作。
  *
- * 入口要落在**这个应用**上（`/connections/<key>`），不是连接器列表：从「我被给了什么」过去的人
+ * 入口要落在**这个应用**上（`/settings/connections/apps/<key>`），不是连接器列表：从「我被给了什么」过去的人
  * 已经认准了这一个，把他放到一张全表前面等于让他再找一遍。
  */
 test("a connector short of the deployment's credential reads 待绑定 and offers the way in, one that has it draws neither", async () => {
@@ -350,7 +350,7 @@ test("a connector short of the deployment's credential reads 待绑定 and offer
   );
   expect(tapd.getByText("待绑定")).toBeTruthy();
   expect(tapd.getByRole("link", { name: "去连接" }).getAttribute("href")).toBe(
-    "/connections/tapd",
+    "/settings/connections/apps/tapd",
   );
   const github = within(
     view.getAllByText("GitHub")[0]?.closest("li") as HTMLElement,
@@ -390,7 +390,7 @@ test("去连接指向应用自己的 key，不是内部行 id", async () => {
     view.getAllByText("GitHub")[0]?.closest("li") as HTMLElement,
   );
   expect(row.getByRole("link", { name: "去连接" }).getAttribute("href")).toBe(
-    "/connections/github",
+    "/settings/connections/apps/github",
   );
 });
 

@@ -19,13 +19,14 @@ import {
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentType } from "react";
+import { authKeys } from "@/lib/auth/queries";
 import type {
   InstallListing,
   PluginSkill,
   PluginsPage,
 } from "@/lib/plugins/queries";
-import { Route as AdminToolRoute } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
 import { Route as AdminSkillsRoute } from "@/routes/_authed/admin/skills";
+import { Route as AdminToolRoute } from "@/routes/_authed/settings/connections/apps/$key_.tools.$tool";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -180,7 +181,19 @@ afterEach(() => restoreRouteState(AdminToolRoute, snapshot));
 
 type Updatable = { update: (options: unknown) => unknown };
 
-/** `/admin/plugins/$key/tools/$tool`, at the id its `useParams` reads (as in `plugin-read-failure`). */
+/** 工具页、员工页只给团队版管理员（Task 22 起守卫读当前用户）：以管理员打开。 */
+function asAdmin(client: QueryClient): QueryClient {
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
+  return client;
+}
+
+/** 工具页（Task 22 起在连接子页下）, at the id its `useParams` reads (as in `plugin-read-failure`). */
 function drawTool(serverId = APP_KEY) {
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
@@ -189,31 +202,31 @@ function drawTool(serverId = APP_KEY) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const tool = (AdminToolRoute as unknown as Updatable).update({
-    id: "/plugins/$key_/tools/$tool",
-    path: "/plugins/$key/tools/$tool",
+    id: "/apps/$key_/tools/$tool",
+    path: "/apps/$key/tools/$tool",
     getParentRoute: () => adminRoute,
   });
+  const client = asAdmin(
+    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       authedRoute.addChildren([adminRoute.addChildren([tool as never])]),
     ]),
+    context: { queryClient: client },
     history: createMemoryHistory({
       initialEntries: [
-        `/admin/plugins/${encodeURIComponent(serverId)}/tools/${TOOL_NAME}`,
+        `/settings/connections/apps/${encodeURIComponent(serverId)}/tools/${TOOL_NAME}`,
       ],
     }),
   });
   const view = render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );

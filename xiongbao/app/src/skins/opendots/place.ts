@@ -124,7 +124,7 @@ export function parsePlace(
   if (under(path, "/capabilities") || under(path, "/wakerflows")) {
     return { section: "capabilities", label: "能力", ownsWatch: false };
   }
-  // 连接搬进了 设置 › 连接与技能 › 连接；`/connections/$key` 等应用页还在旧地址。
+  // 连接搬进了 设置 › 连接与技能 › 连接，应用页也在它下面（Task 22）；`/connections*` 只剩转走的旧地址。
   if (under(path, "/connections") || under(path, "/settings/connections")) {
     return { section: "connections", label: "连接", ownsWatch: false };
   }

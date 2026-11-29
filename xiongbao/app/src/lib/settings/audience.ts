@@ -100,3 +100,27 @@ export function showsToAdminOrPersonal(audience: SettingsAudience): boolean {
   if (!audience.ready) return false;
   return audience.edition === "personal" || audience.isAdmin;
 }
+
+/**
+ * 应用页下面只有团队版管理员进得去的子页（工具页、员工页，U06、U07）的守卫：别人送回这个应用自己的页，而不是
+ * 送去设置首页——旧地址带着应用的 key 来，落在那个应用上才接得上。读不到版本按团队版。
+ */
+export async function backToAppUnlessTeamAdmin({
+  context,
+  params,
+}: {
+  context: { queryClient: QueryClient };
+  params: { key: string };
+}): Promise<void> {
+  const { queryClient } = context;
+  const back = redirect({
+    to: "/settings/connections/apps/$key",
+    params: { key: params.key },
+    replace: true,
+  });
+  if ((await editionOf(queryClient)) === "personal") throw back;
+  const user = await queryClient
+    .ensureQueryData(currentUserQueryOptions())
+    .catch(() => null);
+  if (user?.role !== "admin") throw back;
+}

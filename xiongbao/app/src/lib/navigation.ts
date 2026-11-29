@@ -234,8 +234,6 @@ const RAIL_PREFIXES: readonly (readonly [string, Rail])[] = [
   ["/autonomous", "work"],
   ["/reachability", "work"],
   ["/capabilities", "work"],
-  // `/connections/$key` 等应用页还在旧地址（Task 22 搬进 /settings/connections/apps）。
-  ["/connections", "work"],
   ["/pipelines", "work"],
   ["/team-bots", "work"],
   ["/approvals", "work"],

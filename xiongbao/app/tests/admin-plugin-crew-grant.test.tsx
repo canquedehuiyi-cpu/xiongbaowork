@@ -20,7 +20,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
 import type { WakerGroup } from "@/lib/waker-groups/queries";
-import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
+import { Route as AdminAppRoute } from "@/routes/_authed/settings/connections/apps/$key";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -49,6 +49,13 @@ afterAll(async () => {
 });
 
 const APP_KEY = "tracker";
+const ADMIN = {
+  id: "u-admin",
+  name: "管理员",
+  email: "admin@example.com",
+  role: "admin",
+  onboarding: null,
+};
 const originalFetch = globalThis.fetch;
 let writes: Record<string, unknown>[] = [];
 let refused = new Set<string>();
@@ -146,6 +153,10 @@ beforeEach(() => {
       }
       if (path === "/api/waker-groups")
         return Response.json({ groups: [crew] });
+      // 合成后的应用页：团队版管理员才画「团队设置」以下的管理员部分（授予工具在那里）。
+      if (path === "/api/me") return Response.json({ user: ADMIN });
+      if (path === "/api/capabilities")
+        return Response.json({ edition: "team" });
       return Response.json({});
     },
     { preconnect: originalFetch.preconnect },
@@ -189,20 +200,20 @@ function draw() {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
   const app = (
     AdminAppRoute as unknown as { update: (options: unknown) => unknown }
   ).update({
-    id: "/plugins/$key",
-    path: "/plugins/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
@@ -213,7 +224,7 @@ function draw() {
   const router = createRouter({
     routeTree: tree,
     history: createMemoryHistory({
-      initialEntries: [`/admin/plugins/${APP_KEY}`],
+      initialEntries: [`/settings/connections/apps/${APP_KEY}`],
     }),
   });
   const client = new QueryClient({

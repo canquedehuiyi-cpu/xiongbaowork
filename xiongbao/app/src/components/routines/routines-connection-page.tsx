@@ -1,6 +1,7 @@
 import { IconChevronRight, IconClock } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type * as React from "react";
 import {
   PageRows,
   PageSection,
@@ -14,6 +15,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { APPS_BACK } from "@/lib/manage-paths";
 import { routinesQueryOptions } from "@/lib/routines/queries";
 import { NewRoutineButton } from "./new-routine-button";
 
@@ -36,16 +38,18 @@ function routinesSummary(
  * change and stop a routine. There is nothing to connect or switch, since every Bot has it in every
  * edition, so a person who opens it wants their routines, and this page sends them there.
  */
-export function RoutinesConnectionPage() {
+export function RoutinesConnectionPage({
+  children,
+}: {
+  /** 画在最后：团队版管理员的「团队设置」一节（它的工具、按员工逐个开关）。 */
+  children?: React.ReactNode;
+}) {
   const routines = useQuery(routinesQueryOptions());
   const summary = routinesSummary(routines.data?.routines);
   return (
     <PageShell
       action={<NewRoutineButton />}
-      backButton={{
-        label: "全部连接",
-        linkProps: { to: "/settings/connections/apps" },
-      }}
+      backButton={APPS_BACK}
       description="定时任务是员工按计划去做的事。每位员工都能帮你设一条。"
       title="定时任务"
     >
@@ -74,6 +78,7 @@ export function RoutinesConnectionPage() {
           </Item>
         </PageRows>
       </PageSection>
+      {children}
     </PageShell>
   );
 }

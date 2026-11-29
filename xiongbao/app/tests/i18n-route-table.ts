@@ -59,7 +59,7 @@ export type Scanned = {
 };
 
 /**
- * 已被扫过的路由。地址取的是**落地页**：`/capabilities` 自己会 `redirect` 到 `/capabilities/plugins`，
+ * 已被扫过的路由。地址取的是**落地页**：`/capabilities` 自己会 `redirect` 到 `/capabilities/knowledge`，
  * `/routines` 到 `/autonomous`，扫的是跳过去之后那一页。
  *
  * 这一轮的判据是「外壳能带你到的页面」：侧栏与账户菜单的九个目的地、入口栏的入口页、以及「能力」这个
@@ -99,10 +99,6 @@ export const SCANNED: readonly Scanned[] = [
     states: ["loaded"],
   },
   { at: "/capabilities/mine", file: "_authed/_app/capabilities.mine.tsx" },
-  {
-    at: "/capabilities/plugins",
-    file: "_authed/_app/capabilities.plugins.tsx",
-  },
   {
     at: "/capabilities/projects",
     file: "_authed/_app/capabilities.projects.tsx",
@@ -198,10 +194,15 @@ export const SCANNED: readonly Scanned[] = [
     file: "_authed/admin/platform.tsx",
     minLines: { pending: 9, loaded: 9, failed: 9 },
   },
+  // 浏览应用（Task 22：管理员的 composio 目录与个人版的目录页合成一页），以团队版管理员量。应用列表没回来
+  // 之前一个字都不画（要先知道部署跑的是哪家中转），所以排掉「加载中」；读完了 7 行，请求失败 1 行（读不到
+  // 插件设置那一句）。
   {
-    at: "/admin/plugins/composio",
-    file: "_authed/admin/plugins/composio.tsx",
-    minLines: { pending: 5, loaded: 6, failed: 6 },
+    at: "/settings/connections/apps/browse/composio",
+    file: "_authed/settings/connections/apps/browse.composio.tsx",
+    audience: "team-admin",
+    states: ["loaded", "failed"],
+    minLines: { loaded: 7, failed: 1 },
   },
   {
     at: "/admin/skills",
@@ -401,12 +402,15 @@ export const SCANNED: readonly Scanned[] = [
     params: { channelId: "chn-scan" },
     minLines: { pending: 1, failed: 3 },
   },
-  // 连接：一个连接、它下面挂的员工与工具。`$key` 用 `github`，那是连接目录里真有的一个键。
+  // 应用页（Task 22：原来的 `/connections/$key` 与 `/admin/plugins/$key` 合成一页）。`$key` 用 `github`，
+  // 那是连接目录里真有的一个键。以团队版管理员量，团队设置一节也算在里面。
   {
-    at: "/connections/$key",
-    file: "_authed/_app/connections.$key.tsx",
+    at: "/settings/connections/apps/$key",
+    file: "_authed/settings/connections/apps/$key.tsx",
     params: { key: "github" },
-    minLines: { pending: 1, failed: 3 },
+    audience: "team-admin",
+    // 2026-11-29 实测 1 / 14 / 3。
+    minLines: { pending: 1, loaded: 14, failed: 3 },
   },
   {
     at: "/group/$channelId",
@@ -450,22 +454,19 @@ export const SCANNED: readonly Scanned[] = [
     // 2026-11-29 实测 7 / 4（读完了：返回、标题、说明、预览说明、详情节与三行事实）。
     minLines: { loaded: 7, failed: 4 },
   },
+  // 应用页下面团队版管理员的工具页、员工页（Task 22 从 管理 › 插件 搬来）：守卫读当前用户，以管理员量。
   {
-    at: "/admin/plugins/$key",
-    file: "_authed/admin/plugins/$key.tsx",
-    params: { key: "github" },
-    minLines: { pending: 1, loaded: 5, failed: 3 },
-  },
-  {
-    at: "/admin/plugins/$key/bots/$agentId",
-    file: "_authed/admin/plugins/$key_.bots.$agentId.tsx",
+    at: "/settings/connections/apps/$key/bots/$agentId",
+    file: "_authed/settings/connections/apps/$key_.bots.$agentId.tsx",
     params: { agentId: "agt-scan", key: "github" },
+    audience: "team-admin",
     minLines: { pending: 1, loaded: 5, failed: 3 },
   },
   {
-    at: "/admin/plugins/$key/tools/$tool",
-    file: "_authed/admin/plugins/$key_.tools.$tool.tsx",
+    at: "/settings/connections/apps/$key/tools/$tool",
+    file: "_authed/settings/connections/apps/$key_.tools.$tool.tsx",
     params: { key: "github", tool: "issues" },
+    audience: "team-admin",
     minLines: { pending: 1, loaded: 4, failed: 3 },
   },
   {
@@ -529,7 +530,7 @@ export const UNCOVERED: readonly Uncovered[] = [
     files: [
       "__root.tsx",
       // 有地址，但 component 只有 `Outlet`：`/capabilities` 真正的页面在 `capabilities.<tab>.tsx`
-      // 里，扫表收的是落地的 `/capabilities/plugins`。伪装树里只挂这一条时它画出 0 行。
+      // 里，扫表收的是落地的 `/capabilities/knowledge`。伪装树里只挂这一条时它画出 0 行。
       "_authed/_app/capabilities.tsx",
       "_authed.tsx",
       "_authed/_app.tsx",
@@ -554,7 +555,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/skills.tsx",
       "_authed/_app/wakers.tsx",
       "_authed/admin/$.tsx",
-      "_authed/admin/plugins/arcade.tsx",
       "_authed/settings/$.tsx",
       "_authed/settings/connected-accounts/index.tsx",
       "_authed/settings/memory.tsx",
@@ -571,10 +571,7 @@ export const UNCOVERED: readonly Uncovered[] = [
       // `/connections` 搬进 设置 › 连接与技能 › 连接（U04），`/connections/*` 的兜底先问旧地址表。
       "_authed/_app/connections.index.tsx",
       "_authed/_app/connections.$.tsx",
-      "_authed/_app/connections.$key_.bots.$agentId.tsx",
-      "_authed/_app/connections.$key_.tools.$tool.tsx",
       "_authed/_app/wakers_.$agentId.tsx",
-      "_authed/settings/_personal/plugins.$.tsx",
       "_authed/settings/connected-accounts/$key.tsx",
     ],
   },
@@ -586,8 +583,8 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/me.tsx",
       "_authed/_app/responsibilities.tsx",
       "_authed/_app/routines_.new.tsx",
-      "_authed/_app/connections.browse.arcade.tsx",
-      "_authed/_app/connections.browse.composio.tsx",
+      // 浏览应用的 Arcade 目录：要一个跑 Arcade 的部署才画得出来，否则送回连接子页。
+      "_authed/settings/connections/apps/browse.arcade.tsx",
       "_authed/admin/enterprise.tsx",
       "_authed/admin/people.tsx",
       "_authed/admin/proactive.tsx",

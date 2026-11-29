@@ -190,7 +190,7 @@ function routed(node: ReactNode, ask: (text: string) => void = () => {}) {
     leaf("/bots/$agentId"),
     leaf("/group/$channelId"),
     leaf("/settings/plans"),
-    leaf("/connections/$key"),
+    leaf("/settings/connections/apps/$key"),
   ]);
   const router = createRouter({
     routeTree,
@@ -254,7 +254,7 @@ test("an owner sees the draft and confirms it", async () => {
   expect(view.getByText("需要先连接")).toBeTruthy();
   expect(
     view.getByRole("link", { name: "去连接 notion" }).getAttribute("href"),
-  ).toBe("/connections/notion");
+  ).toBe("/settings/connections/apps/notion");
   expect(
     view.getByRole("link", { name: "打开员工" }).getAttribute("href"),
   ).toBe("/bots/a9");

@@ -142,7 +142,7 @@ function routed(node: ReactNode) {
     leaf("/bots/$agentId"),
     leaf("/group/$channelId"),
     leaf("/settings/plans"),
-    leaf("/connections/$key"),
+    leaf("/settings/connections/apps/$key"),
   ]);
   const router = createRouter({
     routeTree,

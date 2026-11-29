@@ -1,26 +1,12 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { legacyConnectedAccountsTarget } from "@/lib/agents/legacy-routes";
-import { searchTextEntry } from "@/lib/search-text";
+import { createFileRoute } from "@tanstack/react-router";
+import { redirectIfMoved } from "@/lib/settings/moves";
 
 /**
- * Connected accounts moved from Settings to their own page, Connections（M5b，与上游一致）。熊宝原来那一页的
- * 功能（按目录键匹配团队行、关联账号的提示、GitHub/Slack）都已并进 `/connections`。
+ * 已连接的账号：早先在设置里的那一页，后来搬去连接，现在是 设置 › 连接与技能 › 连接（U02，M02）。
  *
- * Kept as a redirect, carrying `?connected=`, `?authorized=` and `?linked=`, because a consent
- * somebody began before an upgrade still comes back here: the vendor holds the return address it was
- * given at the time. Each is read as text whatever the router parsed it into, for the reason the
- * page it lands on gives (`searchText`): a report that happens to be digits must not be dropped on
- * the way through.
+ * 地址留着：迁移前开始的授权，厂商记着当时给的回跳地址，还会回到这里。`?connected=`、`?authorized=`、
+ * `?linked=` 由旧地址表照带过去，按它们在地址里的文字（`searchText`），数字样的回报也不会在半路丢掉。
  */
 export const Route = createFileRoute("/_authed/settings/connected-accounts/")({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { connected?: string; authorized?: string; linked?: string } => ({
-    ...searchTextEntry("connected", search.connected),
-    ...searchTextEntry("authorized", search.authorized),
-    ...searchTextEntry("linked", search.linked),
-  }),
-  beforeLoad: ({ search }) => {
-    throw redirect(legacyConnectedAccountsTarget(search));
-  },
+  beforeLoad: redirectIfMoved,
 });

@@ -617,7 +617,7 @@ function ConnectionItem({
           <Link
             params={{ key: row.key }}
             search={row.mark.kind === "provider" ? { identity: true } : {}}
-            to="/connections/$key"
+            to="/settings/connections/apps/$key"
           />
         )
       }

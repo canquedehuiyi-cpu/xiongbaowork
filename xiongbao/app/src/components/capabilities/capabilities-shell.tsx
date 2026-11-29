@@ -10,8 +10,9 @@ import {
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 /**
- * 能力：员工除了你给它连的应用之外还能用的东西——插件、技能、知识库、WakerFlow、公开项目、
- * 记忆与信息源、角色模板。连接（员工以你的身份去碰的应用，以及员工可用的连接器）是自己的一页。
+ * 能力：员工除了你给它连的应用之外还能用的东西——技能、知识库、WakerFlow、公开项目、记忆与信息源、
+ * 角色模板。连接（员工以你的身份去碰的应用，以及员工可用的连接器；原来的插件页签也并了进去，A52）在
+ * 设置 › 连接与技能 › 连接。
  *
  * 结构照上游 main（`/capabilities/*`，每个页签一个子路由，各自画这个外壳），页签照熊宝原来「能力与资源」
  * 的九个入口和「资源入口」画法（`components/resources/resource-tabs.tsx`）。
@@ -28,7 +29,9 @@ export function CapabilitiesShell({ children }: { children: React.ReactNode }) {
    * 不在个人版的菜单里）。个人版也没有记忆，那个路由在画这里之前就把它送回员工页了（见 `offersMemory`）。
    */
   if (personal) {
-    const tab = current ?? ALL_CAPABILITY_TABS[1];
+    const tab =
+      current ??
+      ALL_CAPABILITY_TABS.find((one) => one.to === "/capabilities/skills");
     return (
       <PageShell
         backButton={{

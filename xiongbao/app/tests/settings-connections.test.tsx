@@ -259,7 +259,9 @@ test(
     expect(parts).toEqual(["已为团队打开", "发现应用", "更多应用"]);
     // 已为团队打开的 Notion 指向它的管理页；还没打开的 Jira 在发现应用里。
     const notion = teamView.getByTestId("plugin-team:notion");
-    expect(notion.getAttribute("href")).toBe("/admin/plugins/notion");
+    expect(notion.getAttribute("href")).toBe(
+      "/settings/connections/apps/notion",
+    );
     expect(teamView.getByTestId("plugin-jira").textContent).toContain("未添加");
     expect(teamView.getByTestId("plugin-directory").textContent).toContain(
       "浏览应用",
@@ -418,6 +420,170 @@ test(
     expect(h1(container)).toBe("企业管控");
     expect(container.textContent).not.toContain("MCP 服务器");
     expect(container.textContent).not.toContain("只用已批准的服务器");
+  },
+  TEST_MS,
+);
+
+/* ------------------------------ 应用页（Task 22） ------------------------------ */
+
+/** 应用页的目录：Notion 按提问者本人连接（你连上了），Jira 是团队共用一份凭据。 */
+const APP_PAGE_PLUGINS = {
+  ...TEAM_PLUGINS,
+  servers: [
+    TEAM_PLUGINS.servers[0],
+    {
+      ...TEAM_PLUGINS.servers[0],
+      id: "team:jira",
+      title: "Jira",
+      vendor: "Atlassian",
+      summary: "读写工单。",
+      provenance: "catalogue",
+      hasCredential: true,
+      dynamicClient: false,
+    },
+  ],
+};
+const MY_NOTION = {
+  connections: [
+    {
+      serverId: "team:notion",
+      scope: "read write",
+      connectedAt: "2026-11-07T04:21:42.051Z",
+      verified: true,
+      verifiedAt: "2026-11-07T04:21:42.051Z",
+      probe: null,
+      checkable: true,
+    },
+  ],
+  redirectUri: null,
+};
+
+/** 页面本身（去掉设置侧栏）。 */
+function pageOf(container: HTMLElement): HTMLElement {
+  const page = container.cloneNode(true) as HTMLElement;
+  page.querySelector('nav[aria-label="设置导航"]')?.remove();
+  return page;
+}
+
+test("应用页：你的账号、团队账号、访问权限；团队版管理员多一节「团队设置」", async () => {
+  // 成员：Notion 是你的账号，连上了，所以有访问权限；没有团队设置。
+  const member = await renderAt(
+    "/settings/connections/apps/notion",
+    "team-member",
+    {
+      reads: {
+        "/api/plugins": APP_PAGE_PLUGINS,
+        "/api/plugins/connections": MY_NOTION,
+      },
+    },
+  );
+  expect(member.finalHref()).toBe("/settings/connections/apps/notion");
+  expect(h1(member.container)).toBe("Notion");
+  const memberPage = within(pageOf(member.container));
+  expect(memberPage.getByText("你的账号")).toBeTruthy();
+  expect(memberPage.getByRole("heading", { name: "访问权限" })).toBeTruthy();
+  expect(member.container.querySelector("#team-app")).toBeNull();
+  expect(member.container.textContent).not.toContain("团队设置");
+  cleanup();
+  queryClient.clear();
+
+  // 成员：Jira 是团队账号，没有自己要连的。
+  const shared = await renderAt(
+    "/settings/connections/apps/jira",
+    "team-member",
+    { reads: { "/api/plugins": APP_PAGE_PLUGINS } },
+  );
+  expect(within(pageOf(shared.container)).getByText("团队账号")).toBeTruthy();
+  expect(shared.container.querySelector("#team-app")).toBeNull();
+  cleanup();
+  queryClient.clear();
+
+  // 团队版管理员：同样的上半页，再多一节团队设置（原来管理 › 插件里这个应用的全部行）。
+  const admin = await renderAt(
+    "/settings/connections/apps/notion#team-app",
+    "team-admin",
+    {
+      reads: {
+        "/api/plugins": APP_PAGE_PLUGINS,
+        "/api/plugins/connections": MY_NOTION,
+      },
+    },
+  );
+  const adminPage = pageOf(admin.container);
+  expect(h1(adminPage)).toBe("Notion");
+  expect(within(adminPage).getAllByText("你的账号")).toHaveLength(1);
+  expect(
+    within(adminPage).getByRole("heading", { name: "访问权限" }),
+  ).toBeTruthy();
+  const team = adminPage.querySelector("section#team-app");
+  if (!team) throw new Error("没有 #team-app 一节");
+  const teamView = within(team as HTMLElement);
+  expect(teamView.getByRole("heading", { level: 2 }).textContent).toBe(
+    "团队设置",
+  );
+  expect(team.textContent).toContain(TEAM_ADMIN_NOTE);
+  expect(
+    teamView.getByRole("switch", { name: "为这个部署启用 Notion" }),
+  ).toBeTruthy();
+  expect(
+    teamView.getByRole("switch", {
+      name: "让员工的主人可以把 Notion 给自己的员工",
+    }),
+  ).toBeTruthy();
+  // 团队设置在你的账号、访问权限之后。
+  const headings = [...adminPage.querySelectorAll("h2")].map(
+    (heading) => heading.textContent,
+  );
+  expect(headings.indexOf("访问权限")).toBeLessThan(
+    headings.indexOf("团队设置"),
+  );
+  cleanup();
+  queryClient.clear();
+
+  // 个人版：今天就合在一页的那一页，没有团队设置。
+  const personal = await renderAt(
+    "/settings/connections/apps/notion",
+    "personal",
+    { reads: { "/api/plugins": PERSONAL_PLUGINS } },
+  );
+  expect(h1(personal.container)).toBe("Notion");
+  expect(personal.container.querySelector("#team-app")).toBeNull();
+}, 120000);
+
+test(
+  "应用页的返回按钮叫「连接」、回连接子页；可及名「返回连接」，和页上自己的「连接」按钮不重名",
+  async () => {
+    const { container } = await renderAt(
+      "/settings/connections/apps/notion",
+      "team-member",
+      { reads: { "/api/plugins": APP_PAGE_PLUGINS } },
+    );
+    const page = within(pageOf(container));
+    const back = page.getByRole("button", { name: "返回连接" });
+    expect(back.textContent?.trim()).toBe("连接");
+    expect(back.getAttribute("href")).toBe("/settings/connections/apps");
+    // 没连上的 Notion：页上只有一个叫「连接」的按钮，就是去授权的那一个。
+    expect(page.getAllByRole("button", { name: "连接" })).toHaveLength(1);
+    expect(page.queryByText("全部连接")).toBeNull();
+  },
+  TEST_MS,
+);
+
+test(
+  "团队的应用各行指向新的应用页（Task 22）",
+  async () => {
+    const { container } = await renderAt(
+      "/settings/connections/apps",
+      "team-admin",
+      { reads: { "/api/plugins": TEAM_PLUGINS } },
+    );
+    const team = container.querySelector("section#team-apps") as HTMLElement;
+    expect(
+      within(team).getByTestId("plugin-team:notion").getAttribute("href"),
+    ).toBe("/settings/connections/apps/notion");
+    expect(
+      within(team).getByTestId("plugin-directory").getAttribute("href"),
+    ).toBe("/settings/connections/apps/browse/composio");
   },
   TEST_MS,
 );

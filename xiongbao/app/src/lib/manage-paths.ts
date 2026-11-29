@@ -5,36 +5,58 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 export type BrokerDirectory = "composio" | "arcade";
 
+/** 应用列表的名字：设置 › 连接与技能 › 连接（§5.8），两个版本一样。 */
+const APPS_LABEL = "连接";
+
 /**
- * Where the pages that set up what Bots can reach live: under Admin in the team edition. In the
- * personal one, where there is no Admin, apps are part of 连接 (Connections) and the rest is under
- * 设置（M5b 起与上游一致）。Both render the same page components, so every link between those pages
+ * 回到应用列表的返回按钮。看得见的字是「连接」（§5.8）；读屏念「返回连接」：应用页上自己就有一个叫「连接」的
+ * 按钮（去厂商那边授权），两个同名的控件分不清哪个是走开、哪个是连上。
+ */
+function backTo<T>(linkProps: T) {
+  return { label: APPS_LABEL, ariaLabel: `返回${APPS_LABEL}`, linkProps };
+}
+
+/**
+ * 应用页的返回按钮：两个版本、不论谁在看，都回连接子页顶上（团队版管理员的工具页、员工页另回团队的应用
+ * 一节，见 `managePaths().pluginsBack`）。
+ */
+export const APPS_BACK = backTo(
+  linkOptions({ to: "/settings/connections/apps" }),
+);
+
+/**
+ * Where the pages that set up what Bots can reach live. Apps are under 设置 › 连接与技能 › 连接 in both
+ * editions (Task 22: an app's page is one page, with the admin's part as its 团队设置 section); the
+ * rest is under Admin in the team edition and under 设置 in the personal one.Both render the same page components, so every link between those pages
  * goes through here rather than naming `/admin`.
  */
 export function managePaths(edition: "team" | "personal") {
   if (edition === "personal") {
     return {
       /*
-       * What the list of apps is called where a back button names it. §5.8 calls it 连接, but on an
-       * app's page that collides with the page's own Connect button; Task 22 renames it with the page.
+       * What the list of apps is called where a back button names it: 连接 in both editions (§5.8),
+       * the 连接 page under 设置 › 连接与技能. A back button says it through `pluginsBack`, which also
+       * gives it the spoken name 返回连接: an app's page has a Connect button of its own called 连接.
        */
-      pluginsLabel: "全部连接",
+      pluginsLabel: APPS_LABEL,
       // 设置 › 连接与技能 › 连接（U04）。
       plugins: () => linkOptions({ to: "/settings/connections/apps" }),
+      pluginsBack: () =>
+        backTo(linkOptions({ to: "/settings/connections/apps" })),
       plugin: (key: string) =>
-        linkOptions({ to: "/connections/$key", params: { key } }),
+        linkOptions({ to: "/settings/connections/apps/$key", params: { key } }),
       /*
        * The app's own page for both: every Bot has every tool of a connected app here, so there is
        * no page for one tool or one Bot. See `personal-defaults.ts` on the server.
        */
       pluginTool: (key: string, _tool: string) =>
-        linkOptions({ to: "/connections/$key", params: { key } }),
+        linkOptions({ to: "/settings/connections/apps/$key", params: { key } }),
       pluginBot: (key: string, _agentId: string) =>
-        linkOptions({ to: "/connections/$key", params: { key } }),
+        linkOptions({ to: "/settings/connections/apps/$key", params: { key } }),
       brokerDirectory: (directory: BrokerDirectory) =>
         directory === "composio"
-          ? linkOptions({ to: "/connections/browse/composio" })
-          : linkOptions({ to: "/connections/browse/arcade" }),
+          ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
+          : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
       skills: () => linkOptions({ to: "/settings/skills" }),
       newSkill: () => linkOptions({ to: "/settings/skills/new" }),
       skill: (slug: string) =>
@@ -77,26 +99,32 @@ export function managePaths(edition: "team" | "personal") {
     };
   }
   return {
-    pluginsLabel: "插件",
+    pluginsLabel: APPS_LABEL,
     // 连接子页里团队的应用一节（U11）。
     plugins: () =>
       linkOptions({ to: "/settings/connections/apps", hash: "team-apps" }),
+    // 工具页、员工页、目录页是管理员从团队的应用一节进去的，回到那一节。
+    pluginsBack: () =>
+      backTo(
+        linkOptions({ to: "/settings/connections/apps", hash: "team-apps" }),
+      ),
+    // 应用页（Task 22）：与个人版、成员同一页，管理员多一节团队设置。
     plugin: (key: string) =>
-      linkOptions({ to: "/admin/plugins/$key", params: { key } }),
+      linkOptions({ to: "/settings/connections/apps/$key", params: { key } }),
     pluginTool: (key: string, tool: string) =>
       linkOptions({
-        to: "/admin/plugins/$key/tools/$tool",
+        to: "/settings/connections/apps/$key/tools/$tool",
         params: { key, tool },
       }),
     pluginBot: (key: string, agentId: string) =>
       linkOptions({
-        to: "/admin/plugins/$key/bots/$agentId",
+        to: "/settings/connections/apps/$key/bots/$agentId",
         params: { key, agentId },
       }),
     brokerDirectory: (directory: BrokerDirectory) =>
       directory === "composio"
-        ? linkOptions({ to: "/admin/plugins/composio" })
-        : linkOptions({ to: "/admin/plugins/arcade" }),
+        ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
+        : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
     skills: () => linkOptions({ to: "/admin/skills" }),
     newSkill: () => linkOptions({ to: "/admin/skills/new" }),
     skill: (slug: string) =>
@@ -136,13 +164,16 @@ export type ManagePaths = ReturnType<typeof managePaths>;
 
 /**
  * Where an app's address goes in the personal edition, given what followed `/plugins` in its old
- * address: the same page under Connections, with the directories under `/connections/browse`.
+ * address: the same page under 设置 › 连接与技能 › 连接, with the directories under `browse`. Nothing
+ * after it is the list itself (U16, and the last old `/admin/plugins/...` a personal deployment opens).
  */
 export function personalAppsAddress(rest: string): string {
   const path = rest.replace(/^\/+|\/+$/g, "");
   if (path === "composio" || path === "arcade")
-    return `/connections/browse/${path}`;
-  return path ? `/connections/${path}` : "/connections";
+    return `/settings/connections/apps/browse/${path}`;
+  return path
+    ? `/settings/connections/apps/${path}`
+    : "/settings/connections/apps";
 }
 
 /** Each other Admin page the personal edition keeps, and where it is now. */

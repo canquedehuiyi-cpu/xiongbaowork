@@ -10,8 +10,9 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { authKeys } from "@/lib/auth/queries";
 import type { ComposioApp } from "@/lib/plugins/queries";
-import { Route as ComposioRoute } from "@/routes/_authed/admin/plugins/composio";
+import { Route as ComposioRoute } from "@/routes/_authed/settings/connections/apps/browse.composio";
 import { displayName } from "../../server/src/plugins/app-names";
 import captured from "../../server/tests/fixtures/composio-key-apps.json";
 
@@ -73,12 +74,12 @@ function renderDirectory() {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => <p>the plugins index</p>,
   });
@@ -87,25 +88,33 @@ function renderDirectory() {
       update: (options: unknown) => typeof ComposioRoute;
     }
   ).update({
-    id: "/plugins/composio",
-    path: "/plugins/composio",
+    id: "/apps/browse/composio",
+    path: "/apps/browse/composio",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
     authedRoute.addChildren([adminRoute.addChildren([pluginsRoute, wired])]),
   ]);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  // 目录页只给个人版和团队版管理员（守卫读当前用户）：以管理员打开。
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
   const router = createRouter({
     routeTree: tree,
+    context: { queryClient: client },
     history: createMemoryHistory({
-      initialEntries: ["/admin/plugins/composio"],
+      initialEntries: ["/settings/connections/apps/browse/composio"],
     }),
   });
   return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -139,20 +148,20 @@ test("a key-only app says it needs a key before Add, and a sign-in app does not"
   stubFetch(directory());
   const view = renderDirectory();
 
-  const onePassword = await view.findByTestId("composio-_1password");
+  const onePassword = await view.findByTestId("directory-_1password");
   expect(onePassword.textContent).toContain("需要 1Password 的密钥");
   // Composio's catalogue spells it "1password"; the row never does.
   expect(onePassword.textContent).not.toContain("1password");
-  expect((await view.findByTestId("composio-posthog")).textContent).toContain(
+  expect((await view.findByTestId("directory-posthog")).textContent).toContain(
     "需要 PostHog 的密钥",
   );
 
   // HubSpot also takes a key, but it has a sign-in, and that is how it connects.
-  const hubspot = await view.findByTestId("composio-hubspot");
+  const hubspot = await view.findByTestId("directory-hubspot");
   expect(hubspot.textContent).not.toContain("的密钥");
-  expect((await view.findByTestId("composio-gmail")).textContent).not.toContain(
-    "的密钥",
-  );
+  expect(
+    (await view.findByTestId("directory-gmail")).textContent,
+  ).not.toContain("的密钥");
 
   // The page never names the broker.
   expect(view.container.textContent ?? "").not.toMatch(/composio/i);
@@ -162,16 +171,16 @@ test("apps you sign in to are listed ahead of apps that need a key", async () =>
   stubFetch(directory());
   const view = renderDirectory();
 
-  await view.findByTestId("composio-_1password");
+  await view.findByTestId("directory-_1password");
   await waitFor(() => {
     const order = Array.from(
-      view.container.querySelectorAll("[data-testid^='composio-']"),
+      view.container.querySelectorAll("[data-testid^='directory-']"),
     ).map((row) => row.getAttribute("data-testid"));
     expect(order).toEqual([
-      "composio-gmail",
-      "composio-hubspot",
-      "composio-_1password",
-      "composio-posthog",
+      "directory-gmail",
+      "directory-hubspot",
+      "directory-_1password",
+      "directory-posthog",
     ]);
   });
 });

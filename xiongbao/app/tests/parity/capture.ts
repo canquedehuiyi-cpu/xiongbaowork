@@ -98,6 +98,9 @@ export const ROUTES: RouteSpec[] = [
   { path: "/settings/models/playground" },
   { path: "/settings/connections" },
   { path: "/settings/connections/apps" },
+  // 应用页（Task 22：原来的 /connections/$key 与 /admin/plugins/$key 合成一页）和它下面的工具页。
+  { path: "/settings/connections/apps/feishu" },
+  { path: "/settings/connections/apps/feishu/tools/read_doc" },
   { path: "/settings/approvals/audit" },
   { path: "/settings/approvals/boundaries" },
   { path: "/settings/passwords" },
