@@ -46,8 +46,10 @@ describe("where the pages a person manages live", () => {
     expect(href(paths.skill("triage"))).toBe(
       "/settings/connections/skills/triage",
     );
-    expect(href(paths.credentials())).toBe("/admin/credentials");
-    expect(href(paths.newCredential())).toBe("/admin/credentials/new");
+    // 密钥两个版本同一处、同名（U19、U20，Task 25）。
+    expect(href(paths.credentials())).toBe("/settings/connections/keys");
+    expect(href(paths.newCredential())).toBe("/settings/connections/keys/new");
+    expect(paths.credentialsLabel).toBe("密钥");
     // 电脑与设备的团队的电脑一节，与 movedHref("/admin/computers") 同一处（U51）。
     expect(href(paths.computers())).toBe("/settings/devices#team-computers");
     expect(href(paths.audit())).toBe("/settings/approvals/audit");
@@ -98,8 +100,9 @@ describe("where the pages a person manages live", () => {
     expect(href(paths.skill("triage"))).toBe(
       "/settings/connections/skills/triage",
     );
-    expect(href(paths.credentials())).toBe("/settings/credentials");
-    expect(href(paths.newCredential())).toBe("/settings/credentials/new");
+    expect(href(paths.credentials())).toBe("/settings/connections/keys");
+    expect(href(paths.newCredential())).toBe("/settings/connections/keys/new");
+    expect(paths.credentialsLabel).toBe("密钥");
     // 电脑与设备的你的员工的浏览器一节，与 movedHref("/settings/computer") 同一处（U52）。
     expect(href(paths.computers())).toBe("/settings/devices#this-computer");
     expect(href(paths.audit())).toBe("/settings/approvals/audit");
@@ -142,9 +145,8 @@ describe("where the pages a person manages live", () => {
     expect(personalAdminRedirect("/admin/plugins/composio")).toBe(
       "/settings/connections/apps/browse/composio",
     );
-    expect(personalAdminRedirect("/admin/credentials/new")).toBe(
-      "/settings/credentials/new",
-    );
+    // 密钥的旧地址归 SETTINGS_MOVES（U19、U20），这张表不再写它。
+    expect(personalAdminRedirect("/admin/credentials/new")).toBe("/settings");
     // 技能的旧地址归 SETTINGS_MOVES（U23–U25），这张表不再写它。
     expect(personalAdminRedirect("/admin/skills/new")).toBe("/settings");
     // 审计的旧地址归 SETTINGS_MOVES（U48），这张表不再写它。

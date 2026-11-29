@@ -108,7 +108,6 @@ export const SCANNED: readonly Scanned[] = [
     file: "_authed/settings/approvals/boundaries_.new.tsx",
     audience: "team-admin",
   },
-  { at: "/admin/credentials/new", file: "_authed/admin/credentials_.new.tsx" },
   {
     // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，团队管理员身份下三态实测 8 / 9 / 9 行（含访问申请一节）。
     at: "/approvals",
@@ -146,10 +145,6 @@ export const SCANNED: readonly Scanned[] = [
     at: "/settings/approvals",
     file: "_authed/settings/approvals/index.tsx",
     minLines: { pending: 4, loaded: 23, failed: 24 },
-  },
-  {
-    at: "/settings/credentials/new",
-    file: "_authed/settings/_personal/credentials_.new.tsx",
   },
   { at: "/settings/notifications", file: "_authed/settings/notifications.tsx" },
   { at: "/settings/plans", file: "_authed/settings/plans.tsx" },
@@ -193,11 +188,6 @@ export const SCANNED: readonly Scanned[] = [
     audience: "team-admin",
     // 合并三份后多了返回按钮、标题行的说明和「试验台」按钮：2026-11-29 实测 5 / 7 / 6。
     minLines: { pending: 5, loaded: 7, failed: 6 },
-  },
-  {
-    at: "/admin/credentials",
-    file: "_authed/admin/credentials.tsx",
-    minLines: { pending: 4, loaded: 5, failed: 5 },
   },
   {
     at: "/admin/identity-providers",
@@ -259,24 +249,19 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { pending: 6, loaded: 6, failed: 6 },
   },
   {
-    at: "/settings/credentials",
-    file: "_authed/settings/_personal/credentials.tsx",
-    minLines: { pending: 4, loaded: 5, failed: 5 },
-  },
-  {
     at: "/settings/devices",
     file: "_authed/settings/devices.tsx",
     minLines: { pending: 7, loaded: 8, failed: 9 },
   },
   // 员工与模型：以团队版管理员量，团队的模型一节也画出来。三态实测：加载中 22 行、读完了 41 行、
   // 请求失败 33 行。
-  // 连接与技能（Task 21）：以团队版管理员量。应用、应用能不能用（Task 23）、技能（Task 24）三节，
-  // 2026-11-29 实测 12 / 14 / 13 行。
+  // 连接与技能（Task 21）：以团队版管理员量。应用、应用能不能用（Task 23）、技能（Task 24）、从对话中学习、
+  // 登录信息、团队的密钥（Task 25）六节，2026-11-29 实测 21 / 33 / 23 行。
   {
     at: "/settings/connections",
     file: "_authed/settings/connections/index.tsx",
     audience: "team-admin",
-    minLines: { pending: 12, loaded: 14, failed: 13 },
+    minLines: { pending: 21, loaded: 33, failed: 23 },
   },
   // 连接子页：你的格子、员工可用的连接器、团队的应用、MCP 服务器。三态实测：加载中 14 行、读完了 31 行、
   // 请求失败 22 行。
@@ -302,16 +287,34 @@ export const SCANNED: readonly Scanned[] = [
     // 2026-11-29 实测 21 / 22 / 22。
     minLines: { pending: 21, loaded: 22, failed: 22 },
   },
+  // 密钥（Task 25：原 管理 › 凭据 与个人版 设置 › 密钥合成一页）。守卫读当前用户，以管理员量。
+  {
+    at: "/settings/connections/keys",
+    file: "_authed/settings/connections/keys/index.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 5 / 8 / 6（原 `/admin/credentials` 4 / 5 / 5，多了返回按钮和空状态的按钮）。
+    minLines: { pending: 5, loaded: 8, failed: 6 },
+  },
+  // 添加密钥（Task 25：原 管理 › 凭据 › 添加凭据），同上以管理员量。
+  {
+    at: "/settings/connections/keys/new",
+    file: "_authed/settings/connections/keys/new.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 13 / 13 / 13。
+    minLines: { pending: 13, loaded: 13, failed: 13 },
+  },
+  // 已保存的登录（Task 25：原 `/settings/passwords`）。人人都有，不带受众。
+  {
+    at: "/settings/connections/logins",
+    file: "_authed/settings/connections/logins.tsx",
+    // 2026-11-29 实测 5 / 5 / 5（原 `/settings/passwords` 6 / 6 / 6：列表不再另起一节叫页名，多了返回按钮）。
+    minLines: { pending: 5, loaded: 5, failed: 5 },
+  },
   {
     at: "/settings/models",
     file: "_authed/settings/models/index.tsx",
     audience: "team-admin",
     minLines: { pending: 22, loaded: 41, failed: 33 },
-  },
-  {
-    at: "/settings/passwords",
-    file: "_authed/settings/passwords.tsx",
-    minLines: { pending: 6, loaded: 6, failed: 6 },
   },
   {
     at: "/wakerflows",
@@ -567,7 +570,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed.tsx",
       "_authed/_app.tsx",
       "_authed/admin/route.tsx",
-      "_authed/settings/_personal.tsx",
       "_authed/settings/route.tsx",
     ],
   },
@@ -623,7 +625,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/onboarding.tsx",
       "_authed/settings/approvals/audit.tsx",
       "_authed/settings/approvals/what-if.tsx",
-      "_authed/settings/learning.tsx",
       "_authed/_app/reachability.tsx",
       /*
        * 第四轮从「参数」桶搬进来的两条。地址里有参数，但参数不是扫不到的原因：

@@ -16,7 +16,7 @@ export function createCredentialMutationOptions(queryClient: QueryClient) {
       client("/api/admin/credentials", {
         method: "POST",
         body: input,
-        fallback: "凭据操作没成功",
+        fallback: "密钥操作没成功",
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: credentialKeys.all }),
@@ -28,7 +28,7 @@ export function revokeCredentialMutationOptions(queryClient: QueryClient) {
     mutationFn: (credentialId: string) =>
       client(`/api/admin/credentials/${credentialId}/revoke`, {
         method: "POST",
-        fallback: "凭据操作没成功",
+        fallback: "密钥操作没成功",
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: credentialKeys.all }),

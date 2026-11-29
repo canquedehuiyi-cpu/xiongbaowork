@@ -448,9 +448,9 @@ test("a team-scoped curated connector is still asked about the person's own acco
   try {
     const { view } = draw({ tab: "connectors" });
     const connectors = await panel(view);
-    // Per-person (`user-oauth` under `linear`), not "没有凭据" for want of a deployment key.
+    // Per-person (`user-oauth` under `linear`), not "没有密钥" for want of a deployment key.
     await connectors.findByText("未连接");
-    expect(connectors.queryByText("没有凭据")).toBeNull();
+    expect(connectors.queryByText("没有密钥")).toBeNull();
   } finally {
     Object.assign(responses, saved);
   }

@@ -34,6 +34,16 @@ const RETIRED: readonly string[] = [
   "浏览插件",
   // 应用页（Task 22）：返回按钮两个版本都叫「连接」（§5.8，`pluginsLabel`）。
   "全部连接",
+  // 学习、已保存的登录、密钥（Task 25）：侧栏的「密码」、管理页的「凭据」两个版本都叫「已保存的登录」「密钥」，
+  // 按钮「添加密钥」、列表「已保存的密钥」。「插件市场」随连接（§5.8）一起退役，「写一个技能」改叫「写一个团队
+  // 技能」。「全部连接」「发现插件」「浏览插件」上面已收。
+  "密码",
+  "凭据",
+  "添加凭据",
+  "已配置的凭据",
+  "已保存的凭据",
+  "插件市场",
+  "写一个技能",
   // 员工确认卡的旧名（§5.6、T01：标题 Approval → 向你确认；默认按钮 批准 / 拒绝 → 同意 / 不同意）不收进来：
   // 「Approval」是大量标识符的子串，JSX 文字的量具会把代码片段读成界面字符串；「批准」「拒绝」在系统审批卡
   // 和访问申请上是合法的。员工卡的标题和按钮词由 approval-card-distinction.test.tsx 管。
@@ -51,6 +61,64 @@ const KEPT: readonly Kept[] = [
     text: "模型提供方的密钥，或连接器登录用的密钥。",
     reason:
       "添加密钥页「类型」的说明：说的是哪家模型服务商的密钥，不是改名清单里的「模型提供方」页（§5.8 那一行改的是页名与磁贴名）",
+  },
+  // 「密码」退役的是侧栏和页名（§5.8：改叫已保存的登录）。下面几处说的是密码这样东西本身，不是那一页。
+  {
+    file: "app/src/routes/_authed/settings/connections/logins.tsx",
+    text: "这个工作区关闭了密码保存。已有的登录信息会保留，但不会再提供。",
+    reason:
+      "已保存的登录子页在工作区关了密码保存时的空态，spec §5.3.4、I03 要求原样不变",
+  },
+  {
+    file: "app/src/routes/sign.tsx",
+    text: "密码",
+    reason: "登录页的密码输入框（标签与占位字），说的是账号密码",
+  },
+  {
+    file: "app/src/routes/sign.tsx",
+    text: 'aria-label="密码" onChange=',
+    reason: "登录页密码输入框的读屏名（量具把属性读进了 JSX 文字），同上",
+  },
+  {
+    file: "app/src/routes/sign.tsx",
+    text: 'placeholder="密码" required type="password" value=',
+    reason: "登录页密码输入框的占位字（量具把属性读进了 JSX 文字），同上",
+  },
+  {
+    file: "app/src/routes/sign.tsx",
+    text: "密码至少",
+    reason: "登录页对密码长度的提示，同上",
+  },
+  {
+    file: "app/src/components/passwords/sign-in-form.tsx",
+    text: "密码",
+    reason: "帮员工登录网站的表单里的密码输入框，说的是那个网站的密码",
+  },
+  {
+    file: "app/src/components/browser/browser-bar.tsx",
+    text: "Cookie、保存的密码和浏览记录都会被清除，所有网站都要重新登录。",
+    reason: "清空员工浏览器时会清掉浏览器自己记住的密码，不是已保存的登录",
+  },
+  {
+    file: "app/src/components/computer/computer-terminal.tsx",
+    text: "点击终端就能输入。你交还之前，员工会一直等着。终端里的命令以员工的身份运行，员工之后也能看到你在这里留下的东西，不要在这里输入密码或密钥。",
+    reason: "提醒别在终端里输入密码这样东西，不是页名",
+  },
+  {
+    file: "app/src/components/resources/projects-section.tsx",
+    text: "地址里不要带密码或令牌。私有仓库请在这台设备上配置 SSH 密钥或 Git 登录信息，代码由设备拉取，服务器不会连接仓库。",
+    reason: "提醒仓库地址里别带密码这样东西，不是页名",
+  },
+  {
+    file: "app/src/components/approvals/team-settings.tsx",
+    text: "密码和登录信息",
+    reason:
+      "团队审批里一类动作的名字（kind credentials：改密码和登录信息总是交给本人），不是已保存的登录那一页",
+  },
+  {
+    file: "app/src/routes/_authed/settings/approvals/guidance.tsx",
+    text: "内置的安全规则永远优先：删除、对外发送、分享、公开发布每次都要先问，只能「允许一次」；付款、改密码和登录信息、改安全设置总是交给本人去做。指引改变不了这些。",
+    reason: "引用上面那一类动作的名字「密码和登录信息」，同上",
   },
   {
     file: "app/src/components/settings/my-devices.tsx",

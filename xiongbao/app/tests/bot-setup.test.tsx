@@ -313,7 +313,7 @@ test("a Bot somebody hosts is still offered a key for its tools", async () => {
 
   expect(
     await view.findByText(
-      "这位员工没有凭据，所以能对话，但用不了授予它的任何工具。生成一个，放进这位员工的配置里。",
+      "这位员工没有密钥，所以能对话，但用不了授予它的任何工具。生成一个，放进这位员工的配置里。",
     ),
   ).toBeTruthy();
   expect(view.getByRole("button", { name: "生成令牌" })).toBeTruthy();

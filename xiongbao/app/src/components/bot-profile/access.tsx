@@ -279,13 +279,17 @@ function YourSkills({ agentId }: { agentId: string }) {
           action={
             <Button
               render={(props) => (
-                <Link {...props} to="/settings/connections/skills" />
+                <Link
+                  {...props}
+                  search={{ new: true }}
+                  to="/settings/connections/skills"
+                />
               )}
               size="sm"
               variant="outline"
             >
               <IconPlus />
-              写一个技能
+              撰写技能
             </Button>
           }
           icon={IconBox}

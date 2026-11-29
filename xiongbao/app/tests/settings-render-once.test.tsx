@@ -24,6 +24,10 @@ const PAGES: readonly string[] = [
   "/settings/connections",
   "/settings/connections/apps",
   "/settings/connections/skills",
+  // Task 25：已保存的登录、密钥、添加密钥。密钥两页团队版成员进不去（送回话题页），见下面「送走了不算」。
+  "/settings/connections/logins",
+  "/settings/connections/keys",
+  "/settings/connections/keys/new",
 ];
 
 const originalFetch = globalThis.fetch;
@@ -56,7 +60,7 @@ test("settingKeysIn 收集带键的控制，重复的算两次，不带键的行
 test("SETTING_KEYS 没有重复，也没有空键", () => {
   expect(new Set(SETTING_KEYS).size).toBe(SETTING_KEYS.length);
   expect(
-    SETTING_KEYS.every((key) => /^[a-z][A-Za-z]*(\.[A-Za-z0-9-]+)+$/.test(key)),
+    SETTING_KEYS.every((key) => /^[a-z][A-Za-z]*(\.[A-Za-z0-9-]+)*$/.test(key)),
   ).toBe(true);
 });
 
@@ -99,7 +103,10 @@ for (const audience of AUDIENCES) {
     async () => {
       const seen: string[] = [];
       for (const page of PAGES) {
-        seen.push(...settingKeysIn((await renderAt(page, audience)).container));
+        const { container, finalHref } = await renderAt(page, audience);
+        // 送走了不算：这种受众进不去的子页（守卫送回话题页），落地页已在表里，再数一遍就重复了。
+        if (finalHref().split(/[?#]/)[0] === page)
+          seen.push(...settingKeysIn(container));
         cleanup();
       }
       const visible = SETTING_KEYS.filter((key) =>

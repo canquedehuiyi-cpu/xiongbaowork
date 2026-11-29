@@ -105,13 +105,15 @@ export const ROUTES: RouteSpec[] = [
   { path: "/settings/connections/skills" },
   { path: "/settings/connections/skills/new" },
   { path: "/settings/connections/skills/weekly-report" },
+  // 已保存的登录、密钥、添加密钥（Task 25：原 /settings/passwords、/admin/credentials 与它的添加页）。
+  { path: "/settings/connections/logins" },
+  { path: "/settings/connections/keys" },
+  { path: "/settings/connections/keys/new" },
   { path: "/settings/approvals/audit" },
   { path: "/settings/approvals/boundaries" },
-  { path: "/settings/passwords" },
   { path: "/settings/connected-accounts" },
   { path: "/admin", slug: "admin" },
   { path: "/admin/people" },
-  { path: "/admin/credentials" },
   { path: "/admin/enterprise" },
   { path: "/admin/identity-providers" },
 ];

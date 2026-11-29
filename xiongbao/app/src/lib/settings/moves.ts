@@ -338,6 +338,43 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     to: "/settings/connections/skills",
     search: ["new", "edit"],
   },
+  /*
+   * 学习、已保存的登录、密钥（Task 25）：都并进 设置 › 连接与技能。学习是话题页上的一节，登录和密钥是子页。
+   * 部署清单（server/src/setup/checklist.ts）的「去处理」发来两个版本的密钥页（U19 团队版、U21 个人版）。
+   */
+  {
+    id: "U31",
+    from: "/settings/learning",
+    to: "/settings/connections",
+    hash: "learning",
+  },
+  {
+    id: "U32",
+    from: "/settings/passwords",
+    to: "/settings/connections/logins",
+  },
+  {
+    id: "U19",
+    from: "/admin/credentials",
+    to: "/settings/connections/keys",
+    kept: true,
+  },
+  {
+    id: "U20",
+    from: "/admin/credentials/new",
+    to: "/settings/connections/keys/new",
+  },
+  {
+    id: "U21",
+    from: "/settings/credentials",
+    to: "/settings/connections/keys",
+    kept: true,
+  },
+  {
+    id: "U22",
+    from: "/settings/credentials/new",
+    to: "/settings/connections/keys/new",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

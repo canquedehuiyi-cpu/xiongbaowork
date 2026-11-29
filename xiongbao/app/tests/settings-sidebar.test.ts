@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import * as sidebar from "../src/components/settings/settings-sidebar";
 import {
   activeTopic,
-  legacyTail,
   settingsTopics,
 } from "../src/components/settings/settings-sidebar";
 import type { SettingsAudience } from "../src/lib/settings/audience";
@@ -71,7 +71,13 @@ describe("按归属亮灯", () => {
     expect(activeTopic(topics, "/settings/connections/apps")).toBe(
       "connections",
     );
-    expect(activeTopic(topics, "/settings/passwords")).toBeNull();
+    // 已保存的登录、密钥都是连接与技能的子页（Task 25）。
+    expect(activeTopic(topics, "/settings/connections/logins")).toBe(
+      "connections",
+    );
+    expect(activeTopic(topics, "/settings/connections/keys/new")).toBe(
+      "connections",
+    );
     expect(activeTopic(topics, "/settings/notifications")).toBe(
       "notifications",
     );
@@ -94,25 +100,23 @@ describe("按归属亮灯", () => {
   });
 });
 
-describe("套餐与用量、关于、部署设置、电脑不再是侧栏项", () => {
-  test("话题和过渡分组里都没有它们", () => {
+describe("过渡分组已经删掉（Task 25）", () => {
+  test("只剩七个话题：模块里没有过渡分组，套餐与用量、关于、部署设置、电脑、学习、密码、密钥都不是侧栏项", () => {
+    expect(Object.keys(sidebar)).not.toContain("legacyTail");
     for (const a of [admin, member, personal]) {
-      const all = [...titles(a), ...legacyTail(a).map((item) => item.title)];
-      for (const gone of ["套餐与用量", "关于", "部署设置", "电脑", "我的设备"])
-        expect(all).not.toContain(gone);
+      for (const gone of [
+        "套餐与用量",
+        "关于",
+        "部署设置",
+        "电脑",
+        "我的设备",
+        "学习",
+        "密码",
+        "已保存的登录",
+        "密钥",
+      ])
+        expect(titles(a)).not.toContain(gone);
     }
-  });
-});
-
-describe("过渡分组", () => {
-  test("团队版是 学习、密码（组件展示已搬进员工与模型 › 界面组件）", () => {
-    expect(legacyTail(admin).map((i) => i.title)).toEqual(["学习", "密码"]);
-  });
-  test("个人版另有密钥，密码叫已保存的登录（活动已搬进审批与安全，叫审计记录；技能已搬进连接与技能 › 技能）", () => {
-    expect(legacyTail(personal).map((i) => i.title)).toEqual([
-      "学习",
-      "已保存的登录",
-      "密钥",
-    ]);
+    expect(titles(admin)).toHaveLength(7);
   });
 });

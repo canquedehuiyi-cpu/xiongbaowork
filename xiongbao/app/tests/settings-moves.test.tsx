@@ -1113,3 +1113,115 @@ describe("写团队技能、技能详情：团队版管理员和个人版进得�
     TEST_MS,
   );
 });
+
+/* ---------- U19–U22、U31、U32：学习、已保存的登录、密钥并进连接与技能（Task 25） ---------- */
+
+test("服务器与旧链接里的学习、登录、密钥地址换成连接与技能（U19–U22、U31、U32）", () => {
+  expect(resolveMove("/admin/credentials", {})).toBe(
+    "/settings/connections/keys",
+  );
+  expect(resolveMove("/admin/credentials/new", {})).toBe(
+    "/settings/connections/keys/new",
+  );
+  expect(resolveMove("/settings/credentials", {})).toBe(
+    "/settings/connections/keys",
+  );
+  expect(resolveMove("/settings/credentials/new", {})).toBe(
+    "/settings/connections/keys/new",
+  );
+  expect(resolveMove("/settings/learning", {})).toBe(
+    "/settings/connections#learning",
+  );
+  expect(resolveMove("/settings/passwords", {})).toBe(
+    "/settings/connections/logins",
+  );
+  // 部署清单（server/src/setup/checklist.ts）发来的两个密钥地址是 §3.2 的外部地址。
+  const kept = SETTINGS_MOVES.filter((row) => row.kept).map((row) => row.id);
+  expect(kept).toContain("U19");
+  expect(kept).toContain("U21");
+});
+
+test(
+  "U31 /settings/learning 去 /settings/connections#learning",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/settings/learning",
+      "team-member",
+    );
+    expect(finalHref()).toBe("/settings/connections#learning");
+    expect(container.querySelector("h1")?.textContent).toBe("连接与技能");
+    expect(container.querySelector("section#learning h2")?.textContent).toBe(
+      "从对话中学习",
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U32 /settings/passwords 去 /settings/connections/logins，标题已保存的登录",
+  async () => {
+    for (const audience of ["team-member", "personal"] as const) {
+      const { container, finalHref } = await renderAt(
+        "/settings/passwords",
+        audience,
+      );
+      expect(finalHref()).toBe("/settings/connections/logins");
+      expect(container.querySelector("h1")?.textContent).toBe("已保存的登录");
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
+
+test("U19 /admin/credentials、U21 /settings/credentials 都去 /settings/connections/keys（部署清单链接）", async () => {
+  expect(movedHref("/admin/credentials")).toBe("/settings/connections/keys");
+  expect(movedHref("/settings/credentials")).toBe("/settings/connections/keys");
+  const cases = [
+    ["/admin/credentials", "team-admin"],
+    ["/admin/credentials", "personal"],
+    ["/settings/credentials", "personal"],
+    ["/settings/credentials", "team-admin"],
+  ] as const;
+  for (const [path, audience] of cases) {
+    const { container, finalHref } = await renderAt(path, audience);
+    expect(`${path} ${audience} ${finalHref()}`).toBe(
+      `${path} ${audience} /settings/connections/keys`,
+    );
+    expect(container.querySelector("h1")?.textContent).toBe("密钥");
+    cleanup();
+    queryClient.clear();
+  }
+}, 120000);
+
+describe("密钥子页和添加密钥：团队版管理员和个人版进得去，成员送回连接与技能", () => {
+  for (const path of [
+    "/settings/connections/keys",
+    "/settings/connections/keys/new",
+    "/admin/credentials",
+    "/admin/credentials/new",
+    "/settings/credentials/new",
+  ]) {
+    test(
+      `成员打开 ${path} 被送回 /settings/connections`,
+      async () => {
+        const { finalHref } = await renderAt(path, "team-member");
+        expect(finalHref()).toBe("/settings/connections");
+      },
+      TEST_MS,
+    );
+  }
+
+  test(
+    "个人版的 /settings/credentials/new 落到添加密钥",
+    async () => {
+      const { container, finalHref } = await renderAt(
+        "/settings/credentials/new",
+        "personal",
+      );
+      expect(finalHref()).toBe("/settings/connections/keys/new");
+      expect(container.querySelector("h1")?.textContent).toBe("添加密钥");
+    },
+    TEST_MS,
+  );
+});

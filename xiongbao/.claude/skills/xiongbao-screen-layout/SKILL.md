@@ -163,13 +163,13 @@ itself when the dialog changes something.
 
 1. Creating a thing that takes several fields — a credential, a key — is its own screen, not a dialog
    over the list. Put it at `<list>_.new.tsx` (the `_` keeps it from nesting inside the list's route),
-   and make the list's `action` a `Button` rendering a `Link` to it.
+   or at `<list>/new.tsx` beside the list's own `<list>/index.tsx`, and make the list's `action` a `Button` rendering a `Link` to it.
 2. `PageShell` with `backButton` pointing at the list, a title that is the verb ("Add credential"),
    and a description saying what happens on save.
 3. The fields go in one `PageCard` inside a `<form>`, stacked in a single column, each a `Field`
    with `FieldLabel`, an optional `FieldDescription`, then the control. `PageCard`'s `footer` takes
    Cancel (`variant="outline"`, a `Link` back) and the submit button; on success, navigate to the list.
-4. `admin/credentials_.new.tsx` is the reference.
+4. `components/manage/new-credential-page.tsx` (mounted at `settings/connections/keys/new.tsx`) is the reference.
 
 ### Procedure 6: Lay out a dialog
 

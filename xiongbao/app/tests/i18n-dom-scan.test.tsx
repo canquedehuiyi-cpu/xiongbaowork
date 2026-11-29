@@ -59,15 +59,11 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as AdminCredentials } from "@/routes/_authed/admin/credentials";
-import { Route as AdminCredentialsNew } from "@/routes/_authed/admin/credentials_.new";
 import { Route as AdminIdentityProviders } from "@/routes/_authed/admin/identity-providers";
 import { Route as Admin } from "@/routes/_authed/admin/index";
 import { Route as AdminPermissions } from "@/routes/_authed/admin/permissions";
 import { Route as AdminPermissionsDescribe } from "@/routes/_authed/admin/permissions_.describe";
 import { Route as AdminPlatform } from "@/routes/_authed/admin/platform";
-import { Route as SettingsCredentials } from "@/routes/_authed/settings/_personal/credentials";
-import { Route as SettingsCredentialsNew } from "@/routes/_authed/settings/_personal/credentials_.new";
 import { Route as SettingsBoundaries } from "@/routes/_authed/settings/approvals/boundaries";
 import { Route as SettingsBoundaryDetail } from "@/routes/_authed/settings/approvals/boundaries_.$index";
 import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approvals/boundaries_.new";
@@ -80,6 +76,9 @@ import { Route as SettingsAppTools } from "@/routes/_authed/settings/connections
 import { Route as SettingsAppsBrowseComposio } from "@/routes/_authed/settings/connections/apps/browse.composio";
 import { Route as SettingsConnectionsApps } from "@/routes/_authed/settings/connections/apps/index";
 import { Route as SettingsConnections } from "@/routes/_authed/settings/connections/index";
+import { Route as SettingsKeys } from "@/routes/_authed/settings/connections/keys/index";
+import { Route as SettingsKeysNew } from "@/routes/_authed/settings/connections/keys/new";
+import { Route as SettingsLogins } from "@/routes/_authed/settings/connections/logins";
 import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/connections/skills/$slug";
 import { Route as SettingsSkills } from "@/routes/_authed/settings/connections/skills/index";
 import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/connections/skills/new";
@@ -90,7 +89,6 @@ import { Route as ModelsComponents } from "@/routes/_authed/settings/models/comp
 import { Route as SettingsModels } from "@/routes/_authed/settings/models/index";
 import { Route as ModelsPlayground } from "@/routes/_authed/settings/models/playground";
 import { Route as SettingsNotifications } from "@/routes/_authed/settings/notifications";
-import { Route as SettingsPasswords } from "@/routes/_authed/settings/passwords";
 import { Route as SettingsPlans } from "@/routes/_authed/settings/plans";
 import { Route as SignInDetail } from "@/routes/_authed/sign-in/$requestId";
 import {
@@ -151,8 +149,6 @@ const REVEAL_MS = 400;
  */
 const ROUTES = new Map<string, unknown>([
   ["/admin", Admin],
-  ["/admin/credentials", AdminCredentials],
-  ["/admin/credentials/new", AdminCredentialsNew],
   ["/admin/identity-providers", AdminIdentityProviders],
   ["/admin/permissions", AdminPermissions],
   ["/admin/permissions/describe", AdminPermissionsDescribe],
@@ -180,17 +176,17 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/approvals/guidance", SettingsApprovalsGuidance],
   ["/settings/models/components", ModelsComponents],
   ["/settings/models/playground", ModelsPlayground],
-  ["/settings/credentials", SettingsCredentials],
-  ["/settings/credentials/new", SettingsCredentialsNew],
   ["/settings/connections", SettingsConnections],
   ["/settings/connections/apps", SettingsConnectionsApps],
   ["/settings/connections/apps/browse/composio", SettingsAppsBrowseComposio],
+  ["/settings/connections/keys", SettingsKeys],
+  ["/settings/connections/keys/new", SettingsKeysNew],
+  ["/settings/connections/logins", SettingsLogins],
   ["/settings/connections/skills", SettingsSkills],
   ["/settings/connections/skills/new", SettingsSkillsNew],
   ["/settings/devices", SettingsDevices],
   ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
-  ["/settings/passwords", SettingsPasswords],
   ["/settings/plans", SettingsPlans],
   ["/tasks", Tasks],
   ["/team-bots", TeamBots],
@@ -464,6 +460,17 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
     "/api/approvals/employees/*",
     '{"botId":"agt-scan","editable":false,"ownedByAnother":false,"modes":[],"teamRules":[],"security":{"dangerousCommands":"ask","sensitivePaths":"ask","extraSensitivePaths":[],"disabledDefaultPaths":[]},"defaultSensitivePaths":[],"enforceDangerousCommands":false,"customRulesEnabled":false}',
   ],
+  /*
+   * 连接与技能（Task 25）的三节：已保存的登录那一行数 `data.logins.length`（空对象没有 `logins`，整页崩成
+   * 路由错误组件）；从对话中学习空对象会被读成「这个部署关了」，只画一句；密钥解信封 `credentials`，空对象
+   * 解出 `undefined`，React Query 把自己的英文诊断画上屏。都给最小的真形状：开着、没有内容。
+   */
+  ["/api/passwords", '{"passwordManager":true,"logins":[]}'],
+  [
+    "/api/local-learning",
+    '{"available":true,"enabled":true,"running":false,"nextRunAt":null,"lastRun":null,"pending":[],"reviewed":[]}',
+  ],
+  ["/api/admin/credentials", '{"credentials":[]}'],
   [
     "/api/me",
     '{"user":{"id":"usr-scan","email":"scan@example.com","name":"审计夹具","role":"user","onboarding":null},"version":null}',

@@ -125,16 +125,6 @@
     "reason": "example-value: 边界规则表达式示例"
   },
   {
-    "file": "app/src/routes/_authed/admin/credentials.tsx",
-    "text": "OpenAI",
-    "reason": "example-value: 凭据名示例，照抄服务商名"
-  },
-  {
-    "file": "app/src/routes/_authed/admin/credentials.tsx",
-    "text": "production",
-    "reason": "example-value: 环境名示例"
-  },
-  {
     "file": "app/src/routes/_authed/admin/identity-providers.tsx",
     "text": "acme-okta",
     "reason": "example-value: 租户标识示例"

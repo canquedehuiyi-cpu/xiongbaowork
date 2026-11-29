@@ -1,3 +1,4 @@
+import type { LocalSkillCandidateSummary } from "@xiongbao/shared/local-learning";
 import type { DataFunctionSummary } from "../../../src/lib/components/queries";
 import type { HostAccessStatus } from "../../../src/lib/computers/host-access";
 import type {
@@ -585,6 +586,22 @@ const SAVED_LOGINS: SavedLogin[] = [
   },
 ];
 
+/** 从对话中学习（连接与技能 `#learning`）：上次学习提出了一条草案，等本人批准。 */
+const LEARNING_CANDIDATES: LocalSkillCandidateSummary[] = [
+  {
+    id: "cand-weekly",
+    agentId: "agent-writer",
+    agentName: "周报助理",
+    slug: "weekly-digest",
+    title: "整理周报",
+    summary: "把本周的进展按项目整理成周报。",
+    status: "pending_review",
+    skillSlug: null,
+    createdAt: "2026-11-06T07:01:00.000Z",
+    reviewedAt: null,
+  },
+];
+
 const COMPOSIO_APPS: ComposioApp[] = [
   {
     slug: "github",
@@ -727,6 +744,29 @@ export const EXTRA: FixtureRoute[] = [
     "GET",
     /^\/api\/passwords$/,
     (c) => ok({ passwordManager: true, logins: list(c, SAVED_LOGINS) }),
+  ],
+  [
+    "GET",
+    /^\/api\/local-learning$/,
+    (c) =>
+      ok({
+        available: true,
+        enabled: true,
+        running: false,
+        nextRunAt: "2026-11-08T07:00:00.000Z",
+        lastRun: c.data
+          ? {
+              startedAt: "2026-11-06T07:00:00.000Z",
+              finishedAt: "2026-11-06T07:01:00.000Z",
+              outcome: "proposed",
+              skipReason: null,
+              runsRead: 12,
+              candidates: 1,
+            }
+          : null,
+        pending: list(c, LEARNING_CANDIDATES),
+        reviewed: [],
+      }),
   ],
 
   // Admin

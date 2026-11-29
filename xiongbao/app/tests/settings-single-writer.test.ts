@@ -57,6 +57,8 @@ const MUTATIONS: Mutation[] = [
   { name: "approvalPreferencesMutationOptions" },
   { name: "teamApprovalSettingsMutationOptions" },
   { name: "setNetworkPolicyMutationOptions" },
+  // 从对话中学习的开关（Task 25，`learning.enabled`）：只在连接与技能的 #learning 一节写。
+  { name: "setLocalLearningEnabledMutationOptions" },
   {
     name: "setCapabilityMutationOptions",
     keys: (source, referencing) =>

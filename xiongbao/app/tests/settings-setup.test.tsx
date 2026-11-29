@@ -124,8 +124,9 @@ function open(path: string) {
     getParentRoute: () => settingsRoute,
     component: () => <p>General settings</p>,
   });
+  // 服务器发 /admin/credentials（§3.2），清单画的是换过的新地址（U19）。
   const credentialsRoute = createRoute({
-    path: "/admin/credentials",
+    path: "/settings/connections/keys",
     getParentRoute: () => rootRoute,
     component: () => <p>Credentials page</p>,
   });
@@ -188,7 +189,9 @@ test("a fix's page opens straight from Settings", async () => {
   fireEvent.click(await view.findByRole("link", { name: "Credentials" }));
 
   expect(await view.findByText("Credentials page")).toBeTruthy();
-  expect(view.router.state.location.pathname).toBe("/admin/credentials");
+  expect(view.router.state.location.pathname).toBe(
+    "/settings/connections/keys",
+  );
 });
 
 test("a member doesn't get the page, and lands on General", async () => {

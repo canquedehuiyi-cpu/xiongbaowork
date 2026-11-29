@@ -2,7 +2,6 @@ import {
   IconArrowLeft,
   IconBuildingBank,
   IconBuildingSkyscraper,
-  IconKey,
   IconLockAccess,
   IconRadar,
   IconUsers,
@@ -25,7 +24,7 @@ const appLinkOptions = { to: "/" } satisfies LinkOptions;
 const adminLinkOptions = { to: "/admin" } satisfies LinkOptions;
 
 /**
- * The same four groups, in the same order, as the admin index.
+ * The same groups, in the same order, as the admin index.
  *
  * A rail that lists ten things flat asks somebody to know which of them is the one they want. The
  * grouping is the only navigation help this screen offers, so it has to agree with the page it
@@ -39,16 +38,7 @@ const GROUPS: {
     title: string;
   }[];
 }[] = [
-  {
-    label: "员工能碰到什么",
-    items: [
-      {
-        title: "凭据",
-        icon: IconKey,
-        linkOptions: { to: "/admin/credentials" },
-      },
-    ],
-  },
+  // 「员工能碰到什么」一组的最后一页搬进了 设置 › 连接与技能 › 密钥（Task 25，U19），整组随之去掉。
   {
     label: "员工能做什么",
     items: [

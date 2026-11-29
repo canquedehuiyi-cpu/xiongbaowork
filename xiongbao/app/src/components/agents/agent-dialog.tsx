@@ -774,7 +774,7 @@ function ConnectionSection({
   if (!profile.endpoint || profile.builtIn) {
     return (
       <p className="text-sm text-muted-foreground">
-        运行在这个部署自带的员工上。不需要连接、也不需要认证：它调用工具用的是部署自己的凭据。
+        运行在这个部署自带的员工上。不需要连接、也不需要认证：它调用工具用的是部署自己的密钥。
       </p>
     );
   }

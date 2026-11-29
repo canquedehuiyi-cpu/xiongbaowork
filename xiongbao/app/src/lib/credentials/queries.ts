@@ -20,7 +20,7 @@ export function credentialListQueryOptions() {
     queryKey: credentialKeys.list(),
     queryFn: async (): Promise<CredentialStatus[]> => {
       return client("/api/admin/credentials", "credentials", {
-        fallback: "读不到凭据",
+        fallback: "读不到密钥",
       });
     },
   });

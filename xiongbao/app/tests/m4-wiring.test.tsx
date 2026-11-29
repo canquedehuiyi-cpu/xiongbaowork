@@ -152,15 +152,15 @@ describe("员工设置的连接分区", () => {
     return view;
   }
 
-  test("熊宝自己运行的员工说明不需要凭据，也不给生成凭据的按钮", async () => {
+  test("熊宝自己运行的员工说明不需要密钥，也不给生成密钥的按钮", async () => {
     const view = await connection({ ...remote, keyFromXiongBao: true });
     expect(await view.findByText(KEY_FROM_XIONGBAO)).toBeTruthy();
     expect(view.queryByRole("button", { name: /生成/ })).toBeNull();
   });
 
-  test("别人自己托管的员工照旧提示生成凭据", async () => {
+  test("别人自己托管的员工照旧提示生成密钥", async () => {
     const view = await connection(remote);
-    expect(await view.findByText(/这位员工没有凭据，所以能对话/)).toBeTruthy();
+    expect(await view.findByText(/这位员工没有密钥，所以能对话/)).toBeTruthy();
     expect(view.queryByText(KEY_FROM_XIONGBAO)).toBeNull();
   });
 });
