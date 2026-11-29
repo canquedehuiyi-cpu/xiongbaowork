@@ -124,7 +124,8 @@ export function parsePlace(
   if (under(path, "/capabilities") || under(path, "/wakerflows")) {
     return { section: "capabilities", label: "能力", ownsWatch: false };
   }
-  if (under(path, "/connections")) {
+  // 连接搬进了 设置 › 连接与技能 › 连接；`/connections/$key` 等应用页还在旧地址。
+  if (under(path, "/connections") || under(path, "/settings/connections")) {
     return { section: "connections", label: "连接", ownsWatch: false };
   }
   // 熊宝自己的工作面，各占主导航的一项。

@@ -60,7 +60,12 @@ export function tabFor(pathname: string): MuseTab | null {
   if (pathname === "/s/activity") return "activity";
   if (pathname === "/s/ideas") return "ideas";
   if (pathname === "/s/goals") return "goals";
-  if (pathname === "/connections" || pathname.startsWith("/connections/")) {
+  if (
+    pathname === "/connections" ||
+    pathname.startsWith("/connections/") ||
+    pathname === "/settings/connections" ||
+    pathname.startsWith("/settings/connections/")
+  ) {
     return "apps";
   }
   if (

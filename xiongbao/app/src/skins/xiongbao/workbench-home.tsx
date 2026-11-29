@@ -191,7 +191,8 @@ const APP_TILES: readonly Tile[] = [
     detail: "授权你的账号",
     icon: IconPlug,
     tone: "--wb-app-blue",
-    link: { to: "/connections" },
+    // A13：快捷入口，打开 设置 › 连接与技能 › 连接。
+    link: { to: "/settings/connections/apps" },
   },
 ];
 

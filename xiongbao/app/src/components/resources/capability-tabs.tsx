@@ -209,11 +209,12 @@ export function ConnectorsTab({
         授予在
         <Link
           className="text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-          to="/admin/plugins"
+          hash="team-apps"
+          to="/settings/connections/apps"
         >
-          管理员的插件页
+          团队的应用
         </Link>
-        里管理；你自己的账号在本页上方的列表里连接。
+        里管理（只有管理员看得到）；你自己的账号在本页上方的列表里连接。
       </p>
     </>
   );

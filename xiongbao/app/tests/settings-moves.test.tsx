@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { authKeys } from "@/lib/auth/queries";
+import { parseSearchText } from "@/lib/search-text";
 import {
   movedHref,
   resolveMove,
@@ -90,6 +91,21 @@ describe("匹配规则（合成表）", () => {
     expect(resolveMoveIn([move({ from: "/f" })], "/f", search)).toBe("/to");
     expect(resolveMoveIn([move({ from: "/f", search: "all" })], "/f", {})).toBe(
       "/to",
+    );
+  });
+
+  test("search：值按它在地址里的文字带上，null、true、数字都不丢", () => {
+    const table = [move({ from: "/f", search: "all" })];
+    expect(
+      resolveMoveIn(table, "/f", {
+        code: "1.0",
+        n: null,
+        ok: true,
+        count: 3,
+        obj: { a: 1 },
+      }),
+    ).toBe(
+      `/to?code=1.0&n=null&ok=true&count=3&obj=${encodeURIComponent('{"a":1}')}`,
     );
   });
 
@@ -592,3 +608,50 @@ test("服务器发来的模型库、模型提供方旧地址换成新地址", ()
   );
   expect(movedHref("/admin/providers")).toBe("/settings/models#team-models");
 });
+
+/* -------------------- U04、U11：连接（Task 21） -------------------- */
+
+test("服务器发来的旧连接地址换成新地址（U04 带全部参数，U11 落到团队的应用）", () => {
+  expect(movedHref("/connections?error=x&foo=1")).toBe(
+    "/settings/connections/apps?error=x&foo=1",
+  );
+  expect(movedHref("/connections?code=1.0&state=x")).toBe(
+    "/settings/connections/apps?code=1.0&state=x",
+  );
+  expect(movedHref("/admin/plugins")).toBe(
+    "/settings/connections/apps#team-apps",
+  );
+});
+
+test(
+  "U04 经应用自己的地址解析（parseSearchText）：?code=1.0&state=x 原样带到 /settings/connections/apps",
+  async () => {
+    queryClient.setQueryData(authKeys.currentUser(), member);
+    const router = createRouter({
+      routeTree,
+      context: { queryClient },
+      parseSearch: parseSearchText,
+      history: createMemoryHistory({
+        initialEntries: ["/connections?code=1.0&state=x&error=access_denied"],
+      }),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    );
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/apps",
+        ),
+      LOAD,
+    );
+    expect(router.state.location.search as Record<string, unknown>).toEqual({
+      code: "1.0",
+      state: "x",
+      error: "access_denied",
+    });
+  },
+  TEST_MS,
+);

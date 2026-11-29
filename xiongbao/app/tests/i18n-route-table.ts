@@ -22,7 +22,7 @@ export type Scanned = {
   /**
    * 这条路由渲染出多少行文字才算「真画出来了」。默认 `FLOOR`（10）。
    *
-   * 存在这个字段是因为一刀切的下限会误伤**天生很小的页面**：`/admin/plugins` 加载时只有两行、
+   * 存在这个字段是因为一刀切的下限会误伤**天生很小的页面**：`/admin/skills` 加载时只有五行、
    * `/pipelines` 五行。把它们判成「没扫到」并赶出扫表，等于因为量具粗糙而放弃这一页的覆盖。
    * 每一处下调都要写清是量的哪一次、为什么，不许拿它当「先过了再说」。
    *
@@ -78,12 +78,6 @@ export const SCANNED: readonly Scanned[] = [
     audience: "team-admin",
   },
   { at: "/admin/credentials/new", file: "_authed/admin/credentials_.new.tsx" },
-  // 加载时只有「插件」两个字和一行提示：实测 2 行。读完了是 12 行。
-  {
-    at: "/admin/plugins",
-    file: "_authed/admin/plugins/index.tsx",
-    minLines: 2,
-  },
   { at: "/admin/skills/new", file: "_authed/admin/skills_.new.tsx" },
   {
     // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，团队管理员身份下三态实测 8 / 9 / 9 行（含访问申请一节）。
@@ -118,12 +112,6 @@ export const SCANNED: readonly Scanned[] = [
   {
     at: "/capabilities/wakerflows",
     file: "_authed/_app/capabilities.wakerflows.tsx",
-  },
-  // 加载时 7 行（页头、页签、空状态的位置都还没出来），读完了 12 行。
-  {
-    at: "/connections",
-    file: "_authed/_app/connections.index.tsx",
-    minLines: 7,
   },
   // 整页就是个空状态：加载时 5 行，读完了 6 行。
   { at: "/pipelines", file: "_authed/_app/pipelines.tsx", minLines: 5 },
@@ -261,6 +249,21 @@ export const SCANNED: readonly Scanned[] = [
   },
   // 员工与模型：以团队版管理员量，团队的模型一节也画出来。三态实测：加载中 22 行、读完了 41 行、
   // 请求失败 33 行。
+  // 连接与技能（Task 21）：以团队版管理员量。话题页只有应用一节（4b 的节还没画），三态实测都是 7 行。
+  {
+    at: "/settings/connections",
+    file: "_authed/settings/connections/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 7, loaded: 7, failed: 7 },
+  },
+  // 连接子页：你的格子、员工可用的连接器、团队的应用、MCP 服务器。三态实测：加载中 14 行、读完了 31 行、
+  // 请求失败 22 行。
+  {
+    at: "/settings/connections/apps",
+    file: "_authed/settings/connections/apps/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 14, loaded: 31, failed: 22 },
+  },
   {
     at: "/settings/models",
     file: "_authed/settings/models/index.tsx",
@@ -565,6 +568,9 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/assemble.$agentId.tsx",
       // `/capabilities/*` 的兜底：先问旧地址表（U33 模型库），否则 notFound。
       "_authed/_app/capabilities.$.tsx",
+      // `/connections` 搬进 设置 › 连接与技能 › 连接（U04），`/connections/*` 的兜底先问旧地址表。
+      "_authed/_app/connections.index.tsx",
+      "_authed/_app/connections.$.tsx",
       "_authed/_app/connections.$key_.bots.$agentId.tsx",
       "_authed/_app/connections.$key_.tools.$tool.tsx",
       "_authed/_app/wakers_.$agentId.tsx",

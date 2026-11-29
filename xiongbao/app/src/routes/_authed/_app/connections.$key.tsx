@@ -413,7 +413,7 @@ function AppConnectionPage({ startConnect }: { startConnect: boolean }) {
 
   const back = {
     label: "全部连接",
-    linkProps: { to: "/connections" as const },
+    linkProps: { to: "/settings/connections/apps" as const },
   };
 
   /*

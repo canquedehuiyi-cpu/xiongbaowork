@@ -156,7 +156,10 @@ function RouteComponent() {
 
   return (
     <PageShell
-      backButton={{ label: "插件", linkProps: { to: "/admin/plugins" } }}
+      backButton={{
+        label: "插件",
+        linkProps: { to: "/settings/connections/apps", hash: "team-apps" },
+      }}
       description="添加一个应用后就能把它的工具授予员工；每个人仍要先连接自己的账号，员工才能读到任何东西。"
       title="浏览应用"
     >

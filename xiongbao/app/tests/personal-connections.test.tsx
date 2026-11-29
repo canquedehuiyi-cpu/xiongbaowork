@@ -26,7 +26,7 @@ import {
   pluginKeys,
 } from "@/lib/plugins/queries";
 import { Route as ConnectionRoute } from "@/routes/_authed/_app/connections.$key";
-import { Route as ConnectionsRoute } from "@/routes/_authed/_app/connections.index";
+import { Route as ConnectionsRoute } from "@/routes/_authed/settings/connections/apps/index";
 import { settleReactWork } from "./settle-react-work";
 
 /*
@@ -144,7 +144,7 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-function draw(at = "/connections") {
+function draw(at = "/settings/connections/apps") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -172,12 +172,18 @@ function draw(at = "/connections") {
     getParentRoute: () => authed,
     component: Outlet,
   });
+  // 连接子页在设置下（Task 21），id 与真实路由树里的同一个，不和 `/connections` 的重定向撞。
+  const settings = createRoute({
+    path: "/settings",
+    getParentRoute: () => authed,
+    component: Outlet,
+  });
   const list = (
     ConnectionsRoute as unknown as { update: (o: unknown) => unknown }
   ).update({
-    id: "/connections/",
-    path: "/connections/",
-    getParentRoute: () => app,
+    id: "/connections/apps/",
+    path: "/connections/apps/",
+    getParentRoute: () => settings,
   });
   const one = (
     ConnectionRoute as unknown as { update: (o: unknown) => unknown }
@@ -189,7 +195,10 @@ function draw(at = "/connections") {
   const history = createMemoryHistory({ initialEntries: [at] });
   const router = createRouter({
     routeTree: root.addChildren([
-      authed.addChildren([app.addChildren([list as never, one as never])]),
+      authed.addChildren([
+        settings.addChildren([list as never]),
+        app.addChildren([one as never]),
+      ]),
     ]),
     history,
   });

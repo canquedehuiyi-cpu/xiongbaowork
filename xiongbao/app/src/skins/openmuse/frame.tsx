@@ -290,7 +290,7 @@ function TabLink({
     className,
   };
   return tab === "apps" ? (
-    <Link {...shared} to="/connections">
+    <Link {...shared} to="/settings/connections/apps">
       {children}
     </Link>
   ) : (

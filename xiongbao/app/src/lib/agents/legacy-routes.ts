@@ -108,7 +108,7 @@ export type LegacyResourceTab =
 export const LEGACY_RESOURCE_TABS = {
   plugins: "/capabilities/plugins",
   skills: "/capabilities/skills",
-  connectors: "/connections",
+  connectors: "/settings/connections/apps",
   knowledge: "/capabilities/knowledge",
   wakerflows: "/capabilities/wakerflows",
   projects: "/capabilities/projects",
@@ -184,7 +184,7 @@ export function legacySkillsTarget(search: { new?: true; edit?: string }) {
 }
 
 /**
- * `/settings/connected-accounts` → `/connections`，回跳参数照带：迁移前发出去的授权，厂商记住的回跳地址
+ * `/settings/connected-accounts` → `/settings/connections/apps`，回跳参数照带：迁移前发出去的授权，厂商记住的回跳地址
  * 还是旧的。
  */
 export function legacyConnectedAccountsTarget(search: {
@@ -192,7 +192,7 @@ export function legacyConnectedAccountsTarget(search: {
   authorized?: string;
   linked?: string;
 }) {
-  return { to: "/connections", search, replace: true } as const;
+  return { to: "/settings/connections/apps", search, replace: true } as const;
 }
 
 /** `/settings/connected-accounts/$key` → `/connections/$key`，`linked`、`action`、`connect` 照带。 */

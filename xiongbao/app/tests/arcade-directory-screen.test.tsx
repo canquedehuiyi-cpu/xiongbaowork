@@ -92,9 +92,15 @@ function renderDirectory() {
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
+  // 团队的应用（Task 21 起在连接子页里）：换错服务商的目录送回这里。
+  const settingsRoute = createRoute({
+    path: "/settings",
+    getParentRoute: () => authedRoute,
+    component: Outlet,
+  });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
-    getParentRoute: () => adminRoute,
+    path: "/connections/apps/",
+    getParentRoute: () => settingsRoute,
     component: () => <p>the plugins index</p>,
   });
   const wired = (
@@ -107,7 +113,10 @@ function renderDirectory() {
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
-    authedRoute.addChildren([adminRoute.addChildren([pluginsRoute, wired])]),
+    authedRoute.addChildren([
+      adminRoute.addChildren([wired]),
+      settingsRoute.addChildren([pluginsRoute]),
+    ]),
   ]);
   const router = createRouter({
     routeTree: tree,

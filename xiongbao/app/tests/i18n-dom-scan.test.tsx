@@ -50,7 +50,6 @@ import { Route as CapabilitiesWakerflows } from "@/routes/_authed/_app/capabilit
 import { Route as ChannelDetail } from "@/routes/_authed/_app/channel/$channelId";
 import { Route as ChannelNew } from "@/routes/_authed/_app/channel/new";
 import { Route as ConnectionDetail } from "@/routes/_authed/_app/connections.$key";
-import { Route as Connections } from "@/routes/_authed/_app/connections.index";
 import { Route as Contacts } from "@/routes/_authed/_app/contacts";
 import { Route as GroupDetail } from "@/routes/_authed/_app/group/$channelId";
 import { Route as GroupNew } from "@/routes/_authed/_app/group/new";
@@ -74,7 +73,6 @@ import { Route as AdminPluginDetail } from "@/routes/_authed/admin/plugins/$key"
 import { Route as AdminPluginBots } from "@/routes/_authed/admin/plugins/$key_.bots.$agentId";
 import { Route as AdminPluginTools } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
 import { Route as AdminPluginsComposio } from "@/routes/_authed/admin/plugins/composio";
-import { Route as AdminPlugins } from "@/routes/_authed/admin/plugins/index";
 import { Route as AdminSkills } from "@/routes/_authed/admin/skills";
 import { Route as AdminSkillDetail } from "@/routes/_authed/admin/skills_.$slug";
 import { Route as AdminSkillsNew } from "@/routes/_authed/admin/skills_.new";
@@ -89,6 +87,8 @@ import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approv
 import { Route as SettingsApprovalsDescribe } from "@/routes/_authed/settings/approvals/describe";
 import { Route as SettingsApprovalsGuidance } from "@/routes/_authed/settings/approvals/guidance";
 import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals/index";
+import { Route as SettingsConnectionsApps } from "@/routes/_authed/settings/connections/apps/index";
+import { Route as SettingsConnections } from "@/routes/_authed/settings/connections/index";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
 import { Route as Settings } from "@/routes/_authed/settings/index";
 import { Route as ModelsComponentDetail } from "@/routes/_authed/settings/models/components/$name";
@@ -163,7 +163,6 @@ const ROUTES = new Map<string, unknown>([
   ["/admin/permissions", AdminPermissions],
   ["/admin/permissions/describe", AdminPermissionsDescribe],
   ["/admin/platform", AdminPlatform],
-  ["/admin/plugins", AdminPlugins],
   ["/admin/plugins/composio", AdminPluginsComposio],
   ["/admin/skills", AdminSkills],
   ["/admin/skills/new", AdminSkillsNew],
@@ -181,7 +180,6 @@ const ROUTES = new Map<string, unknown>([
   ["/capabilities/skills", CapabilitiesSkills],
   ["/capabilities/wakerflows", CapabilitiesWakerflows],
   ["/channel/new", ChannelNew],
-  ["/connections", Connections],
   ["/contacts", Contacts],
   ["/group/new", GroupNew],
   ["/pipelines", Pipelines],
@@ -195,6 +193,8 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/models/playground", ModelsPlayground],
   ["/settings/credentials", SettingsCredentials],
   ["/settings/credentials/new", SettingsCredentialsNew],
+  ["/settings/connections", SettingsConnections],
+  ["/settings/connections/apps", SettingsConnectionsApps],
   ["/settings/devices", SettingsDevices],
   ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
@@ -328,6 +328,15 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
   [
     "/api/plugins",
     '{"catalogue":[],"servers":[],"plugins":[],"skills":[],"total":0,"botsMayCallBack":false,"redirectUri":null,"teams":[]}',
+  ],
+  /*
+   * 企业管控的总览（`enterpriseOverviewQueryOptions`，body 即 `EnterpriseOverview`）：连接子页的 MCP 服务器一节
+   * （Task 21）读 `data.settings.mcpAllowlist` 和 `data.mcpServers`——可选链只到 `data`，两个键缺了整页崩成
+   * 路由错误组件。给出最小的真形状：白名单关着、没有服务器。
+   */
+  [
+    "/api/admin/enterprise",
+    '{"capabilities":[],"settings":{"ssoRequired":false,"actionRecording":false,"inactiveComputerDays":0,"modelAllowlist":{"enabled":false,"models":[]},"mcpAllowlist":{"enabled":false,"servers":[]},"proactiveDailyRuns":24,"modelSelection":false},"groups":[],"network":[],"defaultDestinations":[],"mcpServers":[],"builtInModel":null,"scim":{"configured":false,"connectionId":"","baseUrl":null,"rotating":false},"otel":{"configured":false},"actionRecordRetentionDays":30}',
   ],
   // 设备列表：`client("/api/devices", "devices")`，不解信封页面上就会写「设备加载失败：…」。
   ["/api/devices", '{"devices":[]}'],

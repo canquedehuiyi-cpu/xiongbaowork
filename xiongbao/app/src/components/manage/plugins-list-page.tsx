@@ -179,7 +179,7 @@ export function PluginsListPage({
 
           <PageSection
             description="已为所有人添加。打开一个进行设置，并选哪些员工拿到它的工具。"
-            title="已连接"
+            title="已为团队打开"
           >
             {plugins.data?.servers.length === 0 ? (
               <PageEmpty icon={IconPlug} title="还没有连接任何服务">
@@ -251,7 +251,7 @@ export function PluginsListPage({
 
           <PageSection
             description="审核过的官方服务器。打开一个就能添加。"
-            title="浏览插件"
+            title="发现应用"
           >
             {explore.length === 0 ? (
               <PageEmpty icon={IconCircleCheck} title="都已连接">

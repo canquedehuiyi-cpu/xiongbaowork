@@ -241,6 +241,7 @@ export const MORE_SIDEBAR_ONLY: readonly SidebarOnlyLink[] = [
 
 /** Whether `pathname` is the entry's page, under it, or one it owns; `navigationOwns` for both kinds. */
 function owns(item: NavigationLink | SidebarOnlyLink, pathname: string) {
+  if ("shortcut" in item && item.shortcut) return false;
   const under = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`);
   return under(item.to) || (item.owns ?? []).some(under);

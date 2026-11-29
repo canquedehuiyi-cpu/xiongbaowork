@@ -497,7 +497,10 @@ export function SelfInstallToolsZone({
                 connectsPerPerson(server, page.data) ? (
                   <p className="mt-[2px] text-[12px] text-muted-foreground">
                     这个应用以使用者本人的账号访问：装上之后，还要先在
-                    <Link className="mx-1 underline" to="/connections">
+                    <Link
+                      className="mx-1 underline"
+                      to="/settings/connections/apps"
+                    >
                       连接
                     </Link>
                     里连接你自己的账号，员工才能真正调用。

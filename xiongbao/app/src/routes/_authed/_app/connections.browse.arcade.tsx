@@ -4,7 +4,7 @@ import { personalOnly } from "@/lib/edition-guard";
 
 export const Route = createFileRoute("/_authed/_app/connections/browse/arcade")(
   {
-    beforeLoad: personalOnly("/connections"),
+    beforeLoad: personalOnly("/settings/connections/apps"),
     component: () => <BrokerDirectoryPage provider="arcade" />,
   },
 );

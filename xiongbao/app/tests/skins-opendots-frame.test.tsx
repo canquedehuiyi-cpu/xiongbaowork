@@ -479,7 +479,7 @@ describe("OpenDots frame", () => {
       "/s/routines", // routines
       "/s/memories", // memory
       "/capabilities", // 能力: plugins, skills, memory and the rest
-      "/connections", // 连接
+      "/settings/connections/apps", // 连接
       "/settings", // the skin picker, approvals and reachability
     ]) {
       expect(links).toContain(href);
@@ -514,7 +514,7 @@ describe("OpenDots frame", () => {
         "/s/routines",
         "/s/memories",
         "/capabilities",
-        "/connections",
+        "/settings/connections/apps",
         "/settings",
       ]) {
         expect(links).toContain(href);

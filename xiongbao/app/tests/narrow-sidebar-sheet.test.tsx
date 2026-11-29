@@ -209,7 +209,7 @@ test.each([
   ],
   ["人才市场", "link", /^人才市场/, "/bots"],
   ["任务看板", "link", /^任务看板/, "/tasks"],
-  ["连接", "link", /^连接/, "/connections"],
+  ["连接", "link", /^连接/, "/settings/connections/apps"],
   // A link drawn as a button: it still goes somewhere.
   ["新对话", "button", /^新对话$/, "/channel/new"],
 ] as const)(

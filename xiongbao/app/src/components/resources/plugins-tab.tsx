@@ -132,11 +132,17 @@ export function PluginsTab({
         />
         {isAdmin ? (
           <Button
-            render={(props) => <Link to="/admin/plugins" {...props} />}
+            render={(props) => (
+              <Link
+                to="/settings/connections/apps"
+                hash="team-apps"
+                {...props}
+              />
+            )}
             variant="outline"
           >
             <IconSettings />
-            管理插件
+            管理团队的应用
           </Button>
         ) : null}
       </div>

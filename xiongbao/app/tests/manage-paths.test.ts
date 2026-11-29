@@ -24,7 +24,8 @@ function href(link: {
 describe("where the pages a person manages live", () => {
   test("in the team edition, under Admin", () => {
     const paths = managePaths("team");
-    expect(href(paths.plugins())).toBe("/admin/plugins");
+    // 列表是连接子页里团队的应用一节（U11，Task 21）；单个应用页 Task 22 搬。
+    expect(href(paths.plugins())).toBe("/settings/connections/apps#team-apps");
     expect(href(paths.plugin("notion"))).toBe("/admin/plugins/notion");
     expect(href(paths.pluginTool("notion", "search"))).toBe(
       "/admin/plugins/notion/tools/search",
@@ -55,7 +56,7 @@ describe("where the pages a person manages live", () => {
 
   test("in the personal edition, apps under Connections and the rest under Settings", () => {
     const paths = managePaths("personal");
-    expect(href(paths.plugins())).toBe("/connections");
+    expect(href(paths.plugins())).toBe("/settings/connections/apps");
     expect(href(paths.plugin("notion"))).toBe("/connections/notion");
     expect(href(paths.pluginTool("notion", "search"))).toBe(
       "/connections/notion",

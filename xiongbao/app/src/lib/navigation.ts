@@ -61,7 +61,7 @@ export type NavigationItem = {
     | "/autonomous"
     | "/reachability"
     | "/capabilities"
-    | "/connections"
+    | "/settings/connections/apps"
     | "/pipelines"
     | "/settings/plans"
     | "/admin"
@@ -77,6 +77,11 @@ export type NavigationItem = {
    * WakerFlow 详情归能力。旧地址（`/wakers`、`/resources` 等）都重定向到新地址，不用列。
    */
   owns?: readonly string[];
+  /**
+   * 快捷入口（§5.2 的 *）：列在 `rail` 那一栏里，页面却在别处（「连接」打开 设置 › 连接与技能 › 连接）。
+   * 它不认领任何地址（`navigationOwns` 恒为 false），打开那一页时亮的是页面真正所在的那一项和入口（「我」）。
+   */
+  shortcut?: true;
 };
 
 /** An entry that is a page. Every entry is one; kept so the skins can keep filtering on it. */
@@ -132,10 +137,11 @@ export const NAVIGATION: readonly NavigationItem[] = [
   {
     id: "connections",
     label: "连接",
-    to: "/connections",
+    to: "/settings/connections/apps",
     icon: IconPlug,
     section: "primary",
     rail: "work",
+    shortcut: true,
   },
   {
     id: "pipelines",
@@ -202,11 +208,15 @@ export function navigationFor(
   return NAVIGATION.filter((item) => !item.adminOnly || role === "admin");
 }
 
-/** Whether `pathname` is the entry's own page, a page under it, or one of the pages it owns. */
+/**
+ * Whether `pathname` is the entry's own page, a page under it, or one of the pages it owns. A
+ * shortcut owns nothing: its page belongs to the entry it is a shortcut into.
+ */
 export function navigationOwns(
   item: NavigationItem,
   pathname: string,
 ): boolean {
+  if (item.shortcut) return false;
   const under = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`);
   return under(item.to) || (item.owns ?? []).some(under);
@@ -224,6 +234,7 @@ const RAIL_PREFIXES: readonly (readonly [string, Rail])[] = [
   ["/autonomous", "work"],
   ["/reachability", "work"],
   ["/capabilities", "work"],
+  // `/connections/$key` 等应用页还在旧地址（Task 22 搬进 /settings/connections/apps）。
   ["/connections", "work"],
   ["/pipelines", "work"],
   ["/team-bots", "work"],

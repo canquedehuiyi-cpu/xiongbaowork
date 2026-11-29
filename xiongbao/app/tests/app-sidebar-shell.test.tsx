@@ -292,7 +292,7 @@ test("the primary navigation lists 熊宝's destinations in the order the user c
     ["@Waker", "/reachability"],
     ["人才市场", "/bots"],
     ["能力", "/capabilities"],
-    ["连接", "/connections"],
+    ["连接", "/settings/connections/apps"],
   ]);
   const group = (name: string) =>
     [...within(nav).getByRole("list", { name }).querySelectorAll("a")].map(
@@ -354,7 +354,6 @@ test.each([
   ["/capabilities/plugins", "能力"],
   ["/wakerflows", "能力"],
   ["/wakerflows/flow-1", "能力"],
-  ["/connections/github", "连接"],
 ])(
   "on %s the entry that owns it, %s, is marked current",
   async (path, label) => {
@@ -364,6 +363,19 @@ test.each([
       textOf,
     );
     expect(current).toEqual([label]);
+  },
+);
+
+// 快捷入口不认领地址：只有它自己那一页（链接本身的精确匹配）亮，话题页和应用页都不归它。
+test.each(["/settings/connections", "/connections/github"])(
+  "「连接」是快捷入口（Task 21）：在 %s 上它不亮",
+  async (path) => {
+    const view = renderSidebar(path);
+    const nav = await view.findByRole("navigation", { name: "主导航" });
+    const current = [...nav.querySelectorAll('[aria-current="page"]')].map(
+      textOf,
+    );
+    expect(current).not.toContain("连接");
   },
 );
 

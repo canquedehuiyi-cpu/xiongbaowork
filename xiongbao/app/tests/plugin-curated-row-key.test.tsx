@@ -17,15 +17,16 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
+import { TeamAppsSection } from "@/components/settings/team/team-apps-section";
+import { authKeys } from "@/lib/auth/queries";
 import type {
   PluginConnection,
   PluginServer,
   PluginsPage,
 } from "@/lib/plugins/queries";
-import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
-import { Route as AdminListRoute } from "@/routes/_authed/admin/plugins/index";
 import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
-import { Route as ConnectedAccountsRoute } from "@/routes/_authed/_app/connections.index";
+import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
+import { Route as ConnectedAccountsRoute } from "@/routes/_authed/settings/connections/apps/index";
 
 /**
  * A curated connector whose row id is not its catalogue key.
@@ -151,12 +152,7 @@ function restoreRouteState(
   Object.assign(route, snapshot);
 }
 
-const routes = [
-  AdminAppRoute,
-  AdminListRoute,
-  ConnectedAccountRoute,
-  ConnectedAccountsRoute,
-];
+const routes = [AdminAppRoute, ConnectedAccountRoute, ConnectedAccountsRoute];
 const pristine = routes.map(captureRouteState);
 let snapshots: Record<string, unknown>[] = [];
 
@@ -176,6 +172,12 @@ function mount(router: unknown) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  // 团队的应用只画给团队版管理员（能力接口没答，按团队版）。
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    role: "admin",
+  });
   return render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router as never} />
@@ -183,7 +185,10 @@ function mount(router: unknown) {
   );
 }
 
-/** `/admin/plugins/` and `/admin/plugins/$key`, at the ids their hooks read. */
+/**
+ * 团队的应用（原来的 `/admin/plugins/`，Task 21 并进连接子页）挂在 `/admin/plugins/` 上，旁边是
+ * `/admin/plugins/$key`，在它的 hooks 读的 id 上。
+ */
 function renderAdmin(at: string) {
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
@@ -196,10 +201,10 @@ function renderAdmin(at: string) {
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
-  const list = (AdminListRoute as unknown as Updatable).update({
-    id: "/plugins/",
+  const list = createRoute({
     path: "/plugins/",
     getParentRoute: () => adminRoute,
+    component: TeamAppsSection,
   });
   const app = (AdminAppRoute as unknown as Updatable).update({
     id: "/plugins/$key",
@@ -234,10 +239,16 @@ function renderSettings(at: string) {
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
+  // 连接子页在设置下（Task 21），id 与真实路由树里的同一个，不和 `/connections` 的重定向撞。
+  const settingsRoute = createRoute({
+    path: "/settings",
+    getParentRoute: () => authedRoute,
+    component: Outlet,
+  });
   const list = (ConnectedAccountsRoute as unknown as Updatable).update({
-    id: "/connections/",
-    path: "/connections/",
-    getParentRoute: () => appRoute,
+    id: "/connections/apps/",
+    path: "/connections/apps/",
+    getParentRoute: () => settingsRoute,
   });
   const account = (ConnectedAccountRoute as unknown as Updatable).update({
     id: "/connections/$key",
@@ -246,7 +257,8 @@ function renderSettings(at: string) {
   });
   const tree = rootRoute.addChildren([
     authedRoute.addChildren([
-      appRoute.addChildren([list as never, account as never]),
+      settingsRoute.addChildren([list as never]),
+      appRoute.addChildren([account as never]),
     ]),
   ]);
   const router = createRouter({
@@ -262,7 +274,7 @@ test("an added curated connector is listed once, as connected, and links by its 
   const rows = await view.findAllByText("百度网盘");
   expect(rows).toHaveLength(1);
   // Nothing left to discover: the one catalogue entry is the one already added.
-  expect(view.getByText("目录里的插件都已连接。")).toBeTruthy();
+  expect(view.getByText("目录里的应用都已为团队打开。")).toBeTruthy();
   const link = rows[0]?.closest("a");
   expect(link?.getAttribute("href")).toBe(`/admin/plugins/${KEY}`);
 });
@@ -288,7 +300,7 @@ test("the admin page opened by row id still finds the catalogue entry", async ()
 });
 
 test("connected accounts lists the connector for a person to connect", async () => {
-  const view = renderSettings("/connections/");
+  const view = renderSettings("/settings/connections/apps");
 
   const tile = await view.findByTestId(`account-${KEY}`);
   expect(tile.closest("a")?.getAttribute("href")).toBe(`/connections/${KEY}`);
@@ -304,7 +316,7 @@ test("connected accounts lists the connector for a person to connect", async () 
 
 test("connected accounts reads the person's connection off the row id", async () => {
   connections = [connectionRow];
-  const view = renderSettings("/connections/");
+  const view = renderSettings("/settings/connections/apps");
 
   const tile = await view.findByTestId(`account-${KEY}`);
   expect(within(tile).getByText("已连接")).toBeTruthy();

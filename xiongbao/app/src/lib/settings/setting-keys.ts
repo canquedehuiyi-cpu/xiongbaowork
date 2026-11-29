@@ -40,4 +40,7 @@ export const SETTING_KEYS: readonly string[] = [
   "enterprise.modelAllowlist.models",
   // 模型库的「接入」：人人都有，两个版本都有。
   "models.library",
+  // 连接与技能（Task 21）：连接子页 MCP 服务器一节的开关「只用已批准的 MCP 服务器」写 `mcpAllowlist`。
+  // 每个服务器的批准开关个数随部署变，同网络的分组行一样不带键。
+  "enterprise.mcpAllowlist",
 ];

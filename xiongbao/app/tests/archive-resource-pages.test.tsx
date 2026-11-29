@@ -358,7 +358,8 @@ test("every old /resources?tab= link lands on the tab it meant, connectors on �
       "/capabilities/skills",
       { edit: "my-notes" },
     ],
-    ["/resources?tab=connectors", "/connections", {}],
+    // 连接搬进 设置 › 连接与技能 › 连接（U04）。
+    ["/resources?tab=connectors", "/settings/connections/apps", {}],
     [
       "/resources?tab=knowledge&q=手册",
       "/capabilities/knowledge",

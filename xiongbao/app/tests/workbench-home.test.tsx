@@ -282,7 +282,8 @@ const APPS: readonly (readonly [string, string])[] = [
   ["Waker", "/reachability"],
   ["人才市场", "/bots"],
   ["能力", "/capabilities"],
-  ["连接", "/connections"],
+  // A13：快捷入口，打开 设置 › 连接与技能 › 连接。
+  ["连接", "/settings/connections/apps"],
   ["组团流程", "/pipelines"],
   ["团队 Bot", "/team-bots"],
   ["待审批", "/approvals"],

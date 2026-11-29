@@ -309,10 +309,8 @@ test("with no notebook or no connected account the panel says where to make or c
   await user.click(button(view, "连接器"));
   expect(await view.findByText("还没有已连接的账号")).toBeTruthy();
   expect(
-    view
-      .getByRole("link", { name: "前往「已连接的账号」" })
-      .getAttribute("href"),
-  ).toBe("/connections");
+    view.getByRole("link", { name: "前往「连接」" }).getAttribute("href"),
+  ).toBe("/settings/connections/apps");
   expect(writes()).toEqual([]);
 });
 
@@ -370,7 +368,7 @@ test("in onboarding a notebook can be picked and saved before moving on; with no
   await second.user.click(button(second.view, "连接器"));
   expect(await second.view.findByText("还没有已连接的账号")).toBeTruthy();
   // The rest of the app opens after onboarding, so the step names the place rather than linking.
-  expect(second.view.getByText(/「设置 ›\s*已连接的账号」/)).toBeTruthy();
+  expect(second.view.getByText(/「设置 ›\s*连接与技能 › 连接」/)).toBeTruthy();
   expect(second.view.queryByRole("link")).toBeNull();
   await second.user.click(button(second.view, "跳过，稍后在分身详情页配置"));
   await waitFor(() => expect(advanced).toBe(2));

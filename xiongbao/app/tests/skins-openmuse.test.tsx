@@ -609,7 +609,7 @@ describe("the frame", () => {
       tabs.getByRole("link", { name: "目标" }).getAttribute("aria-current"),
     ).toBe("page");
     expect(tabs.getByRole("link", { name: "应用" }).getAttribute("href")).toBe(
-      "/connections",
+      "/settings/connections/apps",
     );
   });
 
@@ -785,7 +785,7 @@ describe("every XiongBao surface stays reachable", () => {
     [/^自主工作$/, "/autonomous"],
     [/^@Waker$/, "/reachability"],
     [/^能力$/, "/capabilities"],
-    [/^连接$/, "/connections"],
+    [/^连接$/, "/settings/connections/apps"],
     [/^组团流程$/, "/pipelines"],
     [/^套餐与用量$/, "/settings/plans"],
     [/^管理$/, "/admin"],

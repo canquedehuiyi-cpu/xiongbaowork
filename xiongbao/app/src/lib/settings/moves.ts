@@ -1,4 +1,5 @@
 import { redirect } from "@tanstack/react-router";
+import { searchText } from "@/lib/search-text";
 
 /**
  * 旧地址换成新地址的那一张表（设计 §7）。
@@ -151,6 +152,21 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/admin/playground",
     to: "/settings/models/playground",
   },
+  // 连接与技能（Task 21）：`/connections` 是授权失败的回跳地址（厂商记着它），参数一个不丢地带走。
+  {
+    id: "U04",
+    from: "/connections",
+    to: "/settings/connections/apps",
+    search: "all",
+    kept: true,
+  },
+  // 动作推演（server/src/what-if-check.ts）发来的插件页：管理 › 插件并进连接子页的团队的应用一节。
+  {
+    id: "U11",
+    from: "/admin/plugins",
+    to: "/settings/connections/apps",
+    hash: "team-apps",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };
@@ -213,11 +229,9 @@ function queryOf(
   for (const key of keys) {
     const value = search[key];
     for (const item of Array.isArray(value) ? value : [value]) {
-      if (item === undefined || item === null) continue;
-      query.append(
-        key,
-        typeof item === "object" ? JSON.stringify(item) : String(item),
-      );
+      // 按它在地址里的文字带上（同页面读参数的 `searchText`）：`?x=null` 的 null 也是一个值，不能丢。
+      const text = searchText(item);
+      if (text !== undefined) query.append(key, text);
     }
   }
   const text = query.toString();

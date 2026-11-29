@@ -1,8 +1,6 @@
 import {
   IconChevronRight,
   IconFingerprint,
-  IconKey,
-  IconPlug,
   IconShieldLock,
   IconToggleRight,
   IconUsersGroup,
@@ -51,12 +49,10 @@ import {
   type CapabilitySetting,
   type EnterpriseOverview,
   enterpriseOverviewQueryOptions,
-  isMcpServerApproved,
-  withMcpServerApproval,
 } from "@/lib/enterprise/queries";
 import { queryClient } from "@/query-client";
 
-// M4: 待接入 上游已把本页各分区拆到 权限/模型提供方/身份提供方/电脑/插件/自动学习/审计 页，并把 /admin/enterprise 重定向到 /admin；fork 保留本页，与新页有重复的设置项（网络与闲置电脑已搬到 设置 › 电脑与设备；模型白名单与用量并进 设置 › 员工与模型 › 团队的模型，O11–O13）
+// M4: 待接入 上游已把本页各分区拆到 权限/模型提供方/身份提供方/电脑/插件/自动学习/审计 页，并把 /admin/enterprise 重定向到 /admin；fork 保留本页，与新页有重复的设置项（网络与闲置电脑已搬到 设置 › 电脑与设备；模型白名单与用量并进 设置 › 员工与模型 › 团队的模型，O11–O13；MCP 服务器搬到 设置 › 连接与技能 › 连接，O09、O10）
 export const Route = createFileRoute("/_authed/admin/enterprise")({
   component: EnterprisePage,
 });
@@ -236,77 +232,6 @@ function EnterpriseSections({
               <IconChevronRight className="size-4 text-muted-foreground" />
             </ItemActions>
           </Item>
-        </PageRows>
-      </PageSection>
-
-      <PageSection
-        description="开启白名单后，员工只能调用这里批准过的 MCP 服务器上的工具，其他服务器的调用都会被拒绝。"
-        title="MCP 服务器"
-      >
-        <PageRows>
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconPlug />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>只用已批准的服务器</ItemTitle>
-              <ItemDescription>
-                {settings.mcpAllowlist.enabled
-                  ? `已批准 ${settings.mcpAllowlist.servers.length} 个`
-                  : "已关闭：每个已登记的服务器都可以按授权使用。"}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Switch
-                aria-label="只用已批准的 MCP 服务器"
-                checked={settings.mcpAllowlist.enabled}
-                disabled={saving}
-                onCheckedChange={(enabled) =>
-                  onSetting("mcpAllowlist", {
-                    ...settings.mcpAllowlist,
-                    enabled,
-                  })
-                }
-              />
-            </ItemActions>
-          </Item>
-          {data.mcpServers.map((server) => {
-            const approved = isMcpServerApproved(
-              settings.mcpAllowlist.servers,
-              server,
-            );
-            return (
-              <div key={server.id}>
-                <Separator />
-                <Item size="sm">
-                  <ItemMedia variant="icon">
-                    <IconKey />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>{server.title}</ItemTitle>
-                    <ItemDescription>{server.url}</ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <Switch
-                      aria-label={`批准 ${server.title}`}
-                      checked={approved}
-                      disabled={saving}
-                      onCheckedChange={(checked) =>
-                        onSetting("mcpAllowlist", {
-                          ...settings.mcpAllowlist,
-                          servers: withMcpServerApproval(
-                            settings.mcpAllowlist.servers,
-                            server,
-                            checked,
-                          ),
-                        })
-                      }
-                    />
-                  </ItemActions>
-                </Item>
-              </div>
-            );
-          })}
         </PageRows>
       </PageSection>
 

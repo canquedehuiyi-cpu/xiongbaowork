@@ -11,11 +11,11 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
 import type { ComposioApp } from "@/lib/plugins/queries";
+import { Route as ComposioRoute } from "@/routes/_authed/admin/plugins/composio";
 import {
   AUTHORIZATION_NOTICES,
   authorizationNoticeFor,
-} from "@/routes/_authed/_app/connections.index";
-import { Route as ComposioRoute } from "@/routes/_authed/admin/plugins/composio";
+} from "@/routes/_authed/settings/connections/apps/index";
 import { AUTHORIZATION_REFUSALS } from "../../server/src/plugins/arcade-routes";
 import { settleReactWork } from "./settle-react-work";
 

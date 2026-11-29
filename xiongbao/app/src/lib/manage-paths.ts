@@ -14,9 +14,13 @@ export type BrokerDirectory = "composio" | "arcade";
 export function managePaths(edition: "team" | "personal") {
   if (edition === "personal") {
     return {
-      /** What the list of apps is called where a back button names it. */
+      /*
+       * What the list of apps is called where a back button names it. §5.8 calls it 连接, but on an
+       * app's page that collides with the page's own Connect button; Task 22 renames it with the page.
+       */
       pluginsLabel: "全部连接",
-      plugins: () => linkOptions({ to: "/connections" }),
+      // 设置 › 连接与技能 › 连接（U04）。
+      plugins: () => linkOptions({ to: "/settings/connections/apps" }),
       plugin: (key: string) =>
         linkOptions({ to: "/connections/$key", params: { key } }),
       /*
@@ -74,7 +78,9 @@ export function managePaths(edition: "team" | "personal") {
   }
   return {
     pluginsLabel: "插件",
-    plugins: () => linkOptions({ to: "/admin/plugins" }),
+    // 连接子页里团队的应用一节（U11）。
+    plugins: () =>
+      linkOptions({ to: "/settings/connections/apps", hash: "team-apps" }),
     plugin: (key: string) =>
       linkOptions({ to: "/admin/plugins/$key", params: { key } }),
     pluginTool: (key: string, tool: string) =>

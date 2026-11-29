@@ -122,7 +122,7 @@ test("each /resources tab has a new home; sources is memory and connectors is Co
   expect(LEGACY_RESOURCE_TABS).toEqual({
     plugins: "/capabilities/plugins",
     skills: "/capabilities/skills",
-    connectors: "/connections",
+    connectors: "/settings/connections/apps",
     knowledge: "/capabilities/knowledge",
     wakerflows: "/capabilities/wakerflows",
     projects: "/capabilities/projects",
@@ -175,7 +175,7 @@ test("the searchable tabs keep the search; the others take nothing", () => {
     replace: true,
   });
   expect(legacyResourcesTarget({ tab: "connectors" })).toEqual({
-    to: "/connections",
+    to: "/settings/connections/apps",
     replace: true,
   });
 });
@@ -184,7 +184,7 @@ test("old connected-account addresses keep the consent's report on the way to Co
   expect(
     legacyConnectedAccountsTarget({ connected: "notion", linked: "github" }),
   ).toEqual({
-    to: "/connections",
+    to: "/settings/connections/apps",
     search: { connected: "notion", linked: "github" },
     replace: true,
   });
