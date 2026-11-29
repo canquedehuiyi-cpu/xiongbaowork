@@ -366,7 +366,8 @@ test("every old /resources?tab= link lands on the tab it meant, connectors on �
     ],
     ["/resources?tab=wakerflows", "/capabilities/wakerflows", {}],
     ["/resources?tab=projects", "/capabilities/projects", {}],
-    ["/resources?tab=models", "/capabilities/models", {}],
+    // 模型库搬去了 设置 › 员工与模型（U33）。
+    ["/resources?tab=models", "/settings/models", {}],
     ["/resources?tab=components", "/capabilities/components", {}],
     ["/resources?tab=sources", "/capabilities/memory", {}],
   ];

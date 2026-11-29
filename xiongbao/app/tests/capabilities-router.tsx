@@ -11,7 +11,6 @@ import { Route as CapabilitiesComponentsRoute } from "@/routes/_authed/_app/capa
 import { Route as CapabilitiesIndexRoute } from "@/routes/_authed/_app/capabilities.index";
 import { Route as CapabilitiesKnowledgeRoute } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemoryRoute } from "@/routes/_authed/_app/capabilities.memory";
-import { Route as CapabilitiesModelsRoute } from "@/routes/_authed/_app/capabilities.models";
 import { Route as CapabilitiesPluginsRoute } from "@/routes/_authed/_app/capabilities.plugins";
 import { Route as CapabilitiesProjectsRoute } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRolesRoute } from "@/routes/_authed/_app/capabilities.roles";
@@ -68,7 +67,6 @@ export function capabilitiesRouter({
       mount(CapabilitiesKnowledgeRoute, "/capabilities/knowledge"),
       mount(CapabilitiesWakerFlowsRoute, "/capabilities/wakerflows"),
       mount(CapabilitiesProjectsRoute, "/capabilities/projects"),
-      mount(CapabilitiesModelsRoute, "/capabilities/models"),
       mount(CapabilitiesComponentsRoute, "/capabilities/components"),
       mount(CapabilitiesMemoryRoute, "/capabilities/memory"),
       mount(CapabilitiesRolesRoute, "/capabilities/roles"),
@@ -80,6 +78,8 @@ export function capabilitiesRouter({
       mount(LegacySettingsMemoryRoute, "/settings/memory"),
       stub("/bots", "员工页"),
       stub("/connections", "连接页"),
+      // 模型库搬去了 设置 › 员工与模型（U33）；`/resources?tab=models` 落到这里。
+      stub("/settings/models", "员工与模型页"),
       stub("/wakerflows", "WakerFlow 页"),
     ]),
   });

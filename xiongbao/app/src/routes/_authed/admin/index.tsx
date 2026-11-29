@@ -1,5 +1,4 @@
 import {
-  IconBrain,
   IconBuildingBank,
   IconBuildingSkyscraper,
   IconChevronRight,
@@ -67,7 +66,7 @@ const SECTIONS: {
   },
   {
     title: "员工能做什么",
-    description: "所有员工能用的模型、应用、技能和界面组件。",
+    description: "所有员工能用的应用、技能和界面组件。",
     items: [
       {
         title: "插件",
@@ -75,12 +74,6 @@ const SECTIONS: {
           "这个部署能连到的服务、哪些员工可以用，以及审批 MCP 服务器。",
         icon: IconPuzzle,
         linkOptions: { to: "/admin/plugins" },
-      },
-      {
-        title: "模型提供方",
-        description: "看员工的模型由谁提供，并选出员工可以用哪些模型。",
-        icon: IconBrain,
-        linkOptions: { to: "/admin/providers" },
       },
       {
         title: "技能",
@@ -127,8 +120,7 @@ const SECTIONS: {
       },
       {
         title: "企业管控",
-        description:
-          "按角色和分组的能力、强制 SSO、SCIM、MCP 与模型白名单、操作录制。",
+        description: "按角色和分组的能力、强制 SSO、SCIM 和 MCP 服务器。",
         icon: IconShieldCheck,
         linkOptions: { to: "/admin/enterprise" },
       },

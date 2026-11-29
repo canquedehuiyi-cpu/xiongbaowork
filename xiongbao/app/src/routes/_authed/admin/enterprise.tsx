@@ -1,5 +1,4 @@
 import {
-  IconChartBar,
   IconChevronRight,
   IconFingerprint,
   IconKey,
@@ -12,7 +11,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  PageEmpty,
   PageRows,
   PageSection,
   PageShell,
@@ -45,7 +43,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import {
   setCapabilityMutationOptions,
   setEnterpriseSettingMutationOptions,
@@ -55,12 +52,11 @@ import {
   type EnterpriseOverview,
   enterpriseOverviewQueryOptions,
   isMcpServerApproved,
-  modelUsageQueryOptions,
   withMcpServerApproval,
 } from "@/lib/enterprise/queries";
 import { queryClient } from "@/query-client";
 
-// M4: 待接入 上游已把本页各分区拆到 权限/模型提供方/身份提供方/电脑/插件/自动学习/审计 页，并把 /admin/enterprise 重定向到 /admin；fork 保留本页，与新页有重复的设置项（网络与闲置电脑已搬到 设置 › 电脑与设备）
+// M4: 待接入 上游已把本页各分区拆到 权限/模型提供方/身份提供方/电脑/插件/自动学习/审计 页，并把 /admin/enterprise 重定向到 /admin；fork 保留本页，与新页有重复的设置项（网络与闲置电脑已搬到 设置 › 电脑与设备；模型白名单与用量并进 设置 › 员工与模型 › 团队的模型，O11–O13）
 export const Route = createFileRoute("/_authed/admin/enterprise")({
   component: EnterprisePage,
 });
@@ -124,7 +120,6 @@ function EnterpriseSections({
   saving: boolean;
 }) {
   const [overridesOpen, setOverridesOpen] = useState(false);
-  const [modelsOpen, setModelsOpen] = useState(false);
   const { settings } = data;
   const overrideCount = data.capabilities.reduce(
     (count, capability) =>
@@ -315,128 +310,14 @@ function EnterpriseSections({
         </PageRows>
       </PageSection>
 
-      <PageSection
-        description={`内置员工使用 ${data.builtInModel ?? "部署配置的模型"}。远程员工自己选择模型；它的流里报出的模型名会被记录。`}
-        title="模型"
-      >
-        <PageRows>
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconShieldLock />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>模型白名单</ItemTitle>
-              <ItemDescription>
-                {settings.modelAllowlist.enabled
-                  ? "使用未列出模型的内置员工会在运行前被拒绝。"
-                  : "已关闭：任何模型都可以执行运行。"}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Switch
-                aria-label="模型白名单"
-                checked={settings.modelAllowlist.enabled}
-                disabled={saving}
-                onCheckedChange={(enabled) =>
-                  onSetting("modelAllowlist", {
-                    ...settings.modelAllowlist,
-                    enabled,
-                  })
-                }
-              />
-            </ItemActions>
-          </Item>
-          <Separator />
-          <Item
-            render={
-              <button onClick={() => setModelsOpen(true)} type="button" />
-            }
-            size="sm"
-          >
-            <ItemMedia variant="icon">
-              <IconKey />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>允许的模型</ItemTitle>
-              <ItemDescription>
-                {settings.modelAllowlist.models.length === 0
-                  ? "未列出任何模型"
-                  : settings.modelAllowlist.models.join(", ")}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <IconChevronRight className="size-4 text-muted-foreground" />
-            </ItemActions>
-          </Item>
-        </PageRows>
-        <ModelUsage />
-      </PageSection>
-
       <OverridesDialog
         data={data}
         onOpenChange={setOverridesOpen}
         open={overridesOpen}
       />
-      <ListDialog
-        description="每行一个模型，格式为 提供方/模型，例如 openai/gpt-5.6-terra。"
-        initial={settings.modelAllowlist.models}
-        onClose={() => setModelsOpen(false)}
-        onSave={(models) =>
-          onSetting("modelAllowlist", { ...settings.modelAllowlist, models })
-        }
-        open={modelsOpen}
-        title="允许的模型"
-      />
     </>
   );
 }
-
-function ModelUsage() {
-  const usage = useQuery(modelUsageQueryOptions(30));
-  if (usage.isPending) return null;
-  if (usage.error)
-    return (
-      <p className="mt-4 text-destructive text-sm" role="alert">
-        读不到模型用量。
-      </p>
-    );
-  if (usage.data.summary.length === 0)
-    return <PageEmpty>最近 30 天没有记录到员工运行。</PageEmpty>;
-  return (
-    <PageRows>
-      {usage.data.summary.map((row, index) => (
-        <div key={`${row.model}-${row.source}`}>
-          {index > 0 ? <Separator /> : null}
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconChartBar />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>{row.model}</ItemTitle>
-              <ItemDescription>
-                30 天内 {row.people} 人运行了 {row.runs} 次
-                {row.refused > 0 ? ` · ${row.refused} 次不在白名单内` : ""} ·{" "}
-                {MODEL_SOURCES[row.source] ?? row.source}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <span className="text-muted-foreground text-sm">
-                {new Date(row.lastUsedAt).toLocaleDateString("zh-CN")}
-              </span>
-            </ItemActions>
-          </Item>
-        </div>
-      ))}
-    </PageRows>
-  );
-}
-
-/** Where a model name came from, in words; an unlisted value is shown as the server wrote it. */
-const MODEL_SOURCES: Record<string, string> = {
-  configured: "部署配置",
-  observed: "运行中报出",
-  unknown: "来源未知",
-};
 
 type Tri = "inherit" | "on" | "off";
 
@@ -550,65 +431,6 @@ function OverridesDialog({
         <DialogFooter className="mt-4">
           <Button onClick={() => onOpenChange(false)} size="sm" type="button">
             完成
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ListDialog({
-  open,
-  title,
-  description,
-  initial,
-  onSave,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  initial: string[];
-  onSave: (values: string[]) => void;
-  onClose: () => void;
-}) {
-  const [text, setText] = useState(initial.join("\n"));
-  return (
-    <Dialog
-      onOpenChange={(next) => (next ? setText(initial.join("\n")) : onClose())}
-      open={open}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <DialogBody className="mt-4 space-y-2 overflow-y-auto">
-          <Textarea
-            className="font-mono text-xs"
-            onChange={(event) => setText(event.target.value)}
-            rows={8}
-            value={text}
-          />
-          <p className="text-muted-foreground text-xs">{description}</p>
-        </DialogBody>
-        <DialogFooter className="mt-4">
-          <Button onClick={onClose} size="sm" type="button" variant="outline">
-            取消
-          </Button>
-          <Button
-            onClick={() => {
-              onSave(
-                text
-                  .split("\n")
-                  .map((line) => line.trim())
-                  .filter(Boolean),
-              );
-              onClose();
-            }}
-            size="sm"
-            type="button"
-          >
-            保存
           </Button>
         </DialogFooter>
       </DialogContent>

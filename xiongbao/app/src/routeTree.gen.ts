@@ -48,7 +48,6 @@ import { Route as AuthedAdminPermissionsRouteImport } from './routes/_authed/adm
 import { Route as AuthedAdminPlatformRouteImport } from './routes/_authed/admin/platform'
 import { Route as AuthedAdminPlaygroundRouteImport } from './routes/_authed/admin/playground'
 import { Route as AuthedAdminProactiveRouteImport } from './routes/_authed/admin/proactive'
-import { Route as AuthedAdminProvidersRouteImport } from './routes/_authed/admin/providers'
 import { Route as AuthedAdminSkillsRouteImport } from './routes/_authed/admin/skills'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsSplatRouteImport } from './routes/_authed/settings/$'
@@ -66,11 +65,11 @@ import { Route as AuthedAppAgentsIndexRouteImport } from './routes/_authed/_app/
 import { Route as AuthedAppAssembleAgentIdRouteImport } from './routes/_authed/_app/assemble.$agentId'
 import { Route as AuthedAppBotsIndexRouteImport } from './routes/_authed/_app/bots.index'
 import { Route as AuthedAppCapabilitiesIndexRouteImport } from './routes/_authed/_app/capabilities.index'
+import { Route as AuthedAppCapabilitiesSplatRouteImport } from './routes/_authed/_app/capabilities.$'
 import { Route as AuthedAppCapabilitiesComponentsRouteImport } from './routes/_authed/_app/capabilities.components'
 import { Route as AuthedAppCapabilitiesKnowledgeRouteImport } from './routes/_authed/_app/capabilities.knowledge'
 import { Route as AuthedAppCapabilitiesMemoryRouteImport } from './routes/_authed/_app/capabilities.memory'
 import { Route as AuthedAppCapabilitiesMineRouteImport } from './routes/_authed/_app/capabilities.mine'
-import { Route as AuthedAppCapabilitiesModelsRouteImport } from './routes/_authed/_app/capabilities.models'
 import { Route as AuthedAppCapabilitiesPluginsRouteImport } from './routes/_authed/_app/capabilities.plugins'
 import { Route as AuthedAppCapabilitiesProjectsRouteImport } from './routes/_authed/_app/capabilities.projects'
 import { Route as AuthedAppCapabilitiesRolesRouteImport } from './routes/_authed/_app/capabilities.roles'
@@ -112,6 +111,7 @@ import { Route as AuthedSettingsComponentsGalleryIndexRouteImport } from './rout
 import { Route as AuthedSettingsComponentsGalleryNameRouteImport } from './routes/_authed/settings/components-gallery/$name'
 import { Route as AuthedSettingsConnectedAccountsIndexRouteImport } from './routes/_authed/settings/connected-accounts/index'
 import { Route as AuthedSettingsConnectedAccountsKeyRouteImport } from './routes/_authed/settings/connected-accounts/$key'
+import { Route as AuthedSettingsModelsIndexRouteImport } from './routes/_authed/settings/models/index'
 import { Route as AuthedAppBotsAgentIdIndexRouteImport } from './routes/_authed/_app/bots.$agentId.index'
 import { Route as AuthedAppBotsAgentIdAccessRouteImport } from './routes/_authed/_app/bots.$agentId.access'
 import { Route as AuthedAppBotsAgentIdActivityRouteImport } from './routes/_authed/_app/bots.$agentId.activity'
@@ -331,11 +331,6 @@ const AuthedAdminProactiveRoute = AuthedAdminProactiveRouteImport.update({
   path: '/proactive',
   getParentRoute: () => AuthedAdminRouteRoute,
 } as any)
-const AuthedAdminProvidersRoute = AuthedAdminProvidersRouteImport.update({
-  id: '/providers',
-  path: '/providers',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
 const AuthedAdminSkillsRoute = AuthedAdminSkillsRouteImport.update({
   id: '/skills',
   path: '/skills',
@@ -423,6 +418,12 @@ const AuthedAppCapabilitiesIndexRoute =
     path: '/',
     getParentRoute: () => AuthedAppCapabilitiesRoute,
   } as any)
+const AuthedAppCapabilitiesSplatRoute =
+  AuthedAppCapabilitiesSplatRouteImport.update({
+    id: '/$',
+    path: '/$',
+    getParentRoute: () => AuthedAppCapabilitiesRoute,
+  } as any)
 const AuthedAppCapabilitiesComponentsRoute =
   AuthedAppCapabilitiesComponentsRouteImport.update({
     id: '/components',
@@ -445,12 +446,6 @@ const AuthedAppCapabilitiesMineRoute =
   AuthedAppCapabilitiesMineRouteImport.update({
     id: '/mine',
     path: '/mine',
-    getParentRoute: () => AuthedAppCapabilitiesRoute,
-  } as any)
-const AuthedAppCapabilitiesModelsRoute =
-  AuthedAppCapabilitiesModelsRouteImport.update({
-    id: '/models',
-    path: '/models',
     getParentRoute: () => AuthedAppCapabilitiesRoute,
   } as any)
 const AuthedAppCapabilitiesPluginsRoute =
@@ -685,6 +680,12 @@ const AuthedSettingsConnectedAccountsKeyRoute =
     path: '/connected-accounts/$key',
     getParentRoute: () => AuthedSettingsRouteRoute,
   } as any)
+const AuthedSettingsModelsIndexRoute =
+  AuthedSettingsModelsIndexRouteImport.update({
+    id: '/models/',
+    path: '/models/',
+    getParentRoute: () => AuthedSettingsRouteRoute,
+  } as any)
 const AuthedAppBotsAgentIdIndexRoute =
   AuthedAppBotsAgentIdIndexRouteImport.update({
     id: '/bots/$agentId/',
@@ -861,7 +862,6 @@ export interface FileRoutesByFullPath {
   '/admin/platform': typeof AuthedAdminPlatformRoute
   '/admin/playground': typeof AuthedAdminPlaygroundRoute
   '/admin/proactive': typeof AuthedAdminProactiveRoute
-  '/admin/providers': typeof AuthedAdminProvidersRoute
   '/admin/skills': typeof AuthedAdminSkillsRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
@@ -876,11 +876,11 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthedAdminIndexRoute
   '/settings/': typeof AuthedSettingsIndexRoute
   '/assemble/$agentId': typeof AuthedAppAssembleAgentIdRoute
+  '/capabilities/$': typeof AuthedAppCapabilitiesSplatRoute
   '/capabilities/components': typeof AuthedAppCapabilitiesComponentsRoute
   '/capabilities/knowledge': typeof AuthedAppCapabilitiesKnowledgeRoute
   '/capabilities/memory': typeof AuthedAppCapabilitiesMemoryRoute
   '/capabilities/mine': typeof AuthedAppCapabilitiesMineRoute
-  '/capabilities/models': typeof AuthedAppCapabilitiesModelsRoute
   '/capabilities/plugins': typeof AuthedAppCapabilitiesPluginsRoute
   '/capabilities/projects': typeof AuthedAppCapabilitiesProjectsRoute
   '/capabilities/roles': typeof AuthedAppCapabilitiesRolesRoute
@@ -925,6 +925,7 @@ export interface FileRoutesByFullPath {
   '/settings/approvals/': typeof AuthedSettingsApprovalsIndexRoute
   '/settings/components-gallery/': typeof AuthedSettingsComponentsGalleryIndexRoute
   '/settings/connected-accounts/': typeof AuthedSettingsConnectedAccountsIndexRoute
+  '/settings/models/': typeof AuthedSettingsModelsIndexRoute
   '/bots/$agentId/access': typeof AuthedAppBotsAgentIdAccessRoute
   '/bots/$agentId/activity': typeof AuthedAppBotsAgentIdActivityRoute
   '/bots/$agentId/approvals': typeof AuthedAppBotsAgentIdApprovalsRoute
@@ -983,7 +984,6 @@ export interface FileRoutesByTo {
   '/admin/platform': typeof AuthedAdminPlatformRoute
   '/admin/playground': typeof AuthedAdminPlaygroundRoute
   '/admin/proactive': typeof AuthedAdminProactiveRoute
-  '/admin/providers': typeof AuthedAdminProvidersRoute
   '/admin/skills': typeof AuthedAdminSkillsRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings': typeof AuthedSettingsIndexRoute
@@ -998,11 +998,11 @@ export interface FileRoutesByTo {
   '/sign-in/$requestId': typeof AuthedSignInRequestIdRoute
   '/admin': typeof AuthedAdminIndexRoute
   '/assemble/$agentId': typeof AuthedAppAssembleAgentIdRoute
+  '/capabilities/$': typeof AuthedAppCapabilitiesSplatRoute
   '/capabilities/components': typeof AuthedAppCapabilitiesComponentsRoute
   '/capabilities/knowledge': typeof AuthedAppCapabilitiesKnowledgeRoute
   '/capabilities/memory': typeof AuthedAppCapabilitiesMemoryRoute
   '/capabilities/mine': typeof AuthedAppCapabilitiesMineRoute
-  '/capabilities/models': typeof AuthedAppCapabilitiesModelsRoute
   '/capabilities/plugins': typeof AuthedAppCapabilitiesPluginsRoute
   '/capabilities/projects': typeof AuthedAppCapabilitiesProjectsRoute
   '/capabilities/roles': typeof AuthedAppCapabilitiesRolesRoute
@@ -1047,6 +1047,7 @@ export interface FileRoutesByTo {
   '/settings/approvals': typeof AuthedSettingsApprovalsIndexRoute
   '/settings/components-gallery': typeof AuthedSettingsComponentsGalleryIndexRoute
   '/settings/connected-accounts': typeof AuthedSettingsConnectedAccountsIndexRoute
+  '/settings/models': typeof AuthedSettingsModelsIndexRoute
   '/bots/$agentId/access': typeof AuthedAppBotsAgentIdAccessRoute
   '/bots/$agentId/activity': typeof AuthedAppBotsAgentIdActivityRoute
   '/bots/$agentId/approvals': typeof AuthedAppBotsAgentIdApprovalsRoute
@@ -1110,7 +1111,6 @@ export interface FileRoutesById {
   '/_authed/admin/platform': typeof AuthedAdminPlatformRoute
   '/_authed/admin/playground': typeof AuthedAdminPlaygroundRoute
   '/_authed/admin/proactive': typeof AuthedAdminProactiveRoute
-  '/_authed/admin/providers': typeof AuthedAdminProvidersRoute
   '/_authed/admin/skills': typeof AuthedAdminSkillsRoute
   '/_authed/settings/$': typeof AuthedSettingsSplatRoute
   '/_authed/settings/_personal': typeof AuthedSettingsPersonalRouteWithChildren
@@ -1127,11 +1127,11 @@ export interface FileRoutesById {
   '/_authed/admin/': typeof AuthedAdminIndexRoute
   '/_authed/settings/': typeof AuthedSettingsIndexRoute
   '/_authed/_app/assemble/$agentId': typeof AuthedAppAssembleAgentIdRoute
+  '/_authed/_app/capabilities/$': typeof AuthedAppCapabilitiesSplatRoute
   '/_authed/_app/capabilities/components': typeof AuthedAppCapabilitiesComponentsRoute
   '/_authed/_app/capabilities/knowledge': typeof AuthedAppCapabilitiesKnowledgeRoute
   '/_authed/_app/capabilities/memory': typeof AuthedAppCapabilitiesMemoryRoute
   '/_authed/_app/capabilities/mine': typeof AuthedAppCapabilitiesMineRoute
-  '/_authed/_app/capabilities/models': typeof AuthedAppCapabilitiesModelsRoute
   '/_authed/_app/capabilities/plugins': typeof AuthedAppCapabilitiesPluginsRoute
   '/_authed/_app/capabilities/projects': typeof AuthedAppCapabilitiesProjectsRoute
   '/_authed/_app/capabilities/roles': typeof AuthedAppCapabilitiesRolesRoute
@@ -1176,6 +1176,7 @@ export interface FileRoutesById {
   '/_authed/settings/approvals/': typeof AuthedSettingsApprovalsIndexRoute
   '/_authed/settings/components-gallery/': typeof AuthedSettingsComponentsGalleryIndexRoute
   '/_authed/settings/connected-accounts/': typeof AuthedSettingsConnectedAccountsIndexRoute
+  '/_authed/settings/models/': typeof AuthedSettingsModelsIndexRoute
   '/_authed/_app/bots/$agentId/access': typeof AuthedAppBotsAgentIdAccessRoute
   '/_authed/_app/bots/$agentId/activity': typeof AuthedAppBotsAgentIdActivityRoute
   '/_authed/_app/bots/$agentId/approvals': typeof AuthedAppBotsAgentIdApprovalsRoute
@@ -1239,7 +1240,6 @@ export interface FileRouteTypes {
     | '/admin/platform'
     | '/admin/playground'
     | '/admin/proactive'
-    | '/admin/providers'
     | '/admin/skills'
     | '/settings/$'
     | '/settings/about'
@@ -1254,11 +1254,11 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/settings/'
     | '/assemble/$agentId'
+    | '/capabilities/$'
     | '/capabilities/components'
     | '/capabilities/knowledge'
     | '/capabilities/memory'
     | '/capabilities/mine'
-    | '/capabilities/models'
     | '/capabilities/plugins'
     | '/capabilities/projects'
     | '/capabilities/roles'
@@ -1303,6 +1303,7 @@ export interface FileRouteTypes {
     | '/settings/approvals/'
     | '/settings/components-gallery/'
     | '/settings/connected-accounts/'
+    | '/settings/models/'
     | '/bots/$agentId/access'
     | '/bots/$agentId/activity'
     | '/bots/$agentId/approvals'
@@ -1361,7 +1362,6 @@ export interface FileRouteTypes {
     | '/admin/platform'
     | '/admin/playground'
     | '/admin/proactive'
-    | '/admin/providers'
     | '/admin/skills'
     | '/settings/$'
     | '/settings'
@@ -1376,11 +1376,11 @@ export interface FileRouteTypes {
     | '/sign-in/$requestId'
     | '/admin'
     | '/assemble/$agentId'
+    | '/capabilities/$'
     | '/capabilities/components'
     | '/capabilities/knowledge'
     | '/capabilities/memory'
     | '/capabilities/mine'
-    | '/capabilities/models'
     | '/capabilities/plugins'
     | '/capabilities/projects'
     | '/capabilities/roles'
@@ -1425,6 +1425,7 @@ export interface FileRouteTypes {
     | '/settings/approvals'
     | '/settings/components-gallery'
     | '/settings/connected-accounts'
+    | '/settings/models'
     | '/bots/$agentId/access'
     | '/bots/$agentId/activity'
     | '/bots/$agentId/approvals'
@@ -1487,7 +1488,6 @@ export interface FileRouteTypes {
     | '/_authed/admin/platform'
     | '/_authed/admin/playground'
     | '/_authed/admin/proactive'
-    | '/_authed/admin/providers'
     | '/_authed/admin/skills'
     | '/_authed/settings/$'
     | '/_authed/settings/_personal'
@@ -1504,11 +1504,11 @@ export interface FileRouteTypes {
     | '/_authed/admin/'
     | '/_authed/settings/'
     | '/_authed/_app/assemble/$agentId'
+    | '/_authed/_app/capabilities/$'
     | '/_authed/_app/capabilities/components'
     | '/_authed/_app/capabilities/knowledge'
     | '/_authed/_app/capabilities/memory'
     | '/_authed/_app/capabilities/mine'
-    | '/_authed/_app/capabilities/models'
     | '/_authed/_app/capabilities/plugins'
     | '/_authed/_app/capabilities/projects'
     | '/_authed/_app/capabilities/roles'
@@ -1553,6 +1553,7 @@ export interface FileRouteTypes {
     | '/_authed/settings/approvals/'
     | '/_authed/settings/components-gallery/'
     | '/_authed/settings/connected-accounts/'
+    | '/_authed/settings/models/'
     | '/_authed/_app/bots/$agentId/access'
     | '/_authed/_app/bots/$agentId/activity'
     | '/_authed/_app/bots/$agentId/approvals'
@@ -1858,13 +1859,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAdminProactiveRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
     }
-    '/_authed/admin/providers': {
-      id: '/_authed/admin/providers'
-      path: '/providers'
-      fullPath: '/admin/providers'
-      preLoaderRoute: typeof AuthedAdminProvidersRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
     '/_authed/admin/skills': {
       id: '/_authed/admin/skills'
       path: '/skills'
@@ -1984,6 +1978,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAppCapabilitiesIndexRouteImport
       parentRoute: typeof AuthedAppCapabilitiesRoute
     }
+    '/_authed/_app/capabilities/$': {
+      id: '/_authed/_app/capabilities/$'
+      path: '/$'
+      fullPath: '/capabilities/$'
+      preLoaderRoute: typeof AuthedAppCapabilitiesSplatRouteImport
+      parentRoute: typeof AuthedAppCapabilitiesRoute
+    }
     '/_authed/_app/capabilities/components': {
       id: '/_authed/_app/capabilities/components'
       path: '/components'
@@ -2010,13 +2011,6 @@ declare module '@tanstack/react-router' {
       path: '/mine'
       fullPath: '/capabilities/mine'
       preLoaderRoute: typeof AuthedAppCapabilitiesMineRouteImport
-      parentRoute: typeof AuthedAppCapabilitiesRoute
-    }
-    '/_authed/_app/capabilities/models': {
-      id: '/_authed/_app/capabilities/models'
-      path: '/models'
-      fullPath: '/capabilities/models'
-      preLoaderRoute: typeof AuthedAppCapabilitiesModelsRouteImport
       parentRoute: typeof AuthedAppCapabilitiesRoute
     }
     '/_authed/_app/capabilities/plugins': {
@@ -2306,6 +2300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsConnectedAccountsKeyRouteImport
       parentRoute: typeof AuthedSettingsRouteRoute
     }
+    '/_authed/settings/models/': {
+      id: '/_authed/settings/models/'
+      path: '/models'
+      fullPath: '/settings/models/'
+      preLoaderRoute: typeof AuthedSettingsModelsIndexRouteImport
+      parentRoute: typeof AuthedSettingsRouteRoute
+    }
     '/_authed/_app/bots/$agentId/': {
       id: '/_authed/_app/bots/$agentId/'
       path: '/bots/$agentId'
@@ -2480,7 +2481,6 @@ interface AuthedAdminRouteRouteChildren {
   AuthedAdminPlatformRoute: typeof AuthedAdminPlatformRoute
   AuthedAdminPlaygroundRoute: typeof AuthedAdminPlaygroundRoute
   AuthedAdminProactiveRoute: typeof AuthedAdminProactiveRoute
-  AuthedAdminProvidersRoute: typeof AuthedAdminProvidersRoute
   AuthedAdminSkillsRoute: typeof AuthedAdminSkillsRoute
   AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
   AuthedAdminComponentsNameRoute: typeof AuthedAdminComponentsNameRoute
@@ -2507,7 +2507,6 @@ const AuthedAdminRouteRouteChildren: AuthedAdminRouteRouteChildren = {
   AuthedAdminPlatformRoute: AuthedAdminPlatformRoute,
   AuthedAdminPlaygroundRoute: AuthedAdminPlaygroundRoute,
   AuthedAdminProactiveRoute: AuthedAdminProactiveRoute,
-  AuthedAdminProvidersRoute: AuthedAdminProvidersRoute,
   AuthedAdminSkillsRoute: AuthedAdminSkillsRoute,
   AuthedAdminIndexRoute: AuthedAdminIndexRoute,
   AuthedAdminComponentsNameRoute: AuthedAdminComponentsNameRoute,
@@ -2577,6 +2576,7 @@ interface AuthedSettingsRouteRouteChildren {
   AuthedSettingsApprovalsIndexRoute: typeof AuthedSettingsApprovalsIndexRoute
   AuthedSettingsComponentsGalleryIndexRoute: typeof AuthedSettingsComponentsGalleryIndexRoute
   AuthedSettingsConnectedAccountsIndexRoute: typeof AuthedSettingsConnectedAccountsIndexRoute
+  AuthedSettingsModelsIndexRoute: typeof AuthedSettingsModelsIndexRoute
   AuthedSettingsApprovalsBoundariesIndexRoute: typeof AuthedSettingsApprovalsBoundariesIndexRoute
   AuthedSettingsApprovalsBoundariesNewRoute: typeof AuthedSettingsApprovalsBoundariesNewRoute
 }
@@ -2608,6 +2608,7 @@ const AuthedSettingsRouteRouteChildren: AuthedSettingsRouteRouteChildren = {
     AuthedSettingsComponentsGalleryIndexRoute,
   AuthedSettingsConnectedAccountsIndexRoute:
     AuthedSettingsConnectedAccountsIndexRoute,
+  AuthedSettingsModelsIndexRoute: AuthedSettingsModelsIndexRoute,
   AuthedSettingsApprovalsBoundariesIndexRoute:
     AuthedSettingsApprovalsBoundariesIndexRoute,
   AuthedSettingsApprovalsBoundariesNewRoute:
@@ -2618,11 +2619,11 @@ const AuthedSettingsRouteRouteWithChildren =
   AuthedSettingsRouteRoute._addFileChildren(AuthedSettingsRouteRouteChildren)
 
 interface AuthedAppCapabilitiesRouteChildren {
+  AuthedAppCapabilitiesSplatRoute: typeof AuthedAppCapabilitiesSplatRoute
   AuthedAppCapabilitiesComponentsRoute: typeof AuthedAppCapabilitiesComponentsRoute
   AuthedAppCapabilitiesKnowledgeRoute: typeof AuthedAppCapabilitiesKnowledgeRoute
   AuthedAppCapabilitiesMemoryRoute: typeof AuthedAppCapabilitiesMemoryRoute
   AuthedAppCapabilitiesMineRoute: typeof AuthedAppCapabilitiesMineRoute
-  AuthedAppCapabilitiesModelsRoute: typeof AuthedAppCapabilitiesModelsRoute
   AuthedAppCapabilitiesPluginsRoute: typeof AuthedAppCapabilitiesPluginsRoute
   AuthedAppCapabilitiesProjectsRoute: typeof AuthedAppCapabilitiesProjectsRoute
   AuthedAppCapabilitiesRolesRoute: typeof AuthedAppCapabilitiesRolesRoute
@@ -2632,11 +2633,11 @@ interface AuthedAppCapabilitiesRouteChildren {
 }
 
 const AuthedAppCapabilitiesRouteChildren: AuthedAppCapabilitiesRouteChildren = {
+  AuthedAppCapabilitiesSplatRoute: AuthedAppCapabilitiesSplatRoute,
   AuthedAppCapabilitiesComponentsRoute: AuthedAppCapabilitiesComponentsRoute,
   AuthedAppCapabilitiesKnowledgeRoute: AuthedAppCapabilitiesKnowledgeRoute,
   AuthedAppCapabilitiesMemoryRoute: AuthedAppCapabilitiesMemoryRoute,
   AuthedAppCapabilitiesMineRoute: AuthedAppCapabilitiesMineRoute,
-  AuthedAppCapabilitiesModelsRoute: AuthedAppCapabilitiesModelsRoute,
   AuthedAppCapabilitiesPluginsRoute: AuthedAppCapabilitiesPluginsRoute,
   AuthedAppCapabilitiesProjectsRoute: AuthedAppCapabilitiesProjectsRoute,
   AuthedAppCapabilitiesRolesRoute: AuthedAppCapabilitiesRolesRoute,

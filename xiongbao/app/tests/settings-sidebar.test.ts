@@ -51,7 +51,7 @@ describe("设置侧栏的七个话题", () => {
     const to = (id: string) =>
       settingsTopics(admin).find((t) => t.id === id)?.linkOptions;
     expect(to("account")).toEqual({ to: "/settings" });
-    expect(to("models")).toEqual({ to: "/capabilities/models" });
+    expect(to("models")).toEqual({ to: "/settings/models" });
     expect(to("approvals")).toEqual({ to: "/settings/approvals" });
     expect(to("connections")).toEqual({ to: "/connections" });
     expect(to("devices")).toEqual({ to: "/settings/devices" });

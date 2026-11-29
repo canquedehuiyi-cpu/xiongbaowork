@@ -18,7 +18,7 @@ import { settleReactWork } from "./settle-react-work";
 
 /**
  * Parity plan F4, 能力（M5b 起照上游的 `/capabilities/*`）: every tab is its own address under one
- * shell — 插件 · 技能 · 知识库 · WakerFlow · 公开项目 · 模型库 as the 资源入口 entry cards, then
+ * shell — 插件 · 技能 · 知识库 · WakerFlow · 公开项目 as the 资源入口 entry cards, then
  * 组件 · 记忆与信息源 · 角色模板 as the secondary links on the section's title line — and only the open
  * tab's reads are made. 连接器 moved to 连接 (`/connections`).
  *
@@ -256,7 +256,7 @@ const ORDER = [
   "知识库",
   "WakerFlow",
   "公开项目",
-  "模型库",
+  // 模型库搬去了 设置 › 员工与模型（A54）。
   "组件",
   "记忆与信息源",
   "角色模板",
@@ -272,7 +272,7 @@ function tabLink(view: View, name: string) {
   );
 }
 
-test("the six entry cards come first in order, then the three secondary links; /capabilities opens 插件", async () => {
+test("the five entry cards come first in order, then the three secondary links; /capabilities opens 插件", async () => {
   const { view, router } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   await waitFor(() =>
@@ -290,10 +290,10 @@ test("the six entry cards come first in order, then the three secondary links; /
     expect(tabLink(view, "插件").getAttribute("aria-current")).toBe("page"),
   );
 
-  // Six entry cards, then the section's own secondary links on its title line.
+  // Five entry cards, then the section's own secondary links on its title line.
   const cards = nav.querySelector("[data-slot='resource-entry-cards']");
   const more = nav.querySelector("[data-slot='resource-more-tabs']");
-  expect(within(cards as HTMLElement).getAllByRole("link")).toHaveLength(6);
+  expect(within(cards as HTMLElement).getAllByRole("link")).toHaveLength(5);
   expect(
     within(more as HTMLElement)
       .getAllByRole("link")
@@ -307,7 +307,6 @@ test("the six entry cards come first in order, then the three secondary links; /
     "/capabilities/knowledge",
     "/capabilities/wakerflows",
     "/capabilities/projects",
-    "/capabilities/models",
     "/capabilities/components",
     "/capabilities/memory",
     "/capabilities/roles",

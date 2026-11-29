@@ -92,6 +92,7 @@ export const ROUTES: RouteSpec[] = [
   { path: "/settings/plans" },
   { path: "/settings/about" },
   { path: "/settings/devices" },
+  { path: "/settings/models" },
   { path: "/settings/approvals/audit" },
   { path: "/settings/approvals/boundaries" },
   { path: "/settings/passwords" },

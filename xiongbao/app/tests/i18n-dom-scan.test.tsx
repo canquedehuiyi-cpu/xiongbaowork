@@ -43,7 +43,6 @@ import { Route as CapabilitiesComponents } from "@/routes/_authed/_app/capabilit
 import { Route as CapabilitiesKnowledge } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemory } from "@/routes/_authed/_app/capabilities.memory";
 import { Route as CapabilitiesMine } from "@/routes/_authed/_app/capabilities.mine";
-import { Route as CapabilitiesModels } from "@/routes/_authed/_app/capabilities.models";
 import { Route as CapabilitiesPlugins } from "@/routes/_authed/_app/capabilities.plugins";
 import { Route as CapabilitiesProjects } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRoles } from "@/routes/_authed/_app/capabilities.roles";
@@ -80,7 +79,6 @@ import { Route as AdminPluginBots } from "@/routes/_authed/admin/plugins/$key_.b
 import { Route as AdminPluginTools } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
 import { Route as AdminPluginsComposio } from "@/routes/_authed/admin/plugins/composio";
 import { Route as AdminPlugins } from "@/routes/_authed/admin/plugins/index";
-import { Route as AdminProviders } from "@/routes/_authed/admin/providers";
 import { Route as AdminSkills } from "@/routes/_authed/admin/skills";
 import { Route as AdminSkillDetail } from "@/routes/_authed/admin/skills_.$slug";
 import { Route as AdminSkillsNew } from "@/routes/_authed/admin/skills_.new";
@@ -99,6 +97,7 @@ import { Route as GalleryDetail } from "@/routes/_authed/settings/components-gal
 import { Route as SettingsComponentsGallery } from "@/routes/_authed/settings/components-gallery/index";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
 import { Route as Settings } from "@/routes/_authed/settings/index";
+import { Route as SettingsModels } from "@/routes/_authed/settings/models/index";
 import { Route as SettingsNotifications } from "@/routes/_authed/settings/notifications";
 import { Route as SettingsPasswords } from "@/routes/_authed/settings/passwords";
 import { Route as SettingsPlans } from "@/routes/_authed/settings/plans";
@@ -171,7 +170,6 @@ const ROUTES = new Map<string, unknown>([
   ["/admin/platform", AdminPlatform],
   ["/admin/plugins", AdminPlugins],
   ["/admin/plugins/composio", AdminPluginsComposio],
-  ["/admin/providers", AdminProviders],
   ["/admin/skills", AdminSkills],
   ["/admin/skills/new", AdminSkillsNew],
   ["/approvals", Approvals],
@@ -183,7 +181,6 @@ const ROUTES = new Map<string, unknown>([
   ["/capabilities/knowledge", CapabilitiesKnowledge],
   ["/capabilities/memory", CapabilitiesMemory],
   ["/capabilities/mine", CapabilitiesMine],
-  ["/capabilities/models", CapabilitiesModels],
   ["/capabilities/plugins", CapabilitiesPlugins],
   ["/capabilities/projects", CapabilitiesProjects],
   ["/capabilities/roles", CapabilitiesRoles],
@@ -204,6 +201,7 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/credentials", SettingsCredentials],
   ["/settings/credentials/new", SettingsCredentialsNew],
   ["/settings/devices", SettingsDevices],
+  ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
   ["/settings/passwords", SettingsPasswords],
   ["/settings/plans", SettingsPlans],

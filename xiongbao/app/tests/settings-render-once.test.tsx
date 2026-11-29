@@ -20,6 +20,7 @@ const PAGES: readonly string[] = [
   "/settings",
   "/settings/devices",
   "/settings/approvals",
+  "/settings/models",
 ];
 
 const originalFetch = globalThis.fetch;

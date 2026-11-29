@@ -10,7 +10,7 @@ import {
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 /**
- * 能力：员工除了你给它连的应用之外还能用的东西——插件、技能、知识库、WakerFlow、公开项目、模型库、组件、
+ * 能力：员工除了你给它连的应用之外还能用的东西——插件、技能、知识库、WakerFlow、公开项目、组件、
  * 记忆与信息源、角色模板。连接（员工以你的身份去碰的应用，以及员工可用的连接器）是自己的一页。
  *
  * 结构照上游 main（`/capabilities/*`，每个页签一个子路由，各自画这个外壳），页签照熊宝原来「能力与资源」

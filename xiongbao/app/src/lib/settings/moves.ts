@@ -106,6 +106,19 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     to: "/settings/approvals/what-if",
     search: ["action"],
   },
+  // 员工与模型（Task 19）：能力 › 模型库与管理 › 模型提供方都并进 /settings/models。
+  {
+    id: "U33",
+    from: "/capabilities/models",
+    to: "/settings/models",
+    hash: "model-library",
+  },
+  {
+    id: "U34",
+    from: "/admin/providers",
+    to: "/settings/models",
+    hash: "team-models",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

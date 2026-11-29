@@ -22,6 +22,10 @@ const RETIRED: readonly string[] = [
   // 的子串，按字面包含无法单独扫，所以只收下面两条随 `/approvals` 里的团队设置一起删掉的旧标签。
   "允许成员设置个人规则",
   "成员电脑上执行命令的上限",
+  // 员工与模型（Task 19）：白名单只叫「只用允许的模型」，页叫员工与模型、节叫团队的模型。
+  "模型白名单",
+  "模型提供方",
+  "模型与套餐",
   // 员工确认卡的旧名（§5.6、T01：标题 Approval → 向你确认；默认按钮 批准 / 拒绝 → 同意 / 不同意）不收进来：
   // 「Approval」是大量标识符的子串，JSX 文字的量具会把代码片段读成界面字符串；「批准」「拒绝」在系统审批卡
   // 和访问申请上是合法的。员工卡的标题和按钮词由 approval-card-distinction.test.tsx 管。
@@ -34,6 +38,12 @@ type Kept = { file: string; text: string; reason: string };
  * 例：节名「我的设备」、「从我的电脑招」（5.8：页与入口改叫电脑与设备，节名保留我的设备）。
  */
 const KEPT: readonly Kept[] = [
+  {
+    file: "app/src/components/manage/new-credential-page.tsx",
+    text: "模型提供方的密钥，或连接器登录用的密钥。",
+    reason:
+      "添加密钥页「类型」的说明：说的是哪家模型服务商的密钥，不是改名清单里的「模型提供方」页（§5.8 那一行改的是页名与磁贴名）",
+  },
   {
     file: "app/src/components/settings/my-devices.tsx",
     text: "我的设备",

@@ -261,11 +261,11 @@ function RouteComponent() {
   const [finished, setFinished] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
   /*
-   * Where the fade lands. The model guide's way out goes to 能力's model library tab
-   * (`/capabilities/models`), which the person can only reach once onboarding is finished.
+   * Where the fade lands. The model guide's way out goes to the model library on 设置 › 员工与模型
+   * (`/settings/models#model-library`), which the person can only reach once onboarding is finished.
    */
   const [destination, setDestination] = React.useState<
-    "/" | "/capabilities/models"
+    "/" | "/settings/models"
   >("/");
   const finish = async () => {
     await complete.mutateAsync(undefined);
@@ -280,8 +280,8 @@ function RouteComponent() {
     // Navigation must also complete in a background tab, where animation frames may pause.
     const timer = setTimeout(
       () =>
-        destination === "/capabilities/models"
-          ? navigate({ to: "/capabilities/models" })
+        destination === "/settings/models"
+          ? navigate({ to: "/settings/models", hash: "model-library" })
           : navigate({ to: "/" }),
       reduced ? 0 : 300,
     );
@@ -313,12 +313,10 @@ function RouteComponent() {
     welcome: welcomeStep(
       !computerMissing,
       <ModelLibraryGuide
-        connecting={
-          complete.isPending && destination === "/capabilities/models"
-        }
+        connecting={complete.isPending && destination === "/settings/models"}
         onConnect={() => {
           // Finishing comes first: every screen behind it sends somebody unfinished straight back.
-          setDestination("/capabilities/models");
+          setDestination("/settings/models");
           void finish().catch(() => setDestination("/"));
         }}
       />,

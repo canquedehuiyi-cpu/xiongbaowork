@@ -126,7 +126,7 @@ test("each /resources tab has a new home; sources is memory and connectors is Co
     knowledge: "/capabilities/knowledge",
     wakerflows: "/capabilities/wakerflows",
     projects: "/capabilities/projects",
-    models: "/capabilities/models",
+    models: "/settings/models",
     components: "/capabilities/components",
     sources: "/capabilities/memory",
   });

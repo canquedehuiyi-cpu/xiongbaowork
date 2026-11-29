@@ -6,6 +6,7 @@ import {
   appStatusLine,
   MODEL_SOURCE_LABEL,
   modelStatusLine,
+  modelTestLine,
   sourceLabel,
 } from "@/lib/settings/status-words";
 
@@ -243,4 +244,61 @@ test("sourceLabel：随对话选的带上部署默认的名字", () => {
     MODEL_SOURCE_LABEL.conversation,
   );
   expect(sourceLabel("model_library", "gpt-x")).toBe("我的模型库");
+});
+
+test("改密钥、去允许指员工与模型的两节（Task 19）", () => {
+  const to = (
+    reason: ReadinessReason,
+    edition: "team" | "personal",
+  ): unknown => {
+    const next = modelStatusLine(blockedBy(reason), { ...ctx(true), edition })
+      .next?.to;
+    return next && `${next.to}#${next.hash}`;
+  };
+  expect(to("key_rejected", "team")).toBe("/settings/models#model-library");
+  expect(to("not_allowed", "team")).toBe("/settings/models#team-models");
+  expect(to("key_rejected", "personal")).toBe("/settings/models#model-library");
+  expect(to("not_allowed", "personal")).toBe("/settings/models#model-library");
+});
+
+describe("模型库一行的测试结果（§5.5 的原因词）", () => {
+  const tested = (ok: boolean, status: number | null, reason: string | null) =>
+    modelTestLine({ ok, status, reason });
+
+  test("没测过：未测，下一步是测试", () => {
+    expect(modelTestLine(null)).toEqual({
+      tone: "warn",
+      text: "未测",
+      next: { label: "测试", action: "retest" },
+    });
+    expect(modelTestLine(undefined).text).toBe("未测");
+  });
+
+  test("通过：测试通过，没有下一步", () => {
+    expect(tested(true, 200, null)).toEqual({
+      tone: "ok",
+      text: "测试通过",
+      next: null,
+    });
+  });
+
+  test("401、403：密钥不对，原因放第二行", () => {
+    for (const status of [401, 403]) {
+      expect(tested(false, status, "HTTP 401")).toEqual({
+        tone: "blocked",
+        text: "模型服务商不认这把密钥",
+        detail: "HTTP 401",
+        next: null,
+      });
+    }
+  });
+
+  test("其余失败：暂时不可用，再测一次", () => {
+    for (const status of [503, 429, 500, null]) {
+      const line = tested(false, status, null);
+      expect(line.text).toBe("模型服务商暂时没回应");
+      expect(line.detail).toBeUndefined();
+      expect(line.next).toEqual({ label: "再测一次", action: "retest" });
+    }
+  });
 });

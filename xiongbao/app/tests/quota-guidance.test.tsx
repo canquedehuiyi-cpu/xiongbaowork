@@ -151,7 +151,11 @@ test("guidanceFor names the plan, used/limit, /settings/plans and the cleanup sc
     sentence: "Team 套餐：自定义模型已用 5/5",
     hint: "从模型库删除不再使用的模型即可腾出名额，或升级套餐获得更多名额。",
     upgradeHref: "/settings/plans",
-    cleanup: { href: "/capabilities/models", label: "管理模型库" },
+    cleanup: {
+      href: "/settings/models",
+      hash: "model-library",
+      label: "管理模型库",
+    },
   });
   const tasks = guidanceFor(details("tasksPerMonth", 100, 100));
   expect(tasks).toEqual({

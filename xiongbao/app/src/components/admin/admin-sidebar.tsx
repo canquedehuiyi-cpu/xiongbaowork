@@ -1,6 +1,5 @@
 import {
   IconArrowLeft,
-  IconBrain,
   IconBuildingBank,
   IconBuildingSkyscraper,
   IconCode,
@@ -61,11 +60,6 @@ const GROUPS: {
         title: "插件",
         icon: IconPuzzle,
         linkOptions: { to: "/admin/plugins" },
-      },
-      {
-        title: "模型提供方",
-        icon: IconBrain,
-        linkOptions: { to: "/admin/providers" },
       },
       {
         title: "技能",

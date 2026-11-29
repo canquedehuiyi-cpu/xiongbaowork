@@ -131,6 +131,43 @@ export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
   }
 }
 
+/** 模型库条目最近一次测试，与 `ConnectedModel.lastTest` 同形。 */
+type ModelTest = {
+  ok: boolean;
+  status: number | null;
+  reason: string | null;
+};
+
+/**
+ * 模型库一行的连通测试结果（§5.5）：从没测过写「未测」；通过写「测试通过」；401、403 是密钥不对；其余失败
+ * （503、限流、没回应，以及别的错误）是暂时不可用，与服务器 readiness 的归类一致。原因写在第二行小字。
+ */
+export function modelTestLine(
+  lastTest: ModelTest | null | undefined,
+): StatusLine {
+  if (!lastTest)
+    return {
+      tone: "warn",
+      text: "未测",
+      next: { label: "测试", action: "retest" },
+    };
+  if (lastTest.ok) return { tone: "ok", text: "测试通过", next: null };
+  const detail = lastTest.reason ? { detail: lastTest.reason } : {};
+  if (lastTest.status === 401 || lastTest.status === 403)
+    return {
+      tone: "blocked",
+      text: "模型服务商不认这把密钥",
+      ...detail,
+      next: null,
+    };
+  return {
+    tone: "blocked",
+    text: "模型服务商暂时没回应",
+    ...detail,
+    next: { label: "再测一次", action: "retest" },
+  };
+}
+
 export type AppStatusInput =
   | { kind: "not_connected"; app: string; canConnect: boolean }
   | { kind: "not_granted"; app: string; bot: string }

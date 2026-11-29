@@ -109,7 +109,6 @@ export const SCANNED: readonly Scanned[] = [
     states: ["loaded"],
   },
   { at: "/capabilities/mine", file: "_authed/_app/capabilities.mine.tsx" },
-  { at: "/capabilities/models", file: "_authed/_app/capabilities.models.tsx" },
   {
     at: "/capabilities/plugins",
     file: "_authed/_app/capabilities.plugins.tsx",
@@ -219,11 +218,6 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { pending: 5, loaded: 6, failed: 6 },
   },
   {
-    at: "/admin/providers",
-    file: "_authed/admin/providers.tsx",
-    minLines: { pending: 2, loaded: 8, failed: 8 },
-  },
-  {
     at: "/admin/skills",
     file: "_authed/admin/skills.tsx",
     minLines: { pending: 5, loaded: 6, failed: 6 },
@@ -271,6 +265,14 @@ export const SCANNED: readonly Scanned[] = [
     at: "/settings/devices",
     file: "_authed/settings/devices.tsx",
     minLines: { pending: 7, loaded: 8, failed: 9 },
+  },
+  // 员工与模型：以团队版管理员量，团队的模型一节也画出来。三态实测：加载中 22 行、读完了 41 行、
+  // 请求失败 33 行。
+  {
+    at: "/settings/models",
+    file: "_authed/settings/models/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 22, loaded: 41, failed: 33 },
   },
   {
     at: "/settings/passwords",
@@ -572,6 +574,8 @@ export const UNCOVERED: readonly Uncovered[] = [
        * `bots.$agentId.memory` 不在此列：它是**条件**跳转（部署不支持记忆时才跳），留在扫表里。
        */
       "_authed/_app/assemble.$agentId.tsx",
+      // `/capabilities/*` 的兜底：先问旧地址表（U33 模型库），否则 notFound。
+      "_authed/_app/capabilities.$.tsx",
       "_authed/_app/connections.$key_.bots.$agentId.tsx",
       "_authed/_app/connections.$key_.tools.$tool.tsx",
       "_authed/_app/wakers_.$agentId.tsx",

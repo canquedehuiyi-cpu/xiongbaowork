@@ -112,7 +112,8 @@ export const LEGACY_RESOURCE_TABS = {
   knowledge: "/capabilities/knowledge",
   wakerflows: "/capabilities/wakerflows",
   projects: "/capabilities/projects",
-  models: "/capabilities/models",
+  // 模型库搬去了 设置 › 员工与模型（落在 `#model-library`，见 `legacyResourcesTarget`）。
+  models: "/settings/models",
   components: "/capabilities/components",
   sources: "/capabilities/memory",
 } as const satisfies Record<LegacyResourceTab, string>;
@@ -156,9 +157,14 @@ export function legacyResourcesTarget(search: LegacyResourcesSearch) {
         search: query,
         replace: true,
       } as const;
+    case "models":
+      return {
+        to: LEGACY_RESOURCE_TABS.models,
+        hash: "model-library",
+        replace: true,
+      } as const;
     case "connectors":
     case "projects":
-    case "models":
     case "sources":
       return { to: LEGACY_RESOURCE_TABS[tab], replace: true } as const;
   }

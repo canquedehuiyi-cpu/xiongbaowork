@@ -28,8 +28,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { InlineApproval } from "@/components/approvals/inline-approval";
 import { DetailPanel } from "@/components/layout/detail-panel";
+import { ModelLibrarySection } from "@/components/settings/model-library-section";
 import type { ConnectedModel, ModelLibrary } from "@/lib/models/queries";
-import { Route as ModelsTabRoute } from "@/routes/_authed/_app/capabilities.models";
 import {
   ConversationSidebar,
   SidebarCollapseButton,
@@ -1035,7 +1035,7 @@ test("model library edits 上下文长度", async () => {
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: ModelsTabRoute.options.component,
+    component: ModelLibrarySection,
   });
   const router = createRouter({
     routeTree: root.addChildren([page]),

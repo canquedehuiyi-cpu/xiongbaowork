@@ -222,15 +222,16 @@ const MORE_TILES: readonly Tile[] = [
   },
 ];
 
-/** 管理区（仅管理员）：模型、审计、平台设置，各自落到管理里的那一页。 */
+/** 管理区（仅管理员）：团队的模型、审计、平台设置，各自落到它们现在的那一页。 */
 const ADMIN_TILES: readonly Tile[] = [
   {
     id: "models",
-    label: "模型与套餐",
+    label: "员工与模型",
     detail: "仅管理员",
     icon: IconCpu,
     tone: "--wb-app-admin",
-    link: { to: "/admin/providers" },
+    // A16：员工与模型里团队的模型一节（原「模型与套餐」，名不副实：并不通往套餐）。
+    link: { to: "/settings/models", hash: "team-models" },
   },
   {
     id: "audit",
