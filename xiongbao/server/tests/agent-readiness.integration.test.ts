@@ -256,8 +256,13 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    await setAllowlist(null);
-    await controls?.stop();
+    try {
+      await setAllowlist(null);
+    } finally {
+      // Stop even when the reset fails: installed controls are process-wide, and a later file
+      // in the shard would otherwise be handed this file's instance.
+      await controls?.stop();
+    }
     await clean();
     for (const person of people) {
       await runAsTenant(person.id, async () => {

@@ -21,16 +21,18 @@ type Fixture = {
   reenter?: () => void;
 };
 let current: Fixture;
-// Bun's module mock for "postgres" outlives this file in the shard process. Only this file's
-// fixtures get the fake driver; every later file (audit retention, queues, listeners) gets the
-// real one, captured before the mock is installed.
+// Bun's module mocks outlive this file in the shard process. Only this file's fixtures get the
+// fakes (driver, audit tap, enterprise store, exporter); every later file (audit retention,
+// queues, listeners, the real enterprise controls) gets the real ones, captured before the mocks
+// are installed.
 let fakePostgres = false;
 const realPostgres = (await import("postgres")).default;
-const audit = await import("../src/audit");
-const settings = await import("../src/admin/settings-store");
+const audit = { ...(await import("../src/audit")) };
+const settings = { ...(await import("../src/admin/settings-store")) };
 mock.module("../src/audit", () => ({
   ...audit,
   addAuditTap: (tap: Tap) => {
+    if (!fakePostgres) return audit.addAuditTap(tap);
     const owner = current;
     const index = owner.taps.push(tap);
     return () => {
@@ -42,7 +44,10 @@ mock.module("../src/audit", () => ({
 }));
 mock.module("../src/admin/settings-store", () => ({
   ...settings,
-  createEnterpriseStore: () => {
+  createEnterpriseStore: (
+    ...args: Parameters<typeof settings.createEnterpriseStore>
+  ) => {
+    if (!fakePostgres) return settings.createEnterpriseStore(...args);
     const owner = current;
     return {
       capabilityRows: async () => {
@@ -78,7 +83,10 @@ mock.module("postgres", () => ({
 const realOtel = { ...(await import("../src/telemetry/otel")) };
 mock.module("../src/telemetry/otel", () => ({
   ...realOtel,
-  createOtelEventExporter: (): EventExporter => {
+  createOtelEventExporter: (
+    ...args: Parameters<typeof realOtel.createOtelEventExporter>
+  ): EventExporter => {
+    if (!fakePostgres) return realOtel.createOtelEventExporter(...args);
     const owner = current;
     owner.events.push("exporter");
     return {
