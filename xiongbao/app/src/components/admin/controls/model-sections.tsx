@@ -277,7 +277,7 @@ export function allowedSummary(models: readonly string[]): string {
 
 /**
  * 允许的模型：唯一的白名单开关「只用允许的模型」（`enterprise.modelAllowlist`），和打开对话框挑模型的那一行。
- * 那一行决定大家在对话里能挑哪些模型，所以带 `enterprise.modelSelection`（见 `setting-keys.ts`）。
+ * 那一行写 `modelAllowlist.models`，带 `enterprise.modelAllowlist.models`（见 `setting-keys.ts`）。
  */
 export function ModelAllowlistSection() {
   const queryClient = useQueryClient();
@@ -329,7 +329,7 @@ export function ModelAllowlistSection() {
             </Item>
             <Separator />
             <Item
-              data-setting-key="enterprise.modelSelection"
+              data-setting-key="enterprise.modelAllowlist.models"
               render={<button onClick={() => setOpen(true)} type="button" />}
               size="sm"
             >

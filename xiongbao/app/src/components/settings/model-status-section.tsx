@@ -139,15 +139,23 @@ function AgentRow({ agent }: { agent: AgentProfile }) {
         ? `${r.model ? `${modelLabel} · 来自${source}` : source} · ${line.text}`
         : line.text;
   }
+  /*
+   * 「再测一次」「测试」重测员工绑的模型库条目；没绑（`modelRef` 空）就没有可测的，不画一个点不动的按钮。
+   * 整行仍然可点去员工设置。
+   */
+  const next =
+    line?.next && !(line.next.action === "retest" && !agent.modelRef)
+      ? line.next
+      : null;
   return (
-    <Item className="relative" size="sm">
+    <Item className="relative transition-colors hover:bg-muted/50" size="sm">
       <ItemMedia variant="icon">
         <IconRobot />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle>
           <Link
-            className="outline-none after:absolute after:inset-0 focus-visible:underline"
+            className="outline-none after:absolute after:inset-0 focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring/60 focus-visible:after:ring-inset"
             params={{ agentId: agent.id }}
             to="/bots/$agentId/setup"
           >
@@ -174,9 +182,9 @@ function AgentRow({ agent }: { agent: AgentProfile }) {
           </ItemDescription>
         ) : null}
       </ItemContent>
-      {line?.next ? (
+      {next ? (
         <ItemActions className="relative z-10">
-          <NextStep agent={agent} step={line.next} />
+          <NextStep agent={agent} step={next} />
         </ItemActions>
       ) : null}
     </Item>
@@ -214,7 +222,9 @@ function NextStep({
       </Link>
     );
   }
-  if ("action" in step && step.action === "retest" && modelId) {
+  if ("action" in step && step.action === "retest") {
+    // 没有绑模型库条目就没有可测的东西；调用方已经不画这一步，这里只兜底。
+    if (!modelId) return null;
     return (
       <Button
         disabled={test.isPending}

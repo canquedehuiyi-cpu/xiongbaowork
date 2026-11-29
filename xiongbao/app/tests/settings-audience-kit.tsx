@@ -128,6 +128,9 @@ const ENTERPRISE = {
   otel: { configured: false },
   actionRecordRetentionDays: 30,
 };
+/** 受众读的两条：按 `AudienceName` 回答，`StubOptions.reads` 盖不掉。 */
+const AUDIENCE_READS = new Set(["/api/me", "/api/capabilities"]);
+
 /** 员工与模型 › 团队的模型读的两样：提供方列出的模型（团队版：管理员从中允许）、最近 30 天的用量。 */
 const AVAILABLE_MODELS = {
   provider: "openai",
@@ -165,6 +168,9 @@ const EXTRA_READS: Record<string, unknown> = {
 /**
  * 单个测试自己加的回答和记账：`reads` 按路径名回答 GET（先于夹具；值是函数时调用它，返回一个 `Response`，
  * 用来造失败），`seen` 记下每个请求的「方法 路径名」。
+ *
+ * 受众由 `/api/me` 与 `/api/capabilities` 决定，这两条**不能**用 `reads` 改：写了也不生效，一律按受众回答，
+ * 测试不会悄悄绕开受众。要另一种受众，换 `AudienceName`。
  */
 export type StubOptions = {
   reads?: Record<string, unknown>;
@@ -207,7 +213,8 @@ export function stubFetchFor(
       if (
         method.toUpperCase() === "GET" &&
         options.reads &&
-        url.pathname in options.reads
+        url.pathname in options.reads &&
+        !AUDIENCE_READS.has(url.pathname)
       ) {
         const answer = options.reads[url.pathname];
         return typeof answer === "function"

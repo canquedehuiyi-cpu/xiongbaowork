@@ -441,11 +441,11 @@ describe("★ 团队的模型", () => {
         );
         const allowed = team.getByRole("button", { name: /允许的模型/ });
         expect(allowed.getAttribute("data-setting-key")).toBe(
-          "enterprise.modelSelection",
+          "enterprise.modelAllowlist.models",
         );
         expect(settingKeysIn(section).sort()).toEqual([
           "enterprise.modelAllowlist",
-          "enterprise.modelSelection",
+          "enterprise.modelAllowlist.models",
         ]);
         // 用量：来源写中文。
         await team.findByText("openai/gpt-5.6-terra");
@@ -520,6 +520,63 @@ test(
     );
     expect(finalHref()).toBe("/settings/models#model-library");
     expect(container.querySelector("section#model-library")).not.toBeNull();
+  },
+  TEST_MS,
+);
+
+test(
+  "没绑模型库条目的员工不画点不动的「再测一次」，整行仍去员工设置",
+  async () => {
+    const reads = {
+      ...READS,
+      // 客服小熊没有 `modelRef`：没有可测的条目。
+      "/api/agents/agent-support/readiness": readiness({
+        agentId: "agent-support",
+        source: "model_library",
+        verdict: "blocked",
+        reason: "provider_unavailable",
+      }),
+    };
+    const { container } = await renderAt("/settings/models", "team-member", {
+      reads,
+    });
+    const section = container.querySelector(
+      "section#model-status",
+    ) as HTMLElement;
+    await within(section).findByText("客服小熊");
+    const support = rowOf(section, "客服小熊");
+    expect(support.textContent).toContain("模型服务商暂时没回应");
+    expect(support.querySelector("button")).toBeNull();
+    expect(support.textContent).not.toContain("再测一次");
+    expect(
+      within(support)
+        .getByRole("link", { name: "客服小熊" })
+        .getAttribute("href"),
+    ).toBe("/bots/agent-support/setup");
+  },
+  TEST_MS,
+);
+
+test(
+  "夹具：reads 盖不掉受众（成员写了管理员的 /api/me 也还是成员）",
+  async () => {
+    const { container } = await renderAt("/settings/models", "team-member", {
+      reads: {
+        ...READS,
+        "/api/me": {
+          user: {
+            id: "x",
+            email: "x@example.com",
+            name: "x",
+            role: "admin",
+            image: null,
+            onboarding: null,
+          },
+        },
+      },
+    });
+    expect(container.querySelector("#model-status")).not.toBeNull();
+    expect(container.querySelector("#team-models")).toBeNull();
   },
   TEST_MS,
 );

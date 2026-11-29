@@ -1,10 +1,11 @@
-import { IconPlus } from "@tabler/icons-react";
+import { IconCloud, IconCube, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
+import { Fragment, useId, useState } from "react";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import { QueryError } from "@/components/layout/query-error";
-import { CARD_FACE, TabEmpty } from "@/components/resources/resource-kit";
+import { CARD_FACE } from "@/components/resources/resource-kit";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import {
@@ -22,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   connectModelMutationOptions,
@@ -96,15 +99,11 @@ function Zone({
   );
 }
 
-/** A model's row: the workbench card face, name over its line, the verbs on the right. */
-const MODEL_ROW = cn(
-  CARD_FACE,
-  "px-[13px] py-[10px] dark:border-border [&_[data-slot=item-title]]:font-bold [&_[data-slot=item-title]]:text-[13px] [&_[data-slot=item-description]]:text-[12px]",
-);
-
 /**
  * The four states a list of anything has, said once rather than five times. A failed read is an
  * alert with a retry; a failed background refetch keeps the rows it already had under that alert.
+ * The rows sit in one `PageRows` card, divided by `Separator`s, like every other section on the page
+ * (one `Item` variant per page).
  */
 function ZoneRows({
   children,
@@ -126,16 +125,16 @@ function ZoneRows({
 }) {
   if (query.isPending) {
     return (
-      <div className="mt-[12px] flex flex-col gap-[9px]">
-        <Skeleton className="h-[60px] rounded-[13px]" />
-        <Skeleton className="h-[60px] w-2/3 rounded-[13px]" />
+      <div className="mt-4 flex flex-col gap-3">
+        <Skeleton className="h-14 rounded-[14px]" />
+        <Skeleton className="h-14 w-2/3 rounded-[14px]" />
       </div>
     );
   }
   return (
     <>
       {query.error ? (
-        <div className="mt-[12px]">
+        <div className="mt-4">
           <QueryError
             error={query.error}
             label={failure}
@@ -145,20 +144,26 @@ function ZoneRows({
         </div>
       ) : null}
       {query.data === undefined || empty ? null : (
-        <div className="mt-[12px] flex flex-col gap-[9px]">{children}</div>
+        <PageRows>{children}</PageRows>
       )}
     </>
   );
 }
 
 function ZoneEmpty({
+  icon,
   title,
   description,
 }: {
+  icon: ComponentType<{ className?: string }>;
   title: string;
   description: string;
 }) {
-  return <TabEmpty description={description} title={title} />;
+  return (
+    <PageEmpty icon={icon} title={title}>
+      {description}
+    </PageEmpty>
+  );
 }
 
 /**
@@ -207,12 +212,16 @@ function ModelZone() {
         failure="读不到模型库"
         query={library}
       >
-        {models.map((model) => (
-          <ModelRow key={model.id} model={model} queryClient={queryClient} />
+        {models.map((model, index) => (
+          <Fragment key={model.id}>
+            {index > 0 ? <Separator /> : null}
+            <ModelRow model={model} queryClient={queryClient} />
+          </Fragment>
         ))}
       </ZoneRows>
       {!library.isPending && !library.error && models.length === 0 ? (
         <ZoneEmpty
+          icon={IconCube}
           description="每位员工都在用这个部署自带的模型回答。接入一个模型，才能给某位员工配上它自己的模型。"
           title="还没有接入任何模型"
         />
@@ -242,21 +251,28 @@ function PlatformModelZone() {
         failure="读不到平台体验模型"
         query={library}
       >
-        {pool.map((model) => (
-          <Item className={MODEL_ROW} key={model.id} variant="outline">
-            <ItemContent>
-              <ItemTitle>{poolChoiceName(model)}</ItemTitle>
-              <ItemDescription>
-                {model.available
-                  ? `有 ${model.coworkers} 位员工在它上面回答`
-                  : `暂不可用——平台还没有为它配置密钥（有 ${model.coworkers} 位员工绑定了它）`}
-              </ItemDescription>
-            </ItemContent>
-          </Item>
+        {pool.map((model, index) => (
+          <Fragment key={model.id}>
+            {index > 0 ? <Separator /> : null}
+            <Item size="sm">
+              <ItemMedia variant="icon">
+                <IconCloud />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{poolChoiceName(model)}</ItemTitle>
+                <ItemDescription>
+                  {model.available
+                    ? `有 ${model.coworkers} 位员工在它上面回答`
+                    : `暂不可用——平台还没有为它配置密钥（有 ${model.coworkers} 位员工绑定了它）`}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
+          </Fragment>
         ))}
       </ZoneRows>
       {!library.isPending && !library.error && pool.length === 0 ? (
         <ZoneEmpty
+          icon={IconCloud}
           description="你的套餐目前没有可用的平台体验模型。"
           title="暂无平台体验模型"
         />
@@ -292,7 +308,7 @@ function ConnectForm({
 
   return (
     <form
-      className={cn(CARD_FACE, "mt-[12px] flex flex-col gap-3 p-[14px]")}
+      className={cn(CARD_FACE, "mt-4 flex flex-col gap-3 p-4")}
       onSubmit={(event) => {
         event.preventDefault();
         if (locked || !ready) return;
@@ -427,7 +443,10 @@ function ModelRow({
   );
 
   return (
-    <Item className={MODEL_ROW} variant="outline">
+    <Item size="sm">
+      <ItemMedia variant="icon">
+        <IconCube />
+      </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle>{modelChoiceName(model)}</ItemTitle>
         <ItemDescription className="line-clamp-none">
