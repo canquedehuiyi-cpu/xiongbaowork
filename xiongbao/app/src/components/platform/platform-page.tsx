@@ -2,10 +2,16 @@
  * 平台管理（原 `routes/_authed/_app/platform.tsx` 的页面主体，挂在 团队管理 › 平台管理 `/settings/team/platform`；
  * 旧地址 `/admin/platform`、`/platform` 由 U59、U60 转来）。服务端只认 `role === "admin"`。暂停租户要二次确认。
  */
+
+import { IconBuildingSkyscraper, IconChartBar } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { StatusBadge, TablePanel } from "@/components/admin/admin-kit";
-import { PageSection, PageShell } from "@/components/layout/page-shell";
+import { Fragment, useState } from "react";
+import { StatusBadge } from "@/components/admin/admin-kit";
+import {
+  PageRows,
+  PageSection,
+  PageShell,
+} from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +21,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
 import {
   TOKEN_SCOPE_CAPTION,
   type TokenUsage,
@@ -41,14 +56,19 @@ async function loadTenants(): Promise<TenantRow[]> {
   return body.tenants ?? [];
 }
 
-/** A tenant's name over its address, the way both tables on this page name one. */
-function TenantName({ name, email }: { name: string | null; email: string }) {
-  return (
-    <>
-      <div className="font-medium">{name ?? email}</div>
-      <div className="text-[12px] text-muted-foreground">{email}</div>
-    </>
-  );
+/**
+ * 租户一行的第二行：有名字时先写地址（标题是名字），再写套餐、员工数、定时任务数。
+ *
+ * 原来是一张六列的表，手机宽度下只看得到「租户」一列，其余列被裁在表格右边（PR5 截图）。设置页一律用行列表
+ * （xiongbao-screen-layout），这些数字放进描述，窄屏照样换行看全。
+ */
+function tenantFacts(tenant: TenantRow): string {
+  return [
+    ...(tenant.name ? [tenant.email] : []),
+    tenant.plan,
+    `${tenant.wakers.toLocaleString("zh-CN")} 位员工`,
+    `${tenant.activeRoutines.toLocaleString("zh-CN")} 个定时任务`,
+  ].join(" · ");
 }
 
 export function PlatformPage() {
@@ -94,57 +114,49 @@ export function PlatformPage() {
             没有可以显示的租户。
           </p>
         ) : (
-          <TablePanel>
-            <table aria-label="租户">
-              <thead>
-                <tr>
-                  <th>租户</th>
-                  <th>套餐</th>
-                  <th className="text-right">员工数</th>
-                  <th className="text-right">定时任务</th>
-                  <th>状态</th>
-                  <th>
-                    <span className="sr-only">操作</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((tenant) => (
-                  <tr key={tenant.id}>
-                    <td className="min-w-[200px]">
-                      <TenantName email={tenant.email} name={tenant.name} />
-                    </td>
-                    <td className="whitespace-nowrap">{tenant.plan}</td>
-                    <td className="text-right tabular-nums">{tenant.wakers}</td>
-                    <td className="text-right tabular-nums">
-                      {tenant.activeRoutines}
-                    </td>
-                    <td>
-                      <StatusBadge
-                        tone={tenant.suspended ? "attention" : "positive"}
-                      >
-                        {tenant.suspended ? "已暂停" : "正常"}
-                      </StatusBadge>
-                    </td>
-                    <td className="text-right">
-                      <Button
-                        disabled={act.isPending}
-                        onClick={() =>
-                          tenant.suspended
-                            ? act.mutate({ id: tenant.id, verb: "restore" })
-                            : setSuspending(tenant)
-                        }
-                        size="sm"
-                        variant={tenant.suspended ? "outline" : "destructive"}
-                      >
-                        {tenant.suspended ? "恢复" : "暂停"}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TablePanel>
+          <PageRows>
+            {rows.map((tenant, index) => (
+              <Fragment key={tenant.id}>
+                {index > 0 ? <Separator /> : null}
+                <Item size="sm">
+                  <ItemMedia variant="icon">
+                    <IconBuildingSkyscraper />
+                  </ItemMedia>
+                  {/*
+                   * 描述允许在任意处换行（长邮箱），那会把这一列的最小宽度压到一个字：给它一个下限，放不下时让
+                   * 右边的状态和按钮换到下一行，而不是把名字挤成一字一行（手机宽度）。
+                   */}
+                  <ItemContent className="min-w-32">
+                    <ItemTitle className="line-clamp-none w-auto [overflow-wrap:anywhere]">
+                      {tenant.name ?? tenant.email}
+                    </ItemTitle>
+                    <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
+                      {tenantFacts(tenant)}
+                    </ItemDescription>
+                  </ItemContent>
+                  <ItemActions className="flex-wrap">
+                    <StatusBadge
+                      tone={tenant.suspended ? "attention" : "positive"}
+                    >
+                      {tenant.suspended ? "已暂停" : "正常"}
+                    </StatusBadge>
+                    <Button
+                      disabled={act.isPending}
+                      onClick={() =>
+                        tenant.suspended
+                          ? act.mutate({ id: tenant.id, verb: "restore" })
+                          : setSuspending(tenant)
+                      }
+                      size="sm"
+                      variant={tenant.suspended ? "outline" : "destructive"}
+                    >
+                      {tenant.suspended ? "恢复" : "暂停"}
+                    </Button>
+                  </ItemActions>
+                </Item>
+              </Fragment>
+            ))}
+          </PageRows>
         )}
       </PageSection>
 
@@ -275,57 +287,43 @@ export function TenantUsageAndAudit() {
           </p>
         ) : (
           <>
-            <TablePanel>
-              <table aria-label="按租户的 Token 用量">
-                <thead>
-                  <tr>
-                    <th>租户</th>
-                    <th className="text-right">调用次数</th>
-                    <th>Token 用量</th>
-                    <th>
-                      <span className="sr-only">操作</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(page?.tenants ?? []).map((row) => (
-                    <tr
-                      className={
-                        selected?.tenantId === row.tenantId
-                          ? "bg-muted/40"
-                          : undefined
-                      }
-                      key={row.tenantId}
-                    >
-                      <td className="min-w-[200px]">
-                        <TenantName email={row.email} name={row.name} />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {row.usage.calls}
-                      </td>
-                      <td className="min-w-[180px]">
-                        {tokenReadout(row.usage)}
-                      </td>
-                      <td className="text-right">
-                        <Button
-                          aria-pressed={selected?.tenantId === row.tenantId}
-                          onClick={() => setSelected(row)}
-                          size="sm"
-                          type="button"
-                          variant={
-                            selected?.tenantId === row.tenantId
-                              ? "default"
-                              : "outline"
-                          }
-                        >
-                          查看审计
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TablePanel>
+            <PageRows>
+              {(page?.tenants ?? []).map((row, index) => (
+                <Fragment key={row.tenantId}>
+                  {index > 0 ? <Separator /> : null}
+                  <Item size="sm">
+                    <ItemMedia variant="icon">
+                      <IconChartBar />
+                    </ItemMedia>
+                    <ItemContent className="min-w-32">
+                      <ItemTitle className="line-clamp-none w-auto [overflow-wrap:anywhere]">
+                        {row.name ?? row.email}
+                      </ItemTitle>
+                      <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
+                        {row.name ? `${row.email} · ` : ""}调用{" "}
+                        {row.usage.calls.toLocaleString("zh-CN")} 次 ·{" "}
+                        <span>{tokenReadout(row.usage)}</span>
+                      </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <Button
+                        aria-pressed={selected?.tenantId === row.tenantId}
+                        onClick={() => setSelected(row)}
+                        size="sm"
+                        type="button"
+                        variant={
+                          selected?.tenantId === row.tenantId
+                            ? "default"
+                            : "outline"
+                        }
+                      >
+                        查看审计
+                      </Button>
+                    </ItemActions>
+                  </Item>
+                </Fragment>
+              ))}
+            </PageRows>
             {offset > 0 || page?.nextOffset != null ? (
               <div className="mt-3 flex gap-2">
                 {offset > 0 ? (

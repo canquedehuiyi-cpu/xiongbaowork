@@ -16,16 +16,20 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import {
-  deploymentCapabilitiesQueryOptions,
-  offersMemory,
-} from "@/lib/deployment/queries";
 import { proactiveAllowedQueryOptions } from "@/lib/proactive";
 import {
   saveUserPreferencesMutationOptions,
   useUserPreferences,
 } from "@/lib/settings/message-list";
 import { queryClient } from "@/query-client";
+
+/**
+ * 开着时的说明。每位员工自己的巡检在它自己的页上：有记忆时是员工的「记忆」页，没有记忆时（个人版）是
+ * 「它能做什么」页。两种身份说同一句话，不点页名：原来按版本写「记忆」或「能力」，而个人版没有叫「能力」的
+ * 员工页，导航里的「能力」也已对个人版隐藏（A57）。
+ */
+export const CHECK_INS_ON =
+  "已开启。每位员工的巡检还可以在它自己的页面上单独设置。";
 
 /**
  * The person's own switch for every one of their Bots' check-ins at once. Off stops every Bot's
@@ -41,12 +45,6 @@ import { queryClient } from "@/query-client";
 export function CheckInsSection() {
   const preferences = useUserPreferences();
   const allowed = useQuery(proactiveAllowedQueryOptions());
-  // Each Bot's own check-ins are on its Memory page, or on What it can do where there is no memory.
-  const botPage = offersMemory(
-    useQuery(deploymentCapabilitiesQueryOptions()).data,
-  )
-    ? "记忆"
-    : "能力";
   const save = useMutation(
     saveUserPreferencesMutationOptions(queryClient, preferences.userId),
   );
@@ -80,7 +78,7 @@ export function CheckInsSection() {
                   {byAdmin
                     ? "已被管理员关闭。"
                     : on
-                      ? `已开启。每位员工自己的巡检设置在它的「${botPage}」页。`
+                      ? CHECK_INS_ON
                       : "已关闭。你的员工都不会为你巡检。"}
                 </ItemDescription>
               </ItemContent>

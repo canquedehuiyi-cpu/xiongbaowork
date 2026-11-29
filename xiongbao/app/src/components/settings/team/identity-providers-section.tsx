@@ -131,9 +131,13 @@ export function IdentityProvidersSection() {
                 <ItemMedia variant="icon">
                   <IconBuildingBank />
                 </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>{provider.providerId}</ItemTitle>
-                  <ItemDescription>
+                {/* 同平台管理的租户行：内容列有下限，放不下时「移除」换到下一行。 */}
+                <ItemContent className="min-w-32">
+                  <ItemTitle className="line-clamp-none w-auto [overflow-wrap:anywhere]">
+                    {provider.providerId}
+                  </ItemTitle>
+                  {/* 签发方是一整串网址：完整显示、可在任意处换行，能选中复制，不截成省略号。 */}
+                  <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
                     {provider.protocol.toUpperCase()} · {provider.domain} ·{" "}
                     {provider.issuer}
                   </ItemDescription>

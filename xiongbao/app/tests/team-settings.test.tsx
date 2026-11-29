@@ -387,6 +387,10 @@ describe("团队管理", () => {
         .closest("[data-slot=item]");
       expect(scim?.querySelector('[role="switch"]')).toBeNull();
       expect(scim?.querySelector("[data-setting-key]")).toBeNull();
+      // 只读状态写全，不是单个「开」「关」字。
+      expect(scim?.querySelector("[data-slot=item-actions]")?.textContent).toBe(
+        "已关闭",
+      );
       fireEvent.click(sso);
       await waitFor(() =>
         expect(seen).toContain(
@@ -417,6 +421,52 @@ describe("团队管理", () => {
       expect(
         within(dialog).getByRole("heading", { name: "添加一个身份提供方" }),
       ).toBeTruthy();
+    },
+    TEST_MS,
+  );
+
+  test(
+    "身份提供方一行写全签发方网址，不截断",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin");
+      const section = container.querySelector<HTMLElement>(
+        "section#identity-providers",
+      );
+      const row = within(section as HTMLElement)
+        .getByText("group-entra")
+        .closest("[data-slot=item]");
+      const description = row?.querySelector("[data-slot=item-description]");
+      expect(description?.textContent).toContain(
+        "https://login.microsoftonline.com/7f1c…/v2.0",
+      );
+      // 不按两行截断（手机宽度下会把网址截成省略号）。
+      expect(description?.className).toContain("line-clamp-none");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "平台管理：租户和用量是行列表，每行写全套餐、员工数、定时任务、状态和调用次数（手机上不再只剩一列）",
+    async () => {
+      const { container } = await renderAt(
+        "/settings/team/platform",
+        "team-admin",
+      );
+      expect(container.querySelector("table")).toBeNull();
+      const tenants = [
+        ...(container
+          .querySelector<HTMLElement>("section")
+          ?.querySelectorAll<HTMLElement>("[data-slot=item]") ?? []),
+      ];
+      expect(tenants.length).toBeGreaterThan(0);
+      for (const row of tenants) {
+        expect(row.textContent).toMatch(/位员工/);
+        expect(row.textContent).toMatch(/个定时任务/);
+        expect(row.textContent).toMatch(/正常|已暂停/);
+        expect(
+          within(row).getByRole("button", { name: /^(暂停|恢复)$/ }),
+        ).toBeTruthy();
+      }
     },
     TEST_MS,
   );
@@ -464,6 +514,62 @@ describe("团队管理", () => {
       expect(row.textContent).not.toContain("都已就绪");
     },
     TEST_MS,
+  );
+
+  /**
+   * 记下每次 `scrollIntoView` 滚到哪一节、当时那一节和它上面的内容画出来没有。补丁打法同
+   * `settings-audience-kit` 的 `spyScrollIntoView`（打在当前文档元素原型链上自带该方法的那一层）。
+   */
+  function spyScrollWithContent(): { seen: string[]; restore: () => void } {
+    const seen: string[] = [];
+    let proto: object | null = document.body;
+    while (proto && !Object.hasOwn(proto, "scrollIntoView")) {
+      proto = Object.getPrototypeOf(proto);
+    }
+    const holder = (proto ?? Element.prototype) as {
+      scrollIntoView: (this: Element) => void;
+    };
+    const original = holder.scrollIntoView;
+    holder.scrollIntoView = function (this: Element) {
+      const switches = document.querySelectorAll(
+        'section#permissions [role="switch"]',
+      ).length;
+      const own = this.querySelectorAll("[data-slot=item]").length;
+      seen.push(`${this.id} · 权限 ${switches} 个开关 · 本节 ${own} 行`);
+    };
+    return {
+      seen,
+      restore: () => {
+        holder.scrollIntoView = original;
+      },
+    };
+  }
+
+  test(
+    "从旧地址带锚点进来：等上面各节的内容画出来再滚到目标节，不在空页上先滚",
+    async () => {
+      for (const [from, id, rows] of [
+        ["/admin/enterprise", "sign-in", 2],
+        ["/admin/identity-providers", "identity-providers", 2],
+        ["/admin/permissions", "permissions", 14],
+      ] as const) {
+        const spy = spyScrollWithContent();
+        try {
+          const { finalHref } = await renderAt(from, "team-admin");
+          expect(finalHref()).toBe(`/settings/team#${id}`);
+          // 路由自己（TanStack 的 hash 滚动）在页面一挂上时就滚一次，那时各节还是空的。最后一次滚动必须发生在
+          // 权限的 12 行和目标节自己的行都画出来之后：之后不会再有内容从上面挤进来把目标推下去。
+          expect(spy.seen.at(-1)).toBe(
+            `${id} · 权限 12 个开关 · 本节 ${rows} 行`,
+          );
+        } finally {
+          spy.restore();
+        }
+        cleanup();
+        appQueryClient.clear();
+      }
+    },
+    TEST_MS * 2,
   );
 
   test(

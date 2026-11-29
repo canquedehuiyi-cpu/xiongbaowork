@@ -61,7 +61,8 @@ function SignInRows() {
           </ItemMedia>
           <ItemContent>
             <ItemTitle>强制 SSO</ItemTitle>
-            <ItemDescription>
+            {/* 说明不截成两行：手机宽度下截掉的正是「OpenID Connect」这些关键词。 */}
+            <ItemDescription className="line-clamp-none">
               {settings.ssoRequired
                 ? "只有已登记的 SAML 或 OpenID Connect 身份提供方能让人登录。"
                 : "成员也可以用 Google、Microsoft 或 Okta 登录。"}
@@ -84,17 +85,19 @@ function SignInRows() {
           <ItemMedia variant="icon">
             <IconFingerprint />
           </ItemMedia>
-          <ItemContent>
+          <ItemContent className="min-w-32">
             <ItemTitle>SCIM 自动开通</ItemTitle>
-            <ItemDescription className="line-clamp-none">
+            {/* 目录基础地址是一整串不断行的网址：允许在任意处换行，完整显示、能选中复制。 */}
+            <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
               {scim.configured
                 ? `目录基础地址 ${scim.baseUrl ?? "（请设置 BETTER_AUTH_URL）"}，使用 SCIM_BEARER_TOKEN 作为 Bearer 令牌。注销开通会结束会话、把地址加入拒绝名单、停用连接器密钥并停掉他们的电脑。`
                 : "已关闭。设置 SCIM_BEARER_TOKEN 后，可以接受来自 Okta、Entra 或其他目录的自动开通。"}
             </ItemDescription>
           </ItemContent>
           <ItemActions>
-            <span className="text-muted-foreground text-sm">
-              {scim.configured ? "开" : "关"}
+            {/* 只读状态写全「已开启 / 已关闭」，不写单字，免得看成一个开关的标签。 */}
+            <span className="whitespace-nowrap text-muted-foreground text-sm">
+              {scim.configured ? "已开启" : "已关闭"}
             </span>
           </ItemActions>
         </Item>

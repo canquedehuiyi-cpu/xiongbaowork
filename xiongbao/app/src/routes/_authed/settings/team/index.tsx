@@ -1,3 +1,4 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CapabilitiesSection } from "@/components/admin/controls/capabilities-section";
 import { PageShell } from "@/components/layout/page-shell";
@@ -9,8 +10,12 @@ import {
   PlatformSection,
   SetupSection,
 } from "@/components/settings/team/team-entry-sections";
+import { enterpriseOverviewQueryOptions } from "@/lib/enterprise/queries";
+import { identityProviderListQueryOptions } from "@/lib/identity-providers/queries";
+import { peopleListQueryOptions } from "@/lib/people/queries";
 import { guardSubpage } from "@/lib/settings/audience";
 import { useAnchorScroll } from "@/lib/settings/use-anchor-scroll";
+import { setupChecklistQueryOptions } from "@/lib/setup/queries";
 
 /**
  * 团队管理（spec §5.3.7）：只有团队版管理员进得去，成员和个人版送回 /settings。节的顺序照设计稿：成员、权限、
@@ -25,8 +30,7 @@ export const Route = createFileRoute("/_authed/settings/team/")({
 });
 
 function TeamSettingsPage() {
-  // 守卫放进来的就是团队版管理员，节不再等受众；锚点在节画出来后滚过去。
-  useAnchorScroll(true);
+  useAnchorScroll(useSectionsSettled());
   return (
     <PageShell description={TEAM_ADMIN_NOTE} title="团队管理">
       <PeopleSection />
@@ -36,5 +40,20 @@ function TeamSettingsPage() {
       <PlatformSection />
       <SetupSection />
     </PageShell>
+  );
+}
+
+/**
+ * 各节的内容都画出来了没有（读完了，不论成败）。旧地址带锚点进来（U55、U57、U58）时要等到这时再滚：节的
+ * 外壳一开始就在，内容晚到。先滚的话，目标节在一页空节里离页顶不远、根本滚不动，等权限的 12 行、身份提供方
+ * 的列表陆续插进上面，目标就被挤到屏幕下方甚至屏幕外。读的是各节自己的同一批查询，不多发请求。
+ */
+function useSectionsSettled(): boolean {
+  const people = useInfiniteQuery(peopleListQueryOptions());
+  const overview = useQuery(enterpriseOverviewQueryOptions());
+  const providers = useQuery(identityProviderListQueryOptions());
+  const setup = useQuery(setupChecklistQueryOptions());
+  return [people, overview, providers, setup].every(
+    (query) => !query.isPending,
   );
 }

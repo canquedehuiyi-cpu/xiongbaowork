@@ -16,7 +16,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { CheckInsSection } from "@/components/settings/check-ins";
+import { CHECK_INS_ON, CheckInsSection } from "@/components/settings/check-ins";
 import { ProactiveResearchSettings } from "@/components/suggestions/proactive-panel";
 import { authKeys } from "@/lib/auth/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
@@ -134,9 +134,7 @@ test("turning check-ins off for all Bots saves it and says so", async () => {
     name: "为你的所有员工开启主动巡检",
   });
   expect(toggle.getAttribute("aria-checked")).toBe("true");
-  expect(
-    view.getByText("已开启。每位员工自己的巡检设置在它的「记忆」页。"),
-  ).toBeTruthy();
+  expect(view.getByText(CHECK_INS_ON)).toBeTruthy();
   fireEvent.click(toggle);
   await waitFor(() =>
     expect(writes).toEqual([
@@ -152,7 +150,7 @@ test("turning check-ins off for all Bots saves it and says so", async () => {
   expect(toggle.getAttribute("aria-checked")).toBe("false");
 });
 
-test("in the personal edition, each Bot's own check-ins are on its What it can do page", async () => {
+test("the personal edition says the same sentence, naming no page it does not have", async () => {
   serving();
   // No memory there, so no Memory page: see `offersMemory`.
   queryClient.setQueryData(deploymentKeys.capabilities(), {
@@ -163,9 +161,11 @@ test("in the personal edition, each Bot's own check-ins are on its What it can d
   });
   const view = await draw(<CheckInsSection />);
   expect(
-    await view.findByText("已开启。每位员工自己的巡检设置在它的「能力」页。"),
+    await view.findByText(
+      "已开启。每位员工的巡检还可以在它自己的页面上单独设置。",
+    ),
   ).toBeTruthy();
-  expect(view.queryByText(/「记忆」页/)).toBeNull();
+  expect(view.queryByText(/「记忆」|「能力」/)).toBeNull();
 });
 
 test("turned off by an admin, the switch says who and can't be turned back on", async () => {
