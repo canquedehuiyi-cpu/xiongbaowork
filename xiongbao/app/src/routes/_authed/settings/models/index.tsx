@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TeamModelsSection } from "@/components/admin/controls/model-sections";
 import { PageShell } from "@/components/layout/page-shell";
+import { ComponentsSection } from "@/components/settings/components-section";
 import { ModelLibrarySection } from "@/components/settings/model-library-section";
 import { ModelStatusSection } from "@/components/settings/model-status-section";
 import { useSettingsAudience } from "@/lib/settings/audience";
@@ -27,6 +28,7 @@ function ModelsSettingsPage() {
     >
       <ModelStatusSection />
       <ModelLibrarySection />
+      <ComponentsSection />
       <TeamModelsSection />
     </PageShell>
   );

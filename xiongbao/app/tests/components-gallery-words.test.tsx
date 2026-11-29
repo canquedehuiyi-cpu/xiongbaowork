@@ -25,15 +25,16 @@ import { GALLERY as DECISIONS } from "@/components/gallery/decisions";
 import { GALLERY as FORM } from "@/components/gallery/form";
 import { GALLERY as QUOTE } from "@/components/gallery/quote";
 import { GALLERY as TABLE } from "@/components/gallery/table";
+import { authKeys } from "@/lib/auth/queries";
 import { type ComponentRecord, componentKeys } from "@/lib/components/queries";
 import * as gallery from "@/lib/copilot/gallery-registry";
 import { deploymentKeys } from "@/lib/deployment/queries";
-import { Route as DetailRoute } from "@/routes/_authed/settings/components-gallery/$name";
-import { Route as IndexRoute } from "@/routes/_authed/settings/components-gallery/index";
+import { Route as DetailRoute } from "@/routes/_authed/settings/models/components/$name";
+import { Route as IndexRoute } from "@/routes/_authed/settings/models/components/index";
 import { settleReactWork } from "./settle-react-work";
 
 /*
- * Settings > Components gallery is a page anybody can open, so it speaks to a person. Seen on
+ * Settings > Models > Components is a page anybody can open, so it speaks to a person. Seen on
  * Windows: the Activity report card read "Show what this deployment has actually been doing, read
  * from its own records rather than from anything you know", which is what the model is told. Every
  * card now shows its summary; the team edition keeps its admin.
@@ -109,12 +110,19 @@ function draw(
     localEvaluation: edition === "personal",
     edition,
   });
+  client.setQueryData(authKeys.currentUser(), {
+    id: "alice",
+    name: "Alice Park",
+    email: "alice@example.com",
+    role: "user",
+    onboarding: null,
+  });
   client.setQueryData(componentKeys.list(), records);
 
   // The two real routes, under the path they have in the app.
   const rootRoute = createRootRoute({ component: Outlet });
   const galleryRoute = createRoute({
-    path: "/settings/components-gallery",
+    path: "/settings/models/components",
     getParentRoute: () => rootRoute,
     component: Outlet,
   });
@@ -154,11 +162,11 @@ const ACTIVITY_SUMMARY =
   "从本部署自己的记录里读出员工们都做了什么、有哪些被拒绝了。";
 
 test("the team gallery keeps its admin and says what each component shows, not what the model is told", async () => {
-  const { view, restore } = draw("team", "/settings/components-gallery");
+  const { view, restore } = draw("team", "/settings/models/components");
   try {
     expect(await view.findByText(TEAM_INTRO)).toBeTruthy();
     for (const spec of ALL) {
-      const card = view.getByTestId(`gallery-${spec.name}`);
+      const card = view.getByTestId(`component-${spec.name}`);
       expect(card.textContent).toContain(spec.summary);
       expect(card.textContent).not.toContain(spec.description);
     }
@@ -171,7 +179,7 @@ test("the team gallery keeps its admin and says what each component shows, not w
 });
 
 test("an empty gallery says nothing has been published yet", async () => {
-  const { view, restore } = draw("team", "/settings/components-gallery", []);
+  const { view, restore } = draw("team", "/settings/models/components", []);
   try {
     expect(await view.findByText("还没有发布任何组件")).toBeTruthy();
   } finally {
@@ -182,7 +190,7 @@ test("an empty gallery says nothing has been published yet", async () => {
 test("one component's page says what it shows", async () => {
   const { view, restore } = draw(
     "team",
-    "/settings/components-gallery/showActivityReport",
+    "/settings/models/components/showActivityReport",
   );
   try {
     expect(await view.findByText(ACTIVITY_SUMMARY)).toBeTruthy();

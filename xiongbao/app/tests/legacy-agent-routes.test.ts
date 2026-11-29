@@ -127,7 +127,7 @@ test("each /resources tab has a new home; sources is memory and connectors is Co
     wakerflows: "/capabilities/wakerflows",
     projects: "/capabilities/projects",
     models: "/settings/models",
-    components: "/capabilities/components",
+    components: "/settings/models/components",
     sources: "/capabilities/memory",
   });
 });

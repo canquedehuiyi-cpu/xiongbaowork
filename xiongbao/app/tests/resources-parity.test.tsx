@@ -256,8 +256,7 @@ const ORDER = [
   "知识库",
   "WakerFlow",
   "公开项目",
-  // 模型库搬去了 设置 › 员工与模型（A54）。
-  "组件",
+  // 模型库搬去了 设置 › 员工与模型（A54），组件搬去了它的界面组件（A56）。
   "记忆与信息源",
   "角色模板",
   // P4：员工级「被给了什么」一览（`/capabilities/mine`）。
@@ -298,7 +297,7 @@ test("the five entry cards come first in order, then the three secondary links; 
     within(more as HTMLElement)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["组件", "记忆与信息源", "角色模板", "我的"]);
+  ).toEqual(["记忆与信息源", "角色模板", "我的"]);
 
   // Each tab is a real address, and the open tab's content is a region named for it.
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -307,7 +306,6 @@ test("the five entry cards come first in order, then the three secondary links; 
     "/capabilities/knowledge",
     "/capabilities/wakerflows",
     "/capabilities/projects",
-    "/capabilities/components",
     "/capabilities/memory",
     "/capabilities/roles",
     // P4：员工级「被给了什么」一览（`/capabilities/mine`）。

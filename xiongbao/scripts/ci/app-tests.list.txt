@@ -477,6 +477,7 @@ tests/session-memory.test.ts
 tests/settings-about.test.tsx
 tests/settings-account-page.test.tsx
 tests/settings-audience.test.ts
+tests/settings-components.test.tsx
 tests/settings-devices-page.test.tsx
 tests/settings-gating.test.tsx
 tests/settings-models.test.tsx

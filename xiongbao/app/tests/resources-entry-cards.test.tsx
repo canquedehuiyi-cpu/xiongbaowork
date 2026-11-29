@@ -283,7 +283,7 @@ test("five entry cells in one panel are the first links of the navigation; the o
   expect(skills.getAttribute("data-state")).toBe("idle");
 });
 
-test("组件, 记忆与信息源, 角色模板 and 我的 are the secondary links of the 资源入口 section, each to its own address", async () => {
+test("记忆与信息源, 角色模板 and 我的 are the secondary links of the 资源入口 section, each to its own address", async () => {
   const { view, router, user } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   const more = nav.querySelector("[data-slot='resource-more-tabs']");
@@ -300,17 +300,17 @@ test("组件, 记忆与信息源, 角色模板 and 我的 are the secondary link
   const moreScope = within(more as HTMLElement);
   expect(
     moreScope.getAllByRole("link").map((link) => link.textContent),
-  ).toEqual(["组件", "记忆与信息源", "角色模板", "我的"]);
+  ).toEqual(["记忆与信息源", "角色模板", "我的"]);
 
-  await user.click(moreScope.getByRole("link", { name: "组件" }));
+  await user.click(moreScope.getByRole("link", { name: "记忆与信息源" }));
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/capabilities/components"),
+    expect(router.state.location.pathname).toBe("/capabilities/memory"),
   );
   // Each tab draws its own shell, so the navigation is read again from the page.
   await waitFor(() =>
     expect(
       within(view.getByRole("navigation", { name: "能力" }))
-        .getByRole("link", { name: "组件" })
+        .getByRole("link", { name: "记忆与信息源" })
         .getAttribute("aria-current"),
     ).toBe("page"),
   );

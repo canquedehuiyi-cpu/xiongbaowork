@@ -39,7 +39,6 @@ import { Route as BotSetup } from "@/routes/_authed/_app/bots.$agentId.setup";
 import { Route as BotSharing } from "@/routes/_authed/_app/bots.$agentId.sharing";
 import { Route as Bots } from "@/routes/_authed/_app/bots.index";
 import { Route as Briefing } from "@/routes/_authed/_app/briefing";
-import { Route as CapabilitiesComponents } from "@/routes/_authed/_app/capabilities.components";
 import { Route as CapabilitiesKnowledge } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemory } from "@/routes/_authed/_app/capabilities.memory";
 import { Route as CapabilitiesMine } from "@/routes/_authed/_app/capabilities.mine";
@@ -64,8 +63,6 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as AdminComponentDetail } from "@/routes/_authed/admin/components/$name";
-import { Route as AdminComponents } from "@/routes/_authed/admin/components/index";
 import { Route as AdminCredentials } from "@/routes/_authed/admin/credentials";
 import { Route as AdminCredentialsNew } from "@/routes/_authed/admin/credentials_.new";
 import { Route as AdminIdentityProviders } from "@/routes/_authed/admin/identity-providers";
@@ -73,7 +70,6 @@ import { Route as Admin } from "@/routes/_authed/admin/index";
 import { Route as AdminPermissions } from "@/routes/_authed/admin/permissions";
 import { Route as AdminPermissionsDescribe } from "@/routes/_authed/admin/permissions_.describe";
 import { Route as AdminPlatform } from "@/routes/_authed/admin/platform";
-import { Route as AdminPlayground } from "@/routes/_authed/admin/playground";
 import { Route as AdminPluginDetail } from "@/routes/_authed/admin/plugins/$key";
 import { Route as AdminPluginBots } from "@/routes/_authed/admin/plugins/$key_.bots.$agentId";
 import { Route as AdminPluginTools } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
@@ -93,11 +89,12 @@ import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approv
 import { Route as SettingsApprovalsDescribe } from "@/routes/_authed/settings/approvals/describe";
 import { Route as SettingsApprovalsGuidance } from "@/routes/_authed/settings/approvals/guidance";
 import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals/index";
-import { Route as GalleryDetail } from "@/routes/_authed/settings/components-gallery/$name";
-import { Route as SettingsComponentsGallery } from "@/routes/_authed/settings/components-gallery/index";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
 import { Route as Settings } from "@/routes/_authed/settings/index";
+import { Route as ModelsComponentDetail } from "@/routes/_authed/settings/models/components/$name";
+import { Route as ModelsComponents } from "@/routes/_authed/settings/models/components/index";
 import { Route as SettingsModels } from "@/routes/_authed/settings/models/index";
+import { Route as ModelsPlayground } from "@/routes/_authed/settings/models/playground";
 import { Route as SettingsNotifications } from "@/routes/_authed/settings/notifications";
 import { Route as SettingsPasswords } from "@/routes/_authed/settings/passwords";
 import { Route as SettingsPlans } from "@/routes/_authed/settings/plans";
@@ -143,7 +140,7 @@ import { seedTeamAdmin } from "./team-admin-client";
  * `N` 与 `z`），逐条列在报告末尾，可查。
  *
  * 一处取样口径：**代码编辑框里预填的源码不算文字行**（`spellCheck={false}` 的 `textarea`）。
- * `/admin/playground` 的 HTML / CSS / JS / JSON 四个模板就是这一类——十七行 `<div class="card">`、
+ * `/settings/models/playground` 的 HTML / CSS / JS / JSON 四个模板就是这一类——十七行 `<div class="card">`、
  * `.card { font: 14px }`、`"type": "object"`，翻成中文模板就废了。这是「不该翻」，不是「还没翻」。
  * 普通备注、回答框没有这个属性，仍照常量。
  */
@@ -160,13 +157,11 @@ const REVEAL_MS = 400;
  */
 const ROUTES = new Map<string, unknown>([
   ["/admin", Admin],
-  ["/admin/components", AdminComponents],
   ["/admin/credentials", AdminCredentials],
   ["/admin/credentials/new", AdminCredentialsNew],
   ["/admin/identity-providers", AdminIdentityProviders],
   ["/admin/permissions", AdminPermissions],
   ["/admin/permissions/describe", AdminPermissionsDescribe],
-  ["/admin/playground", AdminPlayground],
   ["/admin/platform", AdminPlatform],
   ["/admin/plugins", AdminPlugins],
   ["/admin/plugins/composio", AdminPluginsComposio],
@@ -177,7 +172,6 @@ const ROUTES = new Map<string, unknown>([
   ["/bot", Bot],
   ["/bots", Bots],
   ["/briefing", Briefing],
-  ["/capabilities/components", CapabilitiesComponents],
   ["/capabilities/knowledge", CapabilitiesKnowledge],
   ["/capabilities/memory", CapabilitiesMemory],
   ["/capabilities/mine", CapabilitiesMine],
@@ -197,7 +191,8 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/approvals/boundaries/new", SettingsBoundariesNew],
   ["/settings/approvals/describe", SettingsApprovalsDescribe],
   ["/settings/approvals/guidance", SettingsApprovalsGuidance],
-  ["/settings/components-gallery", SettingsComponentsGallery],
+  ["/settings/models/components", ModelsComponents],
+  ["/settings/models/playground", ModelsPlayground],
   ["/settings/credentials", SettingsCredentials],
   ["/settings/credentials/new", SettingsCredentialsNew],
   ["/settings/devices", SettingsDevices],
@@ -233,13 +228,12 @@ const ROUTES = new Map<string, unknown>([
   ["/wakerflows/$flowId", WakerflowDetail],
   ["/wakerflows/import/$token", WakerflowImport],
   ["/settings/approvals/boundaries/$index", SettingsBoundaryDetail],
-  ["/admin/components/$name", AdminComponentDetail],
   ["/admin/plugins/$key", AdminPluginDetail],
   ["/admin/plugins/$key/bots/$agentId", AdminPluginBots],
   ["/admin/plugins/$key/tools/$tool", AdminPluginTools],
   ["/admin/skills/$slug", AdminSkillDetail],
   ["/settings/skills/$slug", SettingsSkillDetail],
-  ["/settings/components-gallery/$name", GalleryDetail],
+  ["/settings/models/components/$name", ModelsComponentDetail],
   ["/sign-in/$requestId", SignInDetail],
 ]);
 
@@ -708,7 +702,7 @@ function textLines(root: Element): string[] {
     /*
      * 代码/命令编辑框里预填的是**用户要编辑的源码**，不是页面文案。
      *
-     * `/admin/playground` 就是这一类：HTML / CSS / JS / JSON 四个模板原样画在编辑框里，
+     * `/settings/models/playground` 就是这一类：HTML / CSS / JS / JSON 四个模板原样画在编辑框里，
      * `<div class="card">`、`.card { font: 14px }`、`"type": "object"` 十七行全被判成纯英文。
      * 把它们翻成中文，模板就没法用了——这是一个「不该翻」的口径，不是「还没翻」的欠账。
      *

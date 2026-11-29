@@ -57,7 +57,6 @@ export const CAPABILITY_TABS = [
 }[];
 
 export const MORE_CAPABILITY_TABS = [
-  { to: "/capabilities/components", label: "组件" },
   { to: "/capabilities/memory", label: "记忆与信息源" },
   { to: "/capabilities/roles", label: "角色模板" },
   // P4：员工级「被给了什么」一览（技能档位徽章、待绑定连接器、团队 4b 接入）。
@@ -92,7 +91,7 @@ const descriptionId = (to: string) => `capabilities-tab-${tabSlug(to)}-desc`;
 /**
  * 「资源入口」(docs/design/ios-studio, 05-能力与资源.png)：五个入口是一整块面板，用细线分成五格（模型库搬去了 设置 › 员工与模型）——左上 33px
  * 图标底板，下面 13px 粗体名字，右下一个箭头。当前格底边一道 2px 红线、红色图标、底色略亮；790px 及以下折成
- * 三列两行。熊宝自己的三个入口是分区标题行右侧的小链接（「组件 · 记忆与信息源 · 角色模板」），当前那个加下划线。
+ * 三列两行。熊宝自己的入口是分区标题行右侧的小链接（「记忆与信息源 · 角色模板 · 我的」），当前那个加下划线。
  *
  * 全部是导航链接（`<nav>`），当前页签带 `aria-current="page"`；格子的名字由它的名字那一行给
  * （`aria-labelledby`），当前格的那句说明是它的 `aria-describedby`（读出来，不画出来），所以链接的名字就是

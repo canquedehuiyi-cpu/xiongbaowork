@@ -114,7 +114,8 @@ export const LEGACY_RESOURCE_TABS = {
   projects: "/capabilities/projects",
   // 模型库搬去了 设置 › 员工与模型（落在 `#model-library`，见 `legacyResourcesTarget`）。
   models: "/settings/models",
-  components: "/capabilities/components",
+  // 组件搬去了 设置 › 员工与模型 › 界面组件（U37）。
+  components: "/settings/models/components",
   sources: "/capabilities/memory",
 } as const satisfies Record<LegacyResourceTab, string>;
 
@@ -130,7 +131,7 @@ type LegacyResourcesSearch = {
 
 /**
  * `/resources?tab=X` → 对应的能力页签（不带 `tab` 是插件，熊宝的默认页签）。每个页签自己的参数照带：
- * 插件的 `view,category,page,q`，技能的 `new,edit`，知识库、WakerFlow、组件的 `q`。
+ * 插件的 `view,category,page,q`，技能的 `new,edit`，知识库、WakerFlow 的 `q`；组件搬去了 设置 › 员工与模型 › 界面组件（不带搜索词）。
  */
 export function legacyResourcesTarget(search: LegacyResourcesSearch) {
   const { tab = "plugins", view, category, page, q } = search;
@@ -151,7 +152,6 @@ export function legacyResourcesTarget(search: LegacyResourcesSearch) {
       return legacySkillsTarget(search);
     case "knowledge":
     case "wakerflows":
-    case "components":
       return {
         to: LEGACY_RESOURCE_TABS[tab],
         search: query,
@@ -165,6 +165,7 @@ export function legacyResourcesTarget(search: LegacyResourcesSearch) {
       } as const;
     case "connectors":
     case "projects":
+    case "components":
     case "sources":
       return { to: LEGACY_RESOURCE_TABS[tab], replace: true } as const;
   }

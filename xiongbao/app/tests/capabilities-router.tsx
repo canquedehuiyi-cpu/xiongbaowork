@@ -7,7 +7,6 @@ import {
   createRouter,
   Outlet,
 } from "@tanstack/react-router";
-import { Route as CapabilitiesComponentsRoute } from "@/routes/_authed/_app/capabilities.components";
 import { Route as CapabilitiesIndexRoute } from "@/routes/_authed/_app/capabilities.index";
 import { Route as CapabilitiesKnowledgeRoute } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemoryRoute } from "@/routes/_authed/_app/capabilities.memory";
@@ -67,7 +66,6 @@ export function capabilitiesRouter({
       mount(CapabilitiesKnowledgeRoute, "/capabilities/knowledge"),
       mount(CapabilitiesWakerFlowsRoute, "/capabilities/wakerflows"),
       mount(CapabilitiesProjectsRoute, "/capabilities/projects"),
-      mount(CapabilitiesComponentsRoute, "/capabilities/components"),
       mount(CapabilitiesMemoryRoute, "/capabilities/memory"),
       mount(CapabilitiesRolesRoute, "/capabilities/roles"),
       mount(LegacyResourcesRoute, "/resources"),

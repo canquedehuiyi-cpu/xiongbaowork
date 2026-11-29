@@ -238,7 +238,7 @@ export function PluginBotPage({
    * survives that — the app's title, its actions and this Bot's grants are all that one response —
    * so it says the read failed and draws nothing else. Not the sentence above, which would be a
    * claim; and not the list either, because a page of switches built from no actions reads as a
-   * Bot that holds none. Follows `admin/components/$name`, which states a failed read the same way.
+   * Bot that holds none. Follows `settings/models/components/$name`, which states a failed read the same way.
    */
   if (!server) {
     return (

@@ -5,7 +5,6 @@ import {
   IconChecks,
   IconDevices,
   IconKey,
-  IconLayoutGrid,
   IconLink,
   IconLock,
   IconSchool,
@@ -121,11 +120,6 @@ const LEGACY_TAIL: LegacyItem[] = [
     linkOptions: { to: "/settings/learning" },
   },
   { title: "密码", icon: IconKey, linkOptions: { to: "/settings/passwords" } },
-  {
-    title: "组件展示",
-    icon: IconLayoutGrid,
-    linkOptions: { to: "/settings/components-gallery" },
-  },
   {
     title: "密钥",
     icon: IconLock,
