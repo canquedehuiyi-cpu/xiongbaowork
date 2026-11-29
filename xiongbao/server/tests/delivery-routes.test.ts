@@ -359,7 +359,7 @@ test("an identity code from a Slack sender is redeemed through the adapter", asy
     ...linkMessage(IDENTITY_CODE),
   });
   expect(said(result.events)).toBe(
-    "你的 Slack 账号已经关联到熊宝，可以在「已连接的账号」里看到。",
+    "你的 Slack 账号已经关联到熊宝，可以在「设置 › 连接与技能 › 连接」里看到。",
   );
   expect(redeemed).toEqual([[IDENTITY_CODE, { teamId: "T1", userId: "U1" }]]);
 });

@@ -600,7 +600,7 @@ export function createAvatarSourceStore(
               );
               if (!found) {
                 throw new AvatarSourceRefusal(
-                  "找不到这个连接器，或者你还没有用自己的账号连接它。请先在「设置 › 已连接的账号」里连接。",
+                  "找不到这个连接器，或者你还没有用自己的账号连接它。请先在「设置 › 连接与技能 › 连接」里连接。",
                   404,
                 );
               }
