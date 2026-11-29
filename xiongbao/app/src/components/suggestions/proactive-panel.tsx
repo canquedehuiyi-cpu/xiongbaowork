@@ -213,9 +213,10 @@ export function ProactiveResearchSettings({
               你已为所有员工关掉了主动巡检。可以在
               <Link
                 className="underline underline-offset-4"
+                hash="check-ins"
                 to="/settings/notifications"
               >
-                通知
+                主动与通知
               </Link>
               里重新打开。
             </>

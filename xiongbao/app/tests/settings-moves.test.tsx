@@ -1225,3 +1225,32 @@ describe("密钥子页和添加密钥：团队版管理员和个人版进得去�
     TEST_MS,
   );
 });
+
+/* ---------- U53：管理 › 主动巡检并进主动与通知（Task 26） ---------- */
+
+test("U53 /admin/proactive 去 /settings/notifications#team-check-ins，查询参数不丢", () => {
+  expect(resolveMove("/admin/proactive", {})).toBe(
+    "/settings/notifications#team-check-ins",
+  );
+  expect(movedHref("/admin/proactive")).toBe(
+    "/settings/notifications#team-check-ins",
+  );
+});
+
+test(
+  "U53 管理员从 /admin/proactive 落到团队的主动巡检；成员落到主动与通知，没有这一节",
+  async () => {
+    const admin = await renderAt("/admin/proactive", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/notifications#team-check-ins");
+    expect(admin.container.querySelector("h1")?.textContent).toBe("主动与通知");
+    expect(
+      admin.container.querySelector("section#team-check-ins h2")?.textContent,
+    ).toBe("团队的主动巡检");
+    cleanup();
+    queryClient.clear();
+    const member = await renderAt("/admin/proactive", "team-member");
+    expect(member.finalHref()).toBe("/settings/notifications#team-check-ins");
+    expect(member.container.querySelector("section#team-check-ins")).toBeNull();
+  },
+  TEST_MS * 2,
+);

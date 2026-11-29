@@ -45,7 +45,6 @@ import { Route as AuthedAdminIdentityProvidersRouteImport } from './routes/_auth
 import { Route as AuthedAdminPeopleRouteImport } from './routes/_authed/admin/people'
 import { Route as AuthedAdminPermissionsRouteImport } from './routes/_authed/admin/permissions'
 import { Route as AuthedAdminPlatformRouteImport } from './routes/_authed/admin/platform'
-import { Route as AuthedAdminProactiveRouteImport } from './routes/_authed/admin/proactive'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsSplatRouteImport } from './routes/_authed/settings/$'
 import { Route as AuthedSettingsAboutRouteImport } from './routes/_authed/settings/about'
@@ -298,11 +297,6 @@ const AuthedAdminPermissionsRoute = AuthedAdminPermissionsRouteImport.update({
 const AuthedAdminPlatformRoute = AuthedAdminPlatformRouteImport.update({
   id: '/platform',
   path: '/platform',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
-const AuthedAdminProactiveRoute = AuthedAdminProactiveRouteImport.update({
-  id: '/proactive',
-  path: '/proactive',
   getParentRoute: () => AuthedAdminRouteRoute,
 } as any)
 const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
@@ -759,7 +753,6 @@ export interface FileRoutesByFullPath {
   '/admin/people': typeof AuthedAdminPeopleRoute
   '/admin/permissions': typeof AuthedAdminPermissionsRoute
   '/admin/platform': typeof AuthedAdminPlatformRoute
-  '/admin/proactive': typeof AuthedAdminProactiveRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -866,7 +859,6 @@ export interface FileRoutesByTo {
   '/admin/people': typeof AuthedAdminPeopleRoute
   '/admin/permissions': typeof AuthedAdminPermissionsRoute
   '/admin/platform': typeof AuthedAdminPlatformRoute
-  '/admin/proactive': typeof AuthedAdminProactiveRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -978,7 +970,6 @@ export interface FileRoutesById {
   '/_authed/admin/people': typeof AuthedAdminPeopleRoute
   '/_authed/admin/permissions': typeof AuthedAdminPermissionsRoute
   '/_authed/admin/platform': typeof AuthedAdminPlatformRoute
-  '/_authed/admin/proactive': typeof AuthedAdminProactiveRoute
   '/_authed/settings/$': typeof AuthedSettingsSplatRoute
   '/_authed/settings/about': typeof AuthedSettingsAboutRoute
   '/_authed/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -1091,7 +1082,6 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/permissions'
     | '/admin/platform'
-    | '/admin/proactive'
     | '/settings/$'
     | '/settings/about'
     | '/settings/devices'
@@ -1198,7 +1188,6 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/permissions'
     | '/admin/platform'
-    | '/admin/proactive'
     | '/settings/$'
     | '/settings/about'
     | '/settings/devices'
@@ -1309,7 +1298,6 @@ export interface FileRouteTypes {
     | '/_authed/admin/people'
     | '/_authed/admin/permissions'
     | '/_authed/admin/platform'
-    | '/_authed/admin/proactive'
     | '/_authed/settings/$'
     | '/_authed/settings/about'
     | '/_authed/settings/devices'
@@ -1644,13 +1632,6 @@ declare module '@tanstack/react-router' {
       path: '/platform'
       fullPath: '/admin/platform'
       preLoaderRoute: typeof AuthedAdminPlatformRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
-    '/_authed/admin/proactive': {
-      id: '/_authed/admin/proactive'
-      path: '/proactive'
-      fullPath: '/admin/proactive'
-      preLoaderRoute: typeof AuthedAdminProactiveRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
     }
     '/_authed/settings/': {
@@ -2174,7 +2155,6 @@ interface AuthedAdminRouteRouteChildren {
   AuthedAdminPeopleRoute: typeof AuthedAdminPeopleRoute
   AuthedAdminPermissionsRoute: typeof AuthedAdminPermissionsRoute
   AuthedAdminPlatformRoute: typeof AuthedAdminPlatformRoute
-  AuthedAdminProactiveRoute: typeof AuthedAdminProactiveRoute
   AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
   AuthedAdminPermissionsDescribeRoute: typeof AuthedAdminPermissionsDescribeRoute
 }
@@ -2186,7 +2166,6 @@ const AuthedAdminRouteRouteChildren: AuthedAdminRouteRouteChildren = {
   AuthedAdminPeopleRoute: AuthedAdminPeopleRoute,
   AuthedAdminPermissionsRoute: AuthedAdminPermissionsRoute,
   AuthedAdminPlatformRoute: AuthedAdminPlatformRoute,
-  AuthedAdminProactiveRoute: AuthedAdminProactiveRoute,
   AuthedAdminIndexRoute: AuthedAdminIndexRoute,
   AuthedAdminPermissionsDescribeRoute: AuthedAdminPermissionsDescribeRoute,
 }

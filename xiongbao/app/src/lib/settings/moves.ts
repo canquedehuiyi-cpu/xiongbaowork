@@ -375,6 +375,13 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/settings/credentials/new",
     to: "/settings/connections/keys/new",
   },
+  // 管理 › 主动巡检并进 主动与通知 › 团队的主动巡检（Task 26）；组织层的开关只留在权限里。
+  {
+    id: "U53",
+    from: "/admin/proactive",
+    to: "/settings/notifications",
+    hash: "team-check-ins",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

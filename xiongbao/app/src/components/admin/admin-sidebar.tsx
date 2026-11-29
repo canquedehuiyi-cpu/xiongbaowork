@@ -3,7 +3,6 @@ import {
   IconBuildingBank,
   IconBuildingSkyscraper,
   IconLockAccess,
-  IconRadar,
   IconUsers,
 } from "@tabler/icons-react";
 import { Link, type LinkOptions } from "@tanstack/react-router";
@@ -39,16 +38,7 @@ const GROUPS: {
   }[];
 }[] = [
   // 「员工能碰到什么」一组的最后一页搬进了 设置 › 连接与技能 › 密钥（Task 25，U19），整组随之去掉。
-  {
-    label: "员工能做什么",
-    items: [
-      {
-        title: "主动巡检",
-        icon: IconRadar,
-        linkOptions: { to: "/admin/proactive" },
-      },
-    ],
-  },
+  // 「员工能做什么」一组只有主动巡检，它搬进了 设置 › 主动与通知 › 团队的主动巡检（Task 26，U53），整组随之去掉。
   {
     label: "谁能进来",
     items: [

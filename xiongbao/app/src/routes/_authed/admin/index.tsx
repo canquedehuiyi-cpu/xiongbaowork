@@ -3,7 +3,6 @@ import {
   IconBuildingSkyscraper,
   IconChevronRight,
   IconLockAccess,
-  IconRadar,
   IconShieldCheck,
   IconUsers,
 } from "@tabler/icons-react";
@@ -35,7 +34,8 @@ export const Route = createFileRoute("/_authed/admin/")({
  * Grouped by what the decision is about rather than by how the code is organised.
  *
  * "What Bots can reach" went first while it had anything in it; its pages have all moved under
- * Settings (the last, credentials, to 设置 › 连接与技能 › 密钥), so the group is gone.
+ * Settings (the last, credentials, to 设置 › 连接与技能 › 密钥), so the group is gone. So is "What
+ * Bots can do": its one page, check-ins, moved to 设置 › 主动与通知.
  */
 const SECTIONS: {
   title: string;
@@ -48,18 +48,7 @@ const SECTIONS: {
   }[];
 }[] = [
   // 「员工能碰到什么」一组的最后一页搬进了 设置 › 连接与技能 › 密钥（Task 25，U19），整组随之去掉。
-  {
-    title: "员工能做什么",
-    description: "所有员工的主动巡检。",
-    items: [
-      {
-        title: "主动巡检",
-        description: "开关主动巡检、限制频率，并查看大家多常接手员工提出的事。",
-        icon: IconRadar,
-        linkOptions: { to: "/admin/proactive" },
-      },
-    ],
-  },
+  // 「员工能做什么」一组只有主动巡检，它搬进了 设置 › 主动与通知 › 团队的主动巡检（Task 26，U53），整组随之去掉。
   {
     title: "谁能进来",
     description: "",

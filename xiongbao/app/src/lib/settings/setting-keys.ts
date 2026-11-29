@@ -48,4 +48,7 @@ export const SETTING_KEYS: readonly string[] = [
   // 一段的键名照 brief 原样（`logins`），键名规则里的点分段因此可以没有。
   "learning.enabled",
   "logins",
+  // 主动与通知（Task 26）：团队的主动巡检里「每日上限」那一行打开对话框，写 `proactiveDailyRuns`。同一节的
+  // 「主动巡检」一行只读组织层的 `capability.proactive`，不带键（开关在权限里，§5.4）。
+  "enterprise.proactiveDailyRuns",
 ];

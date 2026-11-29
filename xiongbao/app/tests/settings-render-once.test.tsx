@@ -29,6 +29,8 @@ const PAGES: readonly string[] = [
   "/settings/connections/logins",
   "/settings/connections/keys",
   "/settings/connections/keys/new",
+  // Task 26：主动与通知（团队的主动巡检的每日上限 `enterprise.proactiveDailyRuns`）。
+  "/settings/notifications",
 ];
 
 /**

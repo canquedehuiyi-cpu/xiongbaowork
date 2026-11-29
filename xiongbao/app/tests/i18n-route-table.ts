@@ -622,7 +622,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/settings/connections/apps/browse.arcade.tsx",
       "_authed/admin/enterprise.tsx",
       "_authed/admin/people.tsx",
-      "_authed/admin/proactive.tsx",
       "_authed/onboarding.tsx",
       "_authed/settings/approvals/audit.tsx",
       "_authed/settings/approvals/what-if.tsx",

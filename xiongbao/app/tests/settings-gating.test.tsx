@@ -191,11 +191,11 @@ describe("renderAt 夹具", () => {
   }, 60000);
 
   test("角色是读出来的：管理员留在 /admin，成员被送回首页", async () => {
-    const admin = await renderAt("/admin/proactive", "team-admin");
-    expect(admin.finalHref()).toBe("/admin/proactive");
+    const admin = await renderAt("/admin/people", "team-admin");
+    expect(admin.finalHref()).toBe("/admin/people");
     cleanup();
     queryClient.clear();
-    const member = await renderAt("/admin/proactive", "team-member");
+    const member = await renderAt("/admin/people", "team-member");
     expect(member.finalHref()).toBe("/");
   }, 60000);
 });

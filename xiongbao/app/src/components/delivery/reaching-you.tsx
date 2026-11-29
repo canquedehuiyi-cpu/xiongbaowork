@@ -177,7 +177,7 @@ export function ReachingYou({ agentId: fixedBot }: { agentId?: string }) {
             className="text-foreground underline underline-offset-4"
             to="/settings/notifications"
           >
-            设置 › 通知
+            设置 › 主动与通知
           </Link>
           里。
         </p>

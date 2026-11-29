@@ -1,10 +1,17 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryList, RememberFact } from "@/components/memory/memories";
+import { MemoryScreen } from "@/components/memory/memory-screen";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -155,4 +162,31 @@ test("失败后重新打开「记住一条事实」是干净的", async () => {
   })) as HTMLTextAreaElement;
   expect(field.value).toBe("");
   expect(view.queryByRole("alert")).toBeNull();
+});
+
+test("记忆与信息源不再有主动巡检全员列表", async () => {
+  serving();
+  // P11：全员的主动巡检在 自主工作 里，每位员工的在它自己的页上；主动与通知链过去。
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => <MemoryScreen onQuery={() => {}} query="" />,
+    }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await router.load();
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+  expect(
+    await view.findByRole("heading", { level: 2, name: "你记住的内容" }),
+  ).toBeTruthy();
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(view.queryByRole("heading", { name: "主动巡检" })).toBeNull();
+  expect(view.queryByRole("button", { name: /开启主动巡检/ })).toBeNull();
+  expect(view.queryByText("还没有主动巡检")).toBeNull();
 });

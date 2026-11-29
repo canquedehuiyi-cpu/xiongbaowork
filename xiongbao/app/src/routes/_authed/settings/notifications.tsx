@@ -9,6 +9,7 @@ import { CheckInsSection } from "@/components/settings/check-ins";
 import { NativeDevices, RecentDeliveries } from "@/components/settings/devices";
 import { QuietHoursSection } from "@/components/settings/quiet-hours";
 import { RunNoticeSection } from "@/components/settings/run-notice";
+import { TeamCheckInsSection } from "@/components/settings/team/team-check-ins-section";
 import { UpdateRoutingSection } from "@/components/settings/update-routing";
 import { WechatBindingSection } from "@/components/settings/wechat-binding";
 import { WorkHoursSection } from "@/components/settings/work-hours";
@@ -29,12 +30,15 @@ export const Route = createFileRoute("/_authed/settings/notifications")({
  * nothing is pushed), whether your employees check in for you, and where their updates reach you, for
  * all of them at once (upstream main's three sections). Each employee's own page says how much. The @Waker overview
  * across every chat app and device stays in the main navigation; this page links to it.
+ *
+ * 主动与通知（spec §5.3.6，C01）：团队版管理员在页尾多「团队的主动巡检」（`#team-check-ins`，N34–N36，原来的
+ * 管理 › 主动巡检）。
  */
 function NotificationsPage() {
   return (
     <PageShell
       description="你的作息、你不在时在哪里收到员工的更新，以及员工要不要替你主动巡检。每位员工的更新频率在它自己的页面上设置。"
-      title="通知"
+      title="主动与通知"
     >
       <WorkHoursSection />
       <QuietHoursSection />
@@ -63,6 +67,7 @@ function NotificationsPage() {
           </Item>
         </PageRows>
       </PageSection>
+      <TeamCheckInsSection />
     </PageShell>
   );
 }
