@@ -286,14 +286,15 @@ describe("WorkbenchFrame", () => {
     expect(list.queryByText("管理")).toBeNull();
   });
 
-  test("管理员的工作台列表栏里有管理", async () => {
+  test("管理员的工作台列表栏里也没有管理（管理后台解散，A09）", async () => {
     const { view, user } = renderFrame("/", admin);
     await view.findByText("首页内容");
     await user.click(rail(view).getByRole("button", { name: "工作台" }));
     const list = within(view.getByRole("complementary", { name: "列表栏" }));
-    expect(
-      (await list.findByRole("link", { name: "管理" })).getAttribute("href"),
-    ).toBe("/settings/team");
+    expect(await list.findByRole("link", { name: "组团流程" })).toBeTruthy();
+    await settleReactWork();
+    expect(list.queryByRole("link", { name: "管理" })).toBeNull();
+    expect(list.queryByText("管理")).toBeNull();
   });
 
   test("点「我」落到 /me，列表栏是取代账户菜单的那份菜单", async () => {

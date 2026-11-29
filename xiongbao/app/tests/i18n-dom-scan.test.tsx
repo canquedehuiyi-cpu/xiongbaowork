@@ -59,7 +59,6 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as Admin } from "@/routes/_authed/admin/index";
 import { Route as SettingsBoundaries } from "@/routes/_authed/settings/approvals/boundaries";
 import { Route as SettingsBoundaryDetail } from "@/routes/_authed/settings/approvals/boundaries_.$index";
 import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approvals/boundaries_.new";
@@ -148,7 +147,6 @@ const REVEAL_MS = 400;
  * 「盖到没有」由 `i18n-route-coverage.test.ts` 算账；这里只负责把它们画出来。
  */
 const ROUTES = new Map<string, unknown>([
-  ["/admin", Admin],
   ["/approvals", Approvals],
   ["/autonomous", Autonomous],
   ["/bot", Bot],

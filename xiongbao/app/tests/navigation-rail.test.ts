@@ -29,7 +29,9 @@ const CASES: [string, string][] = [
   ["/pipelines", "work"],
   ["/team-bots", "work"],
   ["/approvals", "work"],
-  ["/admin/platform", "work"],
+  // 管理后台解散（Task 28）：团队管理和它的子页在设置里，亮「我」。
+  ["/settings/team", "me"],
+  ["/settings/team/platform", "me"],
   ["/workbench", "work"],
   ["/settings", "me"],
   ["/settings/plans", "me"],
@@ -40,4 +42,10 @@ const CASES: [string, string][] = [
 test("railForPath 按归属表返回入口", () => {
   for (const [path, rail] of CASES)
     expect([path, railForPath(path)]).toEqual([path, rail]);
+});
+
+test("入口栏归属表里没有 /admin：那一族地址都转走了，不再归工作台", () => {
+  // 认不出的地址归消息；/admin 不再被当成工作台的页（§5.2 入口栏归属）。
+  for (const path of ["/admin", "/admin/platform", "/admin/whatever"])
+    expect([path, railForPath(path)]).toEqual([path, "msg"]);
 });

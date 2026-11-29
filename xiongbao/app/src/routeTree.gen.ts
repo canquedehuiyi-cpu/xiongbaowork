@@ -38,9 +38,7 @@ import { Route as AuthedAppTasksRouteImport } from './routes/_authed/_app/tasks'
 import { Route as AuthedAppTeamBotsRouteImport } from './routes/_authed/_app/team-bots'
 import { Route as AuthedAppWakersRouteImport } from './routes/_authed/_app/wakers'
 import { Route as AuthedAppWorkbenchRouteImport } from './routes/_authed/_app/workbench'
-import { Route as AuthedAdminIndexRouteImport } from './routes/_authed/admin/index'
 import { Route as AuthedAdminSplatRouteImport } from './routes/_authed/admin/$'
-import { Route as AuthedAdminEnterpriseRouteImport } from './routes/_authed/admin/enterprise'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsSplatRouteImport } from './routes/_authed/settings/$'
 import { Route as AuthedSettingsAboutRouteImport } from './routes/_authed/settings/about'
@@ -262,19 +260,9 @@ const AuthedAppWorkbenchRoute = AuthedAppWorkbenchRouteImport.update({
   path: '/workbench',
   getParentRoute: () => AuthedAppRoute,
 } as any)
-const AuthedAdminIndexRoute = AuthedAdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
 const AuthedAdminSplatRoute = AuthedAdminSplatRouteImport.update({
   id: '/$',
   path: '/$',
-  getParentRoute: () => AuthedAdminRouteRoute,
-} as any)
-const AuthedAdminEnterpriseRoute = AuthedAdminEnterpriseRouteImport.update({
-  id: '/enterprise',
-  path: '/enterprise',
   getParentRoute: () => AuthedAdminRouteRoute,
 } as any)
 const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
@@ -743,7 +731,6 @@ export interface FileRoutesByFullPath {
   '/wakers': typeof AuthedAppWakersRoute
   '/workbench': typeof AuthedAppWorkbenchRoute
   '/admin/$': typeof AuthedAdminSplatRoute
-  '/admin/enterprise': typeof AuthedAdminEnterpriseRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -752,7 +739,6 @@ export interface FileRoutesByFullPath {
   '/settings/plans': typeof AuthedSettingsPlansRoute
   '/settings/setup': typeof AuthedSettingsSetupRoute
   '/sign-in/$requestId': typeof AuthedSignInRequestIdRoute
-  '/admin/': typeof AuthedAdminIndexRoute
   '/settings/': typeof AuthedSettingsIndexRoute
   '/assemble/$agentId': typeof AuthedAppAssembleAgentIdRoute
   '/capabilities/$': typeof AuthedAppCapabilitiesSplatRoute
@@ -825,6 +811,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AuthedAppIndexRoute
   '/sign': typeof SignRoute
+  '/admin': typeof AuthedAdminRouteRouteWithChildren
   '/onboarding': typeof AuthedOnboardingRoute
   '/approvals': typeof AuthedAppApprovalsRoute
   '/autonomous': typeof AuthedAppAutonomousRoute
@@ -848,7 +835,6 @@ export interface FileRoutesByTo {
   '/wakers': typeof AuthedAppWakersRoute
   '/workbench': typeof AuthedAppWorkbenchRoute
   '/admin/$': typeof AuthedAdminSplatRoute
-  '/admin/enterprise': typeof AuthedAdminEnterpriseRoute
   '/settings/$': typeof AuthedSettingsSplatRoute
   '/settings/about': typeof AuthedSettingsAboutRoute
   '/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -857,7 +843,6 @@ export interface FileRoutesByTo {
   '/settings/plans': typeof AuthedSettingsPlansRoute
   '/settings/setup': typeof AuthedSettingsSetupRoute
   '/sign-in/$requestId': typeof AuthedSignInRequestIdRoute
-  '/admin': typeof AuthedAdminIndexRoute
   '/settings': typeof AuthedSettingsIndexRoute
   '/assemble/$agentId': typeof AuthedAppAssembleAgentIdRoute
   '/capabilities/$': typeof AuthedAppCapabilitiesSplatRoute
@@ -958,7 +943,6 @@ export interface FileRoutesById {
   '/_authed/_app/wakers': typeof AuthedAppWakersRoute
   '/_authed/_app/workbench': typeof AuthedAppWorkbenchRoute
   '/_authed/admin/$': typeof AuthedAdminSplatRoute
-  '/_authed/admin/enterprise': typeof AuthedAdminEnterpriseRoute
   '/_authed/settings/$': typeof AuthedSettingsSplatRoute
   '/_authed/settings/about': typeof AuthedSettingsAboutRoute
   '/_authed/settings/devices': typeof AuthedSettingsDevicesRoute
@@ -968,7 +952,6 @@ export interface FileRoutesById {
   '/_authed/settings/setup': typeof AuthedSettingsSetupRoute
   '/_authed/sign-in/$requestId': typeof AuthedSignInRequestIdRoute
   '/_authed/_app/': typeof AuthedAppIndexRoute
-  '/_authed/admin/': typeof AuthedAdminIndexRoute
   '/_authed/settings/': typeof AuthedSettingsIndexRoute
   '/_authed/_app/assemble/$agentId': typeof AuthedAppAssembleAgentIdRoute
   '/_authed/_app/capabilities/$': typeof AuthedAppCapabilitiesSplatRoute
@@ -1069,7 +1052,6 @@ export interface FileRouteTypes {
     | '/wakers'
     | '/workbench'
     | '/admin/$'
-    | '/admin/enterprise'
     | '/settings/$'
     | '/settings/about'
     | '/settings/devices'
@@ -1078,7 +1060,6 @@ export interface FileRouteTypes {
     | '/settings/plans'
     | '/settings/setup'
     | '/sign-in/$requestId'
-    | '/admin/'
     | '/settings/'
     | '/assemble/$agentId'
     | '/capabilities/$'
@@ -1151,6 +1132,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/sign'
+    | '/admin'
     | '/onboarding'
     | '/approvals'
     | '/autonomous'
@@ -1174,7 +1156,6 @@ export interface FileRouteTypes {
     | '/wakers'
     | '/workbench'
     | '/admin/$'
-    | '/admin/enterprise'
     | '/settings/$'
     | '/settings/about'
     | '/settings/devices'
@@ -1183,7 +1164,6 @@ export interface FileRouteTypes {
     | '/settings/plans'
     | '/settings/setup'
     | '/sign-in/$requestId'
-    | '/admin'
     | '/settings'
     | '/assemble/$agentId'
     | '/capabilities/$'
@@ -1283,7 +1263,6 @@ export interface FileRouteTypes {
     | '/_authed/_app/wakers'
     | '/_authed/_app/workbench'
     | '/_authed/admin/$'
-    | '/_authed/admin/enterprise'
     | '/_authed/settings/$'
     | '/_authed/settings/about'
     | '/_authed/settings/devices'
@@ -1293,7 +1272,6 @@ export interface FileRouteTypes {
     | '/_authed/settings/setup'
     | '/_authed/sign-in/$requestId'
     | '/_authed/_app/'
-    | '/_authed/admin/'
     | '/_authed/settings/'
     | '/_authed/_app/assemble/$agentId'
     | '/_authed/_app/capabilities/$'
@@ -1574,25 +1552,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAppWorkbenchRouteImport
       parentRoute: typeof AuthedAppRoute
     }
-    '/_authed/admin/': {
-      id: '/_authed/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AuthedAdminIndexRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
     '/_authed/admin/$': {
       id: '/_authed/admin/$'
       path: '/$'
       fullPath: '/admin/$'
       preLoaderRoute: typeof AuthedAdminSplatRouteImport
-      parentRoute: typeof AuthedAdminRouteRoute
-    }
-    '/_authed/admin/enterprise': {
-      id: '/_authed/admin/enterprise'
-      path: '/enterprise'
-      fullPath: '/admin/enterprise'
-      preLoaderRoute: typeof AuthedAdminEnterpriseRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
     }
     '/_authed/settings/': {
@@ -2132,14 +2096,10 @@ declare module '@tanstack/react-router' {
 
 interface AuthedAdminRouteRouteChildren {
   AuthedAdminSplatRoute: typeof AuthedAdminSplatRoute
-  AuthedAdminEnterpriseRoute: typeof AuthedAdminEnterpriseRoute
-  AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
 }
 
 const AuthedAdminRouteRouteChildren: AuthedAdminRouteRouteChildren = {
   AuthedAdminSplatRoute: AuthedAdminSplatRoute,
-  AuthedAdminEnterpriseRoute: AuthedAdminEnterpriseRoute,
-  AuthedAdminIndexRoute: AuthedAdminIndexRoute,
 }
 
 const AuthedAdminRouteRouteWithChildren =

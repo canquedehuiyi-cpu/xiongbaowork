@@ -465,7 +465,7 @@ test("the account menu: 我的分身, 套餐与用量 with the plan, 设置, 主
   expect(view.queryByRole("link", { name: "小管家" })).toBeNull();
 });
 
-test("an administrator's menu also offers 管理, after 设置", async () => {
+test("an administrator's menu is the same: no 管理 (管理后台解散, A32)", async () => {
   const view = renderSidebar("/", undefined, { role: "admin" });
   await userEvent.click(
     await view.findByRole("button", { name: "账户：熊宝用户" }),
@@ -475,14 +475,10 @@ test("an administrator's menu also offers 管理, after 设置", async () => {
     "我的分身",
     "套餐与用量专业版",
     "设置",
-    "管理",
     "主题",
     "语言",
     "退出登录",
   ]);
-  expect(hrefOf(within(menu).getByRole("menuitem", { name: "管理" }))).toBe(
-    "/settings/team",
-  );
 });
 
 test("with no 分身 to open and no sign-in to end, the menu leaves both out", async () => {

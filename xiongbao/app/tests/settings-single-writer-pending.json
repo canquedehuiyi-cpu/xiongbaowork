@@ -1,11 +1,1 @@
-[
-  {
-    "mutation": "setCapabilityMutationOptions",
-    "key": "(动态)",
-    "files": [
-      "app/src/components/admin/controls/capabilities-section.tsx",
-      "app/src/routes/_authed/admin/enterprise.tsx"
-    ],
-    "reason": "待并入：能力开关在话题页上只剩团队管理 › 权限一节（capabilities-section.tsx）一个写入点（Task 27）；剩下的是企业管控页的能力两节（O05、O06，地址已由 U57 转走、页面打不开），随 Task 28 删除 enterprise.tsx 后删除本条"
-  }
-]
+[]

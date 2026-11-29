@@ -431,14 +431,13 @@ test("the account row names who is signed in and opens the account menu upward",
   );
 });
 
-test("an administrator's menu also offers 管理", async () => {
+test("an administrator's menu is the same: no 管理 (管理后台解散, A32)", async () => {
   const { view } = renderShell("/tasks", { role: "admin" });
   const menu = await openAccountMenu(view);
   expect(within(menu).getAllByRole("menuitem").map(textOf)).toEqual([
     "我的分身",
     "套餐与用量专业版",
     "设置",
-    "管理",
     "主题",
     "语言",
     "退出登录",

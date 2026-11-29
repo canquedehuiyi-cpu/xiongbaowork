@@ -788,7 +788,6 @@ describe("every XiongBao surface stays reachable", () => {
     [/^连接$/, "/settings/connections/apps"],
     [/^组团流程$/, "/pipelines"],
     [/^套餐与用量$/, "/settings/plans"],
-    [/^管理$/, "/settings/team"],
     [/^设置$/, "/settings"],
   ];
 
@@ -896,8 +895,8 @@ describe("every XiongBao surface stays reachable", () => {
     },
   );
 
-  test("Admin is offered only to administrators", async () => {
-    serve({ role: "user" });
+  test("管理后台解散（Task 28）：管理员的菜单里也没有「管理」", async () => {
+    serve({ role: "admin" });
     renderAt("/s/activity");
     const menu = within(await openMenu());
     await menu.findByRole("link", { name: /^设置$/ });

@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  managePaths,
-  personalAdminRedirect,
-  personalAppsAddress,
-} from "@/lib/manage-paths";
+import * as manage from "@/lib/manage-paths";
+import { managePaths, personalAppsAddress } from "@/lib/manage-paths";
 
 /** The address a link goes to: its route with the params put in. */
 function href(link: {
@@ -19,10 +16,10 @@ function href(link: {
 }
 
 /*
- * 团队版在「管理」下；个人版（M5b 起与上游一致）应用在「连接」，其余在设置的个人版分页。
+ * 两个版本都在设置的话题页下（管理后台解散，Task 28）；只在确有差别的几处（团队的一节对个人版的一节）不同。
  */
 describe("where the pages a person manages live", () => {
-  test("in the team edition, under Admin", () => {
+  test("in the team edition, under Settings", () => {
     const paths = managePaths("team");
     // 列表是连接子页里团队的应用一节（U11，Task 21）；应用页、工具页、员工页与目录页都在它下面（Task 22）。
     expect(href(paths.plugins())).toBe("/settings/connections/apps#team-apps");
@@ -135,25 +132,7 @@ describe("where the pages a person manages live", () => {
     expect(href(personal.providers())).toBe("/settings/models#model-library");
   });
 
-  test("an old Admin address goes to the same page in the personal edition", () => {
-    expect(personalAdminRedirect("/admin/plugins")).toBe(
-      "/settings/connections/apps",
-    );
-    expect(personalAdminRedirect("/admin/plugins/notion")).toBe(
-      "/settings/connections/apps/notion",
-    );
-    expect(personalAdminRedirect("/admin/plugins/composio")).toBe(
-      "/settings/connections/apps/browse/composio",
-    );
-    // 密钥的旧地址归 SETTINGS_MOVES（U19、U20），这张表不再写它。
-    expect(personalAdminRedirect("/admin/credentials/new")).toBe("/settings");
-    // 技能的旧地址归 SETTINGS_MOVES（U23–U25），这张表不再写它。
-    expect(personalAdminRedirect("/admin/skills/new")).toBe("/settings");
-    // 审计的旧地址归 SETTINGS_MOVES（U48），这张表不再写它。
-    expect(personalAdminRedirect("/admin/audit")).toBe("/settings");
-    // 电脑页的旧地址归 SETTINGS_MOVES（U51），这张表不再写它。
-    expect(personalAdminRedirect("/admin/computers")).toBe("/settings");
-    expect(personalAdminRedirect("/admin/enterprise")).toBe("/settings");
+  test("personalAppsAddress：个人版旧的应用地址换成连接下面的同一页（U16）", () => {
     expect(personalAppsAddress("/arcade/")).toBe(
       "/settings/connections/apps/browse/arcade",
     );
@@ -163,5 +142,47 @@ describe("where the pages a person manages live", () => {
     expect(personalAppsAddress("notion/tools/search")).toBe(
       "/settings/connections/apps/notion/tools/search",
     );
+  });
+
+  test("managePaths 两个版本都没有 /admin 地址；personalAdminRedirect 删了", () => {
+    // 旧的 /admin 地址只由 SETTINGS_MOVES 接（§7）；这里不再有第二张表。
+    expect("personalAdminRedirect" in manage).toBe(false);
+    expect("MOVED" in manage).toBe(false);
+    for (const edition of ["team", "personal"] as const) {
+      const paths = managePaths(edition);
+      const links = [
+        paths.plugins(),
+        paths.pluginsBack().linkProps,
+        paths.plugin("notion"),
+        paths.pluginTool("notion", "search"),
+        paths.pluginBot("notion", "bot-1"),
+        paths.brokerDirectory("composio"),
+        paths.brokerDirectory("arcade"),
+        paths.skills(),
+        paths.newSkill(),
+        paths.skill("triage"),
+        paths.credentials(),
+        paths.newCredential(),
+        paths.computers(),
+        paths.audit(),
+        paths.reviewerGuidance(),
+        paths.describeTeamRules(),
+        paths.boundaries(),
+        paths.whatIf(),
+        paths.capabilities(),
+        paths.modelLibrary(),
+        paths.providers(),
+      ].map(href);
+      expect(links.filter((link) => !link.startsWith("/settings"))).toEqual([]);
+      expect(paths.edition).toBe(edition);
+    }
+    expect(managePaths("team").deploymentName).toBe("本部署");
+  });
+
+  test("「使用员工」的开关：团队版在团队管理的权限一节，个人版回设置", () => {
+    expect(href(managePaths("team").capabilities())).toBe(
+      "/settings/team#permissions",
+    );
+    expect(href(managePaths("personal").capabilities())).toBe("/settings");
   });
 });

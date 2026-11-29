@@ -98,7 +98,7 @@ function navLink(item: NavigationItem, detail?: string): MeLink {
  *
  * 套餐名来自现在的套餐查询（`planSummaryQueryOptions`，和原账户菜单、套餐页共用缓存），已配对几台电脑来自设备列表
  * （`devicesSummaryQueryOptions`，和电脑与设备页共用缓存但不轮询），
- * 员工数来自员工列表，「管理」只在导航清单给了这个人管理项时才有（按角色和版本筛过）。加入日期服务端不给，
+ * 员工数来自员工列表。「管理」一行随管理后台解散删了（A27）：团队管理在设置侧栏里。加入日期服务端不给，
  * 所以不写。
  */
 export function useMeMenu(): MeMenu {
@@ -116,7 +116,6 @@ export function useMeMenu(): MeMenu {
   const plan = quota?.plan?.name;
   const plans = navigation.find((item) => item.id === "plans");
   const settings = navigation.find((item) => item.id === "settings");
-  const adminItem = navigation.find((item) => item.id === "admin");
 
   const profile: MeLink[] = [
     {
@@ -182,7 +181,6 @@ export function useMeMenu(): MeMenu {
       claims: false,
     },
     ...(settings ? [navLink(settings, "全部设置")] : []),
-    ...(adminItem ? [navLink(adminItem, "仅管理员")] : []),
   ];
 
   return {
@@ -280,7 +278,7 @@ const menuClassName = cn(
 
 /**
  * 「我」页面（`/me`，设计稿「我」那一屏）：个人卡（头像、名字、套餐徽标、已召唤几位员工），下面分组的菜单
- * 取代原来的账户菜单——个人资料、我的分身、电脑与设备、主动与通知；套餐与用量、外观、设置，管理员多一行「管理」；
+ * 取代原来的账户菜单——个人资料、我的分身、电脑与设备、主动与通知；套餐与用量、外观、设置；
  * 最后是退出登录（只在有登录可退的部署上）。
  */
 export function MePage() {

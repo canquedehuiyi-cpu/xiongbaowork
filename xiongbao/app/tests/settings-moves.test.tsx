@@ -320,25 +320,27 @@ test(
 );
 
 test(
-  "表里没有的 /admin/<未知> 对管理员也走 notFound，不画空页",
+  "§7 表外的 /admin/whatever 送 /settings/team，不是空页",
   async () => {
-    queryClient.setQueryData(authKeys.currentUser(), {
-      ...member,
-      role: "admin",
-    });
-    const router = createRouter({
-      routeTree,
-      context: { queryClient },
-      history: createMemoryHistory({ initialEntries: ["/admin/no-such-page"] }),
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router as never} />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"), LOAD);
+    // 管理后台解散（Task 28，§5.10）：表外的 /admin 地址不再走 notFound 回首页，落到团队管理；
+    // 成员和个人版到那里再被团队管理的守卫送回 /settings。
+    const admin = await renderAt("/admin/whatever", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/team");
+    expect(admin.container.querySelector("h1")?.textContent).toBe("团队管理");
+    cleanup();
+    queryClient.clear();
+    const nested = await renderAt("/admin/no/such/page?x=1", "team-admin");
+    expect(nested.finalHref()).toBe("/settings/team");
+    cleanup();
+    queryClient.clear();
+    const member = await renderAt("/admin/whatever", "team-member");
+    expect(member.finalHref()).toBe("/settings");
+    cleanup();
+    queryClient.clear();
+    const personal = await renderAt("/admin/whatever", "personal");
+    expect(personal.finalHref()).toBe("/settings");
   },
-  TEST_MS,
+  TEST_MS * 4,
 );
 
 /* -------------------- U51、U52：电脑页并进电脑与设备（Task 6） -------------------- */
@@ -1302,14 +1304,56 @@ test(
 );
 
 test(
-  "成员和个人版打开 /admin/people：U54 → /settings/team/people → /settings",
+  "成员打开 /admin/people：U54 → /settings/team/people → /settings",
   async () => {
     const member = await renderAt("/admin/people", "team-member");
     expect(member.finalHref()).toBe("/settings");
+  },
+  TEST_MS * 2,
+);
+
+/* ---------------- U18：管理后台解散，/admin 本身落到团队管理（Task 28） ---------------- */
+
+test(
+  "U18 /admin 管理员去 /settings/team；成员再被送回 /settings",
+  async () => {
+    const admin = await renderAt("/admin", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/team");
+    expect(admin.container.querySelector("h1")?.textContent).toBe("团队管理");
     cleanup();
     queryClient.clear();
+    const member = await renderAt("/admin", "team-member");
+    expect(member.finalHref()).toBe("/settings");
+    expect(member.container.querySelector("h1")?.textContent).toBe(
+      "账户与外观",
+    );
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "个人版打开 /admin/people：U54 → /settings/team/people → /settings（与今天结果一样）",
+  async () => {
     const personal = await renderAt("/admin/people", "personal");
     expect(personal.finalHref()).toBe("/settings");
+    cleanup();
+    queryClient.clear();
+    const root = await renderAt("/admin", "personal");
+    expect(root.finalHref()).toBe("/settings");
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "动作推演和部署清单的 /admin 地址照旧接得住，查询参数不丢",
+  async () => {
+    // 3.2：管理员路由不再自己判断版本和角色，只问旧地址表；表里的行照旧转，列出的参数照旧带着。
+    const whatIf = await renderAt("/admin/what-if?action=a1", "team-admin");
+    expect(whatIf.finalHref()).toBe("/settings/approvals/what-if?action=a1");
+    cleanup();
+    queryClient.clear();
+    const audit = await renderAt("/admin/audit?bot=b1", "team-admin");
+    expect(audit.finalHref()).toBe("/settings/approvals/audit?bot=b1");
   },
   TEST_MS * 2,
 );

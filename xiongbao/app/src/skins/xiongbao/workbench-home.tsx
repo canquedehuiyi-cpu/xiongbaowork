@@ -34,8 +34,7 @@ import { automationListQueryOptions } from "@/lib/automations/queries";
 import { autonomousOverviewQueryOptions } from "@/lib/autonomous/queries";
 import { buildEntries } from "@/lib/autonomous/unified";
 import { client } from "@/lib/client";
-import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
-import { navigationFor } from "@/lib/navigation";
+import { shows, useSettingsAudience } from "@/lib/settings/audience";
 import { cn } from "@/lib/utils";
 import {
   COMPLETED_STATUSES,
@@ -223,7 +222,10 @@ const MORE_TILES: readonly Tile[] = [
   },
 ];
 
-/** 管理区（仅管理员）：团队的模型、审计、平台设置，各自落到它们现在的那一页。 */
+/**
+ * 管理磁贴（仅团队版管理员）：快捷入口，各自落到设置里唯一的那一页（§5.2、第十四节问题 2 选 A）。管理区标题
+ * 随管理后台解散删了（§8），三张磁贴排在应用格子的最后，第二行写「仅管理员」。
+ */
 const ADMIN_TILES: readonly Tile[] = [
   {
     id: "models",
@@ -244,7 +246,8 @@ const ADMIN_TILES: readonly Tile[] = [
   },
   {
     id: "platform",
-    label: "平台设置",
+    // A18：平台设置、平台、平台管理三个名字合一（§5.8）。
+    label: "平台管理",
     detail: "仅管理员",
     icon: IconSettings,
     tone: "--wb-app-admin",
@@ -308,21 +311,17 @@ const sectionTitleClassName = cn(
 );
 
 /**
- * 管理区给不给：沿用导航清单的判断（`navigationFor`，管理员才有、个人版没有）。版本读到之前不当成团队版
- * 先画出来，免得个人版的管理员看见它一闪。
+ * 管理磁贴给不给：与设置里团队版管理员的节同一个判断（`useSettingsAudience`）。用户和版本都读完之前不画，
+ * 免得个人版的管理员看见它一闪；版本读不到按团队版。
  */
 function useAdminSection(): boolean {
-  const user = useQuery(currentUserQueryOptions()).data;
-  const capabilities = useQuery(deploymentCapabilitiesQueryOptions()).data;
-  if (!capabilities) return false;
-  return navigationFor(user?.role, capabilities.edition ?? "team").some(
-    (item) => item.id === "admin",
-  );
+  return shows({ who: "team-admin", edition: "team" }, useSettingsAudience());
 }
 
 /**
  * 工作台首页（`/workbench`，设计稿工作台那一屏）：按本地时间问好；今日四个数（在岗员工、今日完成、等你
- * 确认、今晚定时任务）；今日动态（今天做完的任务，按时间倒序，最多 10 条）；应用格子；管理员多一块「管理」。
+ * 确认、今晚定时任务）；今日动态（今天做完的任务，按时间倒序，最多 10 条）；应用格子，团队版管理员在格子最后
+ * 多三张管理磁贴。
  * 「整理今日日报」先不做（规格「不做」）。
  *
  * 每个数只在它的来源读到后才画；还在读或读不到都是「—」，不编 0。今日口径见 `lib/workbench/today.ts`。
@@ -389,7 +388,11 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
 
   const name = user?.name?.trim() || user?.email || "";
   const hello = greetingFor(now);
-  const apps = [...APP_TILES, ...MORE_TILES];
+  const apps = [
+    ...APP_TILES,
+    ...MORE_TILES,
+    ...(adminSection ? ADMIN_TILES : []),
+  ];
 
   return (
     <div
@@ -503,19 +506,6 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
               ))}
             </ul>
           </section>
-
-          {adminSection ? (
-            <section aria-labelledby="workbench-admin-title">
-              <h2 className={sectionTitleClassName} id="workbench-admin-title">
-                管理
-              </h2>
-              <ul className={tileGridClassName}>
-                {ADMIN_TILES.map((tile) => (
-                  <TileLink key={tile.id} tile={tile} />
-                ))}
-              </ul>
-            </section>
-          ) : null}
         </div>
       </div>
     </div>

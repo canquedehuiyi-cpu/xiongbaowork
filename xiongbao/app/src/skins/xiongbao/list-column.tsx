@@ -158,19 +158,14 @@ function ContactsList() {
 }
 
 /**
- * 工作台：归「工作台」的导航项。常用（主导航）在前，更多（组团流程、团队 Bot、审批）在后，
- * 管理区只给能打开它的人（`useNavigationItems` 已经按角色和版本筛过）。
+ * 工作台：归「工作台」的导航项。常用（主导航）在前，更多（组团流程、团队 Bot、审批）在后。
+ * 「管理」标题和行随管理后台解散删了（A09）：团队管理在设置侧栏里。
  */
 function WorkList() {
   const pathname = usePathname();
   const work = useNavigationItems().filter((item) => item.rail === "work");
-  const primary = work.filter(
-    (item) => item.section === "primary" && !item.adminOnly,
-  );
-  const more = work.filter(
-    (item) => item.section !== "primary" && !item.adminOnly,
-  );
-  const admin = work.filter((item) => item.adminOnly);
+  const primary = work.filter((item) => item.section === "primary");
+  const more = work.filter((item) => item.section !== "primary");
   const navRow = (item: NavigationItem) => (
     <LinkRow
       current={navigationOwns(item, pathname)}
@@ -216,19 +211,6 @@ function WorkList() {
             />
           ))}
         </ul>
-        {admin.length > 0 ? (
-          <>
-            <div className={sectionClassName} id="workbench-list-admin">
-              管理
-            </div>
-            <ul
-              aria-labelledby="workbench-list-admin"
-              className="m-0 flex list-none flex-col p-0"
-            >
-              {admin.map(navRow)}
-            </ul>
-          </>
-        ) : null}
       </nav>
     </>
   );

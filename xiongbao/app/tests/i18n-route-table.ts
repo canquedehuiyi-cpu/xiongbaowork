@@ -148,7 +148,6 @@ const SCAN_TEAM_ENTERPRISE = JSON.stringify({
 });
 
 export const SCANNED: readonly Scanned[] = [
-  { at: "/admin", file: "_authed/admin/index.tsx" },
   {
     at: "/settings/approvals/boundaries/new",
     file: "_authed/settings/approvals/boundaries_.new.tsx",
@@ -629,7 +628,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/capabilities.tsx",
       "_authed.tsx",
       "_authed/_app.tsx",
-      "_authed/admin/route.tsx",
       "_authed/settings/route.tsx",
     ],
   },
@@ -648,6 +646,8 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/routines.tsx",
       "_authed/_app/skills.tsx",
       "_authed/_app/wakers.tsx",
+      // 管理后台解散（Task 28）：`/admin` 一族先问旧地址表，表外的送团队管理，两个文件都不画东西。
+      "_authed/admin/route.tsx",
       "_authed/admin/$.tsx",
       "_authed/settings/$.tsx",
       "_authed/settings/connected-accounts/index.tsx",
@@ -679,7 +679,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/routines_.new.tsx",
       // 浏览应用的 Arcade 目录：要一个跑 Arcade 的部署才画得出来，否则送回连接子页。
       "_authed/settings/connections/apps/browse.arcade.tsx",
-      "_authed/admin/enterprise.tsx",
       "_authed/onboarding.tsx",
       "_authed/settings/approvals/audit.tsx",
       "_authed/settings/approvals/what-if.tsx",

@@ -112,8 +112,8 @@ export type CompactOutcome =
   /** 企业管控不让这位员工调用模型（403，管控读不到时 503）：`message` 是服务器给的中文原因，没给时为兜底句。 */
   | { status: "refused"; reason: "refused"; message: string };
 
-/** 服务器没给原因时，企业管控拒绝压缩的兜底说法。 */
-export const POLICY_REFUSED_FALLBACK = "企业管控不允许这位员工现在调用模型。";
+/** 服务器没给原因时，团队设置拒绝压缩的兜底说法（企业管控那一页已拆散，§5.10）。 */
+export const POLICY_REFUSED_FALLBACK = "团队设置不允许这位员工现在调用模型。";
 
 const REFUSALS = new Set(["external", "in_progress", "too_short", "failed"]);
 

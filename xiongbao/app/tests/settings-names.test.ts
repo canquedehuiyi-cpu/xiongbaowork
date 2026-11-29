@@ -47,10 +47,22 @@ const RETIRED: readonly string[] = [
   "已保存的凭据",
   "插件市场",
   "写一个技能",
+  // 管理后台和企业管控解散（Task 28，§5.8、§5.10）：企业管控拆进团队管理和各话题页；「按角色和分组覆盖」统一成
+  // 「按角色和用户组例外设置」；磁贴「平台设置」改名「平台管理」。「模型与套餐」「模型白名单」「模型提供方」上面
+  // 已收（Task 19）。
+  "企业管控",
+  "平台设置",
+  "按角色和分组覆盖",
   // 员工确认卡的旧名（§5.6、T01：标题 Approval → 向你确认；默认按钮 批准 / 拒绝 → 同意 / 不同意）不收进来：
   // 「Approval」是大量标识符的子串，JSX 文字的量具会把代码片段读成界面字符串；「批准」「拒绝」在系统审批卡
   // 和访问申请上是合法的。员工卡的标题和按钮词由 approval-card-distinction.test.tsx 管。
 ];
+
+/**
+ * 只在**整段字就是它**时才算旧名的词。「管理」作为菜单项、列表标题、首页区名退役（§5.8：我 菜单、工作台、
+ * 经典账户菜单的「管理」删除），但它是「团队管理」「管理员」等大量合法说法的子串，按字面包含扫不了，只能按整段相等扫。
+ */
+const RETIRED_EXACT: readonly string[] = ["管理"];
 
 type Kept = { file: string; text: string; reason: string };
 
@@ -158,6 +170,35 @@ const KEPT: readonly Kept[] = [
     text: "你在浏览器里登录 …，…永远看不到你的密码。",
     reason: "说的是你在厂商那边登录用的账号密码",
   },
+  // 「管理」按整段相等扫（RETIRED_EXACT）：退役的是管理后台的入口（我 菜单、工作台列表、首页区名、经典账户菜单）。
+  // 下面几处说的是管理某一位员工或某一个技能，或别的皮肤里一组导航的标题，不是管理后台。
+  {
+    file: "app/src/components/agents/agent-dialog.tsx",
+    text: "管理",
+    reason:
+      "员工设置对话框里的一节（置顶、隐藏、复制、删除这位员工），管的是这位员工",
+  },
+  {
+    file: "app/src/components/bot-profile/manage.tsx",
+    text: "管理",
+    reason: "员工资料页的一节（置顶、隐藏、复制这位员工），管的是这位员工",
+  },
+  {
+    file: "app/src/components/manage/skill-page.tsx",
+    text: "管理",
+    reason: "技能详情页的一节（删除这个技能），管的是这个技能",
+  },
+  {
+    file: "app/src/components/app-sidebar/conversation-workspace.tsx",
+    text: "管理",
+    reason: "对话栏头部员工名字旁的链接，打开这位员工的资料页",
+  },
+  {
+    file: "app/src/skins/openduet/menu-sheet.tsx",
+    text: "管理",
+    reason:
+      "OpenDuet 皮肤抽屉里收起全部导航项（员工、任务看板、自主工作等）的那一组的标题，不是管理后台的入口；管理后台那一项已从导航清单删掉",
+  },
   {
     file: "app/src/components/settings/my-devices.tsx",
     text: "我的设备",
@@ -246,12 +287,16 @@ export function uiStringsIn(file: string, source: string): UiString[] {
 function retiredHits(
   strings: UiString[],
   retired: readonly string[],
+  exact: readonly string[] = [],
 ): (UiString & { word: string })[] {
-  return strings.flatMap((entry) =>
-    retired
+  return strings.flatMap((entry) => [
+    ...retired
       .filter((word) => entry.text.includes(word))
       .map((word) => ({ ...entry, word })),
-  );
+    ...exact
+      .filter((word) => entry.text === word)
+      .map((word) => ({ ...entry, word })),
+  ]);
 }
 
 describe("量具自检：小样本", () => {
@@ -309,6 +354,23 @@ describe("量具自检：小样本", () => {
     ]);
   });
 
+  test("整段相等的旧名只在整段字就是它时才算：「团队管理」「管理员」不算", () => {
+    const tsx = [
+      "export const a = <h2>管理</h2>;",
+      'export const b = <Item title="团队管理" />;',
+      "export const c = <p>只有管理员看得到。</p>;",
+      'const d = { label: "管理" };',
+    ].join("\n");
+    expect(
+      retiredHits(uiStringsIn("x.tsx", tsx), [], ["管理"])
+        .sort((a, b) => a.number - b.number)
+        .map((hit) => [hit.number, hit.word, hit.text]),
+    ).toEqual([
+      [1, "管理", "管理"],
+      [4, "管理", "管理"],
+    ]);
+  });
+
   test("忽略注释和标识符", () => {
     const lines = new Set(hits.map((hit) => hit.number));
     for (const ignored of [1, 2, 3]) expect(lines.has(ignored)).toBe(false);
@@ -319,7 +381,7 @@ describe("界面字符串里没有旧名", () => {
   const strings = appSources().flatMap(({ file, source }) =>
     uiStringsIn(file, source),
   );
-  const hits = retiredHits(strings, RETIRED);
+  const hits = retiredHits(strings, RETIRED, RETIRED_EXACT);
   const isKept = (hit: { file: string; text: string }) =>
     KEPT.some((kept) => kept.file === hit.file && kept.text === hit.text);
 
@@ -330,6 +392,8 @@ describe("界面字符串里没有旧名", () => {
   test("旧名没有空串、没有重复", () => {
     expect(RETIRED.every((word) => word.trim().length > 0)).toBe(true);
     expect(new Set(RETIRED).size).toBe(RETIRED.length);
+    expect(RETIRED_EXACT.every((word) => word.trim().length > 0)).toBe(true);
+    expect(RETIRED_EXACT.filter((word) => RETIRED.includes(word))).toEqual([]);
   });
 
   test("没有旧名落在保留清单之外", () => {
