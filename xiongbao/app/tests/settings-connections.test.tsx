@@ -148,7 +148,7 @@ for (const audience of [
   "personal",
 ] as AudienceName[]) {
   test(
-    `${audience}：话题页「连接与技能」只有应用一节，一行进连接子页；4b 和 Task 23 的节不画空壳`,
+    `${audience}：话题页「连接与技能」有应用和应用能不能用两节，应用一行进连接子页；4b 的节不画空壳`,
     async () => {
       const { container } = await renderAt("/settings/connections", audience);
       expect(h1(container)).toBe("连接与技能");
@@ -160,10 +160,13 @@ for (const audience of [
       expect(row).toBeTruthy();
       expect(row?.textContent).toContain("连接");
       expect(row?.textContent).toMatch(/已连接 \d+ 个应用/);
-      for (const id of ["app-status", "skills", "learning", "logins", "keys"]) {
+      for (const id of ["skills", "learning", "logins", "keys"]) {
         expect(container.querySelector(`#${id}`)).toBeNull();
       }
-      expect(container.querySelectorAll("section").length).toBe(1);
+      // Task 23：应用之后是应用能不能用（`#app-status`），一共两节，顺序固定。
+      expect(
+        [...container.querySelectorAll("section")].map((part) => part.id),
+      ).toEqual(["apps", "app-status"]);
       // 侧栏亮「连接与技能」。
       const current = container.querySelector(
         'nav[aria-label="设置导航"] [aria-current="page"]',
@@ -266,13 +269,9 @@ test(
     expect(teamView.getByTestId("plugin-directory").textContent).toContain(
       "浏览应用",
     );
-    // 旧名不再出现（N21、N22）。
+    // 旧名不再出现（N21、N22）：标题、按钮、行里的任何文字都算，不只比较标题全文。
     for (const old of ["已连接", "发现插件", "浏览插件", "插件"]) {
-      expect(
-        teamView
-          .getAllByRole("heading")
-          .some((heading) => heading.textContent === old),
-      ).toBe(false);
+      expect(team.textContent).not.toContain(old);
     }
 
     const mcp = container.querySelector("section#mcp-servers");

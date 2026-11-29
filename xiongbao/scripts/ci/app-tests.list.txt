@@ -46,6 +46,7 @@ tests/app-navigation.test.tsx
 tests/app-resilience-guards.test.ts
 tests/app-shell-parity.test.tsx
 tests/app-sidebar-shell.test.tsx
+tests/app-status.test.tsx
 tests/approval-card-description.test.ts
 tests/approval-card-distinction.test.tsx
 tests/approval-card-internals.test.tsx
