@@ -1,13 +1,11 @@
 import { IconDots, IconPencil } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as React from "react";
 import { type ReactNode, useState } from "react";
 import { DetailPanel } from "@/components/layout/detail-panel";
+import { PageRows } from "@/components/layout/page-shell";
+import { textMatch } from "@/components/resources/capability-tabs";
 import {
-  ResourceCard,
-  textMatch,
-} from "@/components/resources/capability-tabs";
-import {
-  CardGrid,
   NoMatch,
   QueryState,
   TabHeader,
@@ -24,6 +22,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { removeSkillMutationOptions } from "@/lib/plugins/mutations";
@@ -131,81 +137,83 @@ export function SkillsScreen({
     (skill) => skill.ownerUserId === null || isMine(skill),
   );
 
+  /*
+   * 一条技能一行（xiongbao-screen-layout 的设置行）：左边名字和「/命令 · 一句话」，右边看正文、装在几个员工上、
+   * 自己的那几条还有操作菜单。原来是能力页宽版里的三列卡片，搬进设置的正文宽度以后卡片只剩一百多像素，名字
+   * 一字一行；行在窄处让右边那几样折到名字下面（`ItemContent` 至少留 10rem），名字和命令始终放得下。
+   */
   const card = (skill: PluginSkill, own: boolean) => (
-    <ResourceCard
-      actions={
-        <>
-          {/*
-           * 正文的入口：只有真写了正文才画。没有正文的技能点开只说「没有正文」，那是空承诺。
-           */}
-          {skill.instructions.trim() ? (
-            <SkillViewLink slug={skill.slug} title={zh(skill.title)} />
-          ) : null}
-          {/*
-           * No sentence until the roster is known, hidden employees included: an employee missing
-           * from the set would read as 「未安装」.
-           */}
-          {rosterKnown ? (
-            <span className="text-[12px] text-muted-foreground">
-              {installedSentence(
-                skill.grantedTo.filter((id) => myAgentIds.has(id)).length,
-              )}
-            </span>
-          ) : null}
-          {/*
-           * Only on the person's own. A deployment skill is not theirs to edit or delete, and the
-           * server refuses either way; an affordance that only ever fails is a promise this screen
-           * cannot keep.
-           */}
-          {own ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    aria-label={`${skill.title} 的操作`}
-                    size="icon-sm"
-                    variant="ghost"
-                  >
-                    <IconDots />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent>
-                <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => onEdit(skill.slug)}>
-                    编辑
-                  </DropdownMenuItem>
-                  {/*
-                   * Immediate, with no undo: behind a menu for that reason, and the slug is named in
-                   * the label so the destructive item says WHICH skill it destroys.
-                   */}
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setError(null);
-                      removeSkill.mutate(skill.slug);
-                    }}
-                    variant="destructive"
-                  >
-                    删除 /{skill.slug}
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </>
-      }
-      description={
-        // The command first: the title says what the skill is for, `/slug` is what a person types.
-        <>
+    <Item size="sm">
+      <ItemContent className="min-w-40">
+        <ItemTitle>{zh(skill.title)}</ItemTitle>
+        {/* The command first: the title says what the skill is for, `/slug` is what a person types. */}
+        <ItemDescription>
           <code className="font-mono text-foreground/80 text-xs">
             /{skill.slug}
           </code>
           {skill.summary ? ` · ${zh(skill.summary)}` : null}
-        </>
-      }
-      key={skill.id}
-      title={zh(skill.title)}
-    />
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions className="flex-wrap">
+        {/*
+         * 正文的入口：只有真写了正文才画。没有正文的技能点开只说「没有正文」，那是空承诺。
+         */}
+        {skill.instructions.trim() ? (
+          <SkillViewLink slug={skill.slug} title={zh(skill.title)} />
+        ) : null}
+        {/*
+         * No sentence until the roster is known, hidden employees included: an employee missing
+         * from the set would read as 「未安装」.
+         */}
+        {rosterKnown ? (
+          <span className="text-[12px] text-muted-foreground">
+            {installedSentence(
+              skill.grantedTo.filter((id) => myAgentIds.has(id)).length,
+            )}
+          </span>
+        ) : null}
+        {/*
+         * Only on the person's own. A deployment skill is not theirs to edit or delete, and the
+         * server refuses either way; an affordance that only ever fails is a promise this screen
+         * cannot keep.
+         */}
+        {own ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  aria-label={`${skill.title} 的操作`}
+                  size="icon-sm"
+                  variant="ghost"
+                >
+                  <IconDots />
+                </Button>
+              }
+            />
+            <DropdownMenuContent>
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => onEdit(skill.slug)}>
+                  编辑
+                </DropdownMenuItem>
+                {/*
+                 * Immediate, with no undo: behind a menu for that reason, and the slug is named in
+                 * the label so the destructive item says WHICH skill it destroys.
+                 */}
+                <DropdownMenuItem
+                  onClick={() => {
+                    setError(null);
+                    removeSkill.mutate(skill.slug);
+                  }}
+                  variant="destructive"
+                >
+                  删除 /{skill.slug}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </ItemActions>
+    </Item>
   );
 
   return (
@@ -236,7 +244,15 @@ export function SkillsScreen({
             {shared.where}。
           </>
         }
-        search={<TabSearch label="搜索技能" onChange={onQuery} value={query} />}
+        search={
+          // 窄屏上搜索框和「撰写」同一行：搜索框占剩下的宽度，而不是独占一行把按钮挤到下面。
+          <TabSearch
+            className="w-auto min-w-0 flex-1 sm:w-[221px] sm:flex-none"
+            label="搜索技能"
+            onChange={onQuery}
+            value={query}
+          />
+        }
       />
       {error ? (
         <p className="mt-4 text-destructive text-sm" role="alert">
@@ -261,12 +277,18 @@ export function SkillsScreen({
                     ? "读不到你自己的技能。"
                     : "你还没有写过技能。"
               }
-              rows={mine.map((skill) => card(skill, true))}
+              rows={mine.map((skill) => ({
+                key: skill.id,
+                row: card(skill, true),
+              }))}
               title="我的"
             />
             <SkillGroup
               empty={query.trim() ? "没有匹配的技能。" : shared.empty}
-              rows={deployment.map((skill) => card(skill, false))}
+              rows={deployment.map((skill) => ({
+                key: skill.id,
+                row: card(skill, false),
+              }))}
               title={shared.group}
             />
           </>
@@ -288,7 +310,7 @@ function SkillGroup({
   title,
 }: {
   empty: string;
-  rows: ReactNode[];
+  rows: { key: string; row: ReactNode }[];
   title: string;
 }) {
   return (
@@ -300,10 +322,14 @@ function SkillGroup({
         </span>
       </h3>
       {rows.length > 0 ? (
-        // 组名本来就以「的」结尾（我的、团队的），不再叠一个「的」。
-        <CardGrid label={`${title.endsWith("的") ? title : `${title}的`}技能`}>
-          {rows}
-        </CardGrid>
+        <PageRows>
+          {rows.map(({ key, row }, index) => (
+            <React.Fragment key={key}>
+              {row}
+              {index !== rows.length - 1 && <Separator />}
+            </React.Fragment>
+          ))}
+        </PageRows>
       ) : (
         <p className="text-[13px] text-muted-foreground">{empty}</p>
       )}

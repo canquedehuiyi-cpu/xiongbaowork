@@ -276,8 +276,8 @@ export const SCANNED: readonly Scanned[] = [
     at: "/settings/connections/skills",
     file: "_authed/settings/connections/skills/index.tsx",
     audience: "team-admin",
-    // 2026-11-29 实测 12 / 19 / 17。
-    minLines: { pending: 12, loaded: 19, failed: 17 },
+    // 2026-11-29 实测 14 / 21 / 18（修复轮 2：技能改成设置行后重量）。
+    minLines: { pending: 14, loaded: 21, failed: 18 },
   },
   // 写一个团队技能（Task 24：原 管理 › 技能 › 写一个技能与个人版的新建技能）。守卫读当前用户，以管理员量。
   {

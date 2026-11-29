@@ -348,6 +348,17 @@ describe("a skill's page", () => {
     ]);
   });
 
+  test("the screen-reader label of 指令 stays inside its own field", async () => {
+    // `sr-only` 是绝对定位的 1px 盒子：没有定位的祖先时它挂到设置页外层 `overflow-hidden` 的容器上，把外层
+    // 撑出可滚动的高度（截图和聚焦时滚的是外层，正文下面空出一大片）。它所在的那一栏要 `relative`。
+    const { view } = drawAt("/settings/connections/skills/triage");
+    const label = await view.findByText("指令", { selector: "label" });
+    expect(label.className).toContain("sr-only");
+    expect(label.closest('[data-slot="field"]')?.className).toContain(
+      "relative",
+    );
+  });
+
   test("a skill that is not there says so", async () => {
     const { view } = drawAt("/settings/connections/skills/gone");
     expect(await view.findByText("找不到这个技能")).toBeTruthy();
@@ -396,6 +407,20 @@ describe("技能子页 /settings/connections/skills", () => {
       expect(
         page.getByRole("button", { name: "营销文案写作 的操作" }),
       ).toBeTruthy();
+      // 设置的正文宽度里一条技能一行（设置行），不是能力页宽版的三列卡片：卡片在这里只剩一百多像素，名字
+      // 一字一行。行的文字那一栏至少留 10rem，右边的看正文、装了几个员工放不下时折到下面。
+      // 「经营周报」在下面团队的技能里也有一行，这里取技能那一屏的那一个（设置行的标题）。
+      const title = page.getByText("经营周报", {
+        selector: '[data-slot="item-title"]',
+      });
+      expect(title.closest("li")).toBeNull();
+      const row = title.closest('[data-slot="item"]');
+      if (!row) throw new Error("经营周报不在一行里");
+      expect(title.closest('[data-slot="item-content"]')?.className).toContain(
+        "min-w-40",
+      );
+      expect(row.textContent).toContain("/weekly-report");
+      expect(row.textContent).toContain("看正文");
       // 两组叫「我的」「团队的」，管理员页以外的说法里没有「部署」。
       expect(groupNames(container).slice(0, 2)).toEqual(["我的", "团队的"]);
       // 管理员自己写的技能只在「我的」里出现一次，只有那一个删除入口（同数据只留一个控制，规格 15.1）。
@@ -479,6 +504,10 @@ describe("技能子页 /settings/connections/skills", () => {
       ).toBeTruthy();
       expect(groupNames(container)).toEqual(["我的", "所有员工的"]);
       expect(withoutSettingsNav(container).textContent).not.toContain("部署");
+      // 页头那句按 shared-words 说通顺：每位员工都会的在哪、到哪里改。
+      expect(container.textContent).toContain(
+        "每位员工都会的在“所有员工的”里，要改就到下面的技能管理。",
+      );
     },
     TEST_MS,
   );

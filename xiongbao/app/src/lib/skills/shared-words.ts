@@ -25,7 +25,7 @@ export function sharedSkillWords(
     ? {
         group: "所有员工的",
         empty: "还没有所有员工都会的技能。",
-        where: "“所有员工的”每位员工都会，在下面的技能管理里改",
+        where: "每位员工都会的在“所有员工的”里，要改就到下面的技能管理",
       }
     : {
         group: "团队的",
