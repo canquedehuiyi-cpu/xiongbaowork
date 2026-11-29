@@ -723,7 +723,7 @@ function KindStep({
             />
             <p className="text-muted-foreground text-sm">
               每次运行都会作为 <code>Authorization</code>{" "}
-              请求头发送，并保存在凭据库里。
+              请求头发送，并保存在密钥库里。
             </p>
           </Field>
         </FieldGroup>

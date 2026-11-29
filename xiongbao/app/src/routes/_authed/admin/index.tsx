@@ -2,11 +2,9 @@ import {
   IconBuildingBank,
   IconBuildingSkyscraper,
   IconChevronRight,
-  IconKey,
   IconLockAccess,
   IconRadar,
   IconShieldCheck,
-  IconSlash,
   IconUsers,
 } from "@tabler/icons-react";
 import {
@@ -36,8 +34,8 @@ export const Route = createFileRoute("/_authed/admin/")({
 /**
  * Grouped by what the decision is about rather than by how the code is organised.
  *
- * "What Bots can reach" is the group an administrator arrives worrying about, so it goes first.
- * Everything in it either grants a capability or fences one in.
+ * "What Bots can reach" went first while it had anything in it; its pages have all moved under
+ * Settings (the last, credentials, to 设置 › 连接与技能 › 密钥), so the group is gone.
  */
 const SECTIONS: {
   title: string;
@@ -49,28 +47,11 @@ const SECTIONS: {
     title: string;
   }[];
 }[] = [
-  {
-    title: "员工能碰到什么",
-    description: "员工在这个应用之外能碰到的一切，以及对它的限制。",
-    items: [
-      {
-        title: "凭据",
-        description: "为这个部署保管的密钥和令牌。",
-        icon: IconKey,
-        linkOptions: { to: "/admin/credentials" },
-      },
-    ],
-  },
+  // 「员工能碰到什么」一组的最后一页搬进了 设置 › 连接与技能 › 密钥（Task 25，U19），整组随之去掉。
   {
     title: "员工能做什么",
-    description: "所有员工能用的技能和主动巡检。",
+    description: "所有员工的主动巡检。",
     items: [
-      {
-        title: "技能",
-        description: "任何人都能用斜杠调用的具名指令。",
-        icon: IconSlash,
-        linkOptions: { to: "/admin/skills" },
-      },
       {
         title: "主动巡检",
         description: "开关主动巡检、限制频率，并查看大家多常接手员工提出的事。",

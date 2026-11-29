@@ -987,10 +987,10 @@ export function PluginPage({
                   <ItemDescription>
                     {server.accountMode === "shared"
                       ? server.sharedOnly
-                        ? "所有人共用一个团队账号。它用这个部署自己的应用凭据登录，所以不能改成个人账号。"
+                        ? "所有人共用一个团队账号。它用这个部署自己的应用密钥登录，所以不能改成个人账号。"
                         : "所有人共用一个团队账号。"
                       : server.sharedOnly
-                        ? "它用这个部署自己的应用凭据登录，所以只能作为团队账号连接。"
+                        ? "它用这个部署自己的应用密钥登录，所以只能作为团队账号连接。"
                         : "每个人连接自己的账号。"}
                   </ItemDescription>
                 </ItemContent>
@@ -1095,15 +1095,15 @@ export function PluginPage({
                 ? `通过${shortName()}连接你的 ${title} 账号。${shortName()}登记一个 OAuth 客户端，你的员工只看得到你能看到的东西。`
                 : "这个服务商按提问者的身份回应。部署登记一个 OAuth 客户端，每个人连接自己的账号，所以员工只能看到那个人能看到的东西。"
               : auth === "builtin"
-                ? `内置在${paths.deploymentName}里。没有要连的服务商，也没有要保管的凭据——${personal ? "调用以你的身份运行。" : "调用以提问者的身份运行。"}`
+                ? `内置在${paths.deploymentName}里。没有要连的服务商，也没有要保管的密钥——${personal ? "调用以你的身份运行。" : "调用以提问者的身份运行。"}`
                 : auth === "brokered"
                   ? /* The row below says how, at length. This says whose account it is, which is the part that decides what an admin has to do here — which is nothing. */
                     brokeredConnectionDescription(provider, brokeredApp)
                   : auth === "person-entra"
                     ? "这个服务器按提问者的身份回应。每次调用都带着 Microsoft Entra 为这个人签发的令牌，所以员工只能看到这个人能看到的东西。"
                     : personal
-                      ? `${shortName()}向 ${title} 出示的凭据。你的员工都用它。`
-                      : `${paths.deploymentName}向服务商出示的凭据。一份凭据，所有人共用。`
+                      ? `${shortName()}向 ${title} 出示的密钥。你的员工都用它。`
+                      : `${paths.deploymentName}向服务商出示的密钥。一份密钥，所有人共用。`
           }
           /*
            * 作为团队设置时不叫「连接」：那是连接列表页的名字，也是应用页返回按钮上的字。这一块说的是部署

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { TranslatedInstructions } from "./translated-instructions";
 
 /**
- * 一条技能的正文，只读（`/capabilities/skills?view=<slug>`）。
+ * 一条技能的正文，只读（`/settings/connections/skills?view=<slug>`）。
  *
  * 为什么要有它：技能页翻开的一直是编辑面板，而只有自己的技能点得开。品牌包给的 109 条于是能列出、
  * 能打档位、能说缺什么，却谁也读不到它到底教员工做什么——「我的」那 109 张卡连正文的影子都没有。
@@ -150,7 +150,7 @@ export function SkillViewLink({
         className,
       )}
       search={{ view: slug }}
-      to="/capabilities/skills"
+      to="/settings/connections/skills"
     >
       看正文
     </Link>

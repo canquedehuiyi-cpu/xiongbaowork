@@ -255,7 +255,7 @@ function renderShell(path: string, options: Options = {}) {
       leaf("/bots"),
       leaf("/bot"),
       leaf("/settings"),
-      leaf("/settings/passwords"),
+      leaf("/settings/connections/logins"),
       leaf("/channel/new"),
       leaf("/channel/$channelId"),
       leaf("/group/$channelId"),
@@ -457,7 +457,7 @@ test("the shell floats no 小管家 over the page: it lives in a workbench page'
 /* ------------------------------------------------------------------------------------------------ */
 
 test("settings keep the app sidebar and add their own column with a way back", async () => {
-  const { view } = renderShell("/settings/passwords", {
+  const { view } = renderShell("/settings/connections/logins", {
     secondary: "settings",
   });
   expect(await view.findByRole("navigation", { name: "主导航" })).toBeTruthy();
@@ -471,12 +471,13 @@ test("settings keep the app sidebar and add their own column with a way back", a
   const entries = within(settings)
     .getAllByRole("link")
     .filter((link) => textOf(link) !== "返回");
-  expect(entries.map(hrefOf)).toContain("/settings/passwords");
+  // 已保存的登录是连接与技能的子页（Task 25），亮的是连接与技能。
+  expect(entries.map(hrefOf)).toContain("/settings/connections");
   expect(
     entries
       .filter((link) => link.getAttribute("aria-current") === "page")
       .map(textOf),
-  ).toEqual(["密码"]);
+  ).toEqual(["连接与技能"]);
   expect(
     follows(view.getByRole("navigation", { name: "主导航" }), settings),
   ).toBe(true);

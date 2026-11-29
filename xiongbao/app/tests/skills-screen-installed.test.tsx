@@ -17,7 +17,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
-import { Route as SkillsTabRoute } from "@/routes/_authed/_app/capabilities.skills";
+import { Route as SkillsTabRoute } from "@/routes/_authed/settings/connections/skills/index";
 
 /**
  * 能力 › 技能: each card says how many of the person's OWN employees (`mine === true`, summoned ones
@@ -129,7 +129,7 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-function renderSkills(entry = "/capabilities/skills") {
+function renderSkills(entry = "/settings/connections/skills") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -139,19 +139,21 @@ function renderSkills(entry = "/capabilities/skills") {
     getParentRoute: () => rootRoute,
     component: Outlet,
   });
-  const appRoute = createRoute({
-    id: "/_app",
+  // 设置 › 连接与技能 › 技能（Task 24），在它 `Route.useSearch()` 读的那个 id 上。
+  const settingsRoute = createRoute({
+    path: "/settings",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const skills = (
     SkillsTabRoute as unknown as { update: (options: unknown) => unknown }
   ).update({
-    path: "/capabilities/skills",
-    getParentRoute: () => appRoute,
+    id: "/connections/skills/",
+    path: "/connections/skills/",
+    getParentRoute: () => settingsRoute,
   });
   const tree = rootRoute.addChildren([
-    authedRoute.addChildren([appRoute.addChildren([skills as never])]),
+    authedRoute.addChildren([settingsRoute.addChildren([skills as never])]),
   ]);
   const router = createRouter({
     routeTree: tree,
@@ -221,7 +223,7 @@ test("a skill granted only to an employee of mine I hid still counts it", async 
  * 与 `?edit=` 同一套机制；列表的卡片也给出同一个入口，否则关掉面板就没法再打开。
  */
 test("?view=<slug> 打开一条技能的只读正文", async () => {
-  const view = renderSkills("/capabilities/skills?view=two");
+  const view = renderSkills("/settings/connections/skills?view=two");
   expect(await view.findByText("照做。")).toBeTruthy();
   // 面板自己的标题；`/two` 在列表卡片上也有一份，所以只断言它至少出现了两处。
   expect(view.getByText("正文")).toBeTruthy();
@@ -234,5 +236,7 @@ test("列表的卡片给出看正文的入口，指向那条技能自己的地�
   const view = renderSkills();
   await view.findByText("技能 two");
   const link = view.getAllByRole("link", { name: "看正文：技能 two" })[0];
-  expect(link?.getAttribute("href")).toBe("/capabilities/skills?view=two");
+  expect(link?.getAttribute("href")).toBe(
+    "/settings/connections/skills?view=two",
+  );
 });

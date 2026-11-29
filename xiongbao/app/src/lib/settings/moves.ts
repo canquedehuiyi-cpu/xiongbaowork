@@ -288,6 +288,93 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     to: "/settings/connections/apps",
     search: ["q"],
   },
+  /*
+   * 技能（Task 24）：管理 › 技能、个人版的 设置 › 技能、能力 › 技能都并进 设置 › 连接与技能 › 技能。列表落在
+   * 团队的技能一节（个人版叫技能管理，同一个锚点）；写技能的 `/new` 排在详情的 `$slug` 前面。
+   */
+  {
+    id: "U23",
+    from: "/admin/skills",
+    to: "/settings/connections/skills",
+    hash: "team-skills",
+  },
+  {
+    id: "U24",
+    from: "/admin/skills/new",
+    to: "/settings/connections/skills/new",
+  },
+  {
+    id: "U25",
+    from: "/admin/skills/$slug",
+    to: "/settings/connections/skills/$slug",
+  },
+  {
+    id: "U26",
+    from: "/settings/skills",
+    to: "/settings/connections/skills",
+    hash: "team-skills",
+  },
+  {
+    id: "U27",
+    from: "/settings/skills/new",
+    to: "/settings/connections/skills/new",
+  },
+  {
+    id: "U28",
+    from: "/settings/skills/$slug",
+    to: "/settings/connections/skills/$slug",
+  },
+  // 写技能、改技能、读正文、搜索都是地址参数，照带。
+  {
+    id: "U29",
+    from: "/capabilities/skills",
+    to: "/settings/connections/skills",
+    search: ["new", "edit", "view", "q"],
+  },
+  // 对话里提议的技能链到 `/skills?new=true`、`?edit=<slug>`，那些消息还留在历史里。
+  {
+    id: "U30",
+    from: "/skills",
+    to: "/settings/connections/skills",
+    search: ["new", "edit"],
+  },
+  /*
+   * 学习、已保存的登录、密钥（Task 25）：都并进 设置 › 连接与技能。学习是话题页上的一节，登录和密钥是子页。
+   * 部署清单（server/src/setup/checklist.ts）的「去处理」发来两个版本的密钥页（U19 团队版、U21 个人版）。
+   */
+  {
+    id: "U31",
+    from: "/settings/learning",
+    to: "/settings/connections",
+    hash: "learning",
+  },
+  {
+    id: "U32",
+    from: "/settings/passwords",
+    to: "/settings/connections/logins",
+  },
+  {
+    id: "U19",
+    from: "/admin/credentials",
+    to: "/settings/connections/keys",
+    kept: true,
+  },
+  {
+    id: "U20",
+    from: "/admin/credentials/new",
+    to: "/settings/connections/keys/new",
+  },
+  {
+    id: "U21",
+    from: "/settings/credentials",
+    to: "/settings/connections/keys",
+    kept: true,
+  },
+  {
+    id: "U22",
+    from: "/settings/credentials/new",
+    to: "/settings/connections/keys/new",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

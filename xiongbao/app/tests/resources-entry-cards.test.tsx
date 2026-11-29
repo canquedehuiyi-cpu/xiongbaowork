@@ -222,8 +222,9 @@ function draw({
 
 beforeEach(resetResponses);
 
-// 模型库搬去了 设置 › 员工与模型（A54）；插件并进了 设置 › 连接与技能 › 连接（A52）。
-const ENTRIES = ["技能", "知识库", "WakerFlow", "公开项目"];
+// 模型库搬去了 设置 › 员工与模型（A54）；插件并进了 设置 › 连接与技能 › 连接（A52），技能并进了
+// 设置 › 连接与技能 › 技能（A53）。
+const ENTRIES = ["知识库", "WakerFlow", "公开项目"];
 
 test("the page is titled 能力 with the reference's subtitle", async () => {
   const { view } = draw();
@@ -233,12 +234,14 @@ test("the page is titled 能力 with the reference's subtitle", async () => {
   expect(view.getByText("释放你的员工潜能，解锁更多可能")).toBeTruthy();
 });
 
-test("four entry cells in one panel are the first links of the navigation; the open one carries its description and is marked", async () => {
+test("three entry cells in one panel are the first links of the navigation; the open one carries its description and is marked", async () => {
   const { view } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   const row = nav.querySelector("[data-slot='resource-entry-cards']");
   expect(row).toBeTruthy();
-  expect(row?.className).toContain("grid-cols-4");
+  // 三格在窄屏上也排成一行，不折行。
+  expect(row?.className).toContain("grid-cols-3");
+  expect(row?.className).not.toContain("grid-cols-2");
   const cards = within(row as HTMLElement).getAllByRole("link");
   expect(
     cards.map(
@@ -262,15 +265,17 @@ test("four entry cells in one panel are the first links of the navigation; the o
   // icon plate turns red; the other cells are not.
   expect(open.getAttribute("data-state")).toBe("active");
 
-  const skills = within(nav).getByRole("link", { name: "技能" });
-  expect(skills.getAttribute("aria-current")).toBeNull();
-  expect(skills.querySelector("[data-slot='entry-description']")).toBeNull();
+  const flows = within(nav).getByRole("link", { name: "WakerFlow" });
+  expect(flows.getAttribute("aria-current")).toBeNull();
+  expect(flows.querySelector("[data-slot='entry-description']")).toBeNull();
   expect(
-    skills
+    flows
       .querySelector("[data-slot='entry-arrow']")
       ?.getAttribute("data-state"),
   ).toBe("idle");
-  expect(skills.getAttribute("data-state")).toBe("idle");
+  expect(flows.getAttribute("data-state")).toBe("idle");
+  // 技能不再是能力的页签（A53）。
+  expect(within(nav).queryByRole("link", { name: "技能" })).toBeNull();
 });
 
 test("记忆与信息源, 角色模板 and 我的 are the secondary links of the 资源入口 section, each to its own address", async () => {

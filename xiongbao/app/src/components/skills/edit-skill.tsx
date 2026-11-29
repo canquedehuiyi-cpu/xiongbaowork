@@ -92,7 +92,7 @@ export function EditSkill({ slug }: { slug: string }) {
         footer={<SkillAgents grantedTo={skill.grantedTo} slug={skill.slug} />}
         onSubmit={async (values) => {
           await saveSkill.mutateAsync(values);
-          await navigate({ search: {}, to: "/capabilities/skills" });
+          await navigate({ search: {}, to: "/settings/connections/skills" });
         }}
         slugLocked
         submitLabel="保存改动"

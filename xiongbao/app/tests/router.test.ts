@@ -18,9 +18,10 @@ test("provides the generated sign-in and chat routes", () => {
   );
 });
 
-test("provides the protected credential administration route", () => {
-  expect(router.routesByPath["/admin/credentials"]?.fullPath).toBe(
-    "/admin/credentials",
+test("provides the protected administration route", () => {
+  // 原来拿 /admin/credentials 举例；它搬进了 设置 › 连接与技能 › 密钥（Task 25）。
+  expect(router.routesByPath["/admin/permissions"]?.fullPath).toBe(
+    "/admin/permissions",
   );
 });
 
@@ -32,7 +33,7 @@ test("splits route components without splitting loaders or providers", () => {
   expect(
     selectedRouteSplitBehavior({ routeId: "/_authed/_app/channel/$channelId" }),
   ).toEqual([["component"]]);
-  expect(selectedRouteSplitBehavior({ routeId: "/admin/credentials" })).toEqual(
+  expect(selectedRouteSplitBehavior({ routeId: "/admin/permissions" })).toEqual(
     [["component"]],
   );
   expect(
@@ -55,7 +56,7 @@ test("uses explicit manual chunks for route components", () => {
   ).toBe("route-chat-core");
   expect(
     selectXiongBaoManualChunk(
-      "/repo/app/src/routes/_authed/admin/credentials.tsx?tsr-split=component",
+      "/repo/app/src/routes/_authed/admin/permissions.tsx?tsr-split=component",
     ),
   ).toBe("route-admin");
   expect(

@@ -1224,7 +1224,7 @@ const DECISIONS: Record<string, string> = {
   "capability.changes_translated": "只是草稿，没有保存",
 
   "configuration.changed": "配置已修改",
-  "credential.created": "凭据已保存",
+  "credential.created": "密钥已保存",
 };
 
 function hostOf(url: string): string {

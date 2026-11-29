@@ -18,14 +18,13 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentType } from "react";
+import { TeamSkillsSection } from "@/components/settings/team/team-skills-section";
 import { authKeys } from "@/lib/auth/queries";
 import type {
   InstallListing,
   PluginSkill,
   PluginsPage,
 } from "@/lib/plugins/queries";
-import { Route as AdminSkillsRoute } from "@/routes/_authed/admin/skills";
 import { Route as AdminToolRoute } from "@/routes/_authed/settings/connections/apps/$key_.tools.$tool";
 import { settleReactWork } from "./settle-react-work";
 
@@ -236,17 +235,17 @@ function drawTool(serverId = APP_KEY) {
   };
 }
 
+/** 技能子页里团队的技能一节（Task 24，原 管理 › 技能），只画给团队版管理员。 */
 function drawSkills() {
-  const Component = AdminSkillsRoute.options.component as ComponentType;
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ["/"] }),
-    routeTree: createRootRoute({ component: () => <Component /> }),
+    routeTree: createRootRoute({ component: () => <TeamSkillsSection /> }),
   });
   const view = render(
     <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
+      client={asAdmin(
+        new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+      )}
     >
       <RouterProvider router={router as never} />
     </QueryClientProvider>,

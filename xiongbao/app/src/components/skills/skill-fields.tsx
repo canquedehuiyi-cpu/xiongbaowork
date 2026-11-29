@@ -21,7 +21,7 @@ const TOOLS_HINT =
  * The things a person decides about a skill: what they type, what it is called, what it is for,
  * what the Bot is told, and which tools it needs.
  *
- * Two layouts of the same form. In the Capabilities panel it is one stacked column. On a page of its
+ * Two layouts of the same form. In the skills page's panel it is one stacked column. On a page of its
  * own (`sections`) it is three sections, Name, Instructions and Tools: the name's fields in a card,
  * the instructions as one text box, and the tools as rows, with Cancel and the submit button below.
  */
@@ -148,7 +148,7 @@ export function SkillFields({
               name={field.name}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
-              placeholder="把昨天的工作整理成站会更新"
+              placeholder="整理昨天的站会"
               value={field.state.value}
             />
             {isInvalid ? (
@@ -170,7 +170,12 @@ export function SkillFields({
         const isInvalid =
           field.state.meta.isTouched && !field.state.meta.isValid;
         return (
-          <Field data-invalid={isInvalid}>
+          /*
+           * `relative`：页上这个标签只给读屏（`sr-only` 是绝对定位的 1px 盒子），没有定位的祖先时它挂到设置页
+           * 外层那个 `overflow-hidden` 的容器上，把外层撑出可滚动的高度：截图和聚焦时滚的是外层，正文下面空出
+           * 一大片。让它挂在这一栏自己身上。
+           */
+          <Field className="relative" data-invalid={isInvalid}>
             {/* On a page the section heading names it, so the label is for screen readers only. */}
             <FieldLabel
               className={sections ? "sr-only" : undefined}

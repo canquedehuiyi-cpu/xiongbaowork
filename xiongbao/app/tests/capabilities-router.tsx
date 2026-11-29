@@ -12,18 +12,19 @@ import { Route as CapabilitiesKnowledgeRoute } from "@/routes/_authed/_app/capab
 import { Route as CapabilitiesMemoryRoute } from "@/routes/_authed/_app/capabilities.memory";
 import { Route as CapabilitiesProjectsRoute } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRolesRoute } from "@/routes/_authed/_app/capabilities.roles";
-import { Route as CapabilitiesSkillsRoute } from "@/routes/_authed/_app/capabilities.skills";
 import { Route as CapabilitiesWakerFlowsRoute } from "@/routes/_authed/_app/capabilities.wakerflows";
 import { Route as LegacyKnowledgeRoute } from "@/routes/_authed/_app/knowledge";
 import { Route as LegacyMemoryRoute } from "@/routes/_authed/_app/memory";
 import { Route as LegacyResourcesRoute } from "@/routes/_authed/_app/resources";
 import { Route as LegacyRoleTemplatesRoute } from "@/routes/_authed/_app/role-templates";
 import { Route as LegacySkillsRoute } from "@/routes/_authed/_app/skills";
+import { Route as SettingsSkillsRoute } from "@/routes/_authed/settings/connections/skills/index";
 import { Route as LegacySettingsMemoryRoute } from "@/routes/_authed/settings/memory";
 
 /**
  * 能力（`/capabilities/*`）的页签路由，加上转到它们的旧地址（`/resources?tab=`、`/skills`、`/knowledge`、
- * `/memory`、`/role-templates`、`/settings/memory`），挂在测试自己的根上、用它们在应用里的地址。
+ * `/memory`、`/role-templates`、`/settings/memory`），挂在测试自己的根上、用它们在应用里的地址。技能页签搬进了
+ * 设置 › 连接与技能 › 技能（A53，Task 24），`/resources?tab=skills` 与 `/skills` 落到那里，所以它也挂上。
  *
  * 文件路由在生成的路由树里挂在 `/_authed/_app` 下面；这里 `as never` 只是为了一次渲染把它们重新挂到根上，
  * 和装配页、员工页的测试一样。页签之间的链接、重定向都是真的，所以点页签、后退、旧地址都能测。
@@ -60,7 +61,6 @@ export function capabilitiesRouter({
     history: createMemoryHistory({ initialEntries: [at] }),
     routeTree: root.addChildren([
       mount(CapabilitiesIndexRoute, "/capabilities"),
-      mount(CapabilitiesSkillsRoute, "/capabilities/skills"),
       mount(CapabilitiesKnowledgeRoute, "/capabilities/knowledge"),
       mount(CapabilitiesWakerFlowsRoute, "/capabilities/wakerflows"),
       mount(CapabilitiesProjectsRoute, "/capabilities/projects"),
@@ -72,6 +72,7 @@ export function capabilitiesRouter({
       mount(LegacyMemoryRoute, "/memory"),
       mount(LegacyRoleTemplatesRoute, "/role-templates"),
       mount(LegacySettingsMemoryRoute, "/settings/memory"),
+      mount(SettingsSkillsRoute, "/settings/connections/skills"),
       stub("/bots", "员工页"),
       stub("/connections", "连接页"),
       // 能力 › 插件归档进 设置 › 连接与技能 › 连接（A52）；`/resources` 不带页签落到这里。

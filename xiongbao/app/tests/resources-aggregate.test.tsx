@@ -252,9 +252,9 @@ function draw({ fail = [], tab }: { fail?: string[]; tab: string }) {
   return { view, requested };
 }
 
-/** Where each zone is now: its tab of 能力. */
+/** Where each zone is now: its tab of 能力, and skills 设置 › 连接与技能 › 技能 (A53, Task 24). */
 const ADDRESS: Record<string, string> = {
-  skills: "/capabilities/skills",
+  skills: "/settings/connections/skills",
   knowledge: "/capabilities/knowledge",
   sources: "/capabilities/memory",
 };
@@ -293,6 +293,11 @@ type View = ReturnType<typeof draw>["view"];
 
 /** The open zone's content, so a row is asserted in the tab it belongs to. */
 async function panel(view: View) {
+  // 技能不再是能力的页签，而是自己一页（设置 › 连接与技能 › 技能）：整页就是它。
+  if (openTab === "skills") {
+    await view.findByRole("heading", { level: 1, name: LABEL.skills });
+    return within(view.container);
+  }
   return within(await view.findByRole("region", { name: LABEL[openTab] }));
 }
 
@@ -382,7 +387,8 @@ async function checkSkillGroups() {
     return within(container);
   };
   const mine = group("我的");
-  const deployment = group("部署");
+  // 管理员页以外不说「部署」：团队版这一组叫「团队的」。
+  const deployment = group("团队的");
 
   expect(mine.getByText("我的笔记法")).toBeTruthy();
   expect(mine.queryByText("周报")).toBeNull();
@@ -442,9 +448,9 @@ test("a team-scoped curated connector is still asked about the person's own acco
   try {
     const { view } = draw({ tab: "connectors" });
     const connectors = await panel(view);
-    // Per-person (`user-oauth` under `linear`), not "没有凭据" for want of a deployment key.
+    // Per-person (`user-oauth` under `linear`), not "没有密钥" for want of a deployment key.
     await connectors.findByText("未连接");
-    expect(connectors.queryByText("没有凭据")).toBeNull();
+    expect(connectors.queryByText("没有密钥")).toBeNull();
   } finally {
     Object.assign(responses, saved);
   }
@@ -545,7 +551,7 @@ test("a person with no skills, connectors or bases sees each tab say so rather t
   try {
     const skills = draw({ tab: "skills" });
     await skills.view.findByText("你还没有写过技能。");
-    await skills.view.findByText("这个部署还没有管理员写的技能。");
+    await skills.view.findByText("团队还没有管理员写的技能。");
     cleanup();
     const connectors = draw({ tab: "connectors" });
     await connectors.view.findByText("还没有连接器");

@@ -108,7 +108,8 @@ export type LegacyResourceTab =
 export const LEGACY_RESOURCE_TABS = {
   // 能力 › 插件归档（A52）：应用目录三份合一，落在连接子页（U62；插件页签自己的旧地址是 U17）。
   plugins: "/settings/connections/apps",
-  skills: "/capabilities/skills",
+  // 技能搬到 设置 › 连接与技能 › 技能（U62 的技能那一格，Task 24；能力页签自己的旧地址是 U29）。
+  skills: "/settings/connections/skills",
   connectors: "/settings/connections/apps",
   knowledge: "/capabilities/knowledge",
   wakerflows: "/capabilities/wakerflows",
@@ -168,10 +169,13 @@ export function legacyResourcesTarget(search: LegacyResourcesSearch) {
   }
 }
 
-/** `/skills`（以及 `/resources?tab=skills`）→ 能力 › 技能，写技能的 `new` 和正在改的 `edit` 照带。 */
+/**
+ * `/resources?tab=skills` → 设置 › 连接与技能 › 技能，写技能的 `new` 和正在改的 `edit` 照带。`/skills` 自己由旧地址表
+ * 转（U30），同样带这两个。
+ */
 export function legacySkillsTarget(search: { new?: true; edit?: string }) {
   return {
-    to: "/capabilities/skills",
+    to: LEGACY_RESOURCE_TABS.skills,
     search: {
       ...(search.new ? { new: true } : {}),
       ...(search.edit ? { edit: search.edit } : {}),

@@ -107,7 +107,7 @@ export { textMatch };
 /** The badge tone for a connector's state: connected is the brighter plate, a gap the red one. */
 function accountTone(state: string): "muted" | "positive" | "warning" {
   if (state === "你已连接" || state === "已接入") return "positive";
-  if (state === "未连接" || state === "没有凭据") return "warning";
+  if (state === "未连接" || state === "没有密钥") return "warning";
   return "muted";
 }
 
@@ -158,7 +158,7 @@ export function ConnectorsTab({
 
   const accountState = (server: PluginServer): string => {
     if (!plugins.data || !connectsPerPerson(server, plugins.data))
-      return server.hasCredential ? "已接入" : "没有凭据";
+      return server.hasCredential ? "已接入" : "没有密钥";
     if (connections.isPending) return "正在读取你的连接…";
     if (connections.error) return "读不到你的连接";
     return connected.has(server.id) ? "你已连接" : "未连接";

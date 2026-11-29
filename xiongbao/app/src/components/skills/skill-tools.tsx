@@ -119,7 +119,7 @@ export function SkillTools({
   if (!plugins.data) {
     return (
       <p className="mt-4 text-destructive text-sm" role="alert">
-        读不到这个部署有哪些工具，请刷新页面。
+        读不到有哪些工具可选，请刷新页面。
       </p>
     );
   }

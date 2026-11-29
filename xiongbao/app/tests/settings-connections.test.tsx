@@ -13,7 +13,8 @@ import { settleReactWork } from "./settle-react-work";
 
 /*
  * 连接与技能 `/settings/connections` 与它的子页 连接 `/settings/connections/apps`（spec §5.3.4，U04、U11、
- * Q05、N21–N23、O09、O10、X04）：话题页一行进子页；子页是原来 `/connections` 的格子、搜索、浏览应用，团队版
+ * Q05、N21–N23、O09、O10、X04）；Task 25 加从对话中学习、已保存的登录、密钥（G01–G04、I01–I03、N02、N03、
+ * L01、L02）：话题页一行进子页；子页是原来 `/connections` 的格子、搜索、浏览应用，团队版
  * 管理员多「团队的应用」和「只用已批准的 MCP 服务器」两节。同一套路由树、同一份 parity 夹具，按受众渲染。
  */
 
@@ -148,7 +149,7 @@ for (const audience of [
   "personal",
 ] as AudienceName[]) {
   test(
-    `${audience}：话题页「连接与技能」有应用和应用能不能用两节，应用一行进连接子页；4b 的节不画空壳`,
+    `${audience}：话题页「连接与技能」依次是应用、应用能不能用、技能、从对话中学习、登录信息、密钥（成员没有密钥）`,
     async () => {
       const { container } = await renderAt("/settings/connections", audience);
       expect(h1(container)).toBe("连接与技能");
@@ -160,13 +161,26 @@ for (const audience of [
       expect(row).toBeTruthy();
       expect(row?.textContent).toContain("连接");
       expect(row?.textContent).toMatch(/已连接 \d+ 个应用/);
-      for (const id of ["skills", "learning", "logins", "keys"]) {
-        expect(container.querySelector(`#${id}`)).toBeNull();
-      }
-      // Task 23：应用之后是应用能不能用（`#app-status`），一共两节，顺序固定。
+      // Task 24：技能一行「你写的 N 个 · 团队的 M 个」进技能子页。夹具里演示用户自己写了一条，团队的有三条。
+      const skills = container.querySelector("section#skills");
+      if (!skills) throw new Error("没有 #skills 一节");
+      const skillsRow = [...skills.querySelectorAll("a")].find(
+        (a) => a.getAttribute("href") === "/settings/connections/skills",
+      );
+      // 个人版没有团队：那三条叫「所有员工的」，和技能子页里的组名一致。
+      expect(skillsRow?.textContent).toContain(
+        audience === "personal"
+          ? "你写的 1 个 · 所有员工的 3 个"
+          : "你写的 1 个 · 团队的 3 个",
+      );
+      // Task 25（§5.3.4）：从对话中学习、登录信息、密钥；密钥只有个人版本人和团队版管理员有。
       expect(
         [...container.querySelectorAll("section")].map((part) => part.id),
-      ).toEqual(["apps", "app-status"]);
+      ).toEqual(
+        audience === "team-member"
+          ? ["apps", "app-status", "skills", "learning", "logins"]
+          : ["apps", "app-status", "skills", "learning", "logins", "keys"],
+      );
       // 侧栏亮「连接与技能」。
       const current = container.querySelector(
         'nav[aria-label="设置导航"] [aria-current="page"]',
@@ -176,6 +190,261 @@ for (const audience of [
     TEST_MS,
   );
 }
+
+/* ------------------------- 从对话中学习（G01–G04） ------------------------- */
+
+test(
+  "从对话中学习一节在话题页上：开关、上次学习的摘要和现在学一次、技能草案",
+  async () => {
+    const { container } = await renderAt("/settings/connections", "personal");
+    const learning = container.querySelector("section#learning");
+    if (!learning) throw new Error("没有 #learning 一节");
+    const view = within(learning as HTMLElement);
+    expect(view.getByRole("heading", { level: 2 }).textContent).toBe(
+      "从对话中学习",
+    );
+    const toggle = view.getByRole("switch", { name: "从对话中学习" });
+    expect(toggle.getAttribute("data-setting-key")).toBe("learning.enabled");
+    expect(settingKeysIn(learning)).toEqual(["learning.enabled"]);
+    expect(learning.textContent).toContain("上次学习");
+    expect(view.getByRole("button", { name: "现在学一次" })).toBeTruthy();
+    // 技能草案是这一节里的一块（h3），不在节外另起平级的节。
+    expect(
+      view.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["技能草案"]);
+    expect(view.getByText("整理周报")).toBeTruthy();
+  },
+  TEST_MS,
+);
+
+/* ------------------------- 登录信息（I01–I03） ------------------------- */
+
+test(
+  "登录信息一节一行「已保存的登录 · N 条」进子页，人人都有",
+  async () => {
+    for (const audience of ["team-member", "personal"] as AudienceName[]) {
+      const { container } = await renderAt("/settings/connections", audience);
+      const logins = container.querySelector("section#logins");
+      if (!logins) throw new Error("没有 #logins 一节");
+      const row = [...logins.querySelectorAll("a")].find(
+        (a) => a.getAttribute("href") === "/settings/connections/logins",
+      );
+      if (!row) throw new Error("没有进已保存的登录的一行");
+      expect(row.textContent).toContain("已保存的登录");
+      expect(row.textContent).toContain("2 条");
+      expect(settingKeysIn(logins)).toEqual(["logins"]);
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
+
+test(
+  "已保存的登录子页：每条的站点、用户名、最近使用和删除；返回连接与技能的登录信息一节",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/settings/connections/logins",
+      "team-member",
+    );
+    expect(finalHref()).toBe("/settings/connections/logins");
+    expect(h1(container)).toBe("已保存的登录");
+    const page = within(pageOf(container));
+    expect(page.getByText("https://bi.example.com")).toBeTruthy();
+    expect(page.getByText(/support-bot/).textContent).toContain("从未使用");
+    expect(
+      page.getByRole("button", {
+        name: "删除 https://crm.example.com 的登录信息",
+      }),
+    ).toBeTruthy();
+    const back = [...pageOf(container).querySelectorAll("a")].find(
+      (a) => a.textContent?.trim() === "连接与技能",
+    );
+    expect(back?.getAttribute("href")).toBe("/settings/connections#logins");
+    expect(pageOf(container).textContent).not.toContain("密码");
+  },
+  TEST_MS,
+);
+
+test(
+  "工作区关了密码保存时，已保存的登录子页的空态不变",
+  async () => {
+    for (const logins of [
+      [],
+      [
+        {
+          id: "login-1",
+          origin: "https://bi.example.com",
+          username: "demo@example.com",
+          createdAt: "2026-09-01T02:00:00.000Z",
+          updatedAt: "2026-10-15T02:00:00.000Z",
+          lastUsedAt: null,
+        },
+      ],
+    ]) {
+      const { container } = await renderAt(
+        "/settings/connections/logins",
+        "team-member",
+        { reads: { "/api/passwords": { passwordManager: false, logins } } },
+      );
+      expect(h1(container)).toBe("已保存的登录");
+      expect(container.textContent).toContain(
+        "这个工作区关闭了密码保存。已有的登录信息会保留，但不会再提供。",
+      );
+      expect(container.textContent).not.toContain("bi.example.com");
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
+
+/* ------------------------- 密钥（N02、N03、L01、L02） ------------------------- */
+
+test(
+  "个人版的节叫你的密钥，团队版管理员的叫团队的密钥，成员没有",
+  async () => {
+    const cases = [
+      ["personal", "你的密钥"],
+      ["team-admin", "团队的密钥"],
+      ["team-member", null],
+    ] as const;
+    for (const [audience, title] of cases) {
+      const seen: string[] = [];
+      const { container } = await renderAt("/settings/connections", audience, {
+        seen,
+      });
+      const keys = container.querySelector("section#keys");
+      if (title === null) {
+        expect(keys).toBeNull();
+        // 成员不去读管理员的密钥接口。
+        expect(seen).not.toContain("GET /api/admin/credentials");
+      } else {
+        if (!keys) throw new Error(`${audience} 没有 #keys 一节`);
+        const view = within(keys as HTMLElement);
+        expect(view.getByRole("heading", { level: 2 }).textContent).toBe(title);
+        // 团队的密钥是管理员节：带固定首句；你的密钥是本人的节，不带。
+        expect(keys.textContent?.includes(TEAM_ADMIN_NOTE)).toBe(
+          audience === "team-admin",
+        );
+        const row = [...keys.querySelectorAll("a")].find(
+          (a) => a.getAttribute("href") === "/settings/connections/keys",
+        );
+        if (!row) throw new Error("没有进密钥子页的一行");
+        // 夹具里三个在用、一个已吊销。
+        expect(row.textContent).toContain("在用 3 个");
+      }
+      for (const old of ["凭据", "令牌"]) {
+        expect(pageOf(container).textContent).not.toContain(old);
+      }
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
+
+test(
+  "密钥子页：标题密钥、按钮添加密钥、一节已保存的密钥；类型说中文、在用和已吊销用字说，已吊销的没有吊销按钮",
+  async () => {
+    for (const audience of ["personal", "team-admin"] as AudienceName[]) {
+      const { container, finalHref } = await renderAt(
+        "/settings/connections/keys",
+        audience,
+      );
+      expect(finalHref()).toBe("/settings/connections/keys");
+      const page = pageOf(container);
+      const view = within(page);
+      expect(h1(page)).toBe("密钥");
+      const add = view.getByRole("button", { name: "添加密钥" });
+      expect(add.getAttribute("href")).toBe("/settings/connections/keys/new");
+      expect(
+        [...page.querySelectorAll("section h2")].map((h) => h.textContent),
+      ).toEqual(["已保存的密钥"]);
+      const back = [...page.querySelectorAll("a")].find(
+        (a) => a.textContent?.trim() === "连接与技能",
+      );
+      expect(back?.getAttribute("href")).toBe("/settings/connections#keys");
+      // X11：fork 页的行为补进上游页。
+      expect(page.textContent).toContain("连接器");
+      expect(page.textContent).not.toContain("connector");
+      expect(view.getAllByText("在用")).toHaveLength(3);
+      expect(view.getAllByText("已吊销")).toHaveLength(1);
+      expect(view.getAllByRole("button", { name: "吊销" })).toHaveLength(3);
+      for (const old of ["凭据", "令牌", "部署"]) {
+        expect(page.textContent).not.toContain(old);
+      }
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
+
+test(
+  "添加密钥页：标题添加密钥，返回密钥子页，保存后回到列表",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/settings/connections/keys/new",
+      "personal",
+    );
+    expect(finalHref()).toBe("/settings/connections/keys/new");
+    const page = pageOf(container);
+    expect(h1(page)).toBe("添加密钥");
+    const back = [...page.querySelectorAll("a")].find(
+      (a) => a.textContent?.trim() === "密钥",
+    );
+    expect(back?.getAttribute("href")).toBe("/settings/connections/keys");
+    expect(within(page).getByRole("button", { name: "保存密钥" })).toBeTruthy();
+    for (const old of ["凭据", "令牌"]) {
+      expect(page.textContent).not.toContain(old);
+    }
+  },
+  TEST_MS,
+);
+
+/* ------------------------------ 设置侧栏 ------------------------------ */
+
+test(
+  "设置侧栏只剩七个话题",
+  async () => {
+    const expected = {
+      "team-admin": [
+        "返回",
+        "账户与外观",
+        "员工与模型",
+        "审批与安全",
+        "连接与技能",
+        "电脑与设备",
+        "主动与通知",
+        "团队管理",
+      ],
+      personal: [
+        "返回",
+        "账户与外观",
+        "员工与模型",
+        "审批与安全",
+        "连接与技能",
+        "电脑与设备",
+        "主动与通知",
+      ],
+    } as const;
+    for (const audience of ["team-admin", "personal"] as const) {
+      const { container } = await renderAt("/settings/connections", audience);
+      const nav = container.querySelector('nav[aria-label="设置导航"]');
+      if (!nav) throw new Error("没有设置导航");
+      expect(
+        [...nav.querySelectorAll("a")].map((a) =>
+          (a.textContent ?? "").replace(/，.*$/, "").replace(/\d+$/, "").trim(),
+        ),
+      ).toEqual([...expected[audience]]);
+      expect(nav.textContent).not.toContain("其他设置");
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
 
 test(
   "话题页的「已连接 N 个应用」数的是你自己连上的应用",
@@ -222,8 +491,7 @@ test(
     expect(
       view.getByRole("button", { name: "显示 1 个需要先设置的应用" }),
     ).toBeTruthy();
-    // Q05：话题页上已有登录信息和密钥两行（4b），子页不再重复。
-    // 只看页面本身：设置侧栏的过渡分组里还有「已保存的登录」「密钥」两项（4b 搬走）。
+    // Q05：话题页上已有登录信息和密钥两节（Task 25），子页不再重复。只看页面本身，不看设置侧栏。
     const page = container.cloneNode(true) as HTMLElement;
     page.querySelector('nav[aria-label="设置导航"]')?.remove();
     expect(page.textContent).not.toContain("登录信息和密钥");

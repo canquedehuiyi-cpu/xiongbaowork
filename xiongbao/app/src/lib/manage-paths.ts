@@ -26,8 +26,9 @@ export const APPS_BACK = backTo(
 
 /**
  * Where the pages that set up what Bots can reach live. Apps are under 设置 › 连接与技能 › 连接 in both
- * editions (Task 22: an app's page is one page, with the admin's part as its 团队设置 section); the
- * rest is under Admin in the team edition and under 设置 in the personal one. Both render the same
+ * editions (Task 22: an app's page is one page, with the admin's part as its 团队设置 section),
+ * skills under 设置 › 连接与技能 › 技能 (Task 24) and keys under 设置 › 连接与技能 › 密钥 (Task 25);
+ * the rest is under Admin in the team edition and under 设置 in the personal one. Both render the same
  * page components, so every link between those pages goes through here rather than naming `/admin`.
  */
 export function managePaths(edition: "team" | "personal") {
@@ -57,14 +58,23 @@ export function managePaths(edition: "team" | "personal") {
         directory === "composio"
           ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
           : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
-      skills: () => linkOptions({ to: "/settings/skills" }),
-      newSkill: () => linkOptions({ to: "/settings/skills/new" }),
+      // 设置 › 连接与技能 › 技能的技能管理一节（U26）；写技能、详情是它下面的两页。
+      skills: () =>
+        linkOptions({
+          to: "/settings/connections/skills",
+          hash: "team-skills",
+        }),
+      newSkill: () => linkOptions({ to: "/settings/connections/skills/new" }),
       skill: (slug: string) =>
-        linkOptions({ to: "/settings/skills/$slug", params: { slug } }),
-      // Under Settings, and linked from Connections beside the apps that use them.
+        linkOptions({
+          to: "/settings/connections/skills/$slug",
+          params: { slug },
+        }),
+      // 设置 › 连接与技能 › 密钥（U21）；添加密钥是它下面的一页（U22）。两个版本同名同地址（§5.8）。
       credentialsLabel: "密钥",
-      credentials: () => linkOptions({ to: "/settings/credentials" }),
-      newCredential: () => linkOptions({ to: "/settings/credentials/new" }),
+      credentials: () => linkOptions({ to: "/settings/connections/keys" }),
+      newCredential: () =>
+        linkOptions({ to: "/settings/connections/keys/new" }),
       // 电脑与设备里个人版的电脑一节；锚点与 SETTINGS_MOVES 的 U52 一致。
       computers: () =>
         linkOptions({ to: "/settings/devices", hash: "this-computer" }),
@@ -125,13 +135,19 @@ export function managePaths(edition: "team" | "personal") {
       directory === "composio"
         ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
         : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
-    skills: () => linkOptions({ to: "/admin/skills" }),
-    newSkill: () => linkOptions({ to: "/admin/skills/new" }),
+    // 技能子页里团队的技能一节（U23）；写团队技能、详情与个人版同两页。
+    skills: () =>
+      linkOptions({ to: "/settings/connections/skills", hash: "team-skills" }),
+    newSkill: () => linkOptions({ to: "/settings/connections/skills/new" }),
     skill: (slug: string) =>
-      linkOptions({ to: "/admin/skills/$slug", params: { slug } }),
-    credentialsLabel: "凭据",
-    credentials: () => linkOptions({ to: "/admin/credentials" }),
-    newCredential: () => linkOptions({ to: "/admin/credentials/new" }),
+      linkOptions({
+        to: "/settings/connections/skills/$slug",
+        params: { slug },
+      }),
+    // 与个人版同一页（U19、U20）：团队版只有管理员进得去，话题页上那一节叫「团队的密钥」。
+    credentialsLabel: "密钥",
+    credentials: () => linkOptions({ to: "/settings/connections/keys" }),
+    newCredential: () => linkOptions({ to: "/settings/connections/keys/new" }),
     // 电脑与设备里团队的电脑一节；锚点与 SETTINGS_MOVES 的 U51 一致。
     computers: () =>
       linkOptions({ to: "/settings/devices", hash: "team-computers" }),
@@ -176,25 +192,14 @@ export function personalAppsAddress(rest: string): string {
     : "/settings/connections/apps";
 }
 
-/** Each other Admin page the personal edition keeps, and where it is now. */
-const MOVED: readonly (readonly [admin: string, settings: string])[] = [
-  ["/admin/skills", "/settings/skills"],
-  ["/admin/credentials", "/settings/credentials"],
-];
-
 /**
- * Where an old Admin address goes in the personal edition: an app's page under 连接, the same page
- * under 设置 with whatever followed it (`/admin/credentials/new` keeps `/new`), or Settings itself
- * for a page the personal edition does not have.
+ * Where an old Admin address goes in the personal edition: an app's page under 连接, or Settings itself
+ * for a page the personal edition does not have. The Admin pages it kept (credentials, computers,
+ * skills) are rows of `SETTINGS_MOVES` now, which the Admin route asks first.
  */
 export function personalAdminRedirect(pathname: string): string {
   if (pathname === "/admin/plugins" || pathname.startsWith("/admin/plugins/"))
     return personalAppsAddress(pathname.slice("/admin/plugins".length));
-  for (const [admin, settings] of MOVED) {
-    if (pathname === admin || pathname.startsWith(`${admin}/`)) {
-      return `${settings}${pathname.slice(admin.length)}`.replace(/\/$/, "");
-    }
-  }
   return "/settings";
 }
 

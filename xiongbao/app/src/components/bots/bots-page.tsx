@@ -523,14 +523,14 @@ export function BotsPage({ search }: { search: WakersSearch }) {
 
 /**
  * Capabilities, in the personal edition, where it is not a page of its own: what a person's Bots
- * know how to do, beneath the Bots themselves. No Memory row: the personal edition has no memory
- * (see `offersMemory`).
+ * know how to do, beneath the Bots themselves. 技能 opens 设置 › 连接与技能 › 技能 (S10). No Memory row:
+ * the personal edition has no memory (see `offersMemory`).
  */
 function WhatYourBotsKnow() {
   return (
     <PageSection className="mt-8" title="你的员工会什么">
       <PageRows>
-        <Item render={<Link to="/capabilities/skills" />} size="sm">
+        <Item render={<Link to="/settings/connections/skills" />} size="sm">
           <ItemMedia variant="icon">
             <IconBook />
           </ItemMedia>

@@ -162,7 +162,7 @@ function EnterpriseSections({
               <ItemTitle>SCIM 自动开通</ItemTitle>
               <ItemDescription className="line-clamp-none">
                 {data.scim.configured
-                  ? `目录基础地址 ${data.scim.baseUrl ?? "（请设置 BETTER_AUTH_URL）"}，使用 SCIM_BEARER_TOKEN 作为 Bearer 令牌。注销开通会结束会话、把地址加入拒绝名单、停用连接器凭据并停掉他们的电脑。`
+                  ? `目录基础地址 ${data.scim.baseUrl ?? "（请设置 BETTER_AUTH_URL）"}，使用 SCIM_BEARER_TOKEN 作为 Bearer 令牌。注销开通会结束会话、把地址加入拒绝名单、停用连接器密钥并停掉他们的电脑。`
                   : "已关闭。设置 SCIM_BEARER_TOKEN 后，可以接受来自 Okta、Entra 或其他目录的自动开通。"}
               </ItemDescription>
             </ItemContent>

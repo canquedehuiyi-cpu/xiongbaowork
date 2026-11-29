@@ -962,3 +962,266 @@ test(
   },
   TEST_MS,
 );
+
+/* ------------------ U23–U30：技能搬到 连接与技能 › 技能（Task 24） ------------------ */
+
+test("服务器与旧链接里的技能地址换成技能子页（U23–U30）", () => {
+  expect(resolveMove("/admin/skills", {})).toBe(
+    "/settings/connections/skills#team-skills",
+  );
+  expect(resolveMove("/admin/skills/new", {})).toBe(
+    "/settings/connections/skills/new",
+  );
+  expect(resolveMove("/admin/skills/weekly", {})).toBe(
+    "/settings/connections/skills/weekly",
+  );
+  expect(resolveMove("/settings/skills", {})).toBe(
+    "/settings/connections/skills#team-skills",
+  );
+  expect(resolveMove("/settings/skills/new", {})).toBe(
+    "/settings/connections/skills/new",
+  );
+  expect(resolveMove("/settings/skills/weekly", {})).toBe(
+    "/settings/connections/skills/weekly",
+  );
+  expect(
+    resolveMove("/capabilities/skills", {
+      new: true,
+      edit: "a",
+      view: "b",
+      q: "c",
+      zzz: "d",
+    }),
+  ).toBe("/settings/connections/skills?new=true&edit=a&view=b&q=c");
+  expect(resolveMove("/skills", { new: true, edit: "a", q: "c" })).toBe(
+    "/settings/connections/skills?new=true&edit=a",
+  );
+});
+
+test(
+  "U29 /capabilities/skills?edit=s1&q=x 去 /settings/connections/skills，带 edit 和 q",
+  async () => {
+    const { finalHref } = openAt("/capabilities/skills?edit=s1&q=x");
+    await waitFor(
+      () =>
+        expect(finalHref()).toBe("/settings/connections/skills?edit=s1&q=x"),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U29 /capabilities/skills?view=s1 带 view，?new=true 带 new",
+  async () => {
+    const view = openAt("/capabilities/skills?view=s1");
+    await waitFor(
+      () =>
+        expect(view.finalHref()).toBe("/settings/connections/skills?view=s1"),
+      LOAD,
+    );
+    cleanup();
+    const compose = openAt("/capabilities/skills?new=true");
+    await waitFor(
+      () =>
+        expect(compose.finalHref()).toBe(
+          "/settings/connections/skills?new=true",
+        ),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U30 /skills?new=true&edit=42 去 /settings/connections/skills，带 new 和 edit（对话里提议的技能链过来）",
+  async () => {
+    const { router, visited } = openAsProduction("/skills?new=true&edit=42");
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/skills",
+        ),
+      LOAD,
+    );
+    const landed = visited.find(
+      (stop) => stop.pathname === "/settings/connections/skills",
+    );
+    if (!landed)
+      throw new Error(`没有落到技能子页：${JSON.stringify(visited)}`);
+    expect(searchText(landed.search.new)).toBe("true");
+    expect(searchText(landed.search.edit)).toBe("42");
+  },
+  TEST_MS,
+);
+
+test(
+  "U26 个人版的 /settings/skills 落到技能子页的技能管理一节",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/settings/skills",
+      "personal",
+    );
+    expect(finalHref()).toBe("/settings/connections/skills#team-skills");
+    expect(container.querySelector("section#team-skills h2")?.textContent).toBe(
+      "技能管理",
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U23 /admin/skills 对成员也先转走，落在技能子页顶，团队的技能一节不画",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/admin/skills",
+      "team-member",
+    );
+    expect(finalHref()).toBe("/settings/connections/skills#team-skills");
+    expect(container.querySelector("h1")?.textContent).toBe("技能");
+    expect(container.querySelector("#team-skills")).toBeNull();
+  },
+  TEST_MS,
+);
+
+describe("写团队技能、技能详情：团队版管理员和个人版进得去，成员送回技能子页（N33）", () => {
+  for (const path of [
+    "/settings/connections/skills/new",
+    "/settings/connections/skills/weekly-report",
+    "/admin/skills/new",
+  ]) {
+    test(
+      `成员打开 ${path} 被送回 /settings/connections/skills`,
+      async () => {
+        const { finalHref } = await renderAt(path, "team-member");
+        expect(finalHref()).toBe("/settings/connections/skills");
+      },
+      TEST_MS,
+    );
+  }
+
+  test(
+    "个人版留在 /settings/connections/skills/new",
+    async () => {
+      const { container, finalHref } = await renderAt(
+        "/settings/skills/new",
+        "personal",
+      );
+      expect(finalHref()).toBe("/settings/connections/skills/new");
+      expect(container.querySelector("h1")?.textContent).toBe("新建技能");
+    },
+    TEST_MS,
+  );
+});
+
+/* ---------- U19–U22、U31、U32：学习、已保存的登录、密钥并进连接与技能（Task 25） ---------- */
+
+test("服务器与旧链接里的学习、登录、密钥地址换成连接与技能（U19–U22、U31、U32）", () => {
+  expect(resolveMove("/admin/credentials", {})).toBe(
+    "/settings/connections/keys",
+  );
+  expect(resolveMove("/admin/credentials/new", {})).toBe(
+    "/settings/connections/keys/new",
+  );
+  expect(resolveMove("/settings/credentials", {})).toBe(
+    "/settings/connections/keys",
+  );
+  expect(resolveMove("/settings/credentials/new", {})).toBe(
+    "/settings/connections/keys/new",
+  );
+  expect(resolveMove("/settings/learning", {})).toBe(
+    "/settings/connections#learning",
+  );
+  expect(resolveMove("/settings/passwords", {})).toBe(
+    "/settings/connections/logins",
+  );
+  // 部署清单（server/src/setup/checklist.ts）发来的两个密钥地址是 §3.2 的外部地址。
+  const kept = SETTINGS_MOVES.filter((row) => row.kept).map((row) => row.id);
+  expect(kept).toContain("U19");
+  expect(kept).toContain("U21");
+});
+
+test(
+  "U31 /settings/learning 去 /settings/connections#learning",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/settings/learning",
+      "team-member",
+    );
+    expect(finalHref()).toBe("/settings/connections#learning");
+    expect(container.querySelector("h1")?.textContent).toBe("连接与技能");
+    expect(container.querySelector("section#learning h2")?.textContent).toBe(
+      "从对话中学习",
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U32 /settings/passwords 去 /settings/connections/logins，标题已保存的登录",
+  async () => {
+    for (const audience of ["team-member", "personal"] as const) {
+      const { container, finalHref } = await renderAt(
+        "/settings/passwords",
+        audience,
+      );
+      expect(finalHref()).toBe("/settings/connections/logins");
+      expect(container.querySelector("h1")?.textContent).toBe("已保存的登录");
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  TEST_MS,
+);
+
+test("U19 /admin/credentials、U21 /settings/credentials 都去 /settings/connections/keys（部署清单链接）", async () => {
+  expect(movedHref("/admin/credentials")).toBe("/settings/connections/keys");
+  expect(movedHref("/settings/credentials")).toBe("/settings/connections/keys");
+  const cases = [
+    ["/admin/credentials", "team-admin"],
+    ["/admin/credentials", "personal"],
+    ["/settings/credentials", "personal"],
+    ["/settings/credentials", "team-admin"],
+  ] as const;
+  for (const [path, audience] of cases) {
+    const { container, finalHref } = await renderAt(path, audience);
+    expect(`${path} ${audience} ${finalHref()}`).toBe(
+      `${path} ${audience} /settings/connections/keys`,
+    );
+    expect(container.querySelector("h1")?.textContent).toBe("密钥");
+    cleanup();
+    queryClient.clear();
+  }
+}, 120000);
+
+describe("密钥子页和添加密钥：团队版管理员和个人版进得去，成员送回连接与技能", () => {
+  for (const path of [
+    "/settings/connections/keys",
+    "/settings/connections/keys/new",
+    "/admin/credentials",
+    "/admin/credentials/new",
+    "/settings/credentials/new",
+  ]) {
+    test(
+      `成员打开 ${path} 被送回 /settings/connections`,
+      async () => {
+        const { finalHref } = await renderAt(path, "team-member");
+        expect(finalHref()).toBe("/settings/connections");
+      },
+      TEST_MS,
+    );
+  }
+
+  test(
+    "个人版的 /settings/credentials/new 落到添加密钥",
+    async () => {
+      const { container, finalHref } = await renderAt(
+        "/settings/credentials/new",
+        "personal",
+      );
+      expect(finalHref()).toBe("/settings/connections/keys/new");
+      expect(container.querySelector("h1")?.textContent).toBe("添加密钥");
+    },
+    TEST_MS,
+  );
+});

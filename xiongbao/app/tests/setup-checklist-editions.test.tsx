@@ -143,7 +143,8 @@ test("the personal edition's Setup speaks of no memory and no admin", async () =
     ),
   ).toBeTruthy();
   // The pages it links are the ones its Settings sidebar names.
-  expect(linkTo(row("model"), "Keys")).toBe("/settings/credentials");
+  // 服务器仍发 /settings/credentials（§3.2），前端按 SETTINGS_MOVES 画新地址（U21）。
+  expect(linkTo(row("model"), "Keys")).toBe("/settings/connections/keys");
   // 服务器仍发 /settings/computer（§3.2），前端按 SETTINGS_MOVES 画新地址（U52）。
   expect(linkTo(row("computer"), "Computer")).toBe(
     "/settings/devices#this-computer",
@@ -173,7 +174,10 @@ test("a team deployment's Setup keeps memory, its admin, and the Admin pages", a
       "People can connect more apps than the ones an admin adds.",
     ),
   ).toBeTruthy();
-  expect(linkTo(row("model"), "Credentials")).toBe("/admin/credentials");
+  // 服务器仍发 /admin/credentials（§3.2），前端按 SETTINGS_MOVES 画新地址（U19）。
+  expect(linkTo(row("model"), "Credentials")).toBe(
+    "/settings/connections/keys",
+  );
   // 服务器仍发 /admin/computers（§3.2），前端按 SETTINGS_MOVES 画新地址（U51）。
   expect(linkTo(row("computer"), "Computers")).toBe(
     "/settings/devices#team-computers",
@@ -191,21 +195,27 @@ test("a team deployment's gaps speak of the apps an admin adds", async () => {
   ).toBeTruthy();
 });
 
-describe("点电脑那一行的链接：去的是换过的新地址", () => {
+/*
+ * 部署清单的四个地址（§3.2、§10.1）：U51 `/admin/computers`、U52 `/settings/computer`、U19 `/admin/credentials`、
+ * U21 `/settings/credentials`。服务器照旧发旧地址，清单上画的、点下去去的都是换过的新地址。
+ */
+describe("点部署清单的链接：去的是换过的新地址", () => {
   const cases = [
-    ["personal", "Computer", "/settings/devices#this-computer"],
-    ["team", "Computers", "/settings/devices#team-computers"],
+    ["personal", "computer", "Computer", "/settings/devices#this-computer"],
+    ["team", "computer", "Computers", "/settings/devices#team-computers"],
+    ["personal", "model", "Keys", "/settings/connections/keys"],
+    ["team", "model", "Credentials", "/settings/connections/keys"],
   ] as const;
-  for (const [edition, name, href] of cases) {
-    test(edition, async () => {
+  for (const [edition, id, name, href] of cases) {
+    test(`${edition} ${id}`, async () => {
       serve(edition, { moreApps: true });
       const { row, router } = await draw();
-      const link = row("computer").getByRole("link", { name });
+      const link = row(id).getByRole("link", { name });
       expect(link.getAttribute("href")).toBe(href);
       fireEvent.click(link);
       await waitFor(() => {
         const { pathname, hash } = router.state.location;
-        expect(`${pathname}#${hash}`).toBe(href);
+        expect(`${pathname}${hash ? `#${hash}` : ""}`).toBe(href);
       });
     });
   }

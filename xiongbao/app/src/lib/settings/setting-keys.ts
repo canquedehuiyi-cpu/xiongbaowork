@@ -3,7 +3,7 @@
  *
  * 键名规则：写哪份数据就叫什么——审批偏好 `approvals.*`、团队审批 `approvals.team.*`、
  * 能力开关 `capability.<id>`、企业设置 `enterprise.<EnterpriseSettings 的键>`、
- * 网络策略 `network.policy.*`。
+ * 网络策略 `network.policy.*`。整份数据只有一处入口的，可以只有一段（`logins`）。
  *
  * 后续 PR 把自己搬进来的设置键追加到这里；`tests/settings-render-once.test.tsx` 逐受众检查
  * 它们在所有话题页里恰好出现一次，`tests/settings-single-writer.test.ts` 检查写它们的
@@ -43,4 +43,9 @@ export const SETTING_KEYS: readonly string[] = [
   // 连接与技能（Task 21）：连接子页 MCP 服务器一节的开关「只用已批准的 MCP 服务器」写 `mcpAllowlist`。
   // 每个服务器的批准开关个数随部署变，同网络的分组行一样不带键。
   "enterprise.mcpAllowlist",
+  // 连接与技能（Task 25）：从对话中学习的开关写本人的 `learning.enabled`；登录信息那一行带 `logins`，它打开的
+  // 已保存的登录子页里只有删除（删除不算设置，不带键），同「允许的模型」那一行带它打开的对话框写的数据。
+  // 一段的键名照 brief 原样（`logins`），键名规则里的点分段因此可以没有。
+  "learning.enabled",
+  "logins",
 ];

@@ -151,7 +151,7 @@ function ReviewerGuidancePage() {
                 <p className="flex gap-1.5 text-muted-foreground text-sm">
                   <IconShieldLock className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    内置的安全规则永远优先：删除、对外发送、分享、公开发布每次都要先问，只能「允许一次」；付款、改凭据、改安全设置总是交给本人去做。指引改变不了这些。
+                    内置的安全规则永远优先：删除、对外发送、分享、公开发布每次都要先问，只能「允许一次」；付款、改密码和登录信息、改安全设置总是交给本人去做。指引改变不了这些。
                   </span>
                 </p>
                 <div>

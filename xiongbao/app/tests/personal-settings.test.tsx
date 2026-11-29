@@ -19,7 +19,6 @@ import {
   TeamComputersSection,
   ThisComputerSections,
 } from "@/components/manage/computers-page";
-import { legacyTail } from "@/components/settings/settings-sidebar";
 import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import {
@@ -31,7 +30,6 @@ import {
   type DeploymentCapabilities,
   deploymentKeys,
 } from "@/lib/deployment/queries";
-import { Route as LearningRoute } from "@/routes/_authed/settings/learning";
 import { settleReactWork } from "./settle-react-work";
 
 beforeAll(() => GlobalRegistrator.register());
@@ -65,19 +63,8 @@ function clientFor(edition: "team" | "personal" | undefined) {
  * what stays is what the team edition keeps.
  */
 
-describe("the Settings sidebar", () => {
-  test("学习 shows in Settings, open to everyone", () => {
-    expect(
-      legacyTail({
-        edition: "team",
-        isAdmin: false,
-        maySetUp: false,
-        ready: true,
-      }).map((item) => item.title),
-    ).toContain("学习");
-    expect(LearningRoute.options.beforeLoad).toBeUndefined();
-  });
-});
+// 「学习」不再是设置侧栏的一项：它是 设置 › 连接与技能 的「从对话中学习」一节，人人都有（Task 25，
+// tests/settings-connections.test.tsx）。
 
 /*
  * Upstream's Computer page (`components/manage/computers-page.tsx`), now the sections of

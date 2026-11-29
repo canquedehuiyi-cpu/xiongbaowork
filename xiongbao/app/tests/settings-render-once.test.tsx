@@ -5,6 +5,7 @@ import { SETTING_KEYS } from "@/lib/settings/setting-keys";
 import { queryClient } from "@/query-client";
 import {
   AUDIENCES,
+  type AudienceName,
   keyVisibleFor,
   OfflineWebSocket,
   renderAt,
@@ -23,7 +24,22 @@ const PAGES: readonly string[] = [
   "/settings/models",
   "/settings/connections",
   "/settings/connections/apps",
+  "/settings/connections/skills",
+  // Task 25：已保存的登录、密钥、添加密钥。密钥两页团队版成员进不去（送回话题页），见 `SENT_AWAY`。
+  "/settings/connections/logins",
+  "/settings/connections/keys",
+  "/settings/connections/keys/new",
 ];
+
+/**
+ * 预期会被守卫送走的（页面, 受众）：落地页已经在 PAGES 里，再数一遍键就重复了，所以这一页对这种受众不计。
+ * 只有列在这里的组合可以被送走；别的页被送走（或这里列了的没被送走）都判失败，不让意外的重定向悄悄过去。
+ * 密钥两页：团队版只有管理员进得来，成员（含本机评估的成员）送回 /settings/connections。
+ */
+const SENT_AWAY: Readonly<Record<string, readonly AudienceName[]>> = {
+  "/settings/connections/keys": ["team-member", "team-member-local"],
+  "/settings/connections/keys/new": ["team-member", "team-member-local"],
+};
 
 const originalFetch = globalThis.fetch;
 const originalWebSocket = globalThis.WebSocket;
@@ -55,7 +71,7 @@ test("settingKeysIn 收集带键的控制，重复的算两次，不带键的行
 test("SETTING_KEYS 没有重复，也没有空键", () => {
   expect(new Set(SETTING_KEYS).size).toBe(SETTING_KEYS.length);
   expect(
-    SETTING_KEYS.every((key) => /^[a-z][A-Za-z]*(\.[A-Za-z0-9-]+)+$/.test(key)),
+    SETTING_KEYS.every((key) => /^[a-z][A-Za-z]*(\.[A-Za-z0-9-]+)*$/.test(key)),
   ).toBe(true);
 });
 
@@ -98,7 +114,13 @@ for (const audience of AUDIENCES) {
     async () => {
       const seen: string[] = [];
       for (const page of PAGES) {
-        seen.push(...settingKeysIn((await renderAt(page, audience)).container));
+        const { container, finalHref } = await renderAt(page, audience);
+        const stayed = finalHref().split(/[?#]/)[0] === page;
+        const away = SENT_AWAY[page]?.includes(audience) === true;
+        expect(`${page} ${stayed ? "留在本页" : `被送到 ${finalHref()}`}`).toBe(
+          `${page} ${away ? "被送到 /settings/connections" : "留在本页"}`,
+        );
+        if (stayed) seen.push(...settingKeysIn(container));
         cleanup();
       }
       const visible = SETTING_KEYS.filter((key) =>

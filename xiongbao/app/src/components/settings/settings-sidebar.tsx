@@ -1,13 +1,9 @@
 import {
   IconArrowLeft,
   IconBell,
-  IconBook,
   IconChecks,
   IconDevices,
-  IconKey,
   IconLink,
-  IconLock,
-  IconSchool,
   IconSettings,
   IconSparkles,
   IconUsersGroup,
@@ -101,49 +97,6 @@ export function settingsTopics(audience: SettingsAudience): SettingsTopic[] {
   return TOPICS.filter((t) => !t.audience || shows(t.audience, audience));
 }
 
-type LegacyItem = {
-  title: string;
-  icon: React.ComponentType<{ className?: string }>;
-  linkOptions: LinkOptions & { to: string };
-  personalOnly?: boolean;
-};
-
-/*
- * 过渡分组：旧侧栏里还没搬走的项。每个 PR 搬走一项就删一项（任务 11 已删活动、任务 20 删组件展示、
- * 任务 24 删技能、任务 25 删其余）。
- */
-const LEGACY_TAIL: LegacyItem[] = [
-  {
-    title: "学习",
-    icon: IconSchool,
-    linkOptions: { to: "/settings/learning" },
-  },
-  { title: "密码", icon: IconKey, linkOptions: { to: "/settings/passwords" } },
-  {
-    title: "密钥",
-    icon: IconLock,
-    linkOptions: { to: "/settings/credentials" },
-    personalOnly: true,
-  },
-  {
-    title: "技能",
-    icon: IconBook,
-    linkOptions: { to: "/settings/skills" },
-    personalOnly: true,
-  },
-];
-
-/** 过渡分组里这个受众看得到的项；个人版把「密码」叫「已保存的登录」，和连接页一致。 */
-export function legacyTail(audience: SettingsAudience): LegacyItem[] {
-  const personal = audience.edition === "personal";
-  return LEGACY_TAIL.filter((item) => personal || !item.personalOnly).map(
-    (item) =>
-      personal && item.title === "密码"
-        ? { ...item, title: "已保存的登录" }
-        : item,
-  );
-}
-
 const within = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
@@ -173,8 +126,9 @@ const rowClassName =
 
 /**
  * Settings' own column (description (7) of the parity brief): ~245px on the card surface, between
- * the app sidebar — which stays — and the settings page. 「← 返回」 on top, then the seven topics
- * and, for what has not moved yet, a group of the old entries.
+ * the app sidebar — which stays — and the settings page. 「← 返回」 on top, then the seven topics.
+ * The group of old entries that had not moved yet is gone: the last of them (学习、密码、密钥) moved
+ * into 连接与技能 in Task 25.
  */
 export function SettingsNav() {
   const audience = useSettingsAudience();
@@ -182,7 +136,6 @@ export function SettingsNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const topics = settingsTopics(audience);
   const active = activeTopic(topics, pathname);
-  const tail = legacyTail(audience);
   return (
     <nav
       aria-label="设置导航"
@@ -226,31 +179,6 @@ export function SettingsNav() {
           </Link>
         );
       })}
-      {tail.length > 0 ? (
-        <>
-          <p className="mt-[10px] mb-[2px] px-[11px] text-[11px] text-muted-foreground">
-            其他设置
-          </p>
-          {tail.map((item) => {
-            const isActive = within(pathname, item.linkOptions.to);
-            return (
-              <Link
-                {...item.linkOptions}
-                activeOptions={{ exact: true }}
-                activeProps={{}}
-                aria-current={isActive ? "page" : undefined}
-                className={rowClassName}
-                data-status={isActive ? "active" : undefined}
-                inactiveProps={{}}
-                key={item.title}
-              >
-                <item.icon />
-                {item.title}
-              </Link>
-            );
-          })}
-        </>
-      ) : null}
     </nav>
   );
 }

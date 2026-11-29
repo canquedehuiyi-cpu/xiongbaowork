@@ -34,6 +34,8 @@ import { useManagePaths } from "@/lib/manage-paths";
 const KIND_LABEL = { model: "模型", connector: "连接器" } as const;
 
 /**
+ * 添加密钥（`/settings/connections/keys/new`，N03、L02）：两个版本同一页，同名（§5.8）。
+ *
  * Adding a credential, on a screen of its own rather than in a dialog over the list.
  *
  * A credential is added once and then lived with, so the form was never on the list page: a
@@ -71,8 +73,8 @@ export function NewCredentialPage() {
   return (
     <PageShell
       backButton={back}
-      description={`为${paths.deploymentName}保管一个凭据。保存后不会再显示密钥值。`}
-      title="添加凭据"
+      description={`为${paths.deploymentName}保管一个密钥。保存后不会再显示它的值。`}
+      title="添加密钥"
     >
       <form
         noValidate
@@ -102,7 +104,7 @@ export function NewCredentialPage() {
                   >
                     {isSubmitting || createCredential.isPending
                       ? "正在保存…"
-                      : "保存凭据"}
+                      : "保存密钥"}
                   </Button>
                 )}
               </form.Subscribe>
@@ -247,14 +249,15 @@ export function NewCredentialPage() {
             {([kind, provider, keyId]) =>
               liveCredentialFor(credentials.data, kind, provider, keyId) ? (
                 <p className="mt-5 text-amber-600 text-sm dark:text-amber-500">
-                  这个密钥 ID 已有一个生效的凭据。保存会替换它，并吊销旧的那个。
+                  这个密钥 ID
+                  下已有一个在用的密钥。保存会替换它，旧的那个会被吊销。
                 </p>
               ) : null
             }
           </form.Subscribe>
           {createCredential.error ? (
             <p className="mt-5 text-destructive text-sm" role="alert">
-              凭据没能保存，请再试一次。
+              密钥没能保存，请再试一次。
             </p>
           ) : null}
         </PageCard>

@@ -13,7 +13,8 @@ import { settleReactWork } from "./settle-react-work";
  * 「所有重复的都归档」: the standalone 技能 / 知识库 / 记忆 pages duplicated tabs of 能力与资源, so
  * their full screens live in those tabs and the old URLs are redirects that keep their meaning —
  * `/skills?new=true` still opens the authoring form. M5b 起那些页签是「能力」的子路由（`/capabilities/*`，
- * 照上游），`/resources?tab=` 也成了重定向，所以这里连同它一起测：每个旧地址落在它原来指的页签上。
+ * 照上游），`/resources?tab=` 也成了重定向，所以这里连同它一起测：每个旧地址落在它原来指的页签上。技能页签
+ * 又搬进了 设置 › 连接与技能 › 技能（A53，Task 24），`/skills` 和 `/resources?tab=skills` 落在那一页。
  *
  * The real route files are mounted at their paths under one root; `fetch` is a fake keyed by path
  * that records every request, so "only the selected tab reads" is asserted on what was asked for.
@@ -194,26 +195,26 @@ async function landsOn(
   });
 }
 
-/** Whether the capability tab of that name is the open one. */
-const selectedTab = (view: ReturnType<typeof draw>["view"], name: string) =>
-  within(view.getByRole("navigation", { name: "能力" }))
-    .getByRole("link", { name })
-    .getAttribute("aria-current");
-
 /** The open tab's content, named for the tab. */
 const tabPanel = async (view: ReturnType<typeof draw>["view"], name: string) =>
   within(await view.findByRole("region", { name }));
 
-test("/skills redirects to the 技能 tab", async () => {
+/** 技能那一页（设置 › 连接与技能 › 技能）：整页就是技能那一屏。 */
+const skillsPage = async (view: ReturnType<typeof draw>["view"]) => {
+  await view.findByRole("heading", { level: 1, name: "技能" });
+  return within(view.container);
+};
+
+test("/skills redirects to 设置 › 连接与技能 › 技能", async () => {
   const { view, router } = draw("/skills");
-  await landsOn(router, "/capabilities/skills");
+  await landsOn(router, "/settings/connections/skills");
   await view.findByText("我的笔记法");
-  expect(selectedTab(view, "技能")).toBe("page");
+  expect(view.getByRole("heading", { level: 1 }).textContent).toBe("技能");
 });
 
-test("/skills?new=true redirects to /capabilities/skills?new=true and opens the authoring form", async () => {
+test("/skills?new=true redirects to /settings/connections/skills?new=true and opens the authoring form", async () => {
   const { view, router } = draw("/skills?new=true");
-  await landsOn(router, "/capabilities/skills", { new: true });
+  await landsOn(router, "/settings/connections/skills", { new: true });
   expect(
     await view.findByRole("heading", { level: 1, name: "新建技能" }),
   ).toBeTruthy();
@@ -222,13 +223,13 @@ test("/skills?new=true redirects to /capabilities/skills?new=true and opens the 
 
 test("/skills?edit=<slug> redirects with the slug, and the edit form opens on that skill", async () => {
   const { view, router } = draw("/skills?edit=my-notes");
-  await landsOn(router, "/capabilities/skills", { edit: "my-notes" });
+  await landsOn(router, "/settings/connections/skills", { edit: "my-notes" });
   expect(await view.findByRole("button", { name: "保存改动" })).toBeTruthy();
 });
 
-test("the 技能 tab is the full skills screen: the command to type, edit and delete on your own, and 撰写 opens the form in place", async () => {
-  const { view, router, user } = draw("/capabilities/skills");
-  const panel = await tabPanel(view, "技能");
+test("the 技能 page is the full skills screen: the command to type, edit and delete on your own, and 撰写 opens the form in place", async () => {
+  const { view, router, user } = draw("/settings/connections/skills");
+  const panel = await skillsPage(view);
   await panel.findByText("我的笔记法");
 
   // The command a person types, which only the old page showed.
@@ -244,19 +245,19 @@ test("the 技能 tab is the full skills screen: the command to type, edit and de
     await view.findByRole("menuitem", { name: "删除 /my-notes" }),
   ).toBeTruthy();
   await user.click(view.getByRole("menuitem", { name: "编辑" }));
-  await landsOn(router, "/capabilities/skills", { edit: "my-notes" });
+  await landsOn(router, "/settings/connections/skills", { edit: "my-notes" });
   expect(panel.queryByRole("button", { name: "周报 的操作" })).toBeNull();
 
   // No way out to the standalone page any more: the tab is the page.
   expect(panel.queryByText("打开技能页")).toBeNull();
 });
 
-test("撰写 in the 技能 tab stays on /capabilities/skills and opens the form", async () => {
-  const { view, router, user } = draw("/capabilities/skills");
-  const panel = await tabPanel(view, "技能");
+test("撰写 on the 技能 page stays on /settings/connections/skills and opens the form", async () => {
+  const { view, router, user } = draw("/settings/connections/skills");
+  const panel = await skillsPage(view);
   await panel.findByText("我的笔记法");
   await user.click(panel.getByRole("button", { name: "撰写" }));
-  await landsOn(router, "/capabilities/skills", { new: true });
+  await landsOn(router, "/settings/connections/skills", { new: true });
   expect(
     await view.findByRole("heading", { level: 1, name: "新建技能" }),
   ).toBeTruthy();
@@ -323,7 +324,11 @@ test("only the open tab mounts and reads", async () => {
   };
   for (const tab of Object.keys(families) as (keyof typeof families)[]) {
     const { view, requested } = draw(
-      tab === "sources" ? "/capabilities/memory" : `/capabilities/${tab}`,
+      tab === "sources"
+        ? "/capabilities/memory"
+        : tab === "skills"
+          ? "/settings/connections/skills"
+          : `/capabilities/${tab}`,
     );
     await view.findAllByText(ready[tab]);
     await settleReactWork();
@@ -354,9 +359,10 @@ test("every old /resources?tab= link lands on the tab it meant, connectors on �
       "/settings/connections/apps",
       { q: "表" },
     ],
+    // 技能搬进 设置 › 连接与技能 › 技能（U62 的技能那一格）。
     [
       "/resources?tab=skills&edit=my-notes",
-      "/capabilities/skills",
+      "/settings/connections/skills",
       { edit: "my-notes" },
     ],
     // 连接搬进 设置 › 连接与技能 › 连接（U04）。

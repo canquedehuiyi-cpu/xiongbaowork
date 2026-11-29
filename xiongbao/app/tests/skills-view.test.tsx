@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { SkillView } from "@/components/skills/skill-view";
 
 /**
- * 一条技能的只读面板（`/capabilities/skills?view=<slug>`）。
+ * 一条技能的只读面板（`/settings/connections/skills?view=<slug>`）。
  *
  * 为什么要有这一页：`/capabilities/mine` 的 109 张技能卡只画标题、说明和阻断理由，正文（这条技能到底
  * 教员工做什么）从来没有一个读的地方——技能页是编辑面板，只有自己的技能才点得开。清单一列出来就
