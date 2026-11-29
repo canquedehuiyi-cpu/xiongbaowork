@@ -158,7 +158,7 @@ function useAppStatus(bots: AgentProfile[]): AppStatus {
       { isAdmin: mayAct(audience) },
     );
     failures.push({
-      text: `${line.text} · ${line.detail ?? ""}`,
+      text: unreadableText(line),
       diagnostics: [`插件页：${page.error.message}`],
     });
   }
@@ -276,16 +276,20 @@ function EntryLine({
   named: boolean;
 }) {
   const line = appStatusLine(entry.input, ctx);
+  const said =
+    entry.input.kind === "unreadable" ? unreadableText(line) : line.text;
   const text =
     named && entry.bot && entry.input.kind !== "not_granted"
-      ? `${entry.bot.name}：${line.text}`
-      : line.text;
+      ? `${entry.bot.name}：${said}`
+      : said;
   return (
     <span className="block">
       <span className={cn(line.tone === "blocked" ? "text-destructive" : null)}>
         {text}
       </span>
-      {line.detail ? ` · ${line.detail}` : null}
+      {line.detail && entry.input.kind !== "unreadable"
+        ? ` · ${line.detail}`
+        : null}
       {line.next ? (
         <>
           {" · "}
@@ -300,6 +304,14 @@ function EntryLine({
       ) : null}
     </span>
   );
+}
+
+/**
+ * 「读不到」和读不到的是什么连成一句（「读不到它用团队账号的情况」）：原因写成宾语（见 `lib/connections/app-status`），
+ * 一行里只出现一次「读不到」。出错的原话在诊断详情里。
+ */
+function unreadableText(line: StatusLine): string {
+  return `${line.text}${line.detail ?? ""}`;
 }
 
 /** 有地址的一步是链接，浮在整行的链接上面；没有地址的（申请管理员授权）只是一句话。 */

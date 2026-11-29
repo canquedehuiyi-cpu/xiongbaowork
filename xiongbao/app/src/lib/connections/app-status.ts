@@ -43,10 +43,17 @@ export type AppStatusRow = {
   entries: AppStatusEntry[];
 };
 
-const READ_FAILED = "读不到这位员工用团队账号的情况";
-const TOOLS_UNREAD = "应用的工具没读到";
-/** 插件页读不到时整节的那一句（`appStatusLine` 的 `unreadable`，原因放在 detail）。 */
-export const SERVERS_UNREAD = "应用的工具和名字没读到，请刷新页面。";
+/*
+ * 读不到的是什么。页面把 `appStatusLine` 的「读不到」和这里的宾语直接连成一句（「读不到它用团队账号的情况」），
+ * 所以这几句写成「读不到」的宾语，自己不再说一遍「读不到」。真正的出错原因在诊断详情里。
+ */
+const READ_FAILED = "它用团队账号的情况";
+const TOOLS_UNREAD = "应用的工具";
+/** 插件页读不到时整节的那一句。 */
+export const SERVERS_UNREAD = "应用的工具和名字，请刷新页面。";
+
+/** 同一个应用里「还不能用」的员工超过这么多位时，合成一行「N 位员工还不能用<应用>」。 */
+const MERGE_ABOVE = 3;
 
 /** 应用页的 key：有插件页那一行就照 `appKeyOf`（含工具全部撤下时的回退），没有就去掉 `team:`。 */
 function pageKeyOf(id: string, server: PluginServer | undefined): string {
@@ -78,9 +85,10 @@ function entryFor(
   const app = held.displayName;
   const tools = toolsOf(server, facts.bot.id);
   const shared = held.account === "shared" ? facts.sharedUse : null;
-  const diagnostics = [
+  /** 诊断详情：员工、这一条说法对应的原因码（不是一律写服务器的应用状态）、工具名、团队账号记录的读取结果。 */
+  const diagnostics = (code: string) => [
     `员工：${facts.bot.name}`,
-    `原因码：${held.state}`,
+    `原因码：${code}`,
     ...(tools.names.length ? [`工具：${tools.names.join("、")}`] : []),
     ...(shared?.kind === "error"
       ? [`团队账号的使用记录：${shared.reason}`]
@@ -88,15 +96,15 @@ function entryFor(
         ? ["团队账号的使用记录：身份不符，只有员工的主人和管理员看得到"]
         : []),
   ];
-  const perBot = (input: AppStatusInput, more: string[] = []) => ({
+  const perBot = (input: AppStatusInput, code: string = held.state) => ({
     bot: facts.bot,
     input,
-    diagnostics: [...diagnostics, ...more],
+    diagnostics: diagnostics(code),
   });
   const appLevel = (input: AppStatusInput) => ({
     bot: null,
     input,
-    diagnostics,
+    diagnostics: diagnostics(held.state),
   });
 
   // 连不连得上：你的账号、团队账号、应用本身没打开。
@@ -125,33 +133,52 @@ function entryFor(
   // 准不准用：能力开关（服务器 readiness 的 capability_off）、团队账号的批准。
   const readiness = facts.readiness;
   const blocked = readiness?.verdict === "blocked" ? readiness.reason : null;
-  const readinessCode = blocked ? [`原因码：${blocked}`] : [];
   if (blocked === "capability_off")
-    return perBot({ kind: "blocked_by_rule" }, readinessCode);
+    return perBot({ kind: "blocked_by_rule" }, blocked);
   // 团队账号：读不到记录就说读不到，不当成没授予，也不当成能用（§5.5 末）；身份不符时照服务器的状态说。
   if (shared?.kind === "error")
-    return perBot({ kind: "unreadable", reason: READ_FAILED });
+    return perBot(
+      { kind: "unreadable", reason: READ_FAILED },
+      "shared_use_unreadable",
+    );
   if (shared?.kind === "ok") {
     const record = shared.grants.apps.find((one) => one.serverId === held.key);
     if (record && !record.covered)
-      return perBot({ kind: "blocked_by_rule" }, [
-        "原因码：shared_use_not_covered",
-      ]);
+      return perBot({ kind: "blocked_by_rule" }, "shared_use_not_covered");
   }
 
   // 在哪儿跑：它要用的电脑不在线。
   if (blocked === "device_offline" || blocked === "remote_offline")
-    return perBot(
-      { kind: "needs_device", bot: { id: facts.bot.id } },
-      readinessCode,
-    );
+    return perBot({ kind: "needs_device", bot: { id: facts.bot.id } }, blocked);
 
   // 插件页读不到就说不准它能读取还是能改动：说「读不到」，不按会改动说成「可以使用」。
   if (!ctx.serversRead)
-    return perBot({ kind: "unreadable", reason: TOOLS_UNREAD }, [
-      "原因码：plugins_unreadable",
-    ]);
+    return perBot(
+      { kind: "unreadable", reason: TOOLS_UNREAD },
+      "plugins_unreadable",
+    );
   return perBot({ kind: "granted", app, writes: tools.writes });
+}
+
+/**
+ * 同一个应用里「还不能用」（`not_granted`）的员工超过 `MERGE_ABOVE` 位时合成一条「N 位员工还不能用<应用>」，下一步
+ * 相同（`appStatusLine` 按 `not_granted` 给）；诊断详情仍逐个列出每位员工和原因码。3 位及以下照旧逐个写，其他
+ * 状态不合并。
+ */
+function mergeNotGranted(
+  entries: AppStatusEntry[],
+  app: string,
+): AppStatusEntry[] {
+  const waiting = entries.filter((entry) => entry.input.kind === "not_granted");
+  if (waiting.length <= MERGE_ABOVE) return entries;
+  const merged: AppStatusEntry = {
+    bot: null,
+    input: { kind: "not_granted", app, bot: `${waiting.length} 位员工` },
+    diagnostics: waiting.flatMap((entry) => entry.diagnostics),
+  };
+  const first = entries.indexOf(waiting[0] as AppStatusEntry);
+  const rest = entries.filter((entry) => entry.input.kind !== "not_granted");
+  return [...rest.slice(0, first), merged, ...rest.slice(first)];
 }
 
 /**
@@ -212,7 +239,12 @@ export function appStatusRows(input: {
       entries.push(entry);
     }
     if (entries.length > 0)
-      rows.push({ id, pageKey: pageKeyOf(id, server), title, entries });
+      rows.push({
+        id,
+        pageKey: pageKeyOf(id, server),
+        title,
+        entries: mergeNotGranted(entries, title),
+      });
   }
   return rows.sort((left, right) =>
     left.title.localeCompare(right.title, "zh"),

@@ -506,7 +506,7 @@ test(
       },
     );
     const part = section(container);
-    expect(part.textContent).toContain("读不到 · 应用的工具和名字没读到");
+    expect(part.textContent).toContain("读不到应用的工具和名字，请刷新页面。");
     expect(part.textContent).toContain("资料员：读不到");
     expect(part.textContent).not.toContain("可以使用");
     expect(part.textContent).not.toContain("可以读取");
@@ -734,3 +734,84 @@ test(
   },
   TEST_MS,
 );
+
+/* ------------------------------ 修复轮 3（截图） ------------------------------ */
+
+/** 一行的说法部分（不含诊断详情）。 */
+const saidIn = (row: HTMLElement) =>
+  row.querySelector("[data-slot=item-description]")?.textContent ?? "";
+
+test(
+  "读不到只说一次，诊断详情的原因码是这条读不到的码、给出真正的出错原因",
+  async () => {
+    const reads: Record<string, unknown> = {
+      ...roster([GEMINI], { [GEMINI.id]: [driveHeld] }),
+      "/api/plugins": pluginsPage([
+        server(
+          DRIVE,
+          "团队网盘",
+          [{ name: "list", effect: "read", grantedTo: [GEMINI.id] }],
+          "shared",
+        ),
+      ]),
+      "/api/plugins/connections": connected(),
+      [`/api/plugins/shared-use/bot/${GEMINI.id}`]: () =>
+        new Response("404 Not Found", { status: 404 }),
+    };
+    const { container } = await renderAt(
+      "/settings/connections",
+      "team-admin",
+      {
+        reads,
+      },
+    );
+    const drive = rowOf(container, DRIVE);
+    expect(saidIn(drive)).toContain("测试-Gemini：读不到它用团队账号的情况");
+    expect(saidIn(drive).split("读不到").length).toBe(2);
+    const details = drive.querySelector("details")?.textContent ?? "";
+    expect(details).toContain("原因码：shared_use_unreadable");
+    expect(details).not.toContain("原因码：ready");
+    expect(details).toContain("HTTP 404：404 Not Found");
+  },
+  TEST_MS,
+);
+
+test("同一应用超过 3 位员工还不能用时合成一行，3 位照旧逐个写，诊断详情仍逐个列", async () => {
+  const five = ["一号", "二号", "三号", "四号", "五号"].map((name, at) =>
+    bot(`agent-n${at}`, `员工${name}`),
+  );
+  const feishu = pluginsPage([server(FEISHU, "飞书文档", [])]);
+  const many = await renderAt("/settings/connections", "team-admin", {
+    reads: {
+      ...roster(five, {}),
+      "/api/plugins": feishu,
+      "/api/plugins/connections": connected(FEISHU),
+    },
+  });
+  const row = rowOf(many.container, FEISHU);
+  expect(saidIn(row)).toContain("5 位员工还不能用飞书文档");
+  expect(saidIn(row).split("还不能用").length).toBe(2);
+  expect(
+    [...row.querySelectorAll("a")].filter(
+      (a) => a.textContent?.trim() === "查看可用员工",
+    ),
+  ).toHaveLength(1);
+  const details = row.querySelector("details")?.textContent ?? "";
+  for (const one of five) expect(details).toContain(`员工：${one.name}`);
+  expect(details.split("原因码：not_held").length).toBe(6);
+  cleanup();
+  queryClient.clear();
+
+  const three = five.slice(0, 3);
+  const few = await renderAt("/settings/connections", "team-admin", {
+    reads: {
+      ...roster(three, {}),
+      "/api/plugins": feishu,
+      "/api/plugins/connections": connected(FEISHU),
+    },
+  });
+  const fewRow = rowOf(few.container, FEISHU);
+  for (const one of three)
+    expect(saidIn(fewRow)).toContain(`${one.name}还不能用飞书文档`);
+  expect(saidIn(fewRow)).not.toContain("位员工还不能用");
+}, 120000);
