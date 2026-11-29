@@ -42,7 +42,7 @@ export type ConnectionState =
   | "available";
 
 export type ConnectionRow = {
-  /** Where the row's page is: `/connections/$key`. */
+  /** Where the row's page is: `/settings/connections/apps/$key`. */
   key: string;
   title: string;
   summary: string;

@@ -25,7 +25,10 @@ import {
 } from "@/components/plugins/brokered-account-row";
 import { SharedApprovalFields } from "@/components/plugins/shared-approval-fields";
 import { SkippedToolsNotice } from "@/components/plugins/skipped-tools-notice";
-import { SettingsSection } from "@/components/settings/settings-section";
+import {
+  SettingsPart,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -276,6 +279,34 @@ function ConnectionStateUnreadable() {
 
 /** 「团队设置」一节的受众：只有团队版管理员。 */
 const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
+
+/**
+ * 整页时是页面上的一节（h2）；作为团队设置时是那一节里的一块（h3 小标题），团队节的受众和首句盖得住它。
+ * 写在模块层而不是组件里：组件里现做的组件每次渲染都是新的，会把里面的行连同输入一起重新挂载。
+ */
+function PluginPart({
+  team,
+  title,
+  description,
+  action,
+  children,
+}: {
+  team: boolean;
+  title: string;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return team ? (
+    <SettingsPart action={action} description={description} title={title}>
+      {children}
+    </SettingsPart>
+  ) : (
+    <PageSection action={action} description={description} title={title}>
+      {children}
+    </PageSection>
+  );
+}
 
 export function PluginPage({
   pluginKey: key,
@@ -837,11 +868,15 @@ export function PluginPage({
     .map((bot) => bot.name);
 
   /*
-   * 整页时是自己的页面；作为团队设置时只是应用页里的几节，页头、返回按钮都是应用页的。
+   * 整页时是自己的页面；作为团队设置时是应用页里的一节「团队设置」`#team-app`：管理员的全部行都在这一节里，
+   * 带管理员节固定的首句（只有管理员看得到、改动对所有成员生效），原来的几节是节里的小标题（N24）。页头、
+   * 返回按钮都是应用页的。
    */
   const frame = (children: React.ReactNode) =>
     team ? (
-      children
+      <SettingsSection audience={TEAM_ADMIN} id="team-app" title="团队设置">
+        {children}
+      </SettingsSection>
     ) : (
       <PageShell
         backButton={paths.pluginsBack()}
@@ -852,17 +887,10 @@ export function PluginPage({
       </PageShell>
     );
   /*
-   * 第一节。整页时没有节名：这是一个决定，节名只会重复那一行自己的名字。作为团队设置时它就是那一节，带
-   * 管理员节固定的首句（只有管理员看得到、改动对所有成员生效）。
+   * 第一块没有小标题：这是一个决定，标题只会重复那一行自己的名字。作为团队设置时它紧跟节的描述。
    */
   const firstSection = (rows: React.ReactNode) =>
-    team ? (
-      <SettingsSection audience={TEAM_ADMIN} id="team-app" title="团队设置">
-        {rows}
-      </SettingsSection>
-    ) : (
-      <PageSection>{rows}</PageSection>
-    );
+    team ? rows : <PageSection>{rows}</PageSection>;
 
   return frame(
     <>
@@ -1046,7 +1074,7 @@ export function PluginPage({
        * account. Only when somebody is; the section draws nothing otherwise. Requests name who
        * asked — connections still name nobody.
        */}
-      <AccessRequestsSection app={key} />
+      <AccessRequestsSection app={key} part={team} />
 
       <AccountModeDialog
         names={botNames}
@@ -1058,7 +1086,8 @@ export function PluginPage({
       />
 
       {server ? (
-        <PageSection
+        <PluginPart
+          team={team}
           description={
             /* The personal edition has one person, so each sentence speaks to them and names nobody else. */
             auth === "user-oauth"
@@ -1076,7 +1105,11 @@ export function PluginPage({
                       ? `${shortName()}向 ${title} 出示的凭据。你的员工都用它。`
                       : `${paths.deploymentName}向服务商出示的凭据。一份凭据，所有人共用。`
           }
-          title="连接"
+          /*
+           * 作为团队设置时不叫「连接」：那是连接列表页的名字，也是应用页返回按钮上的字。这一块说的是部署
+           * 怎么接到这个服务商（凭据、OAuth 客户端、实例地址），叫「接入方式」。
+           */
+          title={team ? "接入方式" : "连接"}
         >
           {/*
            * Rows that DO something, and nothing else — with two admitted exceptions. The layout
@@ -1484,11 +1517,12 @@ export function PluginPage({
               )}
             </div>
           ) : null}
-        </PageSection>
+        </PluginPart>
       ) : null}
 
       {server ? (
-        <PageSection
+        <PluginPart
+          team={team}
           /*
            * Beside the heading rather than on the page's own baseline. Refreshing is about this list
            * and nothing else on the screen — it asks the vendor what it offers now — so it belongs
@@ -1664,7 +1698,7 @@ export function PluginPage({
               </PageRows>
             </>
           ) : null}
-        </PageSection>
+        </PluginPart>
       ) : null}
 
       {/*
@@ -1676,7 +1710,8 @@ export function PluginPage({
        * would make the count above it wrong.
        */}
       {!personal && server && server.withdrawn.length > 0 ? (
-        <PageSection
+        <PluginPart
+          team={team}
           description="服务商已不再列出这些，所以没有员工会知道它们，模型也调用不了。授权仍有记录，服务商重新列出后这些工具会再次提供。如果不想这样，请到员工自己的页面撤销。"
           title="已授权但未提供"
         >
@@ -1703,7 +1738,7 @@ export function PluginPage({
               </React.Fragment>
             ))}
           </PageRows>
-        </PageSection>
+        </PluginPart>
       ) : null}
 
       <Dialog

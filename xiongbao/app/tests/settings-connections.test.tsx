@@ -506,6 +506,8 @@ test("应用页：你的账号、团队账号、访问权限；团队版管理�
       reads: {
         "/api/plugins": APP_PAGE_PLUGINS,
         "/api/plugins/connections": MY_NOTION,
+        // 没有人在申请这个应用：申请那一块不画。
+        "/api/plugins/access-requests": { requests: [] },
       },
     },
   );
@@ -530,13 +532,29 @@ test("应用页：你的账号、团队账号、访问权限；团队版管理�
       name: "让员工的主人可以把 Notion 给自己的员工",
     }),
   ).toBeTruthy();
-  // 团队设置在你的账号、访问权限之后。
+  // 团队设置在你的账号、访问权限之后，而且是页面上最后一节：原来管理员页的几节（接入方式、工具、申请…）
+  // 都是这一节里的小标题，不在节外另起平级的节（N24）。
   const headings = [...adminPage.querySelectorAll("h2")].map(
     (heading) => heading.textContent,
   );
   expect(headings.indexOf("访问权限")).toBeLessThan(
     headings.indexOf("团队设置"),
   );
+  expect(headings.at(-1)).toBe("团队设置");
+  expect(headings).not.toContain("连接");
+  expect(headings).not.toContain("工具");
+  const parts = [...team.querySelectorAll("h3")].map(
+    (heading) => heading.textContent,
+  );
+  expect(parts).toEqual(["接入方式", "工具"]);
+  // 管理员节的固定首句只说一次，盖住整节。
+  expect(adminPage.textContent?.split(TEAM_ADMIN_NOTE).length).toBe(2);
+  // 有团队设置时，叫「连接」的标题和按钮也不和返回按钮撞名：返回按钮念「返回连接」。
+  const adminView = within(adminPage);
+  expect(
+    adminView.getByRole("button", { name: "返回连接" }).textContent?.trim(),
+  ).toBe("连接");
+  expect(adminView.queryAllByRole("heading", { name: "连接" })).toHaveLength(0);
   cleanup();
   queryClient.clear();
 

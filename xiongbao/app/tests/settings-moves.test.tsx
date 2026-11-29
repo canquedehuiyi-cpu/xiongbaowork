@@ -929,7 +929,7 @@ describe("工具页、员工页：团队版管理员画，否则送回应用页�
   test(
     "团队版管理员留在工具页",
     async () => {
-      const { finalHref } = openAt(
+      const { finalHref, router, view } = openAt(
         "/settings/connections/apps/notion/tools/x",
         "admin",
       );
@@ -938,6 +938,14 @@ describe("工具页、员工页：团队版管理员画，否则送回应用页�
           expect(finalHref()).toBe("/settings/connections/apps/notion/tools/x"),
         LOAD,
       );
+      // 等工具页自己的读取落定、画出来再收工：不然读取在测试文件拆掉 DOM 之后才回来，React 去读已经
+      // 不存在的 window。
+      await waitFor(() => {
+        expect(router.state.status).toBe("idle");
+        expect(queryClient.isFetching()).toBe(0);
+        expect(view.container.querySelector("h1")).not.toBeNull();
+      }, LOAD);
+      await settleReactWork();
     },
     TEST_MS,
   );

@@ -27,8 +27,8 @@ export const APPS_BACK = backTo(
 /**
  * Where the pages that set up what Bots can reach live. Apps are under 设置 › 连接与技能 › 连接 in both
  * editions (Task 22: an app's page is one page, with the admin's part as its 团队设置 section); the
- * rest is under Admin in the team edition and under 设置 in the personal one.Both render the same page components, so every link between those pages
- * goes through here rather than naming `/admin`.
+ * rest is under Admin in the team edition and under 设置 in the personal one. Both render the same
+ * page components, so every link between those pages goes through here rather than naming `/admin`.
  */
 export function managePaths(edition: "team" | "personal") {
   if (edition === "personal") {
