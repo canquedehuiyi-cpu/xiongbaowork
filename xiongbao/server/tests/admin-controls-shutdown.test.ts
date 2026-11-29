@@ -2,7 +2,6 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { EnterpriseDeps } from "../src/admin/controls";
 import { createStartupLifecycle } from "../src/auth/role-writer-lifecycle";
 import type { Database } from "../src/db/client";
-import type { EventExporter } from "../src/telemetry/otel";
 
 type Tap = Parameters<typeof import("../src/audit").addAuditTap>[0];
 type Fixture = {
