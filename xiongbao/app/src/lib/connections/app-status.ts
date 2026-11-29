@@ -1,6 +1,6 @@
 import type { AgentReadiness } from "@/lib/agents/readiness";
 import type { AppAccess } from "@/lib/app-access/queries";
-import type { PluginServer } from "@/lib/plugins/queries";
+import { appKeyOf, type PluginServer } from "@/lib/plugins/queries";
 import type { AppStatusInput } from "@/lib/settings/status-words";
 import type { SharedUseRead } from "./shared-use";
 
@@ -14,7 +14,11 @@ import type { SharedUseRead } from "./shared-use";
 
 /** 一位员工的几份读取。`apps` 为 null：读不到这位员工持有哪些应用。 */
 export type BotAppFacts = {
-  bot: { id: string; name: string };
+  /**
+   * `mine`：是不是看的人自己的员工。只有自己的员工才拿看的人的连接去说「还不能用」：别人的员工用的是它主人的
+   * 账号，主人的连接这里读不到，就不说。
+   */
+  bot: { id: string; name: string; mine: boolean };
   apps: AppAccess[] | null;
   /** 读不到时为 null；它只用来看电脑在不在线、能力开关有没有关。 */
   readiness: AgentReadiness | null;
@@ -40,11 +44,13 @@ export type AppStatusRow = {
 };
 
 const READ_FAILED = "读不到这位员工用团队账号的情况";
+const TOOLS_UNREAD = "应用的工具没读到";
+/** 插件页读不到时整节的那一句（`appStatusLine` 的 `unreadable`，原因放在 detail）。 */
+export const SERVERS_UNREAD = "应用的工具和名字没读到，请刷新页面。";
 
+/** 应用页的 key：有插件页那一行就照 `appKeyOf`（含工具全部撤下时的回退），没有就去掉 `team:`。 */
 function pageKeyOf(id: string, server: PluginServer | undefined): string {
-  const ref = server?.tools?.[0]?.ref;
-  const slash = ref?.indexOf("/") ?? -1;
-  if (ref && slash > 0) return ref.slice(0, slash);
+  if (server) return appKeyOf(server);
   return id.startsWith("team:") ? id.slice(5) : id;
 }
 
@@ -63,7 +69,11 @@ function entryFor(
   facts: BotAppFacts,
   held: AppAccess,
   server: PluginServer | undefined,
-  ctx: { isAdmin: boolean; edition: "team" | "personal" },
+  ctx: {
+    isAdmin: boolean;
+    edition: "team" | "personal";
+    serversRead: boolean;
+  },
 ): AppStatusEntry {
   const app = held.displayName;
   const tools = toolsOf(server, facts.bot.id);
@@ -136,6 +146,11 @@ function entryFor(
       readinessCode,
     );
 
+  // 插件页读不到就说不准它能读取还是能改动：说「读不到」，不按会改动说成「可以使用」。
+  if (!ctx.serversRead)
+    return perBot({ kind: "unreadable", reason: TOOLS_UNREAD }, [
+      "原因码：plugins_unreadable",
+    ]);
   return perBot({ kind: "granted", app, writes: tools.writes });
 }
 
@@ -148,14 +163,22 @@ export function appStatusRows(input: {
   bots: BotAppFacts[];
   /** 你自己连上的应用（服务器行 id），不含团队账号。 */
   connected: string[];
-  servers: PluginServer[];
+  /** 插件页的应用；读不到为 null。 */
+  servers: PluginServer[] | null;
   isAdmin: boolean;
   edition: "team" | "personal";
 }): AppStatusRow[] {
-  const servers = new Map(input.servers.map((server) => [server.id, server]));
+  const servers = new Map(
+    (input.servers ?? []).map((server) => [server.id, server]),
+  );
+  const ctx = { ...input, serversRead: input.servers !== null };
   const connected = new Set(input.connected);
   const titles = new Map<string, string>();
-  for (const id of connected) titles.set(id, servers.get(id)?.title ?? id);
+  // 应用名只取读到的名字：插件页的、员工持有的应用自己的。叫不出名字的连接不画，不拿服务器 id 顶替。
+  for (const id of connected) {
+    const title = servers.get(id)?.title;
+    if (title) titles.set(id, title);
+  }
   for (const facts of input.bots)
     for (const held of facts.apps ?? []) titles.set(held.key, held.displayName);
 
@@ -168,7 +191,7 @@ export function appStatusRows(input: {
       if (!facts.apps) continue;
       const held = facts.apps.find((app) => app.key === id);
       if (!held) {
-        if (connected.has(id) && input.edition === "team")
+        if (connected.has(id) && input.edition === "team" && facts.bot.mine)
           entries.push({
             bot: facts.bot,
             input: { kind: "not_granted", app: title, bot: facts.bot.name },
@@ -176,7 +199,7 @@ export function appStatusRows(input: {
           });
         continue;
       }
-      const entry = entryFor(facts, held, server, input);
+      const entry = entryFor(facts, held, server, ctx);
       if (entry.bot === null) {
         // 说应用本身的那条只写一次；后面几位员工的诊断并进同一条。
         if (appLevel) appLevel.diagnostics.push(...entry.diagnostics);

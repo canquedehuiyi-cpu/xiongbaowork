@@ -1,5 +1,6 @@
 import { tryClient } from "@/lib/client";
 import type { BotSharedApps } from "@/lib/plugins/shared-use";
+import { redactDiagnostic } from "@/lib/settings/redact";
 
 /**
  * 一位员工用团队账号的记录（`GET /api/plugins/shared-use/bot/:botId`），读成四种之一（spec §5.5 末）：
@@ -46,7 +47,8 @@ function describeFailure(
   } catch {
     // 不是 JSON：就用正文本身。
   }
-  said = (said.split("\n")[0] ?? "").slice(0, MAX_REASON);
+  // 先脱敏再截短：截断处若落在一串令牌中间，剩下的前半截短到认不出来，就会原样漏出去。
+  said = redactDiagnostic(said.split("\n")[0] ?? "").slice(0, MAX_REASON);
   const id = requestId ? `（请求 ID：${requestId}）` : "";
   return `HTTP ${status}${said ? `：${said}` : ""}${id}`;
 }
@@ -61,7 +63,7 @@ export async function readSharedUse(botId: string): Promise<SharedUseRead> {
     const message = error instanceof Error ? error.message : String(error);
     return {
       kind: "error",
-      reason: `连不上后端：${message}`.slice(0, MAX_REASON),
+      reason: redactDiagnostic(`连不上后端：${message}`).slice(0, MAX_REASON),
     };
   }
   if (response.status === 403) return { kind: "identity_mismatch" };

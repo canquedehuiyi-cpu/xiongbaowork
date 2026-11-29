@@ -5,7 +5,9 @@ import type { AgentProfile } from "@/lib/agents/queries";
 import type { AgentReadiness } from "@/lib/agents/readiness";
 import type { AppAccess } from "@/lib/app-access/queries";
 import { readSharedUse } from "@/lib/connections/shared-use";
+import type { WithdrawnGrant } from "@/lib/plugins/queries";
 import type { BotSharedApps } from "@/lib/plugins/shared-use";
+import { redactDiagnostic } from "@/lib/settings/redact";
 import { queryClient } from "@/query-client";
 import { appAccess } from "./app-access-fixture";
 import {
@@ -102,7 +104,7 @@ function server(
       destructive: false,
       grantedTo: tool.grantedTo,
     })),
-    withdrawn: [],
+    withdrawn: [] as WithdrawnGrant[],
     accountMode,
     sharedVendorConnected: accountMode === "shared",
     ownerGrants: "admin",
@@ -480,6 +482,255 @@ test(
     expect(row.textContent).toContain("据当前设置判断");
     // 这一页只说这一位员工：别的员工的行不在这里。
     expect(section(container).textContent).not.toContain("资料员");
+  },
+  TEST_MS,
+);
+
+/* ------------------------------ 审查修复轮 1 ------------------------------ */
+
+test(
+  "插件页读不到时这一节写「读不到」，不说可以读取或使用，也不把服务器 id 当应用名",
+  async () => {
+    const reads: Record<string, unknown> = {
+      ...BAIDU_ONLY_CLERK,
+      "/api/plugins": () =>
+        Response.json({ error: "插件页坏了" }, { status: 500 }),
+      // 你还连了一个没有员工持有的应用：读不到插件页就不知道它叫什么。
+      "/api/plugins/connections": connected(BAIDU, FEISHU),
+    };
+    const { container } = await renderAt(
+      "/settings/connections",
+      "team-admin",
+      {
+        reads,
+      },
+    );
+    const part = section(container);
+    expect(part.textContent).toContain("读不到 · 应用的工具和名字没读到");
+    expect(part.textContent).toContain("资料员：读不到");
+    expect(part.textContent).not.toContain("可以使用");
+    expect(part.textContent).not.toContain("可以读取");
+    expect(part.textContent).not.toContain("team:");
+    expect(part.textContent).toContain("插件页坏了");
+  },
+  TEST_MS,
+);
+
+test("诊断详情脱敏：JSON 引号写法、无前缀的短密钥、先脱敏后截断", async () => {
+  expect(redactDiagnostic('{"api_key":"abcd1234efgh"}')).not.toContain(
+    "abcd1234efgh",
+  );
+  expect(redactDiagnostic("{'access_token': 'zz99yy88'}")).not.toContain(
+    "zz99yy88",
+  );
+  expect(redactDiagnostic("key AKIAIOSFODNN7EXAMPLE here")).not.toContain(
+    "AKIAIOSFODNN7EXAMPLE",
+  );
+  expect(redactDiagnostic("password=hunter2")).toBe("password=***");
+  // 普通的工具名、请求 ID、原因码照原样留着。
+  expect(redactDiagnostic("工具：GOOGLEDRIVE_LIST_FILES、list_files")).toBe(
+    "工具：GOOGLEDRIVE_LIST_FILES、list_files",
+  );
+  expect(
+    redactDiagnostic("请求 ID：req-7f3a 原因码：shared_not_approved"),
+  ).toBe("请求 ID：req-7f3a 原因码：shared_not_approved");
+  // 长令牌正好跨过截断的位置：先截断会留下前半段（短于整串识别的长度）。
+  const token = "Zq9aB8cD7eF6gH5iJ4kL3mN2oP1qR0sT9uV8wX7y";
+  globalThis.fetch = Object.assign(
+    async () => new Response(`${"错".repeat(190)}${token}`, { status: 500 }),
+    { preconnect: originalFetch.preconnect },
+  );
+  const read = await readSharedUse("b");
+  if (read.kind !== "error") throw new Error("应当是 error");
+  expect(read.reason).not.toContain(token.slice(0, 8));
+});
+
+const STRANGER = { ...bot("agent-stranger", "别人的助理"), mine: false };
+
+test(
+  "员工页打开别人的员工：不拿看的人自己的连接说它「还不能用」",
+  async () => {
+    const reads: Record<string, unknown> = {
+      ...BAIDU_ONLY_CLERK,
+      ...roster([STRANGER], {}),
+    };
+    const { container, finalHref } = await renderAt(
+      `/bots/${STRANGER.id}/access`,
+      "team-admin",
+      { reads },
+    );
+    expect(finalHref()).toBe(`/bots/${STRANGER.id}/access`);
+    expect(container.textContent).not.toContain("还不能用百度网盘");
+    // 没有一条能确定的，整节不画。
+    expect(container.querySelector("section#app-status")).toBeNull();
+  },
+  TEST_MS,
+);
+
+test(
+  "应用的工具全部撤下时，应用页链接照 appKeyOf 取撤下工具的应用名",
+  async () => {
+    const withdrawn = {
+      ...server(BAIDU, "百度网盘", []),
+      withdrawn: [
+        { ref: "baidupan/list_files", name: "list_files", grantedTo: [] },
+      ],
+    };
+    const reads: Record<string, unknown> = {
+      ...roster([GEMINI], { [GEMINI.id]: [baiduHeld] }),
+      "/api/plugins": pluginsPage([withdrawn]),
+      "/api/plugins/connections": connected(),
+    };
+    const { container } = await renderAt(
+      "/settings/connections",
+      "team-admin",
+      {
+        reads,
+      },
+    );
+    expect(
+      linkNamed(rowOf(container, BAIDU), "百度网盘").getAttribute("href"),
+    ).toBe("/settings/connections/apps/baidupan");
+  },
+  TEST_MS,
+);
+
+const ONDUTY = bot("agent-onduty", "值班员");
+const driveHeld = appAccess({
+  key: DRIVE,
+  displayName: "团队网盘",
+  account: "shared",
+  accountMode: "shared",
+  accountHolder: null,
+});
+
+test(
+  "身份不符、团队账号已批准、确实没有记录照服务器的状态说；能力开关关了算规则阻止；主人的账号不给「去连接」",
+  async () => {
+    const reads: Record<string, unknown> = {
+      ...roster(
+        [GEMINI, CLERK, DESK, ONDUTY],
+        {
+          [GEMINI.id]: [
+            driveHeld,
+            appAccess({
+              key: NOTION,
+              displayName: "Notion",
+              state: "not_connected",
+              accountHolder: "owner",
+            }),
+          ],
+          [CLERK.id]: [driveHeld],
+          [DESK.id]: [driveHeld],
+          [ONDUTY.id]: [baiduHeld],
+        },
+        {
+          [ONDUTY.id]: {
+            ...ready(ONDUTY.id),
+            verdict: "blocked",
+            reason: "capability_off",
+          },
+        },
+      ),
+      "/api/plugins": pluginsPage([
+        server(
+          DRIVE,
+          "团队网盘",
+          [
+            {
+              name: "list",
+              effect: "read",
+              grantedTo: [GEMINI.id, CLERK.id, DESK.id],
+            },
+          ],
+          "shared",
+        ),
+        server(BAIDU, "百度网盘", [
+          { name: "list_files", effect: "read", grantedTo: [ONDUTY.id] },
+        ]),
+        server(NOTION, "Notion", []),
+      ]),
+      "/api/plugins/connections": connected(),
+      // 测试-Gemini：身份不符；资料员：已批准；桌面助理：确实没有记录（§5.5）。
+      [`/api/plugins/shared-use/bot/${GEMINI.id}`]: () =>
+        Response.json({ error: "只有员工的主人可以看。" }, { status: 403 }),
+      [`/api/plugins/shared-use/bot/${CLERK.id}`]: {
+        apps: [
+          {
+            serverId: DRIVE,
+            title: "团队网盘",
+            approval: { audience: "owner", outsideInput: false, members: [] },
+            needed: { audience: "owner", outsideInput: false, members: [] },
+            covered: true,
+          },
+        ],
+        pending: [],
+      },
+      [`/api/plugins/shared-use/bot/${DESK.id}`]: { apps: [], pending: [] },
+    };
+    const { container } = await renderAt(
+      "/settings/connections",
+      "team-admin",
+      {
+        reads,
+      },
+    );
+    const drive = rowOf(container, DRIVE);
+    expect(drive.textContent).toContain("测试-Gemini：可以读取团队网盘");
+    expect(drive.textContent).toContain("资料员：可以读取团队网盘");
+    expect(drive.textContent).toContain("桌面助理：可以读取团队网盘");
+    for (const wrong of ["读不到", "还不能用", "未授予", "规则限制"]) {
+      expect(
+        drive.querySelector("[data-slot=item-description]")?.textContent,
+      ).not.toContain(wrong);
+    }
+    expect(drive.querySelector("details")?.textContent).toContain("身份不符");
+    const baidu = rowOf(container, BAIDU);
+    expect(baidu.textContent).toContain("值班员：当前动作受团队规则限制");
+    expect(baidu.querySelector("details")?.textContent).toContain(
+      "capability_off",
+    );
+    const notion = rowOf(container, NOTION);
+    expect(notion.textContent).toContain("Notion尚未连接");
+    expect(
+      [...notion.querySelectorAll("a")].some(
+        (a) => a.textContent?.trim() === "去连接",
+      ),
+    ).toBe(false);
+  },
+  TEST_MS,
+);
+
+test(
+  "个人版不写「还不能用」：每位员工都有每个连上的应用",
+  async () => {
+    const { container } = await renderAt("/settings/connections", "personal", {
+      reads: BAIDU_ONLY_CLERK,
+    });
+    const row = rowOf(container, BAIDU);
+    expect(row.textContent).toContain("资料员：可以读取百度网盘");
+    expect(row.textContent).not.toContain("还不能用");
+  },
+  TEST_MS,
+);
+
+test(
+  "没有一个应用时这一节写空态",
+  async () => {
+    const reads: Record<string, unknown> = {
+      ...roster([GEMINI], {}),
+      "/api/plugins": pluginsPage([]),
+      "/api/plugins/connections": connected(),
+    };
+    const { container } = await renderAt(
+      "/settings/connections",
+      "team-member",
+      {
+        reads,
+      },
+    );
+    expect(section(container).textContent).toContain("还没有应用");
+    expect(section(container).querySelector("[data-app]")).toBeNull();
   },
   TEST_MS,
 );

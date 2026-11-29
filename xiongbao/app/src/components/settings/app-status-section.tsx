@@ -24,6 +24,7 @@ import {
   type AppStatusEntry,
   type AppStatusRow,
   appStatusRows,
+  SERVERS_UNREAD,
 } from "@/lib/connections/app-status";
 import { sharedUseReadQueryOptions } from "@/lib/connections/queries";
 import {
@@ -103,12 +104,20 @@ function StatusRows({ bots, named }: { bots: AgentProfile[]; named: boolean }) {
   return <StatusBody named={named} status={status} />;
 }
 
+/** 一句读不到的话，和它在诊断详情里的原因（没有原因为空）。 */
+type Failure = { text: string; diagnostics: string[] };
+
 type AppStatus = {
   waiting: boolean;
   rows: AppStatusRow[];
-  /** 读不到持有哪些应用的员工，和读不到你的连接时的一句话。 */
-  failures: string[];
+  /** 读不到插件页、你的连接、员工持有哪些应用时各一句。 */
+  failures: Failure[];
 };
+
+/** 原因词里「有权时」的那个权：团队版管理员；个人版只有那一个人，按有权算。 */
+function mayAct(audience: { isAdmin: boolean; edition: "team" | "personal" }) {
+  return audience.isAdmin || audience.edition === "personal";
+}
 
 /**
  * 拼一页的应用状态：你的连接、插件页（工具是读还是改、给了谁）、每位员工持有的应用和 readiness；员工持有团队
@@ -141,19 +150,38 @@ function useAppStatus(bots: AgentProfile[]): AppStatus {
     shared.some((query) => query.isLoading);
   if (waiting) return { waiting, rows: [], failures: [] };
 
-  const failures: string[] = [];
+  const failures: Failure[] = [];
+  if (page.error) {
+    // 读不到插件页：说不准读取还是改动、叫不出有的应用的名字。整节先说一句「读不到」（§5.5 的原因词）。
+    const line = appStatusLine(
+      { kind: "unreadable", reason: SERVERS_UNREAD },
+      { isAdmin: mayAct(audience) },
+    );
+    failures.push({
+      text: `${line.text} · ${line.detail ?? ""}`,
+      diagnostics: [`插件页：${page.error.message}`],
+    });
+  }
   if (connections.error)
-    failures.push("读不到你已连接的账号，有些应用可能没列出来。");
+    failures.push({
+      text: "读不到你已连接的账号，有些应用可能没列出来。",
+      diagnostics: [`你的连接：${connections.error.message}`],
+    });
   const unread = bots.filter((_bot, index) => apps[index]?.error);
   if (unread.length > 0)
-    failures.push(
-      bots.length === 1
-        ? "读不到这位员工能用哪些应用，请刷新页面。"
-        : `读不到${unread.map((bot) => bot.name).join("、")}能用哪些应用，请刷新页面。`,
-    );
+    failures.push({
+      text:
+        bots.length === 1
+          ? "读不到这位员工能用哪些应用，请刷新页面。"
+          : `读不到${unread.map((bot) => bot.name).join("、")}能用哪些应用，请刷新页面。`,
+      diagnostics: unread.map(
+        (bot) =>
+          `${bot.name}：${apps[bots.indexOf(bot)]?.error?.message ?? ""}`,
+      ),
+    });
   const rows = appStatusRows({
     bots: bots.map((bot, index) => ({
-      bot: { id: bot.id, name: bot.name },
+      bot: { id: bot.id, name: bot.name, mine: bot.mine },
       apps: apps[index]?.data ?? null,
       readiness: readiness[index]?.data ?? null,
       sharedUse: shared[index]?.data ?? null,
@@ -161,8 +189,8 @@ function useAppStatus(bots: AgentProfile[]): AppStatus {
     connected: personalConnections(connections.data?.connections ?? []).map(
       (row) => row.serverId,
     ),
-    servers: page.data?.servers ?? [],
-    isAdmin: audience.isAdmin || audience.edition === "personal",
+    servers: page.error ? null : (page.data?.servers ?? []),
+    isAdmin: mayAct(audience),
     edition: audience.edition,
   });
   return { waiting, rows, failures };
@@ -171,13 +199,16 @@ function useAppStatus(bots: AgentProfile[]): AppStatus {
 function StatusBody({ named, status }: { named: boolean; status: AppStatus }) {
   const audience = useSettingsAudience();
   const diagnose = showsToAdminOrPersonal(audience);
-  const ctx = { isAdmin: audience.isAdmin || audience.edition === "personal" };
+  const ctx = { isAdmin: mayAct(audience) };
   return (
     <>
       {status.failures.map((failure) => (
-        <p className="mt-4 text-destructive text-sm" key={failure} role="alert">
-          {failure}
-        </p>
+        <div className="mt-4" key={failure.text}>
+          <p className="text-destructive text-sm" role="alert">
+            {failure.text}
+          </p>
+          {diagnose ? <StatusDiagnostics lines={failure.diagnostics} /> : null}
+        </div>
       ))}
       <PageRows>
         {status.rows.map((row, index) => (
