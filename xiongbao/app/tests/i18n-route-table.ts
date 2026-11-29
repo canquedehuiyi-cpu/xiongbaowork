@@ -101,6 +101,52 @@ const SCAN_SKILL_PAGE = JSON.stringify({
   composioConfigured: false,
 });
 
+/**
+ * 团队管理「读完了」那一遍的 `/api/admin/enterprise`：12 个能力开关，标题和描述照服务器原样的英文
+ * （`server/src/admin/capabilities.ts`）。页面按能力 id 画中文名（§5.8），扫描就能钉住英文名没露出来。
+ */
+const SCAN_TEAM_ENTERPRISE = JSON.stringify({
+  capabilities: [
+    ["useBots", "Use Bots"],
+    ["cloudBrowser", "Cloud browser use"],
+    ["cloudNetwork", "Cloud network access"],
+    ["cloudComputer", "Cloud computer use"],
+    ["localComputer", "Local computer access"],
+    ["customRules", "Custom rules"],
+    ["passwordManager", "Password manager"],
+    ["slackTeams", "Add Bots to Slack and Teams"],
+    ["teamBots", "Team Bots"],
+    ["ownerApps", "Give apps to their own Bots"],
+    ["isolatedComputers", "Isolated Bots"],
+    ["proactive", "Check-ins"],
+  ].map(([capability, title]) => ({
+    capability,
+    title,
+    description: `${title} for everybody.`,
+    default: true,
+    organization: null,
+    roles: {},
+    groups: {},
+  })),
+  settings: {
+    ssoRequired: false,
+    actionRecording: false,
+    inactiveComputerDays: 0,
+    modelAllowlist: { enabled: false, models: [] },
+    mcpAllowlist: { enabled: false, servers: [] },
+    proactiveDailyRuns: 24,
+    modelSelection: false,
+  },
+  groups: [],
+  network: [],
+  defaultDestinations: [],
+  mcpServers: [],
+  builtInModel: null,
+  scim: { configured: false, connectionId: "", baseUrl: null, rotating: false },
+  otel: { configured: false },
+  actionRecordRetentionDays: 30,
+});
+
 export const SCANNED: readonly Scanned[] = [
   { at: "/admin", file: "_authed/admin/index.tsx" },
   {
@@ -189,25 +235,38 @@ export const SCANNED: readonly Scanned[] = [
     // 合并三份后多了返回按钮、标题行的说明和「试验台」按钮：2026-11-29 实测 5 / 7 / 6。
     minLines: { pending: 5, loaded: 7, failed: 6 },
   },
+  /*
+   * 团队管理（Task 27）：原 管理 › 权限、身份提供方两页并进这一页的两节，管理 › 成员、平台、权限的「用一句话
+   * 描述」成了它的三个子页。守卫只放团队版管理员，以管理员量。
+   */
   {
-    at: "/admin/identity-providers",
-    file: "_authed/admin/identity-providers.tsx",
-    minLines: { pending: 5, loaded: 6, failed: 6 },
+    at: "/settings/team",
+    file: "_authed/settings/team/index.tsx",
+    audience: "team-admin",
+    answers: { "/api/admin/enterprise": SCAN_TEAM_ENTERPRISE },
+    // 2026-11-29 实测 18 / 53 / 21（读完了那一遍带 12 个能力开关，见 `SCAN_TEAM_ENTERPRISE`）。
+    minLines: { pending: 18, loaded: 53, failed: 21 },
   },
   {
-    at: "/admin/permissions",
-    file: "_authed/admin/permissions.tsx",
-    minLines: { pending: 2, loaded: 3, failed: 3 },
+    at: "/settings/team/people",
+    file: "_authed/settings/team/people.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 5 / 7 / 6。原 `/admin/people` 在「缺夹具」桶里：空壳答案没有 `people` 数组，补了真形状后进扫表。
+    minLines: { pending: 5, loaded: 7, failed: 6 },
   },
   {
-    at: "/admin/permissions/describe",
-    file: "_authed/admin/permissions_.describe.tsx",
+    at: "/settings/team/permissions/describe",
+    file: "_authed/settings/team/permissions.describe.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 8 / 8 / 8（原 `/admin/permissions/describe` 8 / 8 / 8，返回按钮从「权限」改「团队管理」）。
     minLines: { pending: 8, loaded: 8, failed: 8 },
   },
   {
-    at: "/admin/platform",
-    file: "_authed/admin/platform.tsx",
-    minLines: { pending: 9, loaded: 9, failed: 9 },
+    at: "/settings/team/platform",
+    file: "_authed/settings/team/platform.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 8 / 8 / 8（原 `/admin/platform` 9 / 9 / 9：改回默认宽度后，工作台宽度那一条顶栏的页名不画了）。
+    minLines: { pending: 8, loaded: 8, failed: 8 },
   },
   // 浏览应用（Task 22：管理员的 composio 目录与个人版的目录页合成一页），以团队版管理员量。应用列表没回来
   // 之前一个字都不画（要先知道部署跑的是哪家中转），所以排掉「加载中」；读完了 7 行，请求失败 1 行（读不到
@@ -621,7 +680,6 @@ export const UNCOVERED: readonly Uncovered[] = [
       // 浏览应用的 Arcade 目录：要一个跑 Arcade 的部署才画得出来，否则送回连接子页。
       "_authed/settings/connections/apps/browse.arcade.tsx",
       "_authed/admin/enterprise.tsx",
-      "_authed/admin/people.tsx",
       "_authed/onboarding.tsx",
       "_authed/settings/approvals/audit.tsx",
       "_authed/settings/approvals/what-if.tsx",

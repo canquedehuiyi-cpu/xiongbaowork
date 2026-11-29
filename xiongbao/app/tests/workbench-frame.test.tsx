@@ -293,7 +293,7 @@ describe("WorkbenchFrame", () => {
     const list = within(view.getByRole("complementary", { name: "列表栏" }));
     expect(
       (await list.findByRole("link", { name: "管理" })).getAttribute("href"),
-    ).toBe("/admin");
+    ).toBe("/settings/team");
   });
 
   test("点「我」落到 /me，列表栏是取代账户菜单的那份菜单", async () => {

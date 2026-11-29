@@ -1,7 +1,5 @@
 import {
   IconChevronRight,
-  IconFingerprint,
-  IconShieldLock,
   IconToggleRight,
   IconUsersGroup,
 } from "@tabler/icons-react";
@@ -41,18 +39,17 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import {
-  setCapabilityMutationOptions,
-  setEnterpriseSettingMutationOptions,
-} from "@/lib/enterprise/mutations";
+import { setCapabilityMutationOptions } from "@/lib/enterprise/mutations";
 import {
   type CapabilitySetting,
   type EnterpriseOverview,
   enterpriseOverviewQueryOptions,
 } from "@/lib/enterprise/queries";
+import { CAPABILITY_NAMES } from "@/lib/settings/capability-names";
 import { queryClient } from "@/query-client";
 
-// M4: 待接入 上游已把本页各分区拆到 权限/模型提供方/身份提供方/电脑/插件/自动学习/审计 页，并把 /admin/enterprise 重定向到 /admin；fork 保留本页，与新页有重复的设置项（网络与闲置电脑已搬到 设置 › 电脑与设备；模型白名单与用量并进 设置 › 员工与模型 › 团队的模型，O11–O13；MCP 服务器搬到 设置 › 连接与技能 › 连接，O09、O10）
+// M4: 待接入 上游已把本页各分区拆到 权限/模型提供方/身份提供方/电脑/插件/自动学习/审计 页，并把 /admin/enterprise 重定向到 /admin；fork 保留本页，与新页有重复的设置项（网络与闲置电脑已搬到 设置 › 电脑与设备；模型白名单与用量并进 设置 › 员工与模型 › 团队的模型，O11–O13；MCP 服务器搬到 设置 › 连接与技能 › 连接，O09、O10；登录搬到 设置 › 团队管理 › 登录，O02–O04）。
+// 地址 /admin/enterprise 由 U57 转到团队管理，这一页已经打不开；剩下的能力两节（O05、O06）与权限同数据，随 Task 28 删除本文件。
 export const Route = createFileRoute("/_authed/admin/enterprise")({
   component: EnterprisePage,
 });
@@ -60,10 +57,7 @@ export const Route = createFileRoute("/_authed/admin/enterprise")({
 function EnterprisePage() {
   const overview = useQuery(enterpriseOverviewQueryOptions());
   const setCapability = useMutation(setCapabilityMutationOptions(queryClient));
-  const setSetting = useMutation(
-    setEnterpriseSettingMutationOptions(queryClient),
-  );
-  const failure = setCapability.error ?? setSetting.error;
+  const failure = setCapability.error;
 
   return (
     <PageShell
@@ -90,8 +84,7 @@ function EnterprisePage() {
               allowed,
             })
           }
-          onSetting={(key, value) => setSetting.mutate({ key, value })}
-          saving={setCapability.isPending || setSetting.isPending}
+          saving={setCapability.isPending}
         />
       )}
     </PageShell>
@@ -101,7 +94,6 @@ function EnterprisePage() {
 function EnterpriseSections({
   data,
   onCapability,
-  onSetting,
   saving,
 }: {
   data: EnterpriseOverview;
@@ -109,14 +101,9 @@ function EnterpriseSections({
     capability: CapabilitySetting["capability"],
     allowed: boolean,
   ) => void;
-  onSetting: (
-    key: keyof EnterpriseOverview["settings"],
-    value: unknown,
-  ) => void;
   saving: boolean;
 }) {
   const [overridesOpen, setOverridesOpen] = useState(false);
-  const { settings } = data;
   const overrideCount = data.capabilities.reduce(
     (count, capability) =>
       count +
@@ -127,54 +114,6 @@ function EnterpriseSections({
 
   return (
     <>
-      <PageSection
-        description="INITIAL_ADMIN_EMAILS 里的地址仍可用社交账号登录，作为紧急入口；每次这样的登录都会被审计。"
-        title="登录"
-      >
-        <PageRows>
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconShieldLock />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>强制 SSO</ItemTitle>
-              <ItemDescription>
-                {settings.ssoRequired
-                  ? "只有已登记的 SAML 或 OpenID Connect 身份提供方能让人登录。"
-                  : "成员也可以用 Google、Microsoft 或 Okta 登录。"}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Switch
-                aria-label="强制 SSO"
-                checked={settings.ssoRequired}
-                disabled={saving}
-                onCheckedChange={(checked) => onSetting("ssoRequired", checked)}
-              />
-            </ItemActions>
-          </Item>
-          <Separator />
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconFingerprint />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>SCIM 自动开通</ItemTitle>
-              <ItemDescription className="line-clamp-none">
-                {data.scim.configured
-                  ? `目录基础地址 ${data.scim.baseUrl ?? "（请设置 BETTER_AUTH_URL）"}，使用 SCIM_BEARER_TOKEN 作为 Bearer 令牌。注销开通会结束会话、把地址加入拒绝名单、停用连接器密钥并停掉他们的电脑。`
-                  : "已关闭。设置 SCIM_BEARER_TOKEN 后，可以接受来自 Okta、Entra 或其他目录的自动开通。"}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <span className="text-muted-foreground text-sm">
-                {data.scim.configured ? "开" : "关"}
-              </span>
-            </ItemActions>
-          </Item>
-        </PageRows>
-      </PageSection>
-
       <PageSection
         description="开关作用于整个组织。可以给角色设不同的答案，也可以给目录分组授予组织层面关掉的能力。"
         title="能力"
@@ -189,16 +128,18 @@ function EnterpriseSections({
                     <IconToggleRight />
                   </ItemMedia>
                   <ItemContent>
-                    <ItemTitle>{capability.title}</ItemTitle>
+                    <ItemTitle>
+                      {CAPABILITY_NAMES[capability.capability].title}
+                    </ItemTitle>
                     <ItemDescription>
                       {effective
-                        ? capability.description
+                        ? CAPABILITY_NAMES[capability.capability].description
                         : "除非角色或分组授予，否则谁都不能用。"}
                     </ItemDescription>
                   </ItemContent>
                   <ItemActions>
                     <Switch
-                      aria-label={capability.title}
+                      aria-label={CAPABILITY_NAMES[capability.capability].title}
                       checked={effective}
                       disabled={saving}
                       onCheckedChange={(checked) =>
@@ -313,7 +254,9 @@ function OverridesDialog({
                     className="flex items-center justify-between gap-4"
                     key={capability.capability}
                   >
-                    <Label>{capability.title}</Label>
+                    <Label>
+                      {CAPABILITY_NAMES[capability.capability].title}
+                    </Label>
                     <Select
                       onValueChange={(next) =>
                         setCapability.mutate({
@@ -326,7 +269,7 @@ function OverridesDialog({
                       value={value}
                     >
                       <SelectTrigger
-                        aria-label={`${scope.label}的${capability.title}`}
+                        aria-label={`${scope.label}的${CAPABILITY_NAMES[capability.capability].title}`}
                         className="w-36"
                       >
                         <SelectValue />

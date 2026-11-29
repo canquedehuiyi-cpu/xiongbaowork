@@ -159,8 +159,9 @@ export function managePaths(edition: "team" | "personal") {
       linkOptions({ to: "/settings/approvals/describe" }),
     boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
     whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
-    // 能力开关（使用员工等）今天在 /admin/permissions；团队页建好后改这一处。
-    capabilities: () => linkOptions({ to: "/admin/permissions" }),
+    // 能力开关（使用员工等）在 团队管理 › 权限 一节；锚点与 SETTINGS_MOVES 的 U55 一致。
+    capabilities: () =>
+      linkOptions({ to: "/settings/team", hash: "permissions" }),
     // 员工与模型里的模型库，和团队的模型一节（提供方、允许的模型）；锚点与 U33、U34 一致。
     modelLibrary: () =>
       linkOptions({ to: "/settings/models", hash: "model-library" }),

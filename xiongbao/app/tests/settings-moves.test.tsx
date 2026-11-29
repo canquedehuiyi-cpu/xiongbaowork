@@ -1254,3 +1254,62 @@ test(
   },
   TEST_MS * 2,
 );
+
+/* ---------- U18、U54–U60：管理后台的成员、权限、企业管控、身份提供方、平台并进团队管理（Task 27） ---------- */
+
+test("U18、U54–U60 的去向（纯函数）；动作推演发来的 /admin/permissions 换成权限一节", () => {
+  expect(resolveMove("/admin", {})).toBe("/settings/team");
+  expect(resolveMove("/admin/people", {})).toBe("/settings/team/people");
+  expect(resolveMove("/admin/permissions", {})).toBe(
+    "/settings/team#permissions",
+  );
+  expect(resolveMove("/admin/permissions/describe", {})).toBe(
+    "/settings/team/permissions/describe",
+  );
+  expect(resolveMove("/admin/enterprise", {})).toBe("/settings/team#sign-in");
+  expect(resolveMove("/admin/identity-providers", {})).toBe(
+    "/settings/team#identity-providers",
+  );
+  expect(resolveMove("/admin/platform", {})).toBe("/settings/team/platform");
+  expect(resolveMove("/platform", {})).toBe("/settings/team/platform");
+  expect(movedHref("/admin/permissions")).toBe("/settings/team#permissions");
+});
+
+test(
+  "U57 /admin/enterprise 去 /settings/team#sign-in",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/admin/enterprise",
+      "team-admin",
+    );
+    expect(finalHref()).toBe("/settings/team#sign-in");
+    expect(container.querySelector("h1")?.textContent).toBe("团队管理");
+    expect(container.querySelector("section#sign-in h2")?.textContent).toBe(
+      "登录",
+    );
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "U60 /platform 去 /settings/team/platform，标题平台管理",
+  async () => {
+    const { container, finalHref } = await renderAt("/platform", "team-admin");
+    expect(finalHref()).toBe("/settings/team/platform");
+    expect(container.querySelector("h1")?.textContent).toBe("平台管理");
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "成员和个人版打开 /admin/people：U54 → /settings/team/people → /settings",
+  async () => {
+    const member = await renderAt("/admin/people", "team-member");
+    expect(member.finalHref()).toBe("/settings");
+    cleanup();
+    queryClient.clear();
+    const personal = await renderAt("/admin/people", "personal");
+    expect(personal.finalHref()).toBe("/settings");
+  },
+  TEST_MS * 2,
+);

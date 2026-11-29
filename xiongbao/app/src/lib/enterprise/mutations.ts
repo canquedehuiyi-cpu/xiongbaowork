@@ -10,7 +10,8 @@ import {
   type NetworkMode,
 } from "./queries";
 
-const FALLBACK = "这项企业管控没能保存";
+// 这些设置散在各话题页的「团队的……」节和团队管理里，企业管控那一页已经拆散（§5.10）。
+const FALLBACK = "这项设置没能保存";
 
 function invalidateEnterprise(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: enterpriseKeys.all });

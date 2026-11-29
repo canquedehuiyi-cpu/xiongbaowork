@@ -481,7 +481,7 @@ test("an administrator's menu also offers 管理, after 设置", async () => {
     "退出登录",
   ]);
   expect(hrefOf(within(menu).getByRole("menuitem", { name: "管理" }))).toBe(
-    "/admin",
+    "/settings/team",
   );
 });
 

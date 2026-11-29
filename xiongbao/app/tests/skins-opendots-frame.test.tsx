@@ -485,7 +485,7 @@ describe("OpenDots frame", () => {
       expect(links).toContain(href);
     }
     // Admin is offered only to the people the server lets in.
-    expect(links).not.toContain("/admin");
+    expect(links).not.toContain("/settings/team");
     expect(view.getByRole("button", { name: "退出登录" })).toBeTruthy();
   });
 
@@ -589,7 +589,9 @@ describe("OpenDots frame", () => {
   test("an administrator also reaches Admin", async () => {
     actor = admin;
     const { view } = draw("/");
-    await waitFor(() => expect(hrefs(view.container)).toContain("/admin"));
+    await waitFor(() =>
+      expect(hrefs(view.container)).toContain("/settings/team"),
+    );
   });
 
   test.each([

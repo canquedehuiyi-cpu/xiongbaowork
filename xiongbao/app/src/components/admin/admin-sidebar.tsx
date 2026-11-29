@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/sidebar";
 
 const appLinkOptions = { to: "/" } satisfies LinkOptions;
-const adminLinkOptions = { to: "/admin" } satisfies LinkOptions;
+// 管理后台的地址都转进了 设置 › 团队管理（Task 27，U18、U54–U59）；这条侧栏随管理后台删除前，链接直接指新地址。
+const adminLinkOptions = { to: "/settings/team" } satisfies LinkOptions;
 
 /**
  * The same groups, in the same order, as the admin index.
@@ -45,17 +46,17 @@ const GROUPS: {
       {
         title: "成员",
         icon: IconUsers,
-        linkOptions: { to: "/admin/people" },
+        linkOptions: { to: "/settings/team/people" },
       },
       {
         title: "权限",
         icon: IconLockAccess,
-        linkOptions: { to: "/admin/permissions" },
+        linkOptions: { to: "/settings/team", hash: "permissions" },
       },
       {
         title: "身份提供方",
         icon: IconBuildingBank,
-        linkOptions: { to: "/admin/identity-providers" },
+        linkOptions: { to: "/settings/team", hash: "identity-providers" },
       },
     ],
   },
@@ -66,7 +67,7 @@ const GROUPS: {
       {
         title: "平台管理",
         icon: IconBuildingSkyscraper,
-        linkOptions: { to: "/admin/platform" },
+        linkOptions: { to: "/settings/team/platform" },
       },
     ],
   },

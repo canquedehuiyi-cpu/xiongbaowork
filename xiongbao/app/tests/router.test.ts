@@ -19,9 +19,9 @@ test("provides the generated sign-in and chat routes", () => {
 });
 
 test("provides the protected administration route", () => {
-  // 原来拿 /admin/credentials 举例；它搬进了 设置 › 连接与技能 › 密钥（Task 25）。
-  expect(router.routesByPath["/admin/permissions"]?.fullPath).toBe(
-    "/admin/permissions",
+  // 原来拿 /admin/credentials、/admin/permissions 举例；它们搬进了设置（Task 25、Task 27）。
+  expect(router.routesByPath["/settings/team/people"]?.fullPath).toBe(
+    "/settings/team/people",
   );
 });
 
@@ -33,9 +33,9 @@ test("splits route components without splitting loaders or providers", () => {
   expect(
     selectedRouteSplitBehavior({ routeId: "/_authed/_app/channel/$channelId" }),
   ).toEqual([["component"]]);
-  expect(selectedRouteSplitBehavior({ routeId: "/admin/permissions" })).toEqual(
-    [["component"]],
-  );
+  expect(
+    selectedRouteSplitBehavior({ routeId: "/settings/team/people" }),
+  ).toEqual([["component"]]);
   expect(
     selectedRouteSplitBehavior({ routeId: "/settings/connected-accounts/" }),
   ).toEqual([["component"]]);

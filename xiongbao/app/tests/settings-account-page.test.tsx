@@ -46,7 +46,9 @@ const TEST_MS = 60000;
 /** 页面自己的返回按钮：不算设置侧栏里同名的那一项。 */
 function backLink(container: HTMLElement): HTMLElement {
   const own = [
-    ...container.querySelectorAll<HTMLElement>("a[href='/settings']"),
+    ...container.querySelectorAll<HTMLElement>(
+      "a[href='/settings'], a[href^='/settings#']",
+    ),
   ]
     .filter((link) => !link.closest("[aria-label='设置导航']"))
     .filter((link) => link.textContent?.includes("账户与外观"));
@@ -102,13 +104,14 @@ test(
   TEST_MS,
 );
 
-describe("部署设置一行：个人版或 maySetUp 的人都有（含团队管理员，过渡期），摘要是待办数", () => {
+describe("部署设置一行：个人版和 maySetUp 的成员有，团队版管理员的在团队管理（§5.3.1），摘要是待办数", () => {
   const SEES: Record<AudienceName, boolean> = {
-    "team-admin": true,
+    "team-admin": false,
     "team-member": false,
     "team-member-local": true,
     personal: true,
-    "unknown-edition": true,
+    // 读不到版本按团队版，管理员的入口同样在团队管理。
+    "unknown-edition": false,
   };
   for (const audience of AUDIENCES) {
     test(
@@ -168,11 +171,14 @@ test(
 );
 
 test(
-  "/settings/setup 有返回按钮回账户与外观",
+  "/settings/setup 有返回按钮回账户与外观的关于（本机评估的成员；团队版管理员回团队管理，见 team-settings）",
   async () => {
-    const { container } = await renderAt("/settings/setup", "team-admin");
+    const { container } = await renderAt(
+      "/settings/setup",
+      "team-member-local",
+    );
     const back = backLink(container as HTMLElement);
-    expect(back.getAttribute("href")).toBe("/settings");
+    expect(back.getAttribute("href")).toBe("/settings#about");
   },
   TEST_MS,
 );

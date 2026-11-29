@@ -293,7 +293,8 @@ const ADMIN: readonly (readonly [string, string])[] = [
   // A16：改名员工与模型，落到团队的模型一节。
   ["员工与模型", "/settings/models#team-models"],
   ["审计记录", "/settings/approvals/audit"],
-  ["平台设置", "/admin/platform"],
+  // 平台管理并进了 设置 › 团队管理（Task 27，U59）。
+  ["平台设置", "/settings/team/platform"],
 ];
 
 describe("工作台首页", () => {

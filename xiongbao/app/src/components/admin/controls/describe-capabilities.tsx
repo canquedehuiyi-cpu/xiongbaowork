@@ -42,7 +42,19 @@ import type {
   CapabilityChange,
   CapabilityChangeProblem,
 } from "@/lib/capability-changes/translate";
+import { CAPABILITY_NAMES } from "@/lib/settings/capability-names";
 import { cn } from "@/lib/utils";
+
+/**
+ * 一个开关在预览里的名字：§5.8 的中文名，同权限一节（服务器预览里带的 `title` 是英文，不显示）。前端还不认识的
+ * 能力就写它的 id。
+ */
+function capabilityTitle(capability: string): string {
+  return (
+    CAPABILITY_NAMES[capability as keyof typeof CAPABILITY_NAMES]?.title ??
+    capability
+  );
+}
 
 /** Who a switch is for, as the Permissions page and its overrides name them. */
 function scopeWords(change: CapabilityChange): string {
@@ -253,7 +265,7 @@ export function PermissionsPreview({
             event,
             media: mediaOf(event),
             verdict: "会被拦下",
-            note: `${nameOf(person)}，${capability.title}`,
+            note: `${nameOf(person)}，${capabilityTitle(capability.capability)}`,
           }))
         : [],
     ),
@@ -333,7 +345,7 @@ export function PermissionsPreview({
                             >
                               <p>
                                 <span className="font-medium">
-                                  {capability.title}。
+                                  {capabilityTitle(capability.capability)}。
                                 </span>
                                 现在{answerWords(capability.before)}，改动后
                                 {answerWords(capability.after)}。
@@ -369,7 +381,9 @@ export function PermissionsPreview({
         {data.activity.unmapped.length > 0 ? (
           <FieldDescription>
             {shortName()}不记录
-            {data.activity.unmapped.map((entry) => entry.title).join("、")}
+            {data.activity.unmapped
+              .map((entry) => capabilityTitle(entry.capability))
+              .join("、")}
             的使用情况，所以这里不显示它最近的使用。
           </FieldDescription>
         ) : null}

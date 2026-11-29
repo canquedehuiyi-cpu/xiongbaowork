@@ -170,8 +170,7 @@ function CheckInSettings({ data }: { data: EnterpriseOverview }) {
               <Link
                 className="underline underline-offset-4"
                 hash="permissions"
-                params={{ _splat: "team" }}
-                to="/settings/$"
+                to="/settings/team"
               >
                 在 团队管理 › 权限 里改
               </Link>

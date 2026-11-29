@@ -1,7 +1,7 @@
+import { IconLock } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
-import { IconLock } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -117,9 +117,10 @@ export function BotPermissions({ agentId }: { agentId: string }) {
             <p className="text-[13px]">
               <Link
                 className="text-foreground underline decoration-foreground/30 underline-offset-[3px] hover:decoration-foreground"
-                to="/admin/enterprise"
+                hash="permissions"
+                to="/settings/team"
               >
-                企业模式：前往企业管控
+                团队权限在 设置 › 团队管理
               </Link>
             </p>
           ) : null}

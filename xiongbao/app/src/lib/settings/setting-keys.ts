@@ -51,4 +51,23 @@ export const SETTING_KEYS: readonly string[] = [
   // 主动与通知（Task 26）：团队的主动巡检里「每日上限」那一行打开对话框，写 `proactiveDailyRuns`。同一节的
   // 「主动巡检」一行只读组织层的 `capability.proactive`，不带键（开关在权限里，§5.4）。
   "enterprise.proactiveDailyRuns",
+  // 团队管理（Task 27）：权限一节的 12 个能力开关（组织层，`capability.<能力 id>`），和打开按角色和用户组例外
+  // 设置对话框的那一行（`capability.overrides`，它写的是各角色、各用户组的同一批开关）。主动与通知里那一行只读
+  // `capability.proactive`，开关在这里。
+  "capability.useBots",
+  "capability.cloudBrowser",
+  "capability.cloudNetwork",
+  "capability.cloudComputer",
+  "capability.localComputer",
+  "capability.customRules",
+  "capability.passwordManager",
+  "capability.slackTeams",
+  "capability.teamBots",
+  "capability.ownerApps",
+  "capability.isolatedComputers",
+  "capability.proactive",
+  "capability.overrides",
+  // 登录一节的强制 SSO；身份提供方一节的添加按钮（整份数据只有这一个入口，一段键名，同 `logins`）。
+  "enterprise.ssoRequired",
+  "identityProviders",
 ];

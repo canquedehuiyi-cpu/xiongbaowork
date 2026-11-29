@@ -34,11 +34,22 @@ import {
   setPersonRoleMutationOptions,
 } from "@/lib/people/mutations";
 import { type Person, peopleListQueryOptions } from "@/lib/people/queries";
+import { guardSubpage } from "@/lib/settings/audience";
 import { queryClient } from "@/query-client";
 
-export const Route = createFileRoute("/_authed/admin/people")({
+/**
+ * 团队管理 › 成员（N39，原 管理 › 成员）：从团队管理的成员一行进来，旧地址 `/admin/people` 由 U54 转来。
+ * 只有团队版管理员进得去，别人送回团队管理（再从那里送回 /settings）。
+ */
+export const Route = createFileRoute("/_authed/settings/team/people")({
+  beforeLoad: guardSubpage("team-admin", "/settings/team"),
   component: PeoplePage,
 });
+
+const BACK = {
+  label: "团队管理",
+  linkProps: { to: "/settings/team" as const, hash: "people" },
+};
 
 /** What each provider is called, since the id it registers under is not a name. */
 const PROVIDER_NAMES: Record<string, string> = {
@@ -95,7 +106,8 @@ function PeoplePage() {
 
   return (
     <PageShell
-      description="所有登录过的人。管理员能进这些页面，其他人只和员工对话。"
+      backButton={BACK}
+      description="所有登录过的人。管理员能打开团队管理，其他人只和员工对话。"
       title="成员"
     >
       <PageSection
@@ -164,7 +176,8 @@ function PeoplePage() {
                         {describe(person)}
                       </ItemDescription>
                     </ItemContent>
-                    <ItemActions>
+                    {/* 手机宽度下放不下一行时换行，不把开关挤出卡片。 */}
+                    <ItemActions className="flex-wrap">
                       {/*
                        * Removing access is the louder decision, so it is a button rather than a
                        * second switch: two switches on one row invites somebody to flip the wrong
@@ -191,24 +204,29 @@ function PeoplePage() {
                       >
                         {person.revoked ? "恢复" : "移除"}
                       </Button>
-                      {/* The switch's name, said on screen too; its accessible name stays per person. */}
-                      <span
-                        aria-hidden="true"
-                        className="text-[12px] text-muted-foreground"
-                      >
-                        管理员
+                      {/*
+                       * The switch's name, said on screen too; its accessible name stays per person.
+                       * 名字和开关包在一起：手机宽度下操作区换行时两者不分开，这三个字也不被挤成一字一行。
+                       */}
+                      <span className="inline-flex shrink-0 items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="whitespace-nowrap text-[12px] text-muted-foreground"
+                        >
+                          管理员
+                        </span>
+                        <Switch
+                          aria-label={`管理员：${person.email}`}
+                          checked={person.role === "admin"}
+                          disabled={busy || person.configuredAdmin || isSelf}
+                          onCheckedChange={(checked) =>
+                            setRole.mutate({
+                              userId: person.id,
+                              role: checked ? "admin" : "user",
+                            })
+                          }
+                        />
                       </span>
-                      <Switch
-                        aria-label={`管理员：${person.email}`}
-                        checked={person.role === "admin"}
-                        disabled={busy || person.configuredAdmin || isSelf}
-                        onCheckedChange={(checked) =>
-                          setRole.mutate({
-                            userId: person.id,
-                            role: checked ? "admin" : "user",
-                          })
-                        }
-                      />
                     </ItemActions>
                   </Item>
                   {index !== rows.length - 1 && <Separator />}

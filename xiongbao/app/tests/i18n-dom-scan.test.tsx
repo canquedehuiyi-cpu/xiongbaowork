@@ -59,11 +59,7 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as AdminIdentityProviders } from "@/routes/_authed/admin/identity-providers";
 import { Route as Admin } from "@/routes/_authed/admin/index";
-import { Route as AdminPermissions } from "@/routes/_authed/admin/permissions";
-import { Route as AdminPermissionsDescribe } from "@/routes/_authed/admin/permissions_.describe";
-import { Route as AdminPlatform } from "@/routes/_authed/admin/platform";
 import { Route as SettingsBoundaries } from "@/routes/_authed/settings/approvals/boundaries";
 import { Route as SettingsBoundaryDetail } from "@/routes/_authed/settings/approvals/boundaries_.$index";
 import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approvals/boundaries_.new";
@@ -90,6 +86,10 @@ import { Route as SettingsModels } from "@/routes/_authed/settings/models/index"
 import { Route as ModelsPlayground } from "@/routes/_authed/settings/models/playground";
 import { Route as SettingsNotifications } from "@/routes/_authed/settings/notifications";
 import { Route as SettingsPlans } from "@/routes/_authed/settings/plans";
+import { Route as SettingsTeam } from "@/routes/_authed/settings/team/index";
+import { Route as SettingsTeamPeople } from "@/routes/_authed/settings/team/people";
+import { Route as SettingsTeamPermissionsDescribe } from "@/routes/_authed/settings/team/permissions.describe";
+import { Route as SettingsTeamPlatform } from "@/routes/_authed/settings/team/platform";
 import { Route as SignInDetail } from "@/routes/_authed/sign-in/$requestId";
 import {
   type RouteReport,
@@ -149,10 +149,6 @@ const REVEAL_MS = 400;
  */
 const ROUTES = new Map<string, unknown>([
   ["/admin", Admin],
-  ["/admin/identity-providers", AdminIdentityProviders],
-  ["/admin/permissions", AdminPermissions],
-  ["/admin/permissions/describe", AdminPermissionsDescribe],
-  ["/admin/platform", AdminPlatform],
   ["/approvals", Approvals],
   ["/autonomous", Autonomous],
   ["/bot", Bot],
@@ -188,6 +184,10 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
   ["/settings/plans", SettingsPlans],
+  ["/settings/team", SettingsTeam],
+  ["/settings/team/people", SettingsTeamPeople],
+  ["/settings/team/permissions/describe", SettingsTeamPermissionsDescribe],
+  ["/settings/team/platform", SettingsTeamPlatform],
   ["/tasks", Tasks],
   ["/team-bots", TeamBots],
   ["/wakerflows", WakerflowsIndex],
@@ -323,6 +323,13 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
     "/api/admin/enterprise",
     '{"capabilities":[],"settings":{"ssoRequired":false,"actionRecording":false,"inactiveComputerDays":0,"modelAllowlist":{"enabled":false,"models":[]},"mcpAllowlist":{"enabled":false,"servers":[]},"proactiveDailyRuns":24,"modelSelection":false},"groups":[],"network":[],"defaultDestinations":[],"mcpServers":[],"builtInModel":null,"scim":{"configured":false,"connectionId":"","baseUrl":null,"rotating":false},"otel":{"configured":false},"actionRecordRetentionDays":30}',
   ],
+  /*
+   * 团队管理（Task 27）：成员一行和成员子页读 `PeoplePage`（`people.map`、`people.length`），身份提供方一节
+   * 解 `providers`，部署设置一行解 `checklist`。空对象会让前两处崩成路由错误组件、后一处画出量具自己的诊断。
+   */
+  ["/api/admin/people", '{"people":[],"nextCursor":null}'],
+  ["/api/admin/identity-providers", '{"providers":[]}'],
+  ["/api/setup", '{"checklist":{"audience":"admin","rows":[]}}'],
   // 设备列表：`client("/api/devices", "devices")`，不解信封页面上就会写「设备加载失败：…」。
   ["/api/devices", '{"devices":[]}'],
   /*

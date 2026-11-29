@@ -71,7 +71,8 @@ test("the account menu is 我的分身, 套餐与用量, 设置, then 管理 for
   ).toEqual([
     { id: "plans", label: "套餐与用量", to: "/settings/plans" },
     { id: "settings", label: "设置", to: "/settings" },
-    { id: "admin", label: "管理", to: "/admin" },
+    // 管理后台并进了 设置 › 团队管理（Task 27，U18）；这一项随管理入口一起删除之前先指团队管理。
+    { id: "admin", label: "管理", to: "/settings/team" },
   ]);
 });
 

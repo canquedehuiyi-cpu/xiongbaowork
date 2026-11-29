@@ -3,7 +3,6 @@ import {
   IconBuildingSkyscraper,
   IconChevronRight,
   IconLockAccess,
-  IconShieldCheck,
   IconUsers,
 } from "@tabler/icons-react";
 import {
@@ -49,6 +48,8 @@ const SECTIONS: {
 }[] = [
   // 「员工能碰到什么」一组的最后一页搬进了 设置 › 连接与技能 › 密钥（Task 25，U19），整组随之去掉。
   // 「员工能做什么」一组只有主动巡检，它搬进了 设置 › 主动与通知 › 团队的主动巡检（Task 26，U53），整组随之去掉。
+  // 「谁能进来」和「平台」两组的页都并进了 设置 › 团队管理（Task 27）；企业管控拆散了，那一行去掉。/admin 本身由
+  // U18 转到团队管理，这一页已经打不开，随 Task 28 删除。
   {
     title: "谁能进来",
     description: "",
@@ -57,27 +58,21 @@ const SECTIONS: {
         title: "成员",
         description: "所有登录过的人、谁在管理这个部署、谁的访问已被移除。",
         icon: IconUsers,
-        linkOptions: { to: "/admin/people" },
+        linkOptions: { to: "/settings/team/people" },
       },
       {
         title: "权限",
         description:
           "决定大家能拿员工做什么，可以对所有人设置，也可以按角色或分组设置。",
         icon: IconLockAccess,
-        linkOptions: { to: "/admin/permissions" },
-      },
-      {
-        title: "企业管控",
-        description: "按角色和分组的能力、强制 SSO 和 SCIM。",
-        icon: IconShieldCheck,
-        linkOptions: { to: "/admin/enterprise" },
+        linkOptions: { to: "/settings/team", hash: "permissions" },
       },
       {
         title: "身份提供方",
         description:
           "公司自己的 SAML 或 OpenID Connect 身份提供方，按邮箱域名分流，并可强制 SSO。",
         icon: IconBuildingBank,
-        linkOptions: { to: "/admin/identity-providers" },
+        linkOptions: { to: "/settings/team", hash: "identity-providers" },
       },
     ],
   },
@@ -90,7 +85,7 @@ const SECTIONS: {
         description:
           "这个部署服务的所有租户、各自的用量和审计，以及停用与恢复。",
         icon: IconBuildingSkyscraper,
-        linkOptions: { to: "/admin/platform" },
+        linkOptions: { to: "/settings/team/platform" },
       },
     ],
   },

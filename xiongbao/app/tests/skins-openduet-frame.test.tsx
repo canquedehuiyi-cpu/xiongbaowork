@@ -435,7 +435,7 @@ describe("the frame reaches every XiongBao surface", () => {
       "/settings/connections/apps",
       "/pipelines",
       "/settings/plans",
-      "/admin",
+      "/settings/team",
       "/settings",
     ])
       expect(links).toContain(place);
@@ -478,7 +478,7 @@ describe("the frame reaches every XiongBao surface", () => {
     await openMenu(view);
     const links = hrefs();
     expect(links.filter((href) => href === "/settings").length).toBe(2);
-    expect(links).not.toContain("/admin");
+    expect(links).not.toContain("/settings/team");
   });
 
   /*

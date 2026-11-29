@@ -32,7 +32,6 @@ export const LEGACY_PAGES = {
   "/knowledge": "/capabilities/knowledge",
   "/role-templates": "/capabilities/roles",
   "/plans": "/settings/plans",
-  "/platform": "/admin/platform",
 } as const;
 
 /** `/wakers`（员工管理）的地址参数，和 `components/wakers/wakers-search.ts` 的 `WakersSearch` 同形。 */

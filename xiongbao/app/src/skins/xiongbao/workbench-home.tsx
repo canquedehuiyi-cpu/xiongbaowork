@@ -248,7 +248,7 @@ const ADMIN_TILES: readonly Tile[] = [
     detail: "仅管理员",
     icon: IconSettings,
     tone: "--wb-app-admin",
-    link: { to: "/admin/platform" },
+    link: { to: "/settings/team/platform" },
   },
 ];
 

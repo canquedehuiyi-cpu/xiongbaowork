@@ -47,8 +47,9 @@ test("pages that left the sidebar send people to where their contents went", () 
     "/knowledge": "/capabilities/knowledge",
     "/role-templates": "/capabilities/roles",
     "/plans": "/settings/plans",
-    "/platform": "/admin/platform",
   });
+  // /platform 由旧地址表转到 设置 › 团队管理 › 平台管理（U60），不在这张表里。
+  expect(Object.keys(LEGACY_PAGES)).not.toContain("/platform");
 });
 
 test("/wakers carries its filters, the groups tab and the create dialog to /bots", () => {

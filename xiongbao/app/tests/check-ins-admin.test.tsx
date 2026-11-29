@@ -199,7 +199,7 @@ test(
   TEST_MS,
 );
 
-test("capability.proactive 在全部话题页至多出现一次，不在主动与通知（Task 27 收紧为只出现一次，在团队管理）", async () => {
+test("capability.proactive 在全部话题页只出现一次，在团队管理", async () => {
   const counts: string[] = [];
   for (const page of [
     "/settings",
@@ -208,28 +208,32 @@ test("capability.proactive 在全部话题页至多出现一次，不在主动�
     "/settings/connections",
     "/settings/devices",
     "/settings/notifications",
+    "/settings/team",
   ]) {
     const { container } = await renderAt(page, "team-admin");
-    const keyed = container.querySelectorAll(
-      '[data-setting-key="capability.proactive"]',
-    ).length;
-    const switches = container.querySelectorAll(
-      '[role="switch"][aria-label="主动巡检"]',
+    // 带键的控制和叫「主动巡检」的开关，同一个元素只算一次。
+    const found = container.querySelectorAll(
+      '[data-setting-key="capability.proactive"], [role="switch"][aria-label="主动巡检"]',
     ).length;
     if (page === "/settings/notifications") {
       const section = container.querySelector("section#team-check-ins");
       expect(section).not.toBeNull();
       expect(section?.querySelectorAll('[role="switch"]').length).toBe(0);
-      expect(`${page} ${keyed + switches}`).toBe(`${page} 0`);
     }
-    for (let index = 0; index < keyed + switches; index += 1) {
+    for (let index = 0; index < found; index += 1) {
       counts.push(page);
     }
     cleanup();
     queryClient.clear();
   }
-  expect(counts.length).toBeLessThanOrEqual(1);
-}, 120000);
+  expect(counts).toEqual(["/settings/team"]);
+  // 在团队管理里，它是权限一节里那个带键的开关。
+  const { container } = await renderAt("/settings/team", "team-admin");
+  const toggle = container.querySelector(
+    'section#permissions [role="switch"][aria-label="主动巡检"]',
+  );
+  expect(toggle?.getAttribute("data-setting-key")).toBe("capability.proactive");
+}, 140000);
 
 test(
   "每位员工写明大家开始处理的比例，详情只有数字，跳过的按原因列",

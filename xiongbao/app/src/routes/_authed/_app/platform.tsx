@@ -1,11 +1,10 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { LEGACY_PAGES } from "@/lib/agents/legacy-routes";
+import { createFileRoute } from "@tanstack/react-router";
+import { redirectIfMoved } from "@/lib/settings/moves";
 
 /**
- * 平台管理搬进了管理（`/admin/platform`，M5b）。原页面剪到了 `components/platform/platform-page.tsx`。
+ * 平台管理更早的地址：现在在 设置 › 团队管理 › 平台管理（`/settings/team/platform`，U60）。去向写在
+ * `SETTINGS_MOVES` 里，这里只问那张表。页面本身在 `components/platform/platform-page.tsx`。
  */
 export const Route = createFileRoute("/_authed/_app/platform")({
-  beforeLoad: () => {
-    throw redirect({ to: LEGACY_PAGES["/platform"], replace: true });
-  },
+  beforeLoad: redirectIfMoved,
 });

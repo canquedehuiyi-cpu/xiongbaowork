@@ -369,10 +369,10 @@ describe("「我」页面", () => {
     expect(view.queryByText("管理")).toBeNull();
   });
 
-  test("管理员额外显示「管理」，链到 /admin", async () => {
+  test("管理员额外显示「管理」，链到团队管理（管理后台已并进 设置 › 团队管理）", async () => {
     const { view } = renderPage(admin);
     const link = await view.findByRole("link", { name: "管理" });
-    expect(link.getAttribute("href")).toBe("/admin");
+    expect(link.getAttribute("href")).toBe("/settings/team");
   });
 
   test("个人版没有人管理别人，管理员也不显示「管理」", async () => {

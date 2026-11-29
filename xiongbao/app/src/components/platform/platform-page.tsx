@@ -1,6 +1,6 @@
 /*
- * 平台管理（M5b：原 `routes/_authed/_app/platform.tsx` 的页面主体，挂在 `/admin/platform`；`/platform` 重定向到这里）。
- * 服务端只认 `role === "admin"`。暂停租户要二次确认。
+ * 平台管理（原 `routes/_authed/_app/platform.tsx` 的页面主体，挂在 团队管理 › 平台管理 `/settings/team/platform`；
+ * 旧地址 `/admin/platform`、`/platform` 由 U59、U60 转来）。服务端只认 `role === "admin"`。暂停租户要二次确认。
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -77,9 +77,12 @@ export function PlatformPage() {
 
   return (
     <PageShell
+      backButton={{
+        label: "团队管理",
+        linkProps: { to: "/settings/team", hash: "platform" },
+      }}
       description="这个部署服务的所有租户，以及对单个租户的两个操作。"
-      title="平台"
-      width="workbench"
+      title="平台管理"
     >
       <PageSection className="mt-6" title="租户">
         {tenants.isPending ? (

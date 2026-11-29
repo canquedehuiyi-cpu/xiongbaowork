@@ -284,10 +284,14 @@ test(
 );
 
 test(
-  "企业管控页不再有网络和电脑两节",
+  "企业管控已拆散（U57 转到团队管理），那里没有网络和电脑两节",
   async () => {
-    const { container } = await renderAt("/admin/enterprise", "team-admin");
-    await waitFor(() => expect(sectionTitles(container)).toContain("能力"));
+    const { container, finalHref } = await renderAt(
+      "/admin/enterprise",
+      "team-admin",
+    );
+    expect(finalHref()).toBe("/settings/team#sign-in");
+    await waitFor(() => expect(sectionTitles(container)).toContain("权限"));
     const titles = sectionTitles(container);
     expect(titles).not.toContain("网络");
     expect(titles).not.toContain("电脑");

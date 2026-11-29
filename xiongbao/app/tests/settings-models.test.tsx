@@ -481,11 +481,12 @@ describe("★ 团队的模型", () => {
 });
 
 test(
-  "企业管控不再有模型白名单；enterprise.modelAllowlist 只渲染一处",
+  "企业管控已拆散（U57 转到团队管理），那里没有模型白名单；enterprise.modelAllowlist 只渲染一处",
   async () => {
     const enterprise = await renderAt("/admin/enterprise", "team-admin");
+    expect(enterprise.finalHref()).toBe("/settings/team#sign-in");
     expect(enterprise.container.querySelector("h1")?.textContent).toBe(
-      "企业管控",
+      "团队管理",
     );
     await within(enterprise.container).findByText("强制 SSO");
     const text = enterprise.container.textContent ?? "";

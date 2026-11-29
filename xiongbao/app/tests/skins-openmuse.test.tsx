@@ -788,7 +788,7 @@ describe("every XiongBao surface stays reachable", () => {
     [/^连接$/, "/settings/connections/apps"],
     [/^组团流程$/, "/pipelines"],
     [/^套餐与用量$/, "/settings/plans"],
-    [/^管理$/, "/admin"],
+    [/^管理$/, "/settings/team"],
     [/^设置$/, "/settings"],
   ];
 

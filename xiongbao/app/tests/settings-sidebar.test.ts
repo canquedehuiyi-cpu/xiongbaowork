@@ -47,7 +47,7 @@ describe("设置侧栏的七个话题", () => {
     expect(titles({ ...admin, ready: false })).not.toContain("团队管理");
   });
 
-  test("地址照 §5.2，过渡期仍指旧页", () => {
+  test("地址照 §5.2", () => {
     const to = (id: string) =>
       settingsTopics(admin).find((t) => t.id === id)?.linkOptions;
     expect(to("account")).toEqual({ to: "/settings" });
@@ -56,7 +56,7 @@ describe("设置侧栏的七个话题", () => {
     expect(to("connections")).toEqual({ to: "/settings/connections" });
     expect(to("devices")).toEqual({ to: "/settings/devices" });
     expect(to("notifications")).toEqual({ to: "/settings/notifications" });
-    expect(to("team")).toEqual({ to: "/admin" });
+    expect(to("team")).toEqual({ to: "/settings/team" });
   });
 });
 
@@ -83,20 +83,32 @@ describe("按归属亮灯", () => {
     );
   });
 
-  test("过渡期所有能打开部署设置的人，/settings/setup 都亮账户与外观", () => {
-    for (const a of [admin, memberLocal, personal]) {
+  test("/settings/team 和它的子页亮团队管理", () => {
+    const topics = settingsTopics(admin);
+    expect(activeTopic(topics, "/settings/team")).toBe("team");
+    expect(activeTopic(topics, "/settings/team/people")).toBe("team");
+    expect(activeTopic(topics, "/settings/team/permissions/describe")).toBe(
+      "team",
+    );
+  });
+
+  test("/settings/setup：团队版管理员亮团队管理，个人版和本机评估的成员亮账户与外观（§5.1.4）", () => {
+    expect(activeTopic(settingsTopics(admin), "/settings/setup")).toBe("team");
+    for (const a of [memberLocal, personal]) {
       expect(activeTopic(settingsTopics(a), "/settings/setup")).toBe("account");
     }
   });
 
-  test("待办数挂在账户与外观上，别的话题都不挂", () => {
-    for (const a of [admin, memberLocal, personal]) {
-      expect(
-        settingsTopics(a)
-          .filter((t) => t.setupBadge)
-          .map((t) => t.id),
-      ).toEqual(["account"]);
-    }
+  test("待办数：团队版管理员挂在团队管理上，个人版和本机评估的成员挂在账户与外观上（§5.2）", () => {
+    const badged = (a: SettingsAudience) =>
+      settingsTopics(a)
+        .filter((t) => t.setupBadge)
+        .map((t) => t.id);
+    expect(badged(admin)).toEqual(["team"]);
+    expect(badged(memberLocal)).toEqual(["account"]);
+    expect(badged(personal)).toEqual(["account"]);
+    // 还没读到用户与版本时团队管理不画，待办数暂挂账户与外观。
+    expect(badged({ ...admin, ready: false })).toEqual(["account"]);
   });
 });
 

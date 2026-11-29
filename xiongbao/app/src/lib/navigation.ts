@@ -64,7 +64,7 @@ export type NavigationItem = {
     | "/settings/connections/apps"
     | "/pipelines"
     | "/settings/plans"
-    | "/admin"
+    | "/settings/team"
     | "/settings";
   icon: Icon;
   section: "primary" | "more" | "account";
@@ -170,7 +170,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
   {
     id: "admin",
     label: "管理",
-    to: "/admin",
+    // 管理后台并进了 设置 › 团队管理（Task 27，U18）；这一项随管理入口一起删掉之前，先指团队管理。
+    to: "/settings/team",
     icon: IconShieldLock,
     section: "account",
     rail: "work",

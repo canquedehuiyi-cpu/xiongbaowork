@@ -105,8 +105,83 @@ const POLICY = {
   updatedBy: null,
   updatedAt: "2026-11-07T04:21:42.051Z",
 };
+/**
+ * 服务器给的 12 个能力开关，标题和描述照 `server/src/admin/capabilities.ts` 的英文原样（团队管理 › 权限
+ * 不显示它们，按能力 id 取中文名，见 `lib/settings/capability-names.ts`）。
+ */
+export const SERVER_CAPABILITIES = [
+  [
+    "useBots",
+    "Use Bots",
+    "Talk to Bots and let them run work in this person's name.",
+  ],
+  [
+    "cloudBrowser",
+    "Cloud browser use",
+    "Bots may drive the browser on their cloud computer.",
+  ],
+  [
+    "cloudNetwork",
+    "Cloud network access",
+    "Bot computers may reach the internet, within the network policy.",
+  ],
+  [
+    "cloudComputer",
+    "Cloud computer use",
+    "Bots may run commands and read and write files on their computer.",
+  ],
+  [
+    "localComputer",
+    "Local computer access",
+    "Bots may use folders and commands on this person's own machine.",
+  ],
+  [
+    "customRules",
+    "Custom rules",
+    "People may save their own always-allow and ask-first rules.",
+  ],
+  [
+    "passwordManager",
+    "Password manager",
+    "People may save logins and hand sign-ins to a Bot's browser.",
+  ],
+  [
+    "slackTeams",
+    "Add Bots to Slack and Teams",
+    "People may connect a Bot to a Slack or Teams conversation.",
+  ],
+  [
+    "teamBots",
+    "Team Bots",
+    "People may publish a Bot for the whole team to use.",
+  ],
+  [
+    "ownerApps",
+    "Give apps to their own Bots",
+    "People may let Bots they own use apps they connected themselves.",
+  ],
+  [
+    "isolatedComputers",
+    "Isolated Bots",
+    "People may give a Bot a computer of its own instead of sharing theirs.",
+  ],
+  [
+    "proactive",
+    "Check-ins",
+    "Bots check people's apps in the background and tell them when something needs them.",
+  ],
+].map(([capability, title, description]) => ({
+  capability,
+  title,
+  description,
+  default: true,
+  organization: null,
+  roles: {},
+  groups: {},
+}));
+
 const ENTERPRISE = {
-  capabilities: [],
+  capabilities: SERVER_CAPABILITIES,
   settings: {
     ssoRequired: false,
     actionRecording: false,
@@ -334,6 +409,8 @@ const TEAM_ADMIN_ONLY_PREFIXES = [
   "capability.",
   "approvals.team.",
   "network.policy.",
+  // 团队管理 › 身份提供方（Task 27）：添加身份提供方的按钮，整页只有团队版管理员进得去。
+  "identityProviders",
 ];
 
 export function keyVisibleFor(key: string, audience: AudienceName): boolean {

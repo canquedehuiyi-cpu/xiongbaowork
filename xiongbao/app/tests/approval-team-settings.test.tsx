@@ -377,10 +377,13 @@ test(
 );
 
 test(
-  "企业管控不再有记录与导出；管理 › 审批的旧地址转到审批与安全的团队的审批设置（U42）",
+  "企业管控已拆散（U57 转到团队管理），那里没有记录与导出；管理 › 审批的旧地址转到审批与安全的团队的审批设置（U42）",
   async () => {
     const enterprise = await renderAt("/admin/enterprise", "team-admin");
-    expect(enterprise.container.textContent).toContain("企业管控");
+    expect(enterprise.finalHref()).toBe("/settings/team#sign-in");
+    expect(enterprise.container.querySelector("h1")?.textContent).toBe(
+      "团队管理",
+    );
     expect(enterprise.container.textContent).not.toContain("记录与导出");
     expect(
       settingKeysIn(enterprise.container).filter(

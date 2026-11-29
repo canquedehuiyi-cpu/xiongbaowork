@@ -3,6 +3,7 @@ import {
   afterEach,
   beforeAll,
   beforeEach,
+  describe,
   expect,
   test,
 } from "bun:test";
@@ -15,20 +16,44 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DesktopWordsSection } from "@/components/approvals/team-settings";
+import { queryClient as appQueryClient } from "@/query-client";
+import {
+  OfflineWebSocket,
+  renderAt,
+  SERVER_CAPABILITIES,
+} from "./settings-audience-kit";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * 审批与安全 › 桌面逐次审批（`#desktop-words`）的词: the words that make clicking a control on a member's
- * computer ask every time. The box shows the shared default words until the team saves its own.
+ * 团队的设置：
+ * - 审批与安全 › 桌面逐次审批（`#desktop-words`）的词: the words that make clicking a control on a member's
+ *   computer ask every time. The box shows the shared default words until the team saves its own.
+ * - 团队管理 `/settings/team`（spec §5.3.7，Task 27）：成员、权限、登录、身份提供方、平台、部署设置。经真实
+ *   路由树按受众打开（`settings-audience-kit`）。
  */
 
-beforeAll(() => GlobalRegistrator.register());
-afterEach(cleanup);
+const originalWebSocket = globalThis.WebSocket;
+
+beforeAll(() => {
+  GlobalRegistrator.register({ url: "http://localhost/" });
+  globalThis.WebSocket = OfflineWebSocket as unknown as typeof WebSocket;
+});
+afterEach(() => {
+  cleanup();
+  appQueryClient.clear();
+});
 afterAll(async () => {
   await settleReactWork();
+  globalThis.WebSocket = originalWebSocket;
   GlobalRegistrator.unregister();
 });
 
@@ -198,5 +223,303 @@ test("saving an emptied box shows the default words again, which still apply", a
         }) as HTMLTextAreaElement
       ).value,
     ).toBe(DEFAULT_DESKTOP_ACTION_WORDS.join("\n")),
+  );
+});
+
+/* -------------------- 团队管理 /settings/team（Task 27，spec §5.3.7） -------------------- */
+
+describe("团队管理", () => {
+  const TEST_MS = 60000;
+
+  /** §5.8 的中文名，按服务器给的顺序（能力 id 的顺序）。 */
+  const NAMES = [
+    "使用员工",
+    "员工电脑上的浏览器",
+    "员工电脑联网",
+    "员工电脑",
+    "访问本人的电脑",
+    "成员可以保存个人规则",
+    "保存登录信息",
+    "把员工加进 Slack 和 Teams",
+    "发布团队 Bot",
+    "把自己连接的应用给自己的员工",
+    "独立运行",
+    "主动巡检",
+  ];
+
+  test(
+    "节按 §5.3.7 排：成员、权限、登录、身份提供方、平台、部署设置",
+    async () => {
+      const { container, finalHref } = await renderAt(
+        "/settings/team",
+        "team-admin",
+      );
+      expect(finalHref()).toBe("/settings/team");
+      expect(container.querySelector("h1")?.textContent).toBe("团队管理");
+      expect(
+        [...container.querySelectorAll("section[id]")].map(
+          (section) => section.id,
+        ),
+      ).toEqual([
+        "people",
+        "permissions",
+        "sign-in",
+        "identity-providers",
+        "platform",
+        "setup",
+      ]);
+    },
+    TEST_MS,
+  );
+
+  test(
+    "权限里 12 个开关按 §5.8 的中文名，页面上没有 Use Bots 等英文名",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin");
+      const section = container.querySelector<HTMLElement>(
+        "section#permissions",
+      );
+      if (!section) throw new Error("没有 #permissions 一节");
+      expect(section.querySelector("h2")?.textContent).toBe("权限");
+      const switches = [...section.querySelectorAll('[role="switch"]')];
+      expect(switches.map((node) => node.getAttribute("aria-label"))).toEqual(
+        NAMES,
+      );
+      expect(
+        switches.map((node) => node.getAttribute("data-setting-key")),
+      ).toEqual(
+        SERVER_CAPABILITIES.map((row) => `capability.${row.capability}`),
+      );
+      // 成员可以保存个人规则的描述点名审批与安全里的那个开关（§5.4：两处描述互相点名）。
+      const customRules = switches[5]?.closest("[data-slot=item]");
+      expect(customRules?.textContent).toContain(
+        "审批与安全 › 成员的个人规则可以放宽审批",
+      );
+      const overrides = section.querySelector<HTMLElement>(
+        '[data-setting-key="capability.overrides"]',
+      );
+      if (!overrides) throw new Error("没有按角色和用户组例外设置那一行");
+      expect(overrides.textContent).toContain("按角色和用户组例外设置");
+      expect(
+        within(section)
+          .getByRole("link", { name: /用一句话描述/ })
+          .getAttribute("href"),
+      ).toBe("/settings/team/permissions/describe");
+
+      fireEvent.click(overrides);
+      const dialog = await within(document.body).findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "按角色和用户组例外设置" }),
+      ).toBeTruthy();
+      expect(dialog.textContent).toContain("员工电脑上的浏览器");
+      const useBots = within(dialog).getByRole("combobox", {
+        name: "管理员的使用员工",
+      });
+      // 下拉框里显示选项的中文，不是它的值。
+      expect(useBots.textContent).toContain("沿用");
+      expect(dialog.textContent).not.toContain("inherit");
+
+      const text = document.body.textContent ?? "";
+      for (const row of SERVER_CAPABILITIES) {
+        expect(text).not.toContain(row.title);
+        expect(text).not.toContain(row.description);
+      }
+    },
+    TEST_MS,
+  );
+
+  test(
+    "成员打开 /settings/team 被送回 /settings；个人版也送回 /settings",
+    async () => {
+      for (const audience of [
+        "team-member",
+        "team-member-local",
+        "personal",
+      ] as const) {
+        for (const page of [
+          "/settings/team",
+          "/settings/team/people",
+          "/settings/team/platform",
+          "/settings/team/permissions/describe",
+        ]) {
+          const { finalHref } = await renderAt(page, audience);
+          expect(`${audience} ${page} → ${finalHref()}`).toBe(
+            `${audience} ${page} → /settings`,
+          );
+          cleanup();
+          appQueryClient.clear();
+        }
+      }
+    },
+    TEST_MS * 4,
+  );
+
+  test(
+    "成员一行是人数摘要，进 /settings/team/people",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin");
+      const section = container.querySelector<HTMLElement>("section#people");
+      if (!section) throw new Error("没有 #people 一节");
+      const row = within(section).getByRole("link", { name: /成员/ });
+      expect(row.getAttribute("href")).toBe("/settings/team/people");
+      expect(row.textContent).toContain("5 位成员");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "登录：强制 SSO 是开关，SCIM 自动开通只读，描述写紧急入口",
+    async () => {
+      const seen: string[] = [];
+      const { container } = await renderAt("/settings/team", "team-admin", {
+        seen,
+      });
+      const section = container.querySelector<HTMLElement>("section#sign-in");
+      if (!section) throw new Error("没有 #sign-in 一节");
+      expect(section.querySelector("h2")?.textContent).toBe("登录");
+      expect(section.textContent).toContain("INITIAL_ADMIN_EMAILS");
+      const sso = within(section).getByRole("switch", { name: "强制 SSO" });
+      expect(sso.getAttribute("data-setting-key")).toBe(
+        "enterprise.ssoRequired",
+      );
+      const scim = within(section)
+        .getByText("SCIM 自动开通")
+        .closest("[data-slot=item]");
+      expect(scim?.querySelector('[role="switch"]')).toBeNull();
+      expect(scim?.querySelector("[data-setting-key]")).toBeNull();
+      fireEvent.click(sso);
+      await waitFor(() =>
+        expect(seen).toContain(
+          "PUT /api/admin/enterprise/settings/ssoRequired",
+        ),
+      );
+    },
+    TEST_MS,
+  );
+
+  test(
+    "身份提供方原样内联：已登记的列表，添加按钮打开对话框",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin");
+      const section = container.querySelector<HTMLElement>(
+        "section#identity-providers",
+      );
+      if (!section) throw new Error("没有 #identity-providers 一节");
+      expect(section.querySelector("h2")?.textContent).toBe("身份提供方");
+      expect(section.textContent).toContain("retail-okta");
+      expect(section.textContent).toContain("group-entra");
+      const add = within(section).getByRole("button", {
+        name: "添加身份提供方",
+      });
+      expect(add.getAttribute("data-setting-key")).toBe("identityProviders");
+      fireEvent.click(add);
+      const dialog = await within(document.body).findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "添加一个身份提供方" }),
+      ).toBeTruthy();
+    },
+    TEST_MS,
+  );
+
+  test(
+    "平台一行进 /settings/team/platform",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin");
+      const section = container.querySelector<HTMLElement>("section#platform");
+      if (!section) throw new Error("没有 #platform 一节");
+      expect(
+        within(section)
+          .getByRole("link", { name: /平台管理/ })
+          .getAttribute("href"),
+      ).toBe("/settings/team/platform");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "部署设置一行摘要是待办数，进 /settings/setup",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin");
+      const section = container.querySelector<HTMLElement>("section#setup");
+      if (!section) throw new Error("没有 #setup 一节");
+      const row = within(section).getByRole("link", { name: /部署设置/ });
+      expect(row.getAttribute("href")).toBe("/settings/setup");
+      expect(row.textContent).toContain("2 项待设置");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "部署设置读不到时说读不到，不说都已就绪",
+    async () => {
+      const { container } = await renderAt("/settings/team", "team-admin", {
+        reads: {
+          "/api/setup": () => Response.json({ error: "boom" }, { status: 500 }),
+        },
+      });
+      const row = within(
+        container.querySelector<HTMLElement>("section#setup") as HTMLElement,
+      ).getByRole("link", { name: /部署设置/ });
+      expect(row.textContent).toContain("读不到部署设置");
+      expect(row.textContent).not.toContain("都已就绪");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "部署设置页的返回按钮：团队版管理员回团队管理，本机评估的成员和个人版回账户与外观的关于",
+    async () => {
+      for (const [audience, label, href] of [
+        ["team-admin", "团队管理", "/settings/team#setup"],
+        ["team-member-local", "账户与外观", "/settings#about"],
+        ["personal", "账户与外观", "/settings#about"],
+      ] as const) {
+        const { container, finalHref } = await renderAt(
+          "/settings/setup",
+          audience,
+        );
+        expect(finalHref()).toBe("/settings/setup");
+        const back = [...container.querySelectorAll("a")].filter(
+          (a) =>
+            a.textContent?.trim() === label &&
+            (a.getAttribute("href") ?? "").includes("#"),
+        );
+        expect(back.map((a) => a.getAttribute("href"))).toEqual([href]);
+        cleanup();
+        appQueryClient.clear();
+      }
+    },
+    TEST_MS * 2,
+  );
+
+  test(
+    "子页的返回按钮回团队管理的对应一节",
+    async () => {
+      for (const [page, hash, title] of [
+        ["/settings/team/people", "people", "成员"],
+        ["/settings/team/platform", "platform", "平台管理"],
+        [
+          "/settings/team/permissions/describe",
+          "permissions",
+          "用一句话描述谁能做什么",
+        ],
+      ] as const) {
+        const { container, finalHref } = await renderAt(page, "team-admin");
+        expect(finalHref()).toBe(page);
+        expect(container.querySelector("h1")?.textContent).toBe(title);
+        // 返回按钮是页头上文字为「团队管理」、带锚点的那个链接（侧栏里同名的话题链接不带锚点）。
+        const back = [...container.querySelectorAll("a")].filter(
+          (a) =>
+            a.textContent?.trim() === "团队管理" &&
+            (a.getAttribute("href") ?? "").includes("#"),
+        );
+        expect(back.map((a) => a.getAttribute("href"))).toEqual([
+          `/settings/team#${hash}`,
+        ]);
+        cleanup();
+        appQueryClient.clear();
+      }
+    },
+    TEST_MS * 2,
   );
 });

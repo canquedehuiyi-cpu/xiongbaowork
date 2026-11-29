@@ -190,13 +190,14 @@ describe("renderAt 夹具", () => {
     expect(finalHref()).toBe("/settings/plans");
   }, 60000);
 
-  test("角色是读出来的：管理员留在 /admin，成员被送回首页", async () => {
-    const admin = await renderAt("/admin/people", "team-admin");
-    expect(admin.finalHref()).toBe("/admin/people");
+  test("角色是读出来的：管理员留在团队管理，成员被送回 /settings", async () => {
+    // 管理后台的页都由旧地址表转走了（Task 27），拿只有团队版管理员进得去的团队管理来测。
+    const admin = await renderAt("/settings/team", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/team");
     cleanup();
     queryClient.clear();
-    const member = await renderAt("/admin/people", "team-member");
-    expect(member.finalHref()).toBe("/");
+    const member = await renderAt("/settings/team", "team-member");
+    expect(member.finalHref()).toBe("/settings");
   }, 60000);
 });
 
