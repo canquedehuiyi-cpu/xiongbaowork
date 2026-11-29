@@ -22,7 +22,7 @@ export type Scanned = {
   /**
    * 这条路由渲染出多少行文字才算「真画出来了」。默认 `FLOOR`（10）。
    *
-   * 存在这个字段是因为一刀切的下限会误伤**天生很小的页面**：`/admin/skills` 加载时只有五行、
+   * 存在这个字段是因为一刀切的下限会误伤**天生很小的页面**：原来的 `/admin/skills` 加载时只有五行、
    * `/pipelines` 五行。把它们判成「没扫到」并赶出扫表，等于因为量具粗糙而放弃这一页的覆盖。
    * 每一处下调都要写清是量的哪一次、为什么，不许拿它当「先过了再说」。
    *
@@ -56,6 +56,14 @@ export type Scanned = {
    * 管理员真正看到的那一页。守卫本身的去向在 `settings-moves.test.tsx` 里测。
    */
   readonly audience?: "team-admin";
+  /**
+   * 「读完了」那一遍这条路由专用的答案：路径 → JSON 正文，先于扫表通用的空壳答案。
+   *
+   * 给详情页用的：通用答案是空壳，`/api/plugins` 里一条技能都没有，技能详情页读完了只会画「找不到这个技能」，
+   * 详情页自己的字（员工开关、正文表单、删除）一行也扫不到。只给这一条路由一份带那条技能的答案，别的路由照旧
+   * 量空壳，不因为多了一条数据而改掉它们各自的空状态。
+   */
+  readonly answers?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -70,6 +78,29 @@ export type Scanned = {
  * 一刀切的 10 行，而是每条页自己的账——一个天生只有一行的 `/bot` 也能进镜头，而它哪天连这一行都
  * 画不出来，照样红。
  */
+/** 技能详情页「读完了」那一遍的 `/api/plugins`：一条团队的技能，取自 parity 夹具的 `weekly-report`。 */
+const SCAN_SKILL_PAGE = JSON.stringify({
+  catalogue: [],
+  servers: [],
+  skills: [
+    {
+      id: "skill-01",
+      slug: "weekly-report",
+      ownerUserId: null,
+      title: "经营周报",
+      summary: "按固定模板汇总一周经营数据。",
+      instructions: "1. 读取销售表\n2. 计算环比\n3. 输出周报",
+      origin: "workspace",
+      installedBy: null,
+      grantedTo: [],
+      tools: [],
+    },
+  ],
+  botsMayCallBack: false,
+  redirectUri: null,
+  composioConfigured: false,
+});
+
 export const SCANNED: readonly Scanned[] = [
   { at: "/admin", file: "_authed/admin/index.tsx" },
   {
@@ -475,10 +506,12 @@ export const SCANNED: readonly Scanned[] = [
   {
     at: "/settings/connections/skills/$slug",
     file: "_authed/settings/connections/skills/$slug.tsx",
-    params: { slug: "summarise" },
+    // parity 夹具里有的那条技能；读完了那一遍给它一份带这条技能的答案，扫到的是详情页本身。
+    params: { slug: "weekly-report" },
     audience: "team-admin",
-    // 2026-11-29 实测 2 / 4 / 3（夹具里没有这条技能，读完了是「找不到这个技能」）。
-    minLines: { pending: 2, loaded: 4, failed: 3 },
+    answers: { "/api/plugins": SCAN_SKILL_PAGE },
+    // 2026-11-29 实测 2 / 33 / 3：读完了画的是详情页本身（员工、正文表单、管理）。
+    minLines: { pending: 2, loaded: 33, failed: 3 },
   },
   // 私密登录表单：链接发到 Slack / 短信 / 手机上，落到的就是这一页。
   {

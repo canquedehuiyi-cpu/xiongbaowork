@@ -73,12 +73,11 @@ function SkillsManagementRows() {
   const skills = plugins.data?.skills ?? [];
   return (
     <>
-      {/* A read that failed says so; `isPending` goes false on it too, and it is not "none". */}
-      {plugins.isPending ? null : !plugins.data ? (
-        <p className="mt-4 text-destructive text-sm" role="alert">
-          读不到技能。请刷新页面。
-        </p>
-      ) : skills.length === 0 ? (
+      {/*
+       * 读不到时不说话：上面技能那一屏读的是同一个查询，已经说了「读不到技能」并给了重试。也不说「没有」：
+       * `isPending` 在失败时同样变 false，失败不是「没有」。
+       */}
+      {!plugins.data ? null : skills.length === 0 ? (
         <PageEmpty
           action={<NewSkillButton />}
           icon={IconFileText}

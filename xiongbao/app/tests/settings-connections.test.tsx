@@ -160,13 +160,18 @@ for (const audience of [
       expect(row).toBeTruthy();
       expect(row?.textContent).toContain("连接");
       expect(row?.textContent).toMatch(/已连接 \d+ 个应用/);
-      // Task 24：技能一行「你写的 N 个 · 团队的 M 个」进技能子页。夹具里演示用户自己写了一条，部署有三条。
+      // Task 24：技能一行「你写的 N 个 · 团队的 M 个」进技能子页。夹具里演示用户自己写了一条，团队的有三条。
       const skills = container.querySelector("section#skills");
       if (!skills) throw new Error("没有 #skills 一节");
       const skillsRow = [...skills.querySelectorAll("a")].find(
         (a) => a.getAttribute("href") === "/settings/connections/skills",
       );
-      expect(skillsRow?.textContent).toContain("你写的 1 个 · 团队的 3 个");
+      // 个人版没有团队：那三条叫「所有员工的」，和技能子页里的组名一致。
+      expect(skillsRow?.textContent).toContain(
+        audience === "personal"
+          ? "你写的 1 个 · 所有员工的 3 个"
+          : "你写的 1 个 · 团队的 3 个",
+      );
       for (const id of ["learning", "logins", "keys"]) {
         expect(container.querySelector(`#${id}`)).toBeNull();
       }

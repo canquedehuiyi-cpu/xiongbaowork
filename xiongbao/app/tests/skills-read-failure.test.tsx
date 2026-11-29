@@ -198,7 +198,10 @@ test("a person's skills page says the skills failed to load, not that they have 
   expect(alert.textContent).toContain("读不到技能");
   expect(within(alert).getByRole("button", { name: "重试" })).toBeTruthy();
   expect(view.queryByText("你还没有写过技能。")).toBeNull();
-  expect(view.queryByText("这个部署还没有管理员写的技能。")).toBeNull();
+  expect(view.queryByText("团队还没有管理员写的技能。")).toBeNull();
+  // 只说一次：团队的技能一节读同一个查询，不再另说一遍、也不画「还没有技能。」。
+  expect(await view.findAllByRole("alert")).toHaveLength(1);
+  expect(view.queryByText("还没有技能。")).toBeNull();
 });
 
 test("a person with genuinely no skills is still told so", async () => {
@@ -209,16 +212,18 @@ test("a person with genuinely no skills is still told so", async () => {
   // The answer already held stays on screen; the refetch that failed after it is said above it,
   // rather than replacing it.
   expect(await view.findByText("你还没有写过技能。")).toBeTruthy();
-  expect(view.getByText("这个部署还没有管理员写的技能。")).toBeTruthy();
+  expect(view.getByText("团队还没有管理员写的技能。")).toBeTruthy();
   expect((await screenAlert(view)).textContent).toContain("读不到技能");
 });
 
-test("团队的技能 says the skills failed to load, not that there are none", async () => {
+test("团队的技能 stays quiet when the skills fail to load: the screen above already said so", async () => {
   const client = failingQueryClient();
   const view = renderAlone(client, TeamSkillsSection);
   await waitForFailedRead(client);
 
-  expect(await view.findByText("读不到团队的技能。请刷新页面。")).toBeTruthy();
+  // 节本身画出来了（管理员受众），只是读不到时不说第二遍，也不说「没有」。
+  expect(await view.findByRole("heading", { name: "团队的技能" })).toBeTruthy();
+  expect(view.queryByRole("alert")).toBeNull();
   expect(view.queryByText("还没有技能。")).toBeNull();
 });
 
@@ -228,7 +233,7 @@ test("a deployment with genuinely no skills still says so in 团队的技能", a
   await waitForFailedRead(client);
 
   expect(await view.findByText("还没有技能。")).toBeTruthy();
-  expect(view.queryByText("读不到团队的技能。请刷新页面。")).toBeNull();
+  expect(view.queryByRole("alert")).toBeNull();
 });
 
 test("opening a skill to edit says it failed to load, not that it no longer exists", async () => {

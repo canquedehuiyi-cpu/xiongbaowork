@@ -387,7 +387,8 @@ async function checkSkillGroups() {
     return within(container);
   };
   const mine = group("我的");
-  const deployment = group("部署");
+  // 管理员页以外不说「部署」：团队版这一组叫「团队的」。
+  const deployment = group("团队的");
 
   expect(mine.getByText("我的笔记法")).toBeTruthy();
   expect(mine.queryByText("周报")).toBeNull();
@@ -550,7 +551,7 @@ test("a person with no skills, connectors or bases sees each tab say so rather t
   try {
     const skills = draw({ tab: "skills" });
     await skills.view.findByText("你还没有写过技能。");
-    await skills.view.findByText("这个部署还没有管理员写的技能。");
+    await skills.view.findByText("团队还没有管理员写的技能。");
     cleanup();
     const connectors = draw({ tab: "connectors" });
     await connectors.view.findByText("还没有连接器");

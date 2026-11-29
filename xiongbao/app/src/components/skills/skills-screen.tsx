@@ -31,6 +31,7 @@ import {
   type PluginSkill,
   pluginsPageQueryOptions,
 } from "@/lib/plugins/queries";
+import { useSharedSkillWords } from "@/lib/skills/shared-words";
 import { useZh } from "@/lib/translations/queries";
 
 /**
@@ -81,6 +82,8 @@ export function SkillsScreen({
   children?: ReactNode;
 }) {
   const zh = useZh();
+  // 没有主人的那一组叫什么：团队版「团队的」，个人版「所有员工的」，不说「部署」。
+  const shared = useSharedSkillWords();
   const queryClient = useQueryClient();
   const plugins = useQuery(pluginsPageQueryOptions());
   const me = useQuery(currentUserQueryOptions());
@@ -229,7 +232,8 @@ export function SkillsScreen({
         description={
           <>
             技能是一条具名指令：用 <code>/</code>{" "}
-            加它的名字唤起，由员工照着执行。你写的在“我的”里，只装在你拥有的员工身上；管理员写的在“部署”里，你可以在员工的设置页里自己装到你的员工身上。
+            加它的名字唤起，由员工照着执行。你写的在“我的”里，只装在你拥有的员工身上；
+            {shared.where}。
           </>
         }
         search={<TabSearch label="搜索技能" onChange={onQuery} value={query} />}
@@ -261,13 +265,9 @@ export function SkillsScreen({
               title="我的"
             />
             <SkillGroup
-              empty={
-                query.trim()
-                  ? "没有匹配的技能。"
-                  : "这个部署还没有管理员写的技能。"
-              }
+              empty={query.trim() ? "没有匹配的技能。" : shared.empty}
               rows={deployment.map((skill) => card(skill, false))}
-              title="部署"
+              title={shared.group}
             />
           </>
         )}
@@ -300,7 +300,10 @@ function SkillGroup({
         </span>
       </h3>
       {rows.length > 0 ? (
-        <CardGrid label={`${title}的技能`}>{rows}</CardGrid>
+        // 组名本来就以「的」结尾（我的、团队的），不再叠一个「的」。
+        <CardGrid label={`${title.endsWith("的") ? title : `${title}的`}技能`}>
+          {rows}
+        </CardGrid>
       ) : (
         <p className="text-[13px] text-muted-foreground">{empty}</p>
       )}

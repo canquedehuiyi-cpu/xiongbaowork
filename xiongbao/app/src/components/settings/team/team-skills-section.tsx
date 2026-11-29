@@ -22,6 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useBotNames } from "@/lib/agents/bot-names";
 import { agentListQueryOptions } from "@/lib/agents/queries";
+import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { useManagePaths } from "@/lib/manage-paths";
 import {
   crewMembers,
@@ -64,7 +65,7 @@ export function TeamSkillsSection() {
   return (
     <SettingsSection
       audience={TEAM_ADMIN}
-      description="这里的技能整个部署都能用斜杠调用。技能不会增加能力：它只能请员工使用它已经拥有的东西，每一次调用照样要经过决定并留下记录。"
+      description="团队的技能人人都能用斜杠调用。技能不会增加能力：它只能请员工使用它已经拥有的东西，每一次调用照样要经过决定并留下记录。"
       id="team-skills"
       title="团队的技能"
     >
@@ -119,7 +120,14 @@ function TeamSkillsParts() {
     id: agent.id,
     name: nameFor(agent.id),
   }));
-  const skills = plugins.data?.skills ?? [];
+  /*
+   * `/api/plugins` 给管理员的是所有人的技能。管理员自己写的那几条在上面「我的」里已经能改能删，这里不再列：
+   * 同一份数据只留一个控制（规格 15.1）。成员自己写的留在这里，管理员原有的权限（移除、按员工授予）不变。
+   */
+  const meId = useQuery(currentUserQueryOptions()).data?.id;
+  const skills = (plugins.data?.skills ?? []).filter(
+    (skill) => skill.ownerUserId === null || skill.ownerUserId !== meId,
+  );
   const known = new Set(bots.map((bot) => bot.id));
 
   async function grantToCrew(
@@ -166,16 +174,15 @@ function TeamSkillsParts() {
             写一个团队技能
           </Button>
         }
-        description="这些技能为整个部署而写，你自己的写在上面的「我的」里。打开「上架」后，员工的主人可以在装配页里自己给员工装上或卸下这个技能。"
+        description="这里列出团队的技能和成员自己写的技能；你自己写的在上面的「我的」里。团队的技能打开「上架」后，员工的主人可以在装配页里自己给员工装上或卸下它。"
         first
         title="已安装"
       >
-        {/* A read that failed says so; `isPending` goes false on it too, and it is not "none". */}
-        {plugins.isPending ? null : !plugins.data ? (
-          <p className="mt-4 text-destructive text-sm" role="alert">
-            读不到团队的技能。请刷新页面。
-          </p>
-        ) : skills.length === 0 ? (
+        {/*
+         * 读不到时不说话：上面技能那一屏读的是同一个查询，已经说了「读不到技能」并给了重试，这里再说一遍
+         * 就是同一件事两条告警。也不说「没有」：`isPending` 在失败时同样变 false，失败不是「没有」。
+         */}
+        {!plugins.data ? null : skills.length === 0 ? (
           <PageEmpty>还没有技能。</PageEmpty>
         ) : (
           <PageRows>

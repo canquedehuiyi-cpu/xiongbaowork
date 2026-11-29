@@ -233,6 +233,7 @@ const MAIN_PATH = SCANNED.map((one) => ({
   states: one.states,
   minLines: one.minLines,
   audience: one.audience,
+  answers: one.answers,
 }));
 
 /*
@@ -480,14 +481,14 @@ function answerNothing(): void {
   }) as typeof fetch;
 }
 
-/** 一个回答所有读的 API，形状见上。 */
-function answerEmpty(): void {
+/** 一个回答所有读的 API，形状见上；`answers` 是这条路由专用的答案（`Scanned.answers`），先于通用的。 */
+function answerEmpty(answers?: Readonly<Record<string, string>>): void {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL) => {
       const path = new URL(String(input), "http://localhost/").pathname;
       // 补 `EMPTY_ANSWER` 时用得着：`I18N_SCAN_LOG=1` 打出每条路由读了哪些端点。
       if (process.env.I18N_SCAN_LOG === "1") console.error(`[fetch] ${path}`);
-      const body = answerBody(path);
+      const body = answers?.[path] ?? answerBody(path);
       return new Response(body, {
         headers: { "content-type": "application/json" },
         status: 200,
@@ -601,10 +602,11 @@ async function linesOf(
   params?: Readonly<Record<string, string>>,
   file?: string,
   audience?: "team-admin",
+  answers?: Readonly<Record<string, string>>,
 ): Promise<string[]> {
   if (state === "pending") answerNothing();
   else if (state === "failed") answerFailing();
-  else answerEmpty();
+  else answerEmpty(answers);
   const route = ROUTES.get(at);
   if (!route) throw new Error(`${at} 没有登记路由文件`);
   const client = new QueryClient({
@@ -743,9 +745,10 @@ async function scanOne(
   params?: Readonly<Record<string, string>>,
   file?: string,
   audience?: "team-admin",
+  answers?: Readonly<Record<string, string>>,
 ): Promise<RouteReport> {
   cleanup();
-  const lines = await linesOf(at, state, params, file, audience);
+  const lines = await linesOf(at, state, params, file, audience, answers);
   if (lines.includes(ROUTER_FALLBACK))
     throw new Error(
       `${at} · ${LABEL[state]} 渲染崩了（错误组件顶上来），这一条没扫到`,
@@ -805,10 +808,18 @@ describe("主路径没有纯英文文字行", () => {
     expect(problems).toEqual([]);
   });
 
-  for (const { at, file, params, states, minLines, audience } of MAIN_PATH) {
+  for (const {
+    at,
+    file,
+    params,
+    states,
+    minLines,
+    audience,
+    answers,
+  } of MAIN_PATH) {
     for (const state of states ?? STATES) {
       test(`${at} · ${LABEL[state]}`, async () => {
-        const one = await scanOne(at, state, params, file, audience);
+        const one = await scanOne(at, state, params, file, audience, answers);
         scans.push(one);
         // 逐路由可下调（`Scanned.minLines`），理由写在台账那一条上。可以按状态各配一个。
         const floor =

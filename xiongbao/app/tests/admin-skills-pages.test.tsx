@@ -29,6 +29,7 @@ import { NewSkillPage } from "@/components/manage/new-skill-page";
 import { SkillPage } from "@/components/manage/skill-page";
 import { SkillsManagement } from "@/components/manage/skills-page";
 import { TEAM_ADMIN_NOTE } from "@/components/settings/settings-section";
+import { SkillsSection } from "@/components/settings/skills-section";
 import { type PluginSkill, pluginKeys } from "@/lib/plugins/queries";
 import { queryClient } from "@/query-client";
 import { OfflineWebSocket, renderAt } from "./settings-audience-kit";
@@ -360,6 +361,20 @@ test("the list reads its skills from the plugins page", () => {
 
 /* ---------------- 技能子页整页：真实路由树、parity 夹具、按受众 ---------------- */
 
+/** 技能那一屏的两组的标题（h3 里组名后面跟着条数）。 */
+function groupNames(root: HTMLElement): string[] {
+  return [...root.querySelectorAll("h3")]
+    .map((heading) => heading.firstChild?.textContent ?? "")
+    .filter((name) => name === "我的" || name.endsWith("的"));
+}
+
+/** 页面本身：去掉设置侧栏（侧栏里有同名的话题链接和别的页的名字）。 */
+function withoutSettingsNav(container: HTMLElement): HTMLElement {
+  const copy = container.cloneNode(true) as HTMLElement;
+  copy.querySelector('nav[aria-label="设置导航"]')?.remove();
+  return copy;
+}
+
 describe("技能子页 /settings/connections/skills", () => {
   const TEST_MS = 60000;
   /*
@@ -381,6 +396,10 @@ describe("技能子页 /settings/connections/skills", () => {
       expect(
         page.getByRole("button", { name: "营销文案写作 的操作" }),
       ).toBeTruthy();
+      // 两组叫「我的」「团队的」，管理员页以外的说法里没有「部署」。
+      expect(groupNames(container).slice(0, 2)).toEqual(["我的", "团队的"]);
+      // 管理员自己写的技能只在「我的」里出现一次，只有那一个删除入口（同数据只留一个控制，规格 15.1）。
+      expect(page.getAllByText("营销文案写作")).toHaveLength(1);
       // 团队的技能：团队管理员的一节，在你的技能后面。
       const team = container.querySelector("section#team-skills");
       if (!team) throw new Error("没有 #team-skills 一节");
@@ -414,14 +433,14 @@ describe("技能子页 /settings/connections/skills", () => {
           "/settings/connections/skills/weekly-report",
       );
       expect(detail?.textContent).toContain("经营周报");
+      expect(team.textContent).not.toContain("营销文案写作");
+      expect(team.textContent).not.toContain("/copywriting");
       // 原来的按钮名「写一个技能」不再出现（§5.8）。
       expect(container.textContent).not.toContain("写一个技能");
       // 返回连接与技能的技能一节（设置侧栏里同名的话题链接不算）。
-      const withoutNav = container.cloneNode(true) as HTMLElement;
-      withoutNav.querySelector('nav[aria-label="设置导航"]')?.remove();
-      const back = [...withoutNav.querySelectorAll("a")].find(
-        (a) => a.textContent?.trim() === "连接与技能",
-      );
+      const back = [
+        ...withoutSettingsNav(container).querySelectorAll("a"),
+      ].find((a) => a.textContent?.trim() === "连接与技能");
       expect(back?.getAttribute("href")).toBe("/settings/connections#skills");
     },
     TEST_MS,
@@ -454,10 +473,12 @@ describe("技能子页 /settings/connections/skills", () => {
       expect(view.queryByRole("switch")).toBeNull();
       expect(container.textContent).not.toContain("写一个团队技能");
       expect(container.textContent).not.toContain("团队的技能");
-      // 你的技能那一屏照旧。
+      // 你的技能那一屏照旧；个人版没有团队，第二组叫「所有员工的」，也不说「部署」。
       expect(
         within(container).getByRole("button", { name: "撰写" }),
       ).toBeTruthy();
+      expect(groupNames(container)).toEqual(["我的", "所有员工的"]);
+      expect(withoutSettingsNav(container).textContent).not.toContain("部署");
     },
     TEST_MS,
   );
@@ -471,7 +492,10 @@ describe("技能子页 /settings/connections/skills", () => {
       );
       const page = within(container);
       expect(container.querySelector("#team-skills")).toBeNull();
-      // 部署的技能列在「部署」里，看得到，改不了：没有操作菜单、没有上架开关、没有详情页链接。
+      // 管理员页以外不说「部署」：团队的技能那一组叫「团队的」。
+      expect(withoutSettingsNav(container).textContent).not.toContain("部署");
+      expect(groupNames(container)).toEqual(["我的", "团队的"]);
+      // 团队的技能列在「团队的」里，看得到，改不了：没有操作菜单、没有上架开关、没有详情页链接。
       expect(page.getByText("经营周报")).toBeTruthy();
       expect(
         page.queryByRole("button", { name: "经营周报 的操作" }),
@@ -490,4 +514,98 @@ describe("技能子页 /settings/connections/skills", () => {
     },
     TEST_MS,
   );
+
+  test(
+    "团队版点「写一个团队技能」进去的页叫写一个团队技能，个人版仍叫新建技能",
+    async () => {
+      const team = await renderAt(
+        "/settings/connections/skills/new",
+        "team-admin",
+      );
+      expect(team.container.querySelector("h1")?.textContent).toBe(
+        "写一个团队技能",
+      );
+      cleanup();
+      queryClient.clear();
+      const personal = await renderAt(
+        "/settings/connections/skills/new",
+        "personal",
+      );
+      expect(personal.container.querySelector("h1")?.textContent).toBe(
+        "新建技能",
+      );
+    },
+    TEST_MS,
+  );
+});
+
+/* ---------------- 话题页的技能一行：已有的计数不被后台刷新失败盖掉 ---------------- */
+
+describe("话题页 #skills 一行", () => {
+  const me = {
+    id: "me",
+    name: "Me",
+    email: "me@example.com",
+    role: "user",
+    onboarding: null,
+  };
+  function drawRow(options: { seeded?: PluginSkill[]; meFails?: boolean }) {
+    global.fetch = Object.assign(
+      async (input: Parameters<typeof fetch>[0]) => {
+        const path = String(input).split("?")[0];
+        if (path === "/api/me" && !options.meFails)
+          return Response.json({ user: me });
+        // 其余一律读不到：技能列表的后台刷新失败，或者连当前用户都读不到。
+        return new Response(null, { status: 500 });
+      },
+      { preconnect: originalFetch.preconnect },
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 0 } },
+    });
+    if (options.seeded) {
+      client.setQueryData(pluginKeys.page(), {
+        catalogue: [],
+        servers: [],
+        skills: options.seeded,
+        botsMayCallBack: true,
+        redirectUri: null,
+        composioConfigured: false,
+      });
+    }
+    const router = createRouter({
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+      routeTree: createRootRoute({ component: SkillsSection }),
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    );
+    return { view, client };
+  }
+
+  test("后台刷新失败时，缓存里已有的计数留着", async () => {
+    const { view, client } = drawRow({
+      seeded: [
+        skill({ id: "a", slug: "a", ownerUserId: "me" }),
+        skill({ id: "b", slug: "b", ownerUserId: null }),
+        skill({ id: "c", slug: "c", ownerUserId: null }),
+      ],
+    });
+    await waitFor(() =>
+      expect(client.getQueryState(pluginKeys.page())?.status).toBe("error"),
+    );
+    expect(await view.findByText("你写的 1 个 · 团队的 2 个")).toBeTruthy();
+    expect(view.queryByText("读不到技能。")).toBeNull();
+  });
+
+  test("当前用户读不到时说读不到，不一直停在加载中", async () => {
+    const { view } = drawRow({
+      seeded: [skill({ id: "b", slug: "b", ownerUserId: null })],
+      meFails: true,
+    });
+    expect(await view.findByText("读不到技能。")).toBeTruthy();
+    expect(view.queryByText("技能是员工照着做的具名指令。")).toBeNull();
+  });
 });
