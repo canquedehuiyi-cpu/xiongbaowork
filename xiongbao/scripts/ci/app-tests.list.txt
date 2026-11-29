@@ -486,6 +486,7 @@ tests/settings-models.test.tsx
 tests/settings-moves-links.test.ts
 tests/settings-moves.test.tsx
 tests/settings-names.test.ts
+tests/settings-redact.test.ts
 tests/settings-render-once.test.tsx
 tests/settings-setup.test.tsx
 tests/settings-sidebar.test.ts
