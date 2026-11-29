@@ -67,8 +67,8 @@ describe("模型状态", () => {
       blockedBy("provider_unavailable"),
       ctx(true),
     ).next;
-    expect(next?.action).toBe("retest");
-    expect(next?.to).toBeUndefined();
+    // Exact shape: an action and no link target at all.
+    expect(next).toStrictEqual({ label: "再测一次", action: "retest" });
   });
 
   test("非管理员：密钥和允许名单告诉管理员，换模型；管理关掉的开关告诉管理员", () => {
@@ -76,8 +76,8 @@ describe("模型状态", () => {
       modelStatusLine(blockedBy(r), ctx(false)).next;
     expect(next("key_rejected")?.label).toBe("告诉管理员");
     expect(next("not_allowed")?.label).toBe("换一个允许的模型");
-    expect(next("capability_off")?.label).toBe("告诉管理员");
-    expect(next("capability_off")?.to).toBeUndefined();
+    // Nowhere to send a non-admin: the label alone, no link target.
+    expect(next("capability_off")).toStrictEqual({ label: "告诉管理员" });
   });
 
   test("provider_unavailable 带上最近一次测试留下的一句原因", () => {
