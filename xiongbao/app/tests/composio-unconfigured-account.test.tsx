@@ -24,7 +24,7 @@ import {
   type PluginsPage,
   pluginKeys,
 } from "@/lib/plugins/queries";
-import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
+import { Route as ConnectedAccountRoute } from "@/routes/_authed/settings/connections/apps/$key";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -142,12 +142,13 @@ function renderAccount(composioConfigured: boolean) {
     component: Outlet,
   });
   const appRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
+  // 应用页在 设置 › 连接与技能 › 连接 下（Task 22）。
   const connectionsRoute = createRoute({
-    path: "/connections",
+    path: "/apps",
     getParentRoute: () => appRoute,
     component: Outlet,
   });
@@ -170,7 +171,7 @@ function renderAccount(composioConfigured: boolean) {
       ]),
     ]),
     history: createMemoryHistory({
-      initialEntries: ["/connections/composio-gmail"],
+      initialEntries: ["/settings/connections/apps/composio-gmail"],
     }),
   });
   return render(

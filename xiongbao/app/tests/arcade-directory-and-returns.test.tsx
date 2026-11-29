@@ -10,19 +10,20 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
+import { authKeys } from "@/lib/auth/queries";
 import type { ComposioApp } from "@/lib/plugins/queries";
+import { Route as ComposioRoute } from "@/routes/_authed/settings/connections/apps/browse.composio";
 import {
   AUTHORIZATION_NOTICES,
   authorizationNoticeFor,
-} from "@/routes/_authed/_app/connections.index";
-import { Route as ComposioRoute } from "@/routes/_authed/admin/plugins/composio";
+} from "@/routes/_authed/settings/connections/apps/index";
 import { AUTHORIZATION_REFUSALS } from "../../server/src/plugins/arcade-routes";
 import { settleReactWork } from "./settle-react-work";
 
 /**
  * X8 的两处读者：
  *
- * - 浏览应用（`/admin/plugins/composio`，熊宝唯一的目录页，Arcade 的 toolkit 也列在这里）在启用之前说
+ * - 浏览应用（`/settings/connections/apps/browse/composio`，Task 22 起两个版本共用一页，Arcade 的 toolkit 也列在这里）在启用之前说
  *   这个 toolkit 有没有给动作分类、授权一次覆盖多宽。数字是服务端从目录量出来的（`classifiedCount`、
  *   `permissionCount`、`scopedActionCount`），broker 不报（Composio）时为 null，什么都不画。
  * - 回程验证拒绝时带回的原因码（`?authorized=<原因>`），每一个都有中文句子，包括 X8 补上的
@@ -76,12 +77,12 @@ function renderDirectory(apps: ComposioApp[]) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => <p>the plugins index</p>,
   });
@@ -90,24 +91,32 @@ function renderDirectory(apps: ComposioApp[]) {
       update: (options: unknown) => typeof ComposioRoute;
     }
   ).update({
-    id: "/plugins/composio",
-    path: "/plugins/composio",
+    id: "/apps/browse/composio",
+    path: "/apps/browse/composio",
     getParentRoute: () => adminRoute,
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  // 目录页只给个人版和团队版管理员（守卫读当前用户）：以管理员打开。
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
   });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       authedRoute.addChildren([adminRoute.addChildren([pluginsRoute, wired])]),
     ]),
+    context: { queryClient: client },
     history: createMemoryHistory({
-      initialEntries: ["/admin/plugins/composio"],
+      initialEntries: ["/settings/connections/apps/browse/composio"],
     }),
   });
   return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -121,13 +130,13 @@ test("a toolkit with no action classified warns before Add, in Chinese, and a cl
     app({ slug: "Github", actionCount: 43, classifiedCount: 43 }),
   ]);
 
-  const wrapper = await view.findByTestId("composio-AirtableApi");
+  const wrapper = await view.findByTestId("directory-AirtableApi");
   expect(
     wrapper.querySelector("[data-testid='coverage-warning']")?.textContent,
   ).toBe(
     "这个服务商没有说明哪些动作只读，所以每个动作都当作会改动。凡是改动要审批的地方，员工用它之前都会先问；巡检用不了它。",
   );
-  const curated = await view.findByTestId("composio-Github");
+  const curated = await view.findByTestId("directory-Github");
   expect(curated.querySelector("[data-testid='coverage-warning']")).toBeNull();
 });
 
@@ -141,7 +150,7 @@ test("the breadth of one approval is said before Add where the broker measured i
       scopedActionCount: 29,
     }),
   ]);
-  const gmail = await view.findByTestId("composio-Gmail");
+  const gmail = await view.findByTestId("directory-Gmail");
   expect(gmail.querySelector("[data-testid='breadth-note']")?.textContent).toBe(
     "这个应用的 30 个动作用到 3 项不同的权限。另有 1 个动作不需要单独的权限，这里授权了任何一项它就能调用。",
   );
@@ -160,7 +169,7 @@ test("a broker that reports no counts (null) draws neither line, and an added ap
     }),
   ]);
   for (const slug of ["slack", "AsanaApi"]) {
-    const row = await view.findByTestId(`composio-${slug}`);
+    const row = await view.findByTestId(`directory-${slug}`);
     expect(row.querySelector("[data-testid='coverage-warning']")).toBeNull();
     expect(row.querySelector("[data-testid='breadth-note']")).toBeNull();
   }

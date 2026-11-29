@@ -251,7 +251,7 @@ export function NewResponsibilityDialog({
                       事件来自你在
                       <Link
                         className="underline underline-offset-4"
-                        to="/connections"
+                        to="/settings/connections/apps"
                       >
                         连接
                       </Link>

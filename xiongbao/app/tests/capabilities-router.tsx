@@ -10,7 +10,6 @@ import {
 import { Route as CapabilitiesIndexRoute } from "@/routes/_authed/_app/capabilities.index";
 import { Route as CapabilitiesKnowledgeRoute } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemoryRoute } from "@/routes/_authed/_app/capabilities.memory";
-import { Route as CapabilitiesPluginsRoute } from "@/routes/_authed/_app/capabilities.plugins";
 import { Route as CapabilitiesProjectsRoute } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRolesRoute } from "@/routes/_authed/_app/capabilities.roles";
 import { Route as CapabilitiesSkillsRoute } from "@/routes/_authed/_app/capabilities.skills";
@@ -23,7 +22,7 @@ import { Route as LegacySkillsRoute } from "@/routes/_authed/_app/skills";
 import { Route as LegacySettingsMemoryRoute } from "@/routes/_authed/settings/memory";
 
 /**
- * 能力（`/capabilities/*`）的九个页签路由，加上转到它们的旧地址（`/resources?tab=`、`/skills`、`/knowledge`、
+ * 能力（`/capabilities/*`）的页签路由，加上转到它们的旧地址（`/resources?tab=`、`/skills`、`/knowledge`、
  * `/memory`、`/role-templates`、`/settings/memory`），挂在测试自己的根上、用它们在应用里的地址。
  *
  * 文件路由在生成的路由树里挂在 `/_authed/_app` 下面；这里 `as never` 只是为了一次渲染把它们重新挂到根上，
@@ -61,7 +60,6 @@ export function capabilitiesRouter({
     history: createMemoryHistory({ initialEntries: [at] }),
     routeTree: root.addChildren([
       mount(CapabilitiesIndexRoute, "/capabilities"),
-      mount(CapabilitiesPluginsRoute, "/capabilities/plugins"),
       mount(CapabilitiesSkillsRoute, "/capabilities/skills"),
       mount(CapabilitiesKnowledgeRoute, "/capabilities/knowledge"),
       mount(CapabilitiesWakerFlowsRoute, "/capabilities/wakerflows"),
@@ -76,6 +74,8 @@ export function capabilitiesRouter({
       mount(LegacySettingsMemoryRoute, "/settings/memory"),
       stub("/bots", "员工页"),
       stub("/connections", "连接页"),
+      // 能力 › 插件归档进 设置 › 连接与技能 › 连接（A52）；`/resources` 不带页签落到这里。
+      stub("/settings/connections/apps", "连接子页"),
       // 模型库搬去了 设置 › 员工与模型（U33）；`/resources?tab=models` 落到这里。
       stub("/settings/models", "员工与模型页"),
       stub("/wakerflows", "WakerFlow 页"),

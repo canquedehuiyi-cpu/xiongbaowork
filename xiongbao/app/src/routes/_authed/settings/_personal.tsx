@@ -2,8 +2,9 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { personalOnly } from "@/lib/edition-guard";
 
 /**
- * What the personal edition keeps of Admin: the plugins, skills, credentials and activity pages,
- * under Settings because there is no Admin to hold them. (Its computer is a section of 电脑与设备 now.)
+ * What the personal edition keeps of Admin: the skills and credentials pages, under Settings
+ * because there is no Admin to hold them. (Its computer is a section of 电脑与设备 now; its apps are
+ * under 设置 › 连接与技能 › 连接, and the old `/settings/plugins/*` addresses go there by U16.)
  *
  * Pathless, so it adds a guard and no segment. The team edition has these pages under Admin and
  * nowhere else, so an address here sends it back to Settings; so does a deployment whose edition

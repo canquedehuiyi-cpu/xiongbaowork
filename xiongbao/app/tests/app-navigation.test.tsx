@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { AVATAR_MENU_ITEM, NAVIGATION, navigationFor } from "@/lib/navigation";
+import {
+  AVATAR_MENU_ITEM,
+  NAVIGATION,
+  navigationFor,
+  navigationOwns,
+  railForPath,
+} from "@/lib/navigation";
 
 /*
  * XiongBao's destinations live in one list (`lib/navigation.ts`) that every skin draws from. Admin is
@@ -40,7 +46,7 @@ test("the primary destinations are the six pages the user chose, under their Chi
     { id: "autonomous", label: "自主工作", to: "/autonomous" },
     { id: "reachability", label: "@Waker", to: "/reachability" },
     { id: "capabilities", label: "能力", to: "/capabilities" },
-    { id: "connections", label: "连接", to: "/connections" },
+    { id: "connections", label: "连接", to: "/settings/connections/apps" },
   ]);
 });
 
@@ -80,4 +86,31 @@ test("the old addresses are gone from the list; they redirect instead", () => {
   ]) {
     expect(addresses).not.toContain(old);
   }
+});
+
+test("工作台「连接」打开 /settings/connections/apps，入口栏亮「我」", () => {
+  const connections = NAVIGATION.find((item) => item.id === "connections");
+  if (!connections) throw new Error("没有「连接」一项");
+  // 快捷入口（§5.2 的 *）：列在工作台的常用里，但页面在设置里，不由它认领。
+  expect(connections).toMatchObject({
+    to: "/settings/connections/apps",
+    shortcut: true,
+    rail: "work",
+    section: "primary",
+  });
+  for (const path of [
+    "/settings/connections/apps",
+    "/settings/connections",
+    "/settings/connections/apps/notion",
+  ]) {
+    expect(navigationOwns(connections, path)).toBe(false);
+    expect([path, railForPath(path)]).toEqual([path, "me"]);
+  }
+  const settings = NAVIGATION.find((item) => item.id === "settings");
+  if (!settings) throw new Error("没有「设置」一项");
+  expect(navigationOwns(settings, "/settings/connections/apps")).toBe(true);
+  // 只有快捷入口不认领；其他项照旧。
+  expect(
+    NAVIGATION.filter((item) => item.shortcut).map((item) => item.id),
+  ).toEqual(["connections"]);
 });

@@ -133,17 +133,17 @@ function draw(Page: () => ReactNode) {
   });
   const app = createRoute({
     getParentRoute: () => root,
-    path: "/admin/plugins/$key",
+    path: "/settings/connections/apps/$key",
     component: () => null,
   });
   const composio = createRoute({
     getParentRoute: () => root,
-    path: "/admin/plugins/composio",
+    path: "/settings/connections/apps/browse/composio",
     component: () => null,
   });
   const bot = createRoute({
     getParentRoute: () => root,
-    path: "/admin/plugins/$key/bots/$agentId",
+    path: "/settings/connections/apps/$key/bots/$agentId",
     component: () => null,
   });
   const router = createRouter({
@@ -224,7 +224,7 @@ test("a grant says approving gives the Bot read-only actions, and links to where
     name: "员工主页的 Gmail 分区",
   });
   expect(page.getAttribute("href")).toBe(
-    "/admin/plugins/composio-gmail/bots/expenses",
+    "/settings/connections/apps/composio-gmail/bots/expenses",
   );
 });
 

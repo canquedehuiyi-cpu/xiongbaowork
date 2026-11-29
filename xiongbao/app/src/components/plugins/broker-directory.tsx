@@ -53,6 +53,7 @@ import {
   connectionsQueryOptions,
   pluginsPageQueryOptions,
 } from "@/lib/plugins/queries";
+import { useLookupZh } from "@/lib/translations/queries";
 
 /**
  * The active broker's directory, searched rather than listed.
@@ -94,6 +95,11 @@ export function BrokerDirectory({ provider }: { provider: PluginsProvider }) {
   }, [search]);
 
   const apps = useQuery(composioAppsQueryOptions(query, provider));
+  /*
+   * 熊宝：目录里的说明是厂商的英文，翻好了就画中文，没翻好照原文（原来管理 › 插件 › composio 那一页就这样，
+   * 两个目录页合一以后两个版本都这样）。
+   */
+  const zh = useLookupZh((apps.data?.apps ?? []).map((app) => app.description));
   /*
    * WHAT A FAILED ADD SAID, KEPT WHERE A SECOND ADD CANNOT ERASE IT.
    *
@@ -200,7 +206,7 @@ export function BrokerDirectory({ provider }: { provider: PluginsProvider }) {
   const openKeyForm = React.useCallback(
     (serverId: string) =>
       void navigate({
-        to: "/connections/$key",
+        to: "/settings/connections/apps/$key",
         params: { key: serverId },
         search: { connect: true },
       }),
@@ -254,7 +260,7 @@ export function BrokerDirectory({ provider }: { provider: PluginsProvider }) {
 
   return (
     <PageShell
-      backButton={{ label: paths.pluginsLabel, linkProps: paths.plugins() }}
+      backButton={paths.pluginsBack()}
       description={directoryDescriptions(paths.edition).page}
       title={directoryLabel}
     >
@@ -351,8 +357,20 @@ export function BrokerDirectory({ provider }: { provider: PluginsProvider }) {
                       </ItemMedia>
                       <ItemContent>
                         <ItemTitle>{entry.name}</ItemTitle>
-                        <ItemDescription>{entry.description}</ItemDescription>
+                        <ItemDescription>
+                          {zh(entry.description)}
+                        </ItemDescription>
                         <KeyNeededNote app={entry} />
+                        {/*
+                         * 用部署自己的客户端登录的应用（上游 #950）：团队版只有管理员连得上，调用以他的身份
+                         * 发出。原来管理 › 插件 › composio 那一页就说这一句。个人版那一个人就是管理员，不说。
+                         */}
+                        {!personal &&
+                        entry.connection?.authScheme === "S2S_OAUTH2" ? (
+                          <ItemDescription>
+                            用部署专属客户端连接，只能由管理员连接。
+                          </ItemDescription>
+                        ) : null}
                         {entry.enabled ? null : <CoverageNote app={entry} />}
                         {entry.enabled ? null : <BreadthNote app={entry} />}
                         {mine ? (
@@ -387,7 +405,7 @@ export function BrokerDirectory({ provider }: { provider: PluginsProvider }) {
                               state.kind === "not_connected"
                                 ? personal
                                   ? {
-                                      to: "/connections/$key",
+                                      to: "/settings/connections/apps/$key",
                                       params: { key: state.serverId },
                                       search: { connect: true },
                                     }

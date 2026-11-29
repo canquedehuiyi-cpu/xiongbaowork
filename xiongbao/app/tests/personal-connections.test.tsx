@@ -25,8 +25,8 @@ import {
   type PluginsPage,
   pluginKeys,
 } from "@/lib/plugins/queries";
-import { Route as ConnectionRoute } from "@/routes/_authed/_app/connections.$key";
-import { Route as ConnectionsRoute } from "@/routes/_authed/_app/connections.index";
+import { Route as ConnectionRoute } from "@/routes/_authed/settings/connections/apps/$key";
+import { Route as ConnectionsRoute } from "@/routes/_authed/settings/connections/apps/index";
 import { settleReactWork } from "./settle-react-work";
 
 /*
@@ -144,7 +144,7 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-function draw(at = "/connections") {
+function draw(at = "/settings/connections/apps") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -167,29 +167,30 @@ function draw(at = "/connections") {
     getParentRoute: () => root,
     component: Outlet,
   });
-  const app = createRoute({
-    id: "/_app",
+  // 连接子页与应用页都在设置下（Task 21、22），id 与真实路由树里的同一个。
+  const settings = createRoute({
+    path: "/settings",
     getParentRoute: () => authed,
     component: Outlet,
   });
   const list = (
     ConnectionsRoute as unknown as { update: (o: unknown) => unknown }
   ).update({
-    id: "/connections/",
-    path: "/connections/",
-    getParentRoute: () => app,
+    id: "/connections/apps/",
+    path: "/connections/apps/",
+    getParentRoute: () => settings,
   });
   const one = (
     ConnectionRoute as unknown as { update: (o: unknown) => unknown }
   ).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
-    getParentRoute: () => app,
+    id: "/connections/apps/$key",
+    path: "/connections/apps/$key",
+    getParentRoute: () => settings,
   });
   const history = createMemoryHistory({ initialEntries: [at] });
   const router = createRouter({
     routeTree: root.addChildren([
-      authed.addChildren([app.addChildren([list as never, one as never])]),
+      authed.addChildren([settings.addChildren([list as never, one as never])]),
     ]),
     history,
   });
@@ -211,7 +212,7 @@ test("Connected accounts lists only what an admin turned on, as your accounts", 
 });
 
 test("an app under Connected accounts is only your account", async () => {
-  const { view } = draw("/connections/notion");
+  const { view } = draw("/settings/connections/apps/notion");
   await view.findAllByText("Notion");
   // Nothing turns the app itself on or off from here: that is an admin's.
   expect(view.queryByRole("switch")).toBeNull();

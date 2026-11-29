@@ -166,7 +166,7 @@ function ResultRow({ item }: { item: ResultItem }) {
           aria-label={`去连接 ${item.target}`}
           className={`${TAP} inline-flex items-center self-start rounded-[9px] bg-primary font-bold text-primary-foreground text-sm`}
           params={{ key: item.target }}
-          to="/connections/$key"
+          to="/settings/connections/apps/$key"
         >
           去连接
         </Link>

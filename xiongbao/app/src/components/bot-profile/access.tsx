@@ -176,7 +176,9 @@ function YourApps({ agent }: { agent: AgentProfile }) {
         <PageEmpty
           action={
             <Button
-              render={(props) => <Link {...props} to="/connections" />}
+              render={(props) => (
+                <Link {...props} to="/settings/connections/apps" />
+              )}
               size="sm"
               variant="outline"
             >

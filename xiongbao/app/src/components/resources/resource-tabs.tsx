@@ -4,7 +4,6 @@ import {
   IconFolder,
   IconGitBranch,
   IconNotebook,
-  IconPuzzle,
   IconSparkles,
 } from "@tabler/icons-react";
 import { Link, useMatchRoute } from "@tanstack/react-router";
@@ -15,16 +14,10 @@ import { CARD_FACE, ResourceSymbol, SectionHead } from "./resource-kit";
  * 能力的页签（M5b：上游的 `/capabilities/*` 结构，熊宝的「资源入口」画法）。
  *
  * 每个页签是自己的地址（`capabilities.<tab>.tsx`），所以页签是链接，不是 `role="tab"`：刷新、后退、
- * 新标签页打开、分享链接都落在同一页签上。前五个画成「资源入口」的五格面板，各带一句它是做什么的；后几个是
- * 标题行右侧的小链接。连接器搬去了「连接」页（`/connections`），不在这里。
+ * 新标签页打开、分享链接都落在同一页签上。前四个画成「资源入口」的四格面板，各带一句它是做什么的；后几个是
+ * 标题行右侧的小链接。连接器和原来的插件页签（A52）都在 设置 › 连接与技能 › 连接，不在这里。
  */
 export const CAPABILITY_TABS = [
-  {
-    to: "/capabilities/plugins",
-    label: "插件",
-    description: "探索与扩展员工能力",
-    icon: IconPuzzle,
-  },
   {
     to: "/capabilities/skills",
     label: "技能",
@@ -89,9 +82,10 @@ const labelId = (to: string) => `capabilities-tab-${tabSlug(to)}-label`;
 const descriptionId = (to: string) => `capabilities-tab-${tabSlug(to)}-desc`;
 
 /**
- * 「资源入口」(docs/design/ios-studio, 05-能力与资源.png)：五个入口是一整块面板，用细线分成五格（模型库搬去了 设置 › 员工与模型）——左上 33px
- * 图标底板，下面 13px 粗体名字，右下一个箭头。当前格底边一道 2px 红线、红色图标、底色略亮；790px 及以下折成
- * 三列两行。熊宝自己的入口是分区标题行右侧的小链接（「记忆与信息源 · 角色模板 · 我的」），当前那个加下划线。
+ * 「资源入口」(docs/design/ios-studio, 05-能力与资源.png)：四个入口是一整块面板，用细线分成四格（模型库搬去了
+ * 设置 › 员工与模型，插件并进了 设置 › 连接与技能 › 连接）——左上 33px 图标底板，下面 13px 粗体名字，右下一个
+ * 箭头。当前格底边一道 2px 红线、红色图标、底色略亮；790px 及以下折成两列两行。熊宝自己的入口是分区标题行
+ * 右侧的小链接（「记忆与信息源 · 角色模板 · 我的」），当前那个加下划线。
  *
  * 全部是导航链接（`<nav>`），当前页签带 `aria-current="page"`；格子的名字由它的名字那一行给
  * （`aria-labelledby`），当前格的那句说明是它的 `aria-describedby`（读出来，不画出来），所以链接的名字就是
@@ -107,7 +101,7 @@ export function CapabilityTabs() {
         <div
           className={cn(
             CARD_FACE,
-            "grid grid-cols-3 overflow-hidden rounded-[14px] min-[791px]:grid-cols-5",
+            "grid grid-cols-2 overflow-hidden rounded-[14px] min-[791px]:grid-cols-4",
           )}
           data-slot="resource-entry-cards"
         >
@@ -121,10 +115,10 @@ export function CapabilityTabs() {
                 aria-labelledby={labelId(tab.to)}
                 className={cn(
                   "relative flex min-h-[86px] min-w-0 flex-col items-start px-[11px] pt-[9px] pb-[11px] text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset motion-reduce:transition-none",
-                  // Hairlines between cells: one row of five, or three over two at 790px and under.
+                  // Hairlines between cells: one row of four, or two over two at 790px and under.
                   index > 0 ? "border-border border-l" : null,
-                  index === 3 ? "max-[790px]:border-l-0" : null,
-                  index >= 3
+                  index === 2 ? "max-[790px]:border-l-0" : null,
+                  index >= 2
                     ? "max-[790px]:border-border max-[790px]:border-t"
                     : null,
                   selected

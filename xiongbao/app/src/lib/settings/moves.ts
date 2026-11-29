@@ -1,4 +1,5 @@
 import { redirect } from "@tanstack/react-router";
+import { searchText } from "@/lib/search-text";
 
 /**
  * 旧地址换成新地址的那一张表（设计 §7）。
@@ -151,6 +152,142 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/admin/playground",
     to: "/settings/models/playground",
   },
+  // 连接与技能（Task 21）：`/connections` 是授权失败的回跳地址（厂商记着它），参数一个不丢地带走。
+  {
+    id: "U04",
+    from: "/connections",
+    to: "/settings/connections/apps",
+    search: "all",
+    kept: true,
+  },
+  // 动作推演（server/src/what-if-check.ts）发来的插件页：管理 › 插件并进连接子页的团队的应用一节。
+  {
+    id: "U11",
+    from: "/admin/plugins",
+    to: "/settings/connections/apps",
+    hash: "team-apps",
+  },
+  /*
+   * 应用页、工具页、员工页与目录页（Task 22）：都搬到连接子页下面。应用页与管理员插件页合成一页，管理员
+   * 的部分是它的「团队设置」一节。
+   *
+   * 迁移前发出去的授权，厂商记着旧的 `/settings/connected-accounts` 回跳地址：那两页只读这几个参数，照带。
+   */
+  {
+    id: "U02",
+    from: "/settings/connected-accounts",
+    to: "/settings/connections/apps",
+    search: ["connected", "authorized", "linked"],
+    kept: true,
+  },
+  {
+    id: "U03",
+    from: "/settings/connected-accounts/$key",
+    to: "/settings/connections/apps/$key",
+    search: ["linked", "action", "connect"],
+    kept: true,
+  },
+  // 应用授权成功的回跳（server/src/plugins/oauth.ts），参数一个不丢。目录页排在 `$key` 前面。
+  {
+    id: "U08",
+    from: "/connections/browse/composio",
+    to: "/settings/connections/apps/browse/composio",
+  },
+  {
+    id: "U09",
+    from: "/connections/browse/arcade",
+    to: "/settings/connections/apps/browse/arcade",
+  },
+  {
+    id: "U05",
+    from: "/connections/$key",
+    to: "/settings/connections/apps/$key",
+    search: "all",
+    kept: true,
+  },
+  // 工具页、员工页：新页自己决定，团队版管理员画，别人送回应用页。
+  {
+    id: "U06",
+    from: "/connections/$key/tools/$tool",
+    to: "/settings/connections/apps/$key/tools/$tool",
+  },
+  {
+    id: "U07",
+    from: "/connections/$key/bots/$agentId",
+    to: "/settings/connections/apps/$key/bots/$agentId",
+  },
+  // 管理 › 插件下的目录页排在 `$key` 前面，不被当成叫 composio、arcade 的应用（U14、U15 在 U10 前）。
+  {
+    id: "U14",
+    from: "/admin/plugins/composio",
+    to: "/settings/connections/apps/browse/composio",
+  },
+  {
+    id: "U15",
+    from: "/admin/plugins/arcade",
+    to: "/settings/connections/apps/browse/arcade",
+  },
+  // 管理员授权的回跳（server/src/plugins/oauth.ts），落在应用页的团队设置一节，参数一个不丢。
+  {
+    id: "U10",
+    from: "/admin/plugins/$key",
+    to: "/settings/connections/apps/$key",
+    hash: "team-app",
+    search: "all",
+    kept: true,
+  },
+  {
+    id: "U12",
+    from: "/admin/plugins/$key/tools/$tool",
+    to: "/settings/connections/apps/$key/tools/$tool",
+  },
+  {
+    id: "U13",
+    from: "/admin/plugins/$key/bots/$agentId",
+    to: "/settings/connections/apps/$key/bots/$agentId",
+  },
+  /*
+   * 个人版的 `/settings/plugins/*`（应用并进连接之前的地址），去向同 `personalAppsAddress`：目录页排在 `$key`
+   * 前面。逐种写出来而不是一条 `/$`，免得多出来的段落到一个不存在的页。
+   */
+  {
+    id: "U16",
+    from: "/settings/plugins",
+    to: "/settings/connections/apps",
+  },
+  {
+    id: "U16",
+    from: "/settings/plugins/composio",
+    to: "/settings/connections/apps/browse/composio",
+  },
+  {
+    id: "U16",
+    from: "/settings/plugins/arcade",
+    to: "/settings/connections/apps/browse/arcade",
+  },
+  {
+    id: "U16",
+    from: "/settings/plugins/$key",
+    to: "/settings/connections/apps/$key",
+    search: "all",
+  },
+  {
+    id: "U16",
+    from: "/settings/plugins/$key/tools/$tool",
+    to: "/settings/connections/apps/$key/tools/$tool",
+  },
+  {
+    id: "U16",
+    from: "/settings/plugins/$key/bots/$agentId",
+    to: "/settings/connections/apps/$key/bots/$agentId",
+  },
+  // 能力 › 插件归档（A52）：应用目录三份合一，落在连接子页；插件页签的搜索词带上。
+  {
+    id: "U17",
+    from: "/capabilities/plugins",
+    to: "/settings/connections/apps",
+    search: ["q"],
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };
@@ -213,11 +350,9 @@ function queryOf(
   for (const key of keys) {
     const value = search[key];
     for (const item of Array.isArray(value) ? value : [value]) {
-      if (item === undefined || item === null) continue;
-      query.append(
-        key,
-        typeof item === "object" ? JSON.stringify(item) : String(item),
-      );
+      // 按它在地址里的文字带上（同页面读参数的 `searchText`）：`?x=null` 的 null 也是一个值，不能丢。
+      const text = searchText(item);
+      if (text !== undefined) query.append(key, text);
     }
   }
   const text = query.toString();

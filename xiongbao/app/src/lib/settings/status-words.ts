@@ -186,7 +186,10 @@ export function appStatusLine(
         tone: "warn",
         text: `${input.app}尚未连接`,
         next: input.canConnect
-          ? { label: "去连接", to: linkOptions({ to: "/connections" }) }
+          ? {
+              label: "去连接",
+              to: linkOptions({ to: "/settings/connections/apps" }),
+            }
           : null,
       };
     case "not_granted":

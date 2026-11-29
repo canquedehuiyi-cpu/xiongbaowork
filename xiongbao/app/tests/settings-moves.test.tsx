@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { authKeys } from "@/lib/auth/queries";
+import { parseSearchText, searchText } from "@/lib/search-text";
 import {
   movedHref,
   resolveMove,
@@ -90,6 +91,21 @@ describe("匹配规则（合成表）", () => {
     expect(resolveMoveIn([move({ from: "/f" })], "/f", search)).toBe("/to");
     expect(resolveMoveIn([move({ from: "/f", search: "all" })], "/f", {})).toBe(
       "/to",
+    );
+  });
+
+  test("search：值按它在地址里的文字带上，null、true、数字都不丢", () => {
+    const table = [move({ from: "/f", search: "all" })];
+    expect(
+      resolveMoveIn(table, "/f", {
+        code: "1.0",
+        n: null,
+        ok: true,
+        count: 3,
+        obj: { a: 1 },
+      }),
+    ).toBe(
+      `/to?code=1.0&n=null&ok=true&count=3&obj=${encodeURIComponent('{"a":1}')}`,
     );
   });
 
@@ -592,3 +608,357 @@ test("服务器发来的模型库、模型提供方旧地址换成新地址", ()
   );
   expect(movedHref("/admin/providers")).toBe("/settings/models#team-models");
 });
+
+/* -------------------- U04、U11：连接（Task 21） -------------------- */
+
+test("服务器发来的旧连接地址换成新地址（U04 带全部参数，U11 落到团队的应用）", () => {
+  expect(movedHref("/connections?error=x&foo=1")).toBe(
+    "/settings/connections/apps?error=x&foo=1",
+  );
+  expect(movedHref("/connections?code=1.0&state=x")).toBe(
+    "/settings/connections/apps?code=1.0&state=x",
+  );
+  expect(movedHref("/admin/plugins")).toBe(
+    "/settings/connections/apps#team-apps",
+  );
+});
+
+test(
+  "U04 经应用自己的地址解析（parseSearchText）：?code=1.0&state=x 原样带到 /settings/connections/apps",
+  async () => {
+    queryClient.setQueryData(authKeys.currentUser(), member);
+    const router = createRouter({
+      routeTree,
+      context: { queryClient },
+      parseSearch: parseSearchText,
+      history: createMemoryHistory({
+        initialEntries: ["/connections?code=1.0&state=x&error=access_denied"],
+      }),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    );
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/apps",
+        ),
+      LOAD,
+    );
+    expect(router.state.location.search as Record<string, unknown>).toEqual({
+      code: "1.0",
+      state: "x",
+      error: "access_denied",
+    });
+  },
+  TEST_MS,
+);
+
+/* ------ U02、U03、U05–U10、U12–U17：应用页、工具页、员工页与目录页（Task 22） ------ */
+
+/**
+ * 按生产的地址解析（`parseSearchText`）走一遍真实路由，记下途经的每一站（路径和解析后的参数）：落地页读完
+ * 回跳参数会从地址里清掉（应用列表清 `connected/authorized/linked`，应用页清 `action/connect`），所以
+ * 「参数带到了」要看重定向落地那一站，而不是最后的地址。参数按页面读它的方式（`searchText`）比：路由把
+ * `1` 解析成数字，页面读回来仍是「1」。
+ */
+function openAsProduction(path: string, as: "member" | "admin" = "member") {
+  queryClient.setQueryData(
+    authKeys.currentUser(),
+    as === "admin" ? { ...member, role: "admin" } : member,
+  );
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    parseSearch: parseSearchText,
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  const visited: { pathname: string; search: Record<string, unknown> }[] = [];
+  for (const event of ["onBeforeLoad", "onResolved"] as const) {
+    router.subscribe(event, ({ toLocation }) => {
+      visited.push({
+        pathname: toLocation.pathname,
+        search: toLocation.search as Record<string, unknown>,
+      });
+    });
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+  return { router, visited };
+}
+
+test("服务器与厂商发来的应用旧地址换成新地址，参数一个不丢（U02、U03、U05、U10）", () => {
+  expect(
+    movedHref(
+      "/settings/connected-accounts?connected=github&authorized=1&linked=x",
+    ),
+  ).toBe("/settings/connections/apps?connected=github&authorized=1&linked=x");
+  // U02 只带三个回跳参数，表外的不带（迁移前那一页也只读这三个）。
+  expect(movedHref("/settings/connected-accounts?connected=a&zzz=1")).toBe(
+    "/settings/connections/apps?connected=a",
+  );
+  expect(
+    movedHref(
+      "/settings/connected-accounts/notion?linked=1&action=a&connect=1",
+    ),
+  ).toBe("/settings/connections/apps/notion?linked=1&action=a&connect=1");
+  expect(movedHref("/connections/notion?connected=1&zzz=2")).toBe(
+    "/settings/connections/apps/notion?connected=1&zzz=2",
+  );
+  expect(movedHref("/admin/plugins/notion?code=c&state=s")).toBe(
+    "/settings/connections/apps/notion?code=c&state=s#team-app",
+  );
+  expect(movedHref("/connections/notion/tools/search")).toBe(
+    "/settings/connections/apps/notion/tools/search",
+  );
+  expect(movedHref("/admin/plugins/notion/bots/b1")).toBe(
+    "/settings/connections/apps/notion/bots/b1",
+  );
+  expect(movedHref("/capabilities/plugins?q=日报&view=market")).toBe(
+    `/settings/connections/apps?q=${encodeURIComponent("日报")}`,
+  );
+});
+
+test(
+  "U02 /settings/connected-accounts?connected=github&authorized=1&linked=x 去 /settings/connections/apps，三个参数逐个都在",
+  async () => {
+    const { router, visited } = openAsProduction(
+      "/settings/connected-accounts?connected=github&authorized=1&linked=x",
+    );
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/apps",
+        ),
+      LOAD,
+    );
+    const landed = visited.find(
+      (stop) =>
+        stop.pathname === "/settings/connections/apps" &&
+        stop.search.connected !== undefined,
+    );
+    if (!landed)
+      throw new Error(`没有带着参数落到连接子页：${JSON.stringify(visited)}`);
+    expect(searchText(landed.search.connected)).toBe("github");
+    expect(searchText(landed.search.authorized)).toBe("1");
+    expect(searchText(landed.search.linked)).toBe("x");
+  },
+  TEST_MS,
+);
+
+test(
+  "U03 /settings/connected-accounts/notion?linked=1&action=a&connect=1 去 /settings/connections/apps/notion，带 linked、action、connect",
+  async () => {
+    const { router, visited } = openAsProduction(
+      "/settings/connected-accounts/notion?linked=1&action=a&connect=1",
+    );
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/apps/notion",
+        ),
+      LOAD,
+    );
+    const landed = visited.find(
+      (stop) =>
+        stop.pathname === "/settings/connections/apps/notion" &&
+        stop.search.action !== undefined,
+    );
+    if (!landed)
+      throw new Error(`没有带着参数落到应用页：${JSON.stringify(visited)}`);
+    expect(searchText(landed.search.linked)).toBe("1");
+    expect(searchText(landed.search.action)).toBe("a");
+    expect(searchText(landed.search.connect)).toBe("1");
+  },
+  TEST_MS,
+);
+
+test(
+  "U05 /connections/notion?connected=1 带全部参数",
+  async () => {
+    const { router } = openAsProduction(
+      "/connections/notion?connected=1&code=1.0&zzz=x",
+    );
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe(
+          "/settings/connections/apps/notion",
+        ),
+      LOAD,
+    );
+    const search = router.state.location.search as Record<string, unknown>;
+    expect(Object.keys(search).sort()).toEqual(["code", "connected", "zzz"]);
+    expect(searchText(search.connected)).toBe("1");
+    expect(searchText(search.code)).toBe("1.0");
+    expect(searchText(search.zzz)).toBe("x");
+  },
+  TEST_MS,
+);
+
+test(
+  "U10 /admin/plugins/notion?code=c&state=s 去 /settings/connections/apps/notion?code=c&state=s#team-app",
+  async () => {
+    const { finalHref } = openAt(
+      "/admin/plugins/notion?code=c&state=s",
+      "admin",
+    );
+    await waitFor(
+      () =>
+        expect(finalHref()).toBe(
+          "/settings/connections/apps/notion?code=c&state=s#team-app",
+        ),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);
+
+test(
+  "U14 /admin/plugins/composio 去目录页，不被当成 key=composio 的应用",
+  async () => {
+    expect(resolveMove("/admin/plugins/composio", {})).toBe(
+      "/settings/connections/apps/browse/composio",
+    );
+    expect(resolveMove("/admin/plugins/arcade", {})).toBe(
+      "/settings/connections/apps/browse/arcade",
+    );
+    const { finalHref } = openAt("/admin/plugins/composio", "admin");
+    await waitFor(
+      () =>
+        expect(finalHref()).toBe("/settings/connections/apps/browse/composio"),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);
+
+test("U16 个人版的 /settings/plugins/* 去连接下面的同一页（personalAppsAddress 的去向）", () => {
+  expect(resolveMove("/settings/plugins", {})).toBe(
+    "/settings/connections/apps",
+  );
+  expect(resolveMove("/settings/plugins/composio", {})).toBe(
+    "/settings/connections/apps/browse/composio",
+  );
+  expect(resolveMove("/settings/plugins/arcade", {})).toBe(
+    "/settings/connections/apps/browse/arcade",
+  );
+  expect(resolveMove("/settings/plugins/notion", {})).toBe(
+    "/settings/connections/apps/notion",
+  );
+  expect(resolveMove("/settings/plugins/notion/tools/search", {})).toBe(
+    "/settings/connections/apps/notion/tools/search",
+  );
+});
+
+test("key 含编码字符（%2F、中文）且带表外参数：key 只解码一次，参数原样带上", async () => {
+  const chinese = encodeURIComponent("日报");
+  expect(resolveMove(`/connections/a%2Fb`, { zzz: "1", code: "c" })).toBe(
+    "/settings/connections/apps/a%2Fb?zzz=1&code=c",
+  );
+  expect(resolveMove(`/admin/plugins/${chinese}`, { state: "s" })).toBe(
+    `/settings/connections/apps/${chinese}?state=s#team-app`,
+  );
+  expect(resolveMove("/connections/%2520", {})).toBe(
+    "/settings/connections/apps/%2520",
+  );
+
+  const slash = await renderAt(
+    "/connections/a%2Fb?zzz=1&code=c",
+    "team-member",
+  );
+  expect(slash.finalHref()).toBe(
+    "/settings/connections/apps/a%2Fb?zzz=1&code=c",
+  );
+  // 应用页拿到的 key 是解码一次的「a/b」：找不到这个应用时标题就是 key。
+  expect(slash.container.querySelector("h1")?.textContent).toBe("a/b");
+  cleanup();
+  queryClient.clear();
+
+  const named = await renderAt(
+    `/admin/plugins/${chinese}?state=s&extra=%E4%B8%AD`,
+    "team-admin",
+  ); // 路由把路径里的中文解开来存（`%2F` 这类保留字符不解），所以比的是解开后的样子。
+  expect(named.finalHref()).toBe(
+    "/settings/connections/apps/日报?state=s&extra=%E4%B8%AD#team-app",
+  );
+  expect(named.container.querySelector("h1")?.textContent).toBe("日报");
+}, 90000);
+
+describe("工具页、员工页：团队版管理员画，否则送回应用页（U06、U07）", () => {
+  test(
+    "成员打开 /settings/connections/apps/notion/tools/x 被送回应用页",
+    async () => {
+      const { finalHref } = openAt("/settings/connections/apps/notion/tools/x");
+      await waitFor(
+        () => expect(finalHref()).toBe("/settings/connections/apps/notion"),
+        LOAD,
+      );
+    },
+    TEST_MS,
+  );
+
+  test(
+    "成员打开 /settings/connections/apps/notion/bots/b1 被送回应用页",
+    async () => {
+      const { finalHref } = openAt("/settings/connections/apps/notion/bots/b1");
+      await waitFor(
+        () => expect(finalHref()).toBe("/settings/connections/apps/notion"),
+        LOAD,
+      );
+    },
+    TEST_MS,
+  );
+
+  test(
+    "个人版的旧工具地址 /connections/notion/tools/x 经 U06 落到应用页",
+    async () => {
+      const { finalHref } = await renderAt(
+        "/connections/notion/tools/x",
+        "personal",
+      );
+      expect(finalHref()).toBe("/settings/connections/apps/notion");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "团队版管理员留在工具页",
+    async () => {
+      const { finalHref, router, view } = openAt(
+        "/settings/connections/apps/notion/tools/x",
+        "admin",
+      );
+      await waitFor(
+        () =>
+          expect(finalHref()).toBe("/settings/connections/apps/notion/tools/x"),
+        LOAD,
+      );
+      // 等工具页自己的读取落定、画出来再收工：不然读取在测试文件拆掉 DOM 之后才回来，React 去读已经
+      // 不存在的 window。
+      await waitFor(() => {
+        expect(router.state.status).toBe("idle");
+        expect(queryClient.isFetching()).toBe(0);
+        expect(view.container.querySelector("h1")).not.toBeNull();
+      }, LOAD);
+      await settleReactWork();
+    },
+    TEST_MS,
+  );
+});
+
+test(
+  "U17 /capabilities/plugins?q=x 去 /settings/connections/apps，带 q",
+  async () => {
+    const { finalHref } = openAt("/capabilities/plugins?q=x&view=market");
+    await waitFor(
+      () => expect(finalHref()).toBe("/settings/connections/apps?q=x"),
+      LOAD,
+    );
+  },
+  TEST_MS,
+);

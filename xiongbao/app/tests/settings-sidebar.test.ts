@@ -53,7 +53,7 @@ describe("设置侧栏的七个话题", () => {
     expect(to("account")).toEqual({ to: "/settings" });
     expect(to("models")).toEqual({ to: "/settings/models" });
     expect(to("approvals")).toEqual({ to: "/settings/approvals" });
-    expect(to("connections")).toEqual({ to: "/connections" });
+    expect(to("connections")).toEqual({ to: "/settings/connections" });
     expect(to("devices")).toEqual({ to: "/settings/devices" });
     expect(to("notifications")).toEqual({ to: "/settings/notifications" });
     expect(to("team")).toEqual({ to: "/admin" });
@@ -67,6 +67,10 @@ describe("按归属亮灯", () => {
     expect(activeTopic(topics, "/settings/about")).toBe("account");
     expect(activeTopic(topics, "/settings")).toBe("account");
     expect(activeTopic(topics, "/settings/devices")).toBe("devices");
+    expect(activeTopic(topics, "/settings/connections")).toBe("connections");
+    expect(activeTopic(topics, "/settings/connections/apps")).toBe(
+      "connections",
+    );
     expect(activeTopic(topics, "/settings/passwords")).toBeNull();
     expect(activeTopic(topics, "/settings/notifications")).toBe(
       "notifications",

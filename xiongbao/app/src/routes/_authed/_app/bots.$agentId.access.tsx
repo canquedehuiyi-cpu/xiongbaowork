@@ -4,6 +4,7 @@ import { BotApprovalRules } from "@/components/approvals/bot-rules";
 import { AccessSections } from "@/components/bot-profile/access";
 import { BotSubpage } from "@/components/bot-profile/bot-subpage";
 import { BotResponsibilities } from "@/components/responsibilities/responsibilities";
+import { BotAppStatus } from "@/components/settings/app-status-section";
 import { ProactiveResearchSettings } from "@/components/suggestions/proactive-panel";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
@@ -34,6 +35,8 @@ function AccessPage() {
       {(agent) => (
         <>
           <AccessSections agent={agent} />
+          {/* 每个应用这位员工现在能不能用、卡在哪（spec §5.5、S04），和连接与技能话题页同一套行。 */}
+          <BotAppStatus agent={agent} />
           {personal ? (
             <>
               <BotApprovalRules agentId={agent.id} />

@@ -42,15 +42,12 @@ import { Route as Briefing } from "@/routes/_authed/_app/briefing";
 import { Route as CapabilitiesKnowledge } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemory } from "@/routes/_authed/_app/capabilities.memory";
 import { Route as CapabilitiesMine } from "@/routes/_authed/_app/capabilities.mine";
-import { Route as CapabilitiesPlugins } from "@/routes/_authed/_app/capabilities.plugins";
 import { Route as CapabilitiesProjects } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRoles } from "@/routes/_authed/_app/capabilities.roles";
 import { Route as CapabilitiesSkills } from "@/routes/_authed/_app/capabilities.skills";
 import { Route as CapabilitiesWakerflows } from "@/routes/_authed/_app/capabilities.wakerflows";
 import { Route as ChannelDetail } from "@/routes/_authed/_app/channel/$channelId";
 import { Route as ChannelNew } from "@/routes/_authed/_app/channel/new";
-import { Route as ConnectionDetail } from "@/routes/_authed/_app/connections.$key";
-import { Route as Connections } from "@/routes/_authed/_app/connections.index";
 import { Route as Contacts } from "@/routes/_authed/_app/contacts";
 import { Route as GroupDetail } from "@/routes/_authed/_app/group/$channelId";
 import { Route as GroupNew } from "@/routes/_authed/_app/group/new";
@@ -70,11 +67,6 @@ import { Route as Admin } from "@/routes/_authed/admin/index";
 import { Route as AdminPermissions } from "@/routes/_authed/admin/permissions";
 import { Route as AdminPermissionsDescribe } from "@/routes/_authed/admin/permissions_.describe";
 import { Route as AdminPlatform } from "@/routes/_authed/admin/platform";
-import { Route as AdminPluginDetail } from "@/routes/_authed/admin/plugins/$key";
-import { Route as AdminPluginBots } from "@/routes/_authed/admin/plugins/$key_.bots.$agentId";
-import { Route as AdminPluginTools } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
-import { Route as AdminPluginsComposio } from "@/routes/_authed/admin/plugins/composio";
-import { Route as AdminPlugins } from "@/routes/_authed/admin/plugins/index";
 import { Route as AdminSkills } from "@/routes/_authed/admin/skills";
 import { Route as AdminSkillDetail } from "@/routes/_authed/admin/skills_.$slug";
 import { Route as AdminSkillsNew } from "@/routes/_authed/admin/skills_.new";
@@ -89,6 +81,12 @@ import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approv
 import { Route as SettingsApprovalsDescribe } from "@/routes/_authed/settings/approvals/describe";
 import { Route as SettingsApprovalsGuidance } from "@/routes/_authed/settings/approvals/guidance";
 import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals/index";
+import { Route as SettingsAppDetail } from "@/routes/_authed/settings/connections/apps/$key";
+import { Route as SettingsAppBots } from "@/routes/_authed/settings/connections/apps/$key_.bots.$agentId";
+import { Route as SettingsAppTools } from "@/routes/_authed/settings/connections/apps/$key_.tools.$tool";
+import { Route as SettingsAppsBrowseComposio } from "@/routes/_authed/settings/connections/apps/browse.composio";
+import { Route as SettingsConnectionsApps } from "@/routes/_authed/settings/connections/apps/index";
+import { Route as SettingsConnections } from "@/routes/_authed/settings/connections/index";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
 import { Route as Settings } from "@/routes/_authed/settings/index";
 import { Route as ModelsComponentDetail } from "@/routes/_authed/settings/models/components/$name";
@@ -116,7 +114,7 @@ import { seedTeamAdmin } from "./team-admin-client";
  * 1. **每条路由是真的**。挂的是 `routes/` 下的真文件路由，用 `.update()` 重新挂到本文件的根上（和
  *    `capabilities-router.tsx` 一个办法），不是替身组件。所以扫到的是应用真会画出来的那棵树。
  * 2. **地址是应用真的会落到的那一个**。`/capabilities` 的 index 子路由 `redirect` 到
- *    `/capabilities/plugins`（`capabilities.tsx` 自己只是个 `Outlet` 布局），`/routines` 到 `/autonomous`；
+ *    `/capabilities/knowledge`（`capabilities.tsx` 自己只是个 `Outlet` 布局），`/routines` 到 `/autonomous`；
  *    扫的是落地页，不是那个只负责跳转的壳。
  * 3. **三种状态各扫一遍**。「还在读」画的是页头、页签、按钮和骨架；「读完了」在此基础上多出空状态，以及
  *    只有拿到数据才写出来的句子（`/settings/plans` 的「N 位同事 · 每月 N 个任务」就是后者）；「请求
@@ -163,8 +161,6 @@ const ROUTES = new Map<string, unknown>([
   ["/admin/permissions", AdminPermissions],
   ["/admin/permissions/describe", AdminPermissionsDescribe],
   ["/admin/platform", AdminPlatform],
-  ["/admin/plugins", AdminPlugins],
-  ["/admin/plugins/composio", AdminPluginsComposio],
   ["/admin/skills", AdminSkills],
   ["/admin/skills/new", AdminSkillsNew],
   ["/approvals", Approvals],
@@ -175,13 +171,11 @@ const ROUTES = new Map<string, unknown>([
   ["/capabilities/knowledge", CapabilitiesKnowledge],
   ["/capabilities/memory", CapabilitiesMemory],
   ["/capabilities/mine", CapabilitiesMine],
-  ["/capabilities/plugins", CapabilitiesPlugins],
   ["/capabilities/projects", CapabilitiesProjects],
   ["/capabilities/roles", CapabilitiesRoles],
   ["/capabilities/skills", CapabilitiesSkills],
   ["/capabilities/wakerflows", CapabilitiesWakerflows],
   ["/channel/new", ChannelNew],
-  ["/connections", Connections],
   ["/contacts", Contacts],
   ["/group/new", GroupNew],
   ["/pipelines", Pipelines],
@@ -195,6 +189,9 @@ const ROUTES = new Map<string, unknown>([
   ["/settings/models/playground", ModelsPlayground],
   ["/settings/credentials", SettingsCredentials],
   ["/settings/credentials/new", SettingsCredentialsNew],
+  ["/settings/connections", SettingsConnections],
+  ["/settings/connections/apps", SettingsConnectionsApps],
+  ["/settings/connections/apps/browse/composio", SettingsAppsBrowseComposio],
   ["/settings/devices", SettingsDevices],
   ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
@@ -222,15 +219,14 @@ const ROUTES = new Map<string, unknown>([
   ["/bots/$agentId/setup", BotSetup],
   ["/bots/$agentId/sharing", BotSharing],
   ["/channel/$channelId", ChannelDetail],
-  ["/connections/$key", ConnectionDetail],
+  ["/settings/connections/apps/$key", SettingsAppDetail],
   ["/group/$channelId", GroupDetail],
   ["/tasks/$taskId", TaskDetail],
   ["/wakerflows/$flowId", WakerflowDetail],
   ["/wakerflows/import/$token", WakerflowImport],
   ["/settings/approvals/boundaries/$index", SettingsBoundaryDetail],
-  ["/admin/plugins/$key", AdminPluginDetail],
-  ["/admin/plugins/$key/bots/$agentId", AdminPluginBots],
-  ["/admin/plugins/$key/tools/$tool", AdminPluginTools],
+  ["/settings/connections/apps/$key/bots/$agentId", SettingsAppBots],
+  ["/settings/connections/apps/$key/tools/$tool", SettingsAppTools],
   ["/admin/skills/$slug", AdminSkillDetail],
   ["/settings/skills/$slug", SettingsSkillDetail],
   ["/settings/models/components/$name", ModelsComponentDetail],
@@ -328,6 +324,15 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
   [
     "/api/plugins",
     '{"catalogue":[],"servers":[],"plugins":[],"skills":[],"total":0,"botsMayCallBack":false,"redirectUri":null,"teams":[]}',
+  ],
+  /*
+   * 企业管控的总览（`enterpriseOverviewQueryOptions`，body 即 `EnterpriseOverview`）：连接子页的 MCP 服务器一节
+   * （Task 21）读 `data.settings.mcpAllowlist` 和 `data.mcpServers`——可选链只到 `data`，两个键缺了整页崩成
+   * 路由错误组件。给出最小的真形状：白名单关着、没有服务器。
+   */
+  [
+    "/api/admin/enterprise",
+    '{"capabilities":[],"settings":{"ssoRequired":false,"actionRecording":false,"inactiveComputerDays":0,"modelAllowlist":{"enabled":false,"models":[]},"mcpAllowlist":{"enabled":false,"servers":[]},"proactiveDailyRuns":24,"modelSelection":false},"groups":[],"network":[],"defaultDestinations":[],"mcpServers":[],"builtInModel":null,"scim":{"configured":false,"connectionId":"","baseUrl":null,"rotating":false},"otel":{"configured":false},"actionRecordRetentionDays":30}',
   ],
   // 设备列表：`client("/api/devices", "devices")`，不解信封页面上就会写「设备加载失败：…」。
   ["/api/devices", '{"devices":[]}'],
@@ -666,7 +671,7 @@ async function linesOf(
   /*
    * 等页面真的停下来，而不是「这一圈刚好没在取」。
    *
-   * 看过一眼 `isFetching() === 0` 就返回是不够的：`/capabilities/plugins` 的某几块要等另一条查询
+   * 看过一眼 `isFetching() === 0` 就返回是不够的：当时的 `/capabilities/plugins`（已归档）的某几块要等另一条查询
    * 解析完才挂上、才去取自己的东西，于是「安静」会先出现一次再被打断。那一版的账在这页上是
    * 25 到 29 行之间抖的——抖的是**扫没扫到**，不是文案，而一个偶尔少扫四行的量具给出的 0 不能算数。
    *
@@ -681,7 +686,7 @@ async function linesOf(
       client.isFetching() === 0 && client.isMutating() === 0 ? quiet + 1 : 0;
   }
   /*
-   * 再让真实时间走一段。`/capabilities/plugins` 有一块内容是**按计时器**揭示的（不是按查询），
+   * 再让真实时间走一段。当时的 `/capabilities/plugins`（已归档）有一块内容是**按计时器**揭示的（不是按查询），
    * `act` 转圈不会推进计时器，于是那一块有时在、有时不在：同一页的总行数在 25 与 29 之间抖。
    * 抖的是「扫没扫到」，不是文案——一个偶尔少扫四行的量具报出的 0 不能算数。所以给它一段固定
    * 可以盖住这个揭示的等待，再做最后一次 settle。

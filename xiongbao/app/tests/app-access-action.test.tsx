@@ -120,16 +120,16 @@ function mounted(
   });
   const settings = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => null,
   });
-  const admin = createRoute({
+  const directory = createRoute({
     getParentRoute: () => root,
-    path: "/admin/plugins/$key",
+    path: "/settings/connections/apps/browse/composio",
     component: () => null,
   });
   const router = createRouter({
-    routeTree: root.addChildren([page, settings, admin]),
+    routeTree: root.addChildren([page, settings, directory]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
   const view = render(
@@ -230,7 +230,7 @@ test("an app connected with a typed key goes to its page in Settings, where the 
   );
   // Drawn as a button (`Button` over a `Link`), and an anchor underneath with the address.
   const link = (await view.findByText("连接")).closest("a");
-  expect(link?.getAttribute("href")).toBe("/connections/composio-gmail");
+  expect(link?.getAttribute("href")).toBe("/settings/connections/apps/composio-gmail");
 });
 
 test("a brokered app to reconnect goes to its page in Settings", async () => {
@@ -240,7 +240,7 @@ test("a brokered app to reconnect goes to its page in Settings", async () => {
    */
   const composio = mounted(appAccess({ state: "reconnect" }));
   const toComposio = (await composio.view.findByText("重新连接")).closest("a");
-  expect(toComposio?.getAttribute("href")).toBe("/connections/composio-gmail");
+  expect(toComposio?.getAttribute("href")).toBe("/settings/connections/apps/composio-gmail");
   expect(composio.opened).toEqual([]);
 });
 
@@ -464,7 +464,7 @@ test.each([
   [
     { state: "disabled", unavailable: "token_missing", requestKind: "enable" },
     "设置 Gmail",
-    "/admin/plugins/composio-gmail",
+    "/settings/connections/apps/composio-gmail",
   ],
   [
     {
@@ -473,7 +473,7 @@ test.each([
       requestKind: "enable",
     },
     "设置 Gmail",
-    "/admin/plugins/composio",
+    "/settings/connections/apps/browse/composio",
   ],
 ] as const)(
   "an admin gets the page that fixes what one press cannot, in a new tab",

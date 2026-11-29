@@ -23,10 +23,13 @@ import {
   BrokeredAccountRow,
   useBrokeredAccount,
 } from "@/components/plugins/brokered-account-row";
+import { authKeys } from "@/lib/auth/queries";
 import type { BrokerField, KeyGuide } from "@/lib/plugins/mutations";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
-import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
-import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
+import {
+  Route as AdminAppRoute,
+  Route as ConnectedAccountRoute,
+} from "@/routes/_authed/settings/connections/apps/$key";
 import { BROKERED_PROBE_OUTCOMES } from "../../server/src/plugins/store";
 import { settleReactWork } from "./settle-react-work";
 
@@ -735,15 +738,15 @@ afterEach(() => {
 /**
  * The personal screen, at its real id.
  *
- * `routeTree.gen.ts` fixes both halves: id `/connections/$key` under `/_authed/_app`, path
- * `/connections/$key`（M5b：已连接的账号从设置搬到「连接」）. Decoy pathless/static parents are enough to make the join land
+ * `routeTree.gen.ts` fixes both halves: id `/connections/apps/$key` under `/_authed/settings`, path
+ * `/settings/connections/apps/$key`（Task 22：应用页搬进 设置 › 连接与技能 › 连接）. Decoy parents are enough to make the join land
  * on the id `useParams({ from: … })` resolves against; the real ancestors check a session and mount
  * the settings shell, neither of which this file is about. The index route is registered only so
  * the Back link has something to build an href from.
  */
 function renderAccountScreen(
   client: QueryClient,
-  at = `/connections/${APP_KEY}`,
+  at = `/settings/connections/apps/${APP_KEY}`,
 ) {
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
@@ -752,12 +755,12 @@ function renderAccountScreen(
     component: Outlet,
   });
   const settingsRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const indexRoute = createRoute({
-    path: "/connections/",
+    path: "/apps/",
     getParentRoute: () => settingsRoute,
     component: () => null,
   });
@@ -766,8 +769,8 @@ function renderAccountScreen(
       update: (options: unknown) => typeof ConnectedAccountRoute;
     }
   ).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => settingsRoute,
   });
   const tree = rootRoute.addChildren([
@@ -786,8 +789,18 @@ function renderAccountScreen(
   );
 }
 
-/** The administrator's connector page, the same way: id `/plugins/$key` under `/_authed/admin`. */
+/**
+ * The administrator's connector page, which since Task 22 is the same app page read by a team admin:
+ * the admin's own account row on top (`reader="admin"`), and the 团队设置 section under it.
+ */
 function renderAdminScreen(client: QueryClient) {
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
     id: "/_authed",
@@ -795,12 +808,12 @@ function renderAdminScreen(client: QueryClient) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
@@ -809,8 +822,8 @@ function renderAdminScreen(client: QueryClient) {
       update: (options: unknown) => typeof AdminAppRoute;
     }
   ).update({
-    id: "/plugins/$key",
-    path: "/plugins/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
@@ -819,7 +832,7 @@ function renderAdminScreen(client: QueryClient) {
   const router = createRouter({
     routeTree: tree,
     history: createMemoryHistory({
-      initialEntries: [`/admin/plugins/${APP_KEY}`],
+      initialEntries: [`/settings/connections/apps/${APP_KEY}`],
     }),
   });
   return render(
@@ -1122,14 +1135,12 @@ test("a key app nobody has connected keeps the screen's own reassurance", async 
   // form rather than leaving for a consent screen.
   expect(await view.findByText(/按“连接”会向你要这个密钥。/)).toBeTruthy();
   /*
-   * And the half of the screen's line that survives it. Replacing the whole line took away the one
-   * thing an administrator reading this row needs to know — that the connector is finished whether
-   * or not they ever connect themselves — and left them looking at a step they do not have to take.
+   * And the half of the screen's line that survives it. 应用页与管理员插件页合成一页以后（Task 22），管理员
+   * 读到的你的账号那一行就是人人都读到的那一行，和「团队设置」一节分开画，所以「不连也算配置完成」不必再
+   * 夹在这一行里说：这一行说的是这个人自己的账号，配置在下面那一节。
    */
-  // 上游把「你自己的文档」改成点名这个应用的账号（Gmail 也曾被说成「文档」）。
-  expect(
-    view.getByText(/不连也算配置完成；连上后只会碰到你自己的 \S+ 账号/),
-  ).toBeTruthy();
+  expect(view.getByText(/没有员工能以你的身份使用它。/)).toBeTruthy();
+  expect(view.container.querySelector("section#team-app")).not.toBeNull();
 });
 
 /** Composio's own words for a key it would not take, which is the sentence worth carrying. */
@@ -2781,7 +2792,7 @@ test("arriving to connect a key app opens its key form without a second press", 
 
   const view = renderAccountScreen(
     queryClient(),
-    `/connections/${APP_KEY}?connect=true`,
+    `/settings/connections/apps/${APP_KEY}?connect=true`,
   );
 
   expect(await view.findByLabelText("API Key")).toBeTruthy();
@@ -2858,7 +2869,7 @@ test("coming back from linking GitHub stays on the account link, notice and all,
 
   const view = renderAccountScreen(
     queryClient(),
-    "/connections/github?linked=failed",
+    "/settings/connections/apps/github?linked=failed",
   );
 
   expect(

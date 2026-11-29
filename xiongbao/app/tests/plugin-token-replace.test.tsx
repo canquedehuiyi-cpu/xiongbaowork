@@ -18,12 +18,13 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { authKeys } from "@/lib/auth/queries";
 import type {
   CatalogueItem,
   PluginServer,
   PluginsPage,
 } from "@/lib/plugins/queries";
-import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
+import { Route as AdminAppRoute } from "@/routes/_authed/settings/connections/apps/$key";
 
 /**
  * Changing an MCP server that is already added: its token, and its instance address.
@@ -166,6 +167,14 @@ function renderAdmin(key: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  // 应用页的团队设置一节（原来的管理员插件页，Task 22）只画给团队版管理员。
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
     id: "/_authed",
@@ -173,18 +182,18 @@ function renderAdmin(key: string) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
   const app = (AdminAppRoute as unknown as Updatable).update({
-    id: "/plugins/$key",
-    path: "/plugins/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
@@ -195,7 +204,7 @@ function renderAdmin(key: string) {
   const router = createRouter({
     routeTree: tree,
     history: createMemoryHistory({
-      initialEntries: [`/admin/plugins/${key}`],
+      initialEntries: [`/settings/connections/apps/${key}`],
     }),
   });
   return render(

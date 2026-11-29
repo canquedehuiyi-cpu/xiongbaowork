@@ -36,7 +36,7 @@ import {
 /*
  * ── Stories E1/E4 (D08-7): connectors, and the card every capability tab draws. ──
  *
- * 连接器原来是能力与资源的一个页签，M5b 起放在「连接」页（`/connections`）的「员工可用的连接器」一区，那一页
+ * 连接器原来是能力与资源的一个页签，现在放在「连接」页（`/settings/connections/apps`）的「员工可用的连接器」一区，那一页
  * import 这里的 `ConnectorsTab`；`/resources?tab=connectors` 重定向到那里。所以这里不再放去「已连接的账号」的
  * 按钮——它就在同一页上。
  *
@@ -209,11 +209,12 @@ export function ConnectorsTab({
         授予在
         <Link
           className="text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-          to="/admin/plugins"
+          hash="team-apps"
+          to="/settings/connections/apps"
         >
-          管理员的插件页
+          团队的应用
         </Link>
-        里管理；你自己的账号在本页上方的列表里连接。
+        里管理（只有管理员看得到）；你自己的账号在本页上方的列表里连接。
       </p>
     </>
   );

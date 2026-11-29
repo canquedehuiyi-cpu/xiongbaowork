@@ -347,18 +347,20 @@ test("/role-templates redirects to the 角色模板 tab", async () => {
 
 test("every old /resources?tab= link lands on the tab it meant, connectors on 连接", async () => {
   const cases: [string, string, Record<string, unknown>][] = [
-    ["/resources", "/capabilities/plugins", {}],
+    // 插件页签归档进 设置 › 连接与技能 › 连接（A52、U62）：只带搜索词。
+    ["/resources", "/settings/connections/apps", {}],
     [
-      "/resources?tab=plugins&view=mine&page=2",
-      "/capabilities/plugins",
-      { view: "mine", page: 2 },
+      "/resources?tab=plugins&view=mine&page=2&q=表",
+      "/settings/connections/apps",
+      { q: "表" },
     ],
     [
       "/resources?tab=skills&edit=my-notes",
       "/capabilities/skills",
       { edit: "my-notes" },
     ],
-    ["/resources?tab=connectors", "/connections", {}],
+    // 连接搬进 设置 › 连接与技能 › 连接（U04）。
+    ["/resources?tab=connectors", "/settings/connections/apps", {}],
     [
       "/resources?tab=knowledge&q=手册",
       "/capabilities/knowledge",

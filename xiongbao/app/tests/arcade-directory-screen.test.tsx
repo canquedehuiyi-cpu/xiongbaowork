@@ -10,7 +10,8 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
-import { Route as ArcadeRoute } from "@/routes/_authed/admin/plugins/arcade";
+import { authKeys } from "@/lib/auth/queries";
+import { Route as ArcadeRoute } from "@/routes/_authed/settings/connections/apps/browse.arcade";
 import fixture from "../../server/tests/fixtures/arcade-catalogue.json";
 
 /**
@@ -87,14 +88,15 @@ function renderDirectory() {
     getParentRoute: () => rootRoute,
     component: Outlet,
   });
-  const adminRoute = createRoute({
-    path: "/admin",
+  // 目录页和团队的应用（连接子页）都在设置下：换错服务商的目录送回连接子页。
+  const settingsRoute = createRoute({
+    path: "/settings",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
-    getParentRoute: () => adminRoute,
+    path: "/connections/apps/",
+    getParentRoute: () => settingsRoute,
     component: () => <p>the plugins index</p>,
   });
   const wired = (
@@ -102,23 +104,33 @@ function renderDirectory() {
       update: (options: unknown) => typeof ArcadeRoute;
     }
   ).update({
-    id: "/plugins/arcade",
-    path: "/plugins/arcade",
-    getParentRoute: () => adminRoute,
+    id: "/connections/apps/browse/arcade",
+    path: "/connections/apps/browse/arcade",
+    getParentRoute: () => settingsRoute,
   });
   const tree = rootRoute.addChildren([
-    authedRoute.addChildren([adminRoute.addChildren([pluginsRoute, wired])]),
+    authedRoute.addChildren([settingsRoute.addChildren([pluginsRoute, wired])]),
   ]);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  // 目录页只给个人版和团队版管理员（守卫读当前用户）：以管理员打开。
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
   const router = createRouter({
     routeTree: tree,
-    history: createMemoryHistory({ initialEntries: ["/admin/plugins/arcade"] }),
+    context: { queryClient: client },
+    history: createMemoryHistory({
+      initialEntries: ["/settings/connections/apps/browse/arcade"],
+    }),
   });
   return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );

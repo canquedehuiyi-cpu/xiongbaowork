@@ -229,8 +229,10 @@ describe("an app's page in the personal edition", () => {
 
   test("goes back to Connections", async () => {
     const view = draw("personal", [notionServer]);
-    const back = await view.findByRole("button", { name: /全部连接/ });
-    expect(back.getAttribute("href")).toBe("/connections");
+    // 看得见的字是「连接」（§5.8）；读屏念「返回连接」，和页上去授权的「连接」按钮分得开（Task 22）。
+    const back = await view.findByRole("button", { name: "返回连接" });
+    expect(back.textContent?.trim()).toBe("连接");
+    expect(back.getAttribute("href")).toBe("/settings/connections/apps");
   });
 });
 
@@ -441,17 +443,17 @@ function drawAtConnections(drawn: PluginServer[], pluginKey: string) {
   const root = createRootRoute({ component: Outlet });
   const list = createRoute({
     getParentRoute: () => root,
-    path: "/connections",
+    path: "/settings/connections/apps",
     component: () => <p>The Connections list</p>,
   });
   const app = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => <PluginPage pluginKey={pluginKey} />,
   });
   const router = createRouter({
     history: createMemoryHistory({
-      initialEntries: [`/connections/${pluginKey}`],
+      initialEntries: [`/settings/connections/apps/${pluginKey}`],
     }),
     routeTree: root.addChildren([list, app]),
   });
@@ -476,7 +478,7 @@ describe("turning an app off from its own page", () => {
       await view.findByRole("switch", { name: "打开或关掉 Exa" }),
     );
     expect(await view.findByText("The Connections list")).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/connections");
+    expect(router.state.location.pathname).toBe("/settings/connections/apps");
     expect(writes.filter((write) => write.startsWith("DELETE"))).toEqual([
       "DELETE /api/plugins/servers/composio-exa",
     ]);
@@ -492,7 +494,9 @@ describe("turning an app off from its own page", () => {
     expect(
       await view.findByRole("button", { name: "连接 Notion" }),
     ).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/connections/notion");
+    expect(router.state.location.pathname).toBe(
+      "/settings/connections/apps/notion",
+    );
     expect(view.queryByText("不是应用")).toBeNull();
   });
 
@@ -517,7 +521,9 @@ describe("turning an app off from its own page", () => {
     );
     expect(await view.findByRole("button", { name: "连接" })).toBeTruthy();
     expect(view.getByRole("switch", { name: "打开或关掉 Exa" })).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/connections/composio-exa");
+    expect(router.state.location.pathname).toBe(
+      "/settings/connections/apps/composio-exa",
+    );
   });
 });
 

@@ -134,8 +134,8 @@ export async function listTools(_connection: Connection): Promise<McpTool[]> {
  * reported by its number, which is what Baidu's documentation is indexed by.
  */
 const ERRNO_MESSAGES: Record<number, string> = {
-  [-6]: "百度网盘不认这次的授权（身份验证失败）。请到「设置 › 已连接的账号」重新连接百度网盘。",
-  111: "百度网盘的访问令牌已失效。请到「设置 › 已连接的账号」重新连接百度网盘。",
+  [-6]: "百度网盘不认这次的授权（身份验证失败）。请到「设置 › 连接与技能 › 连接」重新连接百度网盘。",
+  111: "百度网盘的访问令牌已失效。请到「设置 › 连接与技能 › 连接」重新连接百度网盘。",
   [-7]: "这个文件或文件夹的名字不对，或者这个账号无权访问它。",
   [-9]: "百度网盘里找不到这个文件或文件夹。",
   31066: "百度网盘里找不到这个文件。",

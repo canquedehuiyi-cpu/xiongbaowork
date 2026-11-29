@@ -432,7 +432,7 @@ describe("the frame reaches every XiongBao surface", () => {
       "/autonomous",
       "/reachability",
       "/capabilities",
-      "/connections",
+      "/settings/connections/apps",
       "/pipelines",
       "/settings/plans",
       "/admin",

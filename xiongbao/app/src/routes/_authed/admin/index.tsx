@@ -4,7 +4,6 @@ import {
   IconChevronRight,
   IconKey,
   IconLockAccess,
-  IconPuzzle,
   IconRadar,
   IconShieldCheck,
   IconSlash,
@@ -64,15 +63,8 @@ const SECTIONS: {
   },
   {
     title: "员工能做什么",
-    description: "所有员工能用的应用、技能和界面组件。",
+    description: "所有员工能用的技能和主动巡检。",
     items: [
-      {
-        title: "插件",
-        description:
-          "这个部署能连到的服务、哪些员工可以用，以及审批 MCP 服务器。",
-        icon: IconPuzzle,
-        linkOptions: { to: "/admin/plugins" },
-      },
       {
         title: "技能",
         description: "任何人都能用斜杠调用的具名指令。",
@@ -106,7 +98,7 @@ const SECTIONS: {
       },
       {
         title: "企业管控",
-        description: "按角色和分组的能力、强制 SSO、SCIM 和 MCP 服务器。",
+        description: "按角色和分组的能力、强制 SSO 和 SCIM。",
         icon: IconShieldCheck,
         linkOptions: { to: "/admin/enterprise" },
       },

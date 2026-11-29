@@ -605,7 +605,7 @@ export function MineScreen() {
                       <Link
                         className="text-[11px] text-muted-foreground hover:text-foreground"
                         params={{ key: appKeyOf(server) }}
-                        to="/connections/$key"
+                        to="/settings/connections/apps/$key"
                       >
                         去连接
                       </Link>

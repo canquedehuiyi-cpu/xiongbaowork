@@ -23,7 +23,7 @@ import { agentKeys } from "@/lib/agents/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import type { GrantState } from "@/lib/plugins/grants";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
-import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
+import { Route as ConnectedAccountRoute } from "@/routes/_authed/settings/connections/apps/$key";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -232,12 +232,12 @@ function renderAppPage(serverId: string) {
     component: Outlet,
   });
   const appRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const indexRoute = createRoute({
-    path: "/connections/",
+    path: "/apps/",
     getParentRoute: () => appRoute,
     component: () => null,
   });
@@ -246,8 +246,8 @@ function renderAppPage(serverId: string) {
       update: (options: unknown) => typeof ConnectedAccountRoute;
     }
   ).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => appRoute,
   });
   const router = createRouter({
@@ -255,7 +255,7 @@ function renderAppPage(serverId: string) {
       authedRoute.addChildren([appRoute.addChildren([indexRoute, wired])]),
     ]),
     history: createMemoryHistory({
-      initialEntries: [`/connections/${serverId}`],
+      initialEntries: [`/settings/connections/apps/${serverId}`],
     }),
   });
   return render(
@@ -458,7 +458,7 @@ test("coming back with ?action= names the action that was just authorized", asyn
     component: Outlet,
   });
   const appRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
@@ -467,8 +467,8 @@ test("coming back with ?action= names the action that was just authorized", asyn
       update: (options: unknown) => typeof ConnectedAccountRoute;
     }
   ).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => appRoute,
   });
   const router = createRouter({
@@ -476,7 +476,9 @@ test("coming back with ?action= names the action that was just authorized", asyn
       authedRoute.addChildren([appRoute.addChildren([wired])]),
     ]),
     history: createMemoryHistory({
-      initialEntries: ["/connections/arcade-Gmail?action=Gmail.SendEmail"],
+      initialEntries: [
+        "/settings/connections/apps/arcade-Gmail?action=Gmail.SendEmail",
+      ],
     }),
   });
   const view = render(

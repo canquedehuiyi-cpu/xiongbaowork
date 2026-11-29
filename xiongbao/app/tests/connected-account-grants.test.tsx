@@ -21,7 +21,7 @@ import userEvent from "@testing-library/user-event";
 import { consentCopy } from "@/lib/plugins/enablement-notes";
 import type { GrantState } from "@/lib/plugins/grants";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
-import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
+import { Route as ConnectedAccountRoute } from "@/routes/_authed/settings/connections/apps/$key";
 
 /**
  * THE GRANT LIST on an app's own page, drawn by `GrantState`, grouped by permission, with the consent
@@ -202,12 +202,12 @@ function renderScreen(search = "") {
     component: Outlet,
   });
   const appRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const indexRoute = createRoute({
-    path: "/connections/",
+    path: "/apps/",
     getParentRoute: () => appRoute,
     component: () => null,
   });
@@ -216,8 +216,8 @@ function renderScreen(search = "") {
       update: (options: unknown) => typeof ConnectedAccountRoute;
     }
   ).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => appRoute,
   });
   const router = createRouter({
@@ -225,7 +225,7 @@ function renderScreen(search = "") {
       authedRoute.addChildren([appRoute.addChildren([indexRoute, wired])]),
     ]),
     history: createMemoryHistory({
-      initialEntries: [`/connections/${APP}${search}`],
+      initialEntries: [`/settings/connections/apps/${APP}${search}`],
     }),
   });
   return render(

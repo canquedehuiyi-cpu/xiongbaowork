@@ -106,9 +106,10 @@ export type LegacyResourceTab =
 
 /** 每个旧页签现在的地址。信息源与记忆（sources）进「记忆」；连接器进「连接」页。 */
 export const LEGACY_RESOURCE_TABS = {
-  plugins: "/capabilities/plugins",
+  // 能力 › 插件归档（A52）：应用目录三份合一，落在连接子页（U62；插件页签自己的旧地址是 U17）。
+  plugins: "/settings/connections/apps",
   skills: "/capabilities/skills",
-  connectors: "/connections",
+  connectors: "/settings/connections/apps",
   knowledge: "/capabilities/knowledge",
   wakerflows: "/capabilities/wakerflows",
   projects: "/capabilities/projects",
@@ -130,22 +131,18 @@ type LegacyResourcesSearch = {
 };
 
 /**
- * `/resources?tab=X` → 对应的能力页签（不带 `tab` 是插件，熊宝的默认页签）。每个页签自己的参数照带：
- * 插件的 `view,category,page,q`，技能的 `new,edit`，知识库、WakerFlow 的 `q`；组件搬去了 设置 › 员工与模型 › 界面组件（不带搜索词）。
+ * `/resources?tab=X` → 对应的能力页签（不带 `tab` 是原来的插件页签，现在落在连接子页）。每个页签自己的参数照带：
+ * 插件只剩搜索词 `q`（同 U17；市场、分类、分页随插件页签一起归档），技能的 `new,edit`，知识库、WakerFlow 的
+ * `q`；组件搬去了 设置 › 员工与模型 › 界面组件（不带搜索词）。
  */
 export function legacyResourcesTarget(search: LegacyResourcesSearch) {
-  const { tab = "plugins", view, category, page, q } = search;
+  const { tab = "plugins", q } = search;
   const query = q ? { q } : {};
   switch (tab) {
     case "plugins":
       return {
         to: LEGACY_RESOURCE_TABS.plugins,
-        search: {
-          ...(view ? { view } : {}),
-          ...(category ? { category } : {}),
-          ...(page ? { page } : {}),
-          ...query,
-        },
+        search: query,
         replace: true,
       } as const;
     case "skills":
@@ -179,31 +176,6 @@ export function legacySkillsTarget(search: { new?: true; edit?: string }) {
       ...(search.new ? { new: true } : {}),
       ...(search.edit ? { edit: search.edit } : {}),
     },
-    replace: true,
-  } as const;
-}
-
-/**
- * `/settings/connected-accounts` → `/connections`，回跳参数照带：迁移前发出去的授权，厂商记住的回跳地址
- * 还是旧的。
- */
-export function legacyConnectedAccountsTarget(search: {
-  connected?: string;
-  authorized?: string;
-  linked?: string;
-}) {
-  return { to: "/connections", search, replace: true } as const;
-}
-
-/** `/settings/connected-accounts/$key` → `/connections/$key`，`linked`、`action`、`connect` 照带。 */
-export function legacyConnectedAccountTarget(
-  key: string,
-  search: { linked?: string; action?: string; connect?: true },
-) {
-  return {
-    to: "/connections/$key",
-    params: { key },
-    search,
     replace: true,
   } as const;
 }

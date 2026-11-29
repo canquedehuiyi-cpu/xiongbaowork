@@ -28,6 +28,7 @@ import {
   listedRefs,
   pluginsPageQueryOptions,
 } from "@/lib/plugins/queries";
+import { backToAppUnlessTeamAdmin } from "@/lib/settings/audience";
 
 /**
  * One tool, and which Bots hold it.
@@ -43,12 +44,19 @@ import {
  */
 // M4: 待接入 上游 manage/plugin-tool-page.tsx（版式更新）
 export const Route = createFileRoute(
-  "/_authed/admin/plugins/$key_/tools/$tool",
-)({ component: RouteComponent });
+  "/_authed/settings/connections/apps/$key_/tools/$tool",
+)({
+  /*
+   * 原来在 管理 › 插件 下（U12），旧的 `/connections/$key/tools/$tool` 也落到这里（U06）。团队版管理员画这一页；
+   * 成员和个人版送回应用页：个人版每位员工都有已连接应用的每个工具，没有要逐个员工决定的。
+   */
+  beforeLoad: (opts) => backToAppUnlessTeamAdmin(opts),
+  component: RouteComponent,
+});
 
 function RouteComponent() {
   const { key, tool: toolName } = useParams({
-    from: "/_authed/admin/plugins/$key_/tools/$tool",
+    from: "/_authed/settings/connections/apps/$key_/tools/$tool",
   });
   const queryClient = useQueryClient();
   const plugins = useQuery(pluginsPageQueryOptions());
@@ -97,11 +105,13 @@ function RouteComponent() {
   const appListed = listedRefs(listings.data, "mcp").has(appKey);
   const tool = server?.tools.find((row) => row.name === toolName);
 
+  // 回应用页的团队设置一节：这个工具就列在那一节下面。
   const back = {
-    label: server?.title ?? "插件",
+    label: server?.title ?? key,
     linkProps: {
       params: { key },
-      to: "/admin/plugins/$key" as const,
+      to: "/settings/connections/apps/$key" as const,
+      hash: "team-app",
     },
   };
 

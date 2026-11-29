@@ -230,7 +230,7 @@ function mount(children: ReactNode) {
   });
   const settings = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => null,
   });
   const router = createRouter({
@@ -304,7 +304,7 @@ test("an account the vendor lost: Reconnect, though the server still reads ready
   expect(drawn.textContent).toContain("你的 Gmail 连接需要重新连接。");
   expect(
     (await view.findByText("重新连接")).closest("a")?.getAttribute("href"),
-  ).toBe("/connections/composio-gmail");
+  ).toBe("/settings/connections/apps/composio-gmail");
 });
 
 test("an account lost and then connected again: the newer connection wins", async () => {

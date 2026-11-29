@@ -272,9 +272,9 @@ function AdminAction({
         ? ["连接团队账号", `连接团队的 ${name} 账号`]
         : ["重新连接团队账号", `重新连接团队的 ${name} 账号`];
   /*
-   * A broker with no key is set up on its directory, which is a page of its own in the personal
-   * edition. There `/connections/composio` would read as an app called "composio" and say there is
-   * none; the team edition's `/admin/plugins/composio` happens to be that directory already.
+   * A broker with no key is set up on its directory, which is a page of its own in both editions
+   * (`/settings/connections/apps/browse/composio`). The app page under the same name would read as
+   * an app called "composio" and say there is none.
    */
   const target =
     page === "composio" ? paths.brokerDirectory(page) : paths.plugin(page);
@@ -349,7 +349,12 @@ function OwnerGiveAction({
   )
     return (
       <Button
-        render={<Link params={{ key: access.key }} to="/connections/$key" />}
+        render={
+          <Link
+            params={{ key: access.key }}
+            to="/settings/connections/apps/$key"
+          />
+        }
         aria-label={`连接 ${name}`}
         size="sm"
         variant="outline"
@@ -476,7 +481,12 @@ function PersonalConnectAction({
   if (access.connect === "key" || tab.needsKey)
     return (
       <Button
-        render={<Link params={{ key: access.key }} to="/connections/$key" />}
+        render={
+          <Link
+            params={{ key: access.key }}
+            to="/settings/connections/apps/$key"
+          />
+        }
         aria-label={`设置 ${name}`}
         size="sm"
       >
@@ -596,7 +606,12 @@ function ConnectAction({
   if (viaSettings)
     return (
       <Button
-        render={<Link params={{ key: access.key }} to="/connections/$key" />}
+        render={
+          <Link
+            params={{ key: access.key }}
+            to="/settings/connections/apps/$key"
+          />
+        }
         aria-label={`${label} ${access.displayName}`}
         size="sm"
         variant="outline"

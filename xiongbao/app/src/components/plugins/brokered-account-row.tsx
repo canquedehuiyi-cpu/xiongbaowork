@@ -1057,8 +1057,8 @@ export function BrokeredAccountRow({
   /**
    * Which broker's name the sentences that name one use. A NAME, never a key or a capability.
    *
-   * 上游要求必传；fork 这里留成可选：`/connections/$key` 与 `/admin/plugins/$key` 都传了，但 X7 之前的
-   * 服务端不下发 `provider`，所以缺省为 `composio`，与这两个页面原来的文案一致。
+   * 上游要求必传；fork 这里留成可选：应用页的上半页与它的团队设置一节都传了，但 X7 之前的服务端不下发
+   * `provider`，所以缺省为 `composio`，与这两处原来的文案一致。
    */
   provider?: PluginsProvider;
   account: BrokeredAccount;

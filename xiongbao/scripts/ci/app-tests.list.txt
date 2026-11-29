@@ -46,6 +46,7 @@ tests/app-navigation.test.tsx
 tests/app-resilience-guards.test.ts
 tests/app-shell-parity.test.tsx
 tests/app-sidebar-shell.test.tsx
+tests/app-status.test.tsx
 tests/approval-card-description.test.ts
 tests/approval-card-distinction.test.tsx
 tests/approval-card-internals.test.tsx
@@ -478,12 +479,14 @@ tests/settings-about.test.tsx
 tests/settings-account-page.test.tsx
 tests/settings-audience.test.ts
 tests/settings-components.test.tsx
+tests/settings-connections.test.tsx
 tests/settings-devices-page.test.tsx
 tests/settings-gating.test.tsx
 tests/settings-models.test.tsx
 tests/settings-moves-links.test.ts
 tests/settings-moves.test.tsx
 tests/settings-names.test.ts
+tests/settings-redact.test.ts
 tests/settings-render-once.test.tsx
 tests/settings-setup.test.tsx
 tests/settings-sidebar.test.ts

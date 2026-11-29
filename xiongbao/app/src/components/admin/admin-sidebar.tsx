@@ -4,7 +4,6 @@ import {
   IconBuildingSkyscraper,
   IconKey,
   IconLockAccess,
-  IconPuzzle,
   IconRadar,
   IconSlash,
   IconUsers,
@@ -54,11 +53,6 @@ const GROUPS: {
   {
     label: "员工能做什么",
     items: [
-      {
-        title: "插件",
-        icon: IconPuzzle,
-        linkOptions: { to: "/admin/plugins" },
-      },
       {
         title: "技能",
         icon: IconSlash,
