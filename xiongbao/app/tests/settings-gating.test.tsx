@@ -8,6 +8,13 @@ import {
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+} from "@tanstack/react-router";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useMoreSidebarOnly } from "@/components/app-sidebar/app-sidebar";
@@ -18,6 +25,7 @@ import {
   useSettingsAudience,
 } from "@/lib/settings/audience";
 import { queryClient } from "@/query-client";
+import { Route as SetupRoute } from "@/routes/_authed/settings/setup";
 import { clearSkin, setSkin } from "@/skins/store";
 import {
   AUDIENCES,
@@ -36,9 +44,19 @@ import { settleReactWork } from "./settle-react-work";
 const originalFetch = globalThis.fetch;
 const originalWebSocket = globalThis.WebSocket;
 
+/*
+ * 读失败照旧重试一次（`QUERY_RETRIES`），只是不等那一秒：unknown-edition 的每次渲染都要等能力接口重试完，
+ * 夹具里回 404 的读取也一样，整份矩阵四十来次渲染，光等重试就是几十秒。重试的次数和结果都不变。
+ */
+const queryDefaults = queryClient.getDefaultOptions();
+
 beforeAll(() => {
   GlobalRegistrator.register({ url: "http://localhost/" });
   globalThis.WebSocket = OfflineWebSocket as unknown as typeof WebSocket;
+  queryClient.setDefaultOptions({
+    ...queryDefaults,
+    queries: { ...queryDefaults.queries, retryDelay: 0 },
+  });
 });
 afterEach(() => {
   cleanup();
@@ -48,6 +66,7 @@ afterEach(() => {
 });
 afterAll(async () => {
   await settleReactWork();
+  queryClient.setDefaultOptions(queryDefaults);
   globalThis.WebSocket = originalWebSocket;
   GlobalRegistrator.unregister();
 });
@@ -217,6 +236,30 @@ describe("renderAt 夹具", () => {
   test("team-admin 经真实路由树：/plans 落到 /settings/plans", async () => {
     const { finalHref } = await renderAt("/plans", "team-admin");
     expect(finalHref()).toBe("/settings/plans");
+  }, 60000);
+
+  test("别的测试文件改过真路由的接线、没还原，renderAt 照样走生成的那棵树", async () => {
+    // 同 `settings-setup.test.tsx`：把真的部署设置路由挂到自己的小根上（`update` 原地改单例），用完不还原。
+    // 同一个 bun 进程里后跑的文件拿到的就是这样一条路由（Task 29 修复轮：分片 5 里子页用例就卡在这一页）。
+    const root = createRootRoute({ component: Outlet });
+    const settings = createRoute({
+      path: "/settings",
+      getParentRoute: () => root,
+      component: Outlet,
+    });
+    const borrowed = (
+      SetupRoute as unknown as { update: (options: unknown) => unknown }
+    ).update({ id: "/setup", path: "/setup", getParentRoute: () => settings });
+    createRouter({
+      routeTree: root.addChildren([settings.addChildren([borrowed as never])]),
+      history: createMemoryHistory({ initialEntries: ["/settings/setup"] }),
+    });
+    const { container, finalHref } = await renderAt(
+      "/settings/setup",
+      "team-admin",
+    );
+    expect(finalHref()).toBe("/settings/setup");
+    expect(container.querySelector("h1")?.textContent ?? "").toBe("部署设置");
   }, 60000);
 
   test("角色是读出来的：管理员留在团队管理，成员被送回 /settings", async () => {
@@ -844,45 +887,91 @@ function expectedSubpage(path: SubpagePath, audience: AudienceName): Subpage {
   }
 }
 
+/**
+ * 矩阵各条用例实际量到的结果，按受众存下，「unknown-edition 等同团队版管理员」直接拿来比，不再渲染一遍。
+ * 单独跑那一条（`-t`）时这里是空的，它就自己量。
+ */
+type Measured = {
+  entrances: Entrances;
+  topics: Record<string, TopicPage>;
+  subpages: Record<string, Subpage>;
+};
+const measured = new Map<AudienceName, Partial<Measured>>();
+
+function remember<K extends keyof Measured>(
+  audience: AudienceName,
+  kind: K,
+  value: Measured[K],
+): Measured[K] {
+  measured.set(audience, { ...measured.get(audience), [kind]: value });
+  return value;
+}
+
+async function measureEntrances(audience: AudienceName): Promise<Entrances> {
+  const entrances = await entrancesFor(audience);
+  cleanup();
+  queryClient.clear();
+  return remember(audience, "entrances", entrances);
+}
+
+async function measureTopics(
+  audience: AudienceName,
+): Promise<Record<string, TopicPage>> {
+  const seen: Record<string, TopicPage> = {};
+  for (const path of TOPIC_PAGES) {
+    seen[path] = await topicPageFor(path, audience);
+    cleanup();
+    queryClient.clear();
+  }
+  return remember(audience, "topics", seen);
+}
+
+async function measureSubpages(
+  audience: AudienceName,
+): Promise<Record<string, Subpage>> {
+  const seen: Record<string, Subpage> = {};
+  for (const path of SUBPAGES) {
+    seen[path] = await subpageFor(path, audience);
+    cleanup();
+    queryClient.clear();
+  }
+  return remember(audience, "subpages", seen);
+}
+
 describe("§10.2 门控矩阵", () => {
   for (const audience of AUDIENCES) {
     test(`${audience}：侧栏、我 菜单、工作台列表、首页磁贴`, async () => {
-      expect(await entrancesFor(audience)).toEqual(expectedEntrances(audience));
+      expect(await measureEntrances(audience)).toEqual(
+        expectedEntrances(audience),
+      );
     }, 120000);
 
     test(`${audience}：七个话题页各有哪些节（按 §5.3 ★◆▲）`, async () => {
-      const seen: Record<string, TopicPage> = {};
       const want: Record<string, TopicPage> = {};
       for (const path of TOPIC_PAGES) {
-        seen[path] = await topicPageFor(path, audience);
         want[path] = expectedTopicPage(path, audience);
-        cleanup();
-        queryClient.clear();
       }
-      expect(seen).toEqual(want);
+      expect(await measureTopics(audience)).toEqual(want);
     }, 180000);
 
     test(`${audience}：每个子页打开或被送回哪里`, async () => {
-      const seen: Record<string, Subpage> = {};
       const want: Record<string, Subpage> = {};
       for (const path of SUBPAGES) {
-        seen[path] = await subpageFor(path, audience);
         want[path] = expectedSubpage(path, audience);
-        cleanup();
-        queryClient.clear();
       }
-      expect(seen).toEqual(want);
+      expect(await measureSubpages(audience)).toEqual(want);
     }, 300000);
   }
 
   test("unknown-edition 等同团队版管理员", async () => {
-    // 读不到版本按团队版（§3.3）：同一个管理员账号，能力接口 500 时看到的和团队版管理员完全一样。
-    const admin = await entrancesFor("team-admin");
-    cleanup();
-    queryClient.clear();
-    const unknown = await entrancesFor("unknown-edition");
-    cleanup();
-    queryClient.clear();
+    // 读不到版本按团队版（§3.3）：同一个管理员账号，能力接口 500 时量到的和团队版管理员完全一样。比的是上面矩阵
+    // 实际量到的结果（期望表里两者本来就是同一份，那样比不出东西）。
+    const of = (audience: AudienceName) => measured.get(audience) ?? {};
+    const admin =
+      of("team-admin").entrances ?? (await measureEntrances("team-admin"));
+    const unknown =
+      of("unknown-edition").entrances ??
+      (await measureEntrances("unknown-edition"));
     const { classicAccount: adminAccount, ...adminRest } = admin;
     const { classicAccount: unknownAccount, ...unknownRest } = unknown;
     expect(unknownRest).toEqual(adminRest);
@@ -891,20 +980,15 @@ describe("§10.2 门控矩阵", () => {
     expect(unknownAccount).toEqual(
       adminAccount.filter((item) => item !== "退出登录"),
     );
-    expect(unknown.tiles).toContain("/settings/team/platform");
     expect(unknown.settingsSidebar).toContain("/settings/team");
-    expect(unknown.workCommon).toContain("/capabilities");
-    expect(unknown.workMore).toContain("/team-bots");
-    for (const path of ["/settings/team", "/settings/approvals"] as const) {
-      const teamAdmin = await topicPageFor(path, "team-admin");
-      cleanup();
-      queryClient.clear();
-      expect(await topicPageFor(path, "unknown-edition")).toEqual(teamAdmin);
-      cleanup();
-      queryClient.clear();
-    }
     expect(
-      await subpageFor("/settings/approvals/what-if", "unknown-edition"),
-    ).toEqual({ href: "/settings/approvals/what-if" });
-  }, 240000);
+      of("unknown-edition").topics ?? (await measureTopics("unknown-edition")),
+    ).toEqual(of("team-admin").topics ?? (await measureTopics("team-admin")));
+    expect(
+      of("unknown-edition").subpages ??
+        (await measureSubpages("unknown-edition")),
+    ).toEqual(
+      of("team-admin").subpages ?? (await measureSubpages("team-admin")),
+    );
+  }, 600000);
 });
