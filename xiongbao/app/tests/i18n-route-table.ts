@@ -307,8 +307,9 @@ export const SCANNED: readonly Scanned[] = [
   {
     at: "/settings/connections/logins",
     file: "_authed/settings/connections/logins.tsx",
-    // 2026-11-29 实测 5 / 5 / 5（原 `/settings/passwords` 6 / 6 / 6：列表不再另起一节叫页名，多了返回按钮）。
-    minLines: { pending: 5, loaded: 5, failed: 5 },
+    // 实测 4 / 4 / 4（原 `/settings/passwords` 6 / 6 / 6）：列表不再另起一节叫页名；宽度改回默认 prose 后，
+    // 工作台宽度那一条顶栏的页名也不画了（修复轮 1）。
+    minLines: { pending: 4, loaded: 4, failed: 4 },
   },
   {
     at: "/settings/models",

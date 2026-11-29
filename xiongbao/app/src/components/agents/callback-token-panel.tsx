@@ -79,7 +79,7 @@ export function CallbackTokenPanel({
             {token}
           </code>
           <p className="text-muted-foreground text-xs">
-            部署只保存它的哈希，所以这里没有办法再给你看一次。
+            这里只保存它的哈希，所以没有办法再给你看一次。
           </p>
           <Button onClick={() => setToken(null)} size="sm" variant="outline">
             完成
@@ -93,7 +93,7 @@ export function CallbackTokenPanel({
             size="sm"
             variant="outline"
           >
-            {issue.isPending ? "正在生成…" : hasToken ? "轮换令牌" : "生成令牌"}
+            {issue.isPending ? "正在生成…" : hasToken ? "轮换密钥" : "生成密钥"}
           </Button>
           {hasToken ? (
             <Button

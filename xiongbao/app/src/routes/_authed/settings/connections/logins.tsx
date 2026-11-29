@@ -43,7 +43,6 @@ function SavedLoginsPage() {
   return (
     <PageShell
       backButton={BACK}
-      width="workbench"
       title="已保存的登录"
       description="你在帮员工登录网站时保存的登录信息。员工永远看不到它们，每次使用都需要你确认。"
     >

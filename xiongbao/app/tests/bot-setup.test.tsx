@@ -304,7 +304,7 @@ test("a Bot on the harness XiongBao runs says it can use its tools, and offers n
 
   expect(await view.findByText(KEY_FROM_XIONGBAO)).toBeTruthy();
   expect(view.queryByText(/用不了授予它的任何工具/)).toBeNull();
-  expect(view.queryByRole("button", { name: "生成令牌" })).toBeNull();
+  expect(view.queryByRole("button", { name: "生成密钥" })).toBeNull();
 });
 
 test("a Bot somebody hosts is still offered a key for its tools", async () => {
@@ -316,7 +316,7 @@ test("a Bot somebody hosts is still offered a key for its tools", async () => {
       "这位员工没有密钥，所以能对话，但用不了授予它的任何工具。生成一个，放进这位员工的配置里。",
     ),
   ).toBeTruthy();
-  expect(view.getByRole("button", { name: "生成令牌" })).toBeTruthy();
+  expect(view.getByRole("button", { name: "生成密钥" })).toBeTruthy();
 });
 
 test("someone who cannot manage the Bot reads its setup but cannot open an editor", async () => {

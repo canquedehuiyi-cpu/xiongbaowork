@@ -3,8 +3,10 @@ import { appSources, stripComments } from "./i18n-accessible";
 
 /*
  * 一个设置一个名字（spec §5.8、§10.3）：改名清单左列的旧名不再出现在 `app/src` 的**界面字符串**里。
- * 只扫用户读得到的字：JSX 文字，以及 title / label / aria-label / placeholder 的整段字面量
- * （属性写法 `title="…"` 和对象字段 `label: "…"` 都算）。注释、标识符、错误信息常量不扫。
+ * 扫用户可能读到的字：`.tsx` 的 JSX 文字，以及 `.ts`、`.tsx` 里的每一个字符串字面量（双引号、单引号、模板，
+ * 不论写在属性、对象字段、三元表达式还是 `fallback:`、`new Error(…)` 里）。注释和标识符不扫。
+ * 原来只扫 title / label / aria-label / placeholder 这几种属性和对象字段，对象字面量的值和三元表达式里的字
+ * 漏过去了（Task 25 审查：审计记录的「凭据已保存」就是这样漏的），所以改成扫全部字面量。
  * 写法同 glossary-terms.test.ts：只按字面包含判断。
  */
 
@@ -35,8 +37,9 @@ const RETIRED: readonly string[] = [
   // 应用页（Task 22）：返回按钮两个版本都叫「连接」（§5.8，`pluginsLabel`）。
   "全部连接",
   // 学习、已保存的登录、密钥（Task 25）：侧栏的「密码」、管理页的「凭据」两个版本都叫「已保存的登录」「密钥」，
-  // 按钮「添加密钥」、列表「已保存的密钥」。「插件市场」随连接（§5.8）一起退役，「写一个技能」改叫「写一个团队
-  // 技能」。「全部连接」「发现插件」「浏览插件」上面已收。
+  // 按钮「添加密钥」、列表「已保存的密钥」。「插件市场」随连接（§5.8）一起退役。「写一个技能」两处去向不同：
+  // 团队的技能一节的按钮叫「写一个团队技能」（Task 24，§5.8）；员工技能页空状态写自己的技能，按钮改叫「撰写
+  // 技能」，同技能页的「撰写」，点了带 `?new=true` 直接打开撰写面板。「全部连接」「发现插件」「浏览插件」上面已收。
   "密码",
   "凭据",
   "添加凭据",
@@ -121,6 +124,41 @@ const KEPT: readonly Kept[] = [
     reason: "引用上面那一类动作的名字「密码和登录信息」，同上",
   },
   {
+    file: "app/src/components/approvals/team-settings.tsx",
+    text: "员工做这些事之前都会先问。删除、对外发送、分享、公开发布只能「允许一次」或拒绝，没有「在这段对话里都允许」和「总是允许」；付款、改安全设置、改密码和登录信息总是交给成员本人。这里只能改得更严。",
+    reason: "引用团队审批里那一类动作的名字「密码和登录信息」，同上",
+  },
+  {
+    file: "app/src/components/bot-profile/permissions.tsx",
+    text: "你在这里的设定是员工所有者设定：其他人使用这位员工时同样适用。修改密码、安全设置和付款永远交给本人。",
+    reason: "说的是改网站密码这一类动作总交给本人，不是已保存的登录那一页",
+  },
+  {
+    file: "app/src/lib/auth/client.ts",
+    text: "用这个邮箱地址和密码没能登录。",
+    reason: "登录失败的提示，说的是账号密码",
+  },
+  {
+    file: "app/src/lib/boundaries/rules.ts",
+    text: "绝不在密码框里输入",
+    reason: "边界规则的名字，说的是网页上的密码输入框",
+  },
+  {
+    file: "app/src/lib/boundaries/rules.ts",
+    text: "不让员工在标为密码的输入框里打字。",
+    reason: "同上那条边界规则的说明",
+  },
+  {
+    file: "app/src/lib/boundaries/rules.ts",
+    text: "页面上标签不叫 password 的密码框不在覆盖范围内，规则匹配的是标签。",
+    reason: "同上那条边界规则的说明",
+  },
+  {
+    file: "app/src/lib/plugins/provider-vocabulary.ts",
+    text: "你在浏览器里登录 …，…永远看不到你的密码。",
+    reason: "说的是你在厂商那边登录用的账号密码",
+  },
+  {
     file: "app/src/components/settings/my-devices.tsx",
     text: "我的设备",
     reason:
@@ -156,25 +194,52 @@ const ATTRIBUTE_LITERAL = new RegExp(
 );
 // 两个标签或花括号之间的文字：`>文字<`、`}文字<`、`>文字{`
 const JSX_TEXT = /[>}]([^<>{}]*)(?=[<{])/g;
+// 任何一个字符串字面量：双引号、单引号（都不跨行），模板（可以跨行，`${…}` 里的字一并算进来）。
+// 模板里的占位 `${…}`（不处理占位里再套花括号的写法）。
+const PLACEHOLDER = /\$\{([^}]*)\}/g;
+const STRING_LITERAL =
+  /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
 
 function lineOf(code: string, index: number): number {
   return code.slice(0, index).split("\n").length;
 }
 
-/** 一份源码里的界面字符串（已去注释）。 */
+/** 一份源码里的界面字符串（已去注释）。同一行同一段字只记一次（属性字面量也是字符串字面量）。 */
 export function uiStringsIn(file: string, source: string): UiString[] {
   const code = stripComments(source);
   const found: UiString[] = [];
-  for (const match of code.matchAll(ATTRIBUTE_LITERAL)) {
-    const text = (match[1] ?? match[2] ?? match[3] ?? "").trim();
-    if (text)
-      found.push({ file, number: lineOf(code, match.index ?? 0), text });
+  const seen = new Set<string>();
+  const add = (index: number, text: string) => {
+    if (!text) return;
+    const number = lineOf(code, index);
+    const key = `${number}\u0000${text}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    found.push({ file, number, text });
+  };
+  if (file.endsWith(".tsx")) {
+    for (const match of code.matchAll(ATTRIBUTE_LITERAL))
+      add(match.index ?? 0, (match[1] ?? match[2] ?? match[3] ?? "").trim());
+    for (const match of code.matchAll(JSX_TEXT))
+      add(match.index ?? 0, (match[1] ?? "").replace(/\s+/g, " ").trim());
   }
-  for (const match of code.matchAll(JSX_TEXT)) {
-    const text = (match[1] ?? "").replace(/\s+/g, " ").trim();
-    if (text)
-      found.push({ file, number: lineOf(code, match.index ?? 0), text });
-  }
+  const literals = (text: string, at: number) => {
+    for (const match of text.matchAll(STRING_LITERAL)) {
+      const index = at + (match.index ?? 0);
+      if (match[3] === undefined) {
+        add(index, (match[1] ?? match[2] ?? "").replace(/\s+/g, " ").trim());
+        continue;
+      }
+      // 模板：占位处记成「…」（KEPT 照这样写），占位里面的字面量另外再扫一遍。
+      add(
+        index,
+        match[3].replace(PLACEHOLDER, "…").replace(/\s+/g, " ").trim(),
+      );
+      for (const inner of match[3].matchAll(PLACEHOLDER))
+        literals(inner[1] ?? "", index);
+    }
+  };
+  literals(code, 0);
   return found;
 }
 
@@ -208,7 +273,7 @@ describe("量具自检：小样本", () => {
     "我的电脑",
   ]);
 
-  test("抓得到 JSX 文字、title、label={…}、label: 字段、花括号后的文字", () => {
+  test("抓得到 JSX 文字、title、label={…}、label: 字段、花括号后的文字、错误信息", () => {
     expect(
       [...hits]
         .sort((a, b) => a.number - b.number)
@@ -219,19 +284,41 @@ describe("量具自检：小样本", () => {
       [6, "我的电脑", "我的电脑"],
       [7, "偏好设置", "偏好设置页"],
       [9, "我的电脑", "台我的电脑"],
+      [10, "偏好设置", "偏好设置没读到"],
     ]);
   });
 
-  test("忽略注释、标识符和错误信息常量", () => {
+  test("`.ts` 里三元表达式、模板和对象字面量的值也抓得到", () => {
+    // 拼出模板占位的写法，免得测试自己的字符串里出现 `${`。
+    const open = "$" + "{";
+    const ts = [
+      "// 我的设备 在注释里",
+      `const g = ok ? "我的设备在这" : \`还有${open}n}台我的电脑\`;`,
+      "const h = { \"credential.created\": '偏好设置已保存' };",
+      `const i = \`前缀${open}ok ? "偏好设置页" : ""}后缀\`;`,
+    ].join("\n");
+    expect(
+      retiredHits(uiStringsIn("x.ts", ts), ["偏好设置", "我的设备", "我的电脑"])
+        .sort((a, b) => a.number - b.number)
+        .map((hit) => [hit.number, hit.word, hit.text]),
+    ).toEqual([
+      [2, "我的设备", "我的设备在这"],
+      [2, "我的电脑", "还有…台我的电脑"],
+      [3, "偏好设置", "偏好设置已保存"],
+      [4, "偏好设置", "偏好设置页"],
+    ]);
+  });
+
+  test("忽略注释和标识符", () => {
     const lines = new Set(hits.map((hit) => hit.number));
-    for (const ignored of [1, 2, 3, 10]) expect(lines.has(ignored)).toBe(false);
+    for (const ignored of [1, 2, 3]) expect(lines.has(ignored)).toBe(false);
   });
 });
 
 describe("界面字符串里没有旧名", () => {
-  const strings = appSources()
-    .filter(({ file }) => file.endsWith(".tsx"))
-    .flatMap(({ file, source }) => uiStringsIn(file, source));
+  const strings = appSources().flatMap(({ file, source }) =>
+    uiStringsIn(file, source),
+  );
   const hits = retiredHits(strings, RETIRED);
   const isKept = (hit: { file: string; text: string }) =>
     KEPT.some((kept) => kept.file === hit.file && kept.text === hit.text);
