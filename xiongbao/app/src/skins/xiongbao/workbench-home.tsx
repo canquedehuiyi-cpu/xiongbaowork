@@ -34,6 +34,7 @@ import { automationListQueryOptions } from "@/lib/automations/queries";
 import { autonomousOverviewQueryOptions } from "@/lib/autonomous/queries";
 import { buildEntries } from "@/lib/autonomous/unified";
 import { client } from "@/lib/client";
+import { offeredIn, useNavigationEdition } from "@/lib/navigation";
 import { shows, useSettingsAudience } from "@/lib/settings/audience";
 import { cn } from "@/lib/utils";
 import {
@@ -140,6 +141,8 @@ type Tile = {
   /** 图标底色，取 `skin.css` 里的 `--wb-app-*`。 */
   tone: string;
   link: LinkProps;
+  /** 只在团队版的磁贴，同 `NavigationItem.teamOnly`。 */
+  teamOnly?: true;
 };
 
 /** 应用格子（设计稿工作台那一屏的 `.apps`）：常用六个在前，更多四个在后。 */
@@ -183,6 +186,8 @@ const APP_TILES: readonly Tile[] = [
     icon: IconBoxSeam,
     tone: "--wb-app-teal",
     link: { to: "/capabilities" },
+    // A12：个人版没有能力页。
+    teamOnly: true,
   },
   {
     id: "connections",
@@ -211,6 +216,8 @@ const MORE_TILES: readonly Tile[] = [
     icon: IconUsersGroup,
     tone: "--wb-app-blue",
     link: { to: "/team-bots" },
+    // A14：个人版 `teamBots` 固定关。
+    teamOnly: true,
   },
   {
     id: "approvals",
@@ -311,17 +318,17 @@ const sectionTitleClassName = cn(
 );
 
 /**
- * 管理磁贴给不给：与设置里团队版管理员的节同一个判断（`useSettingsAudience`）。用户和版本都读完之前不画，
- * 免得个人版的管理员看见它一闪；版本读不到按团队版。
+ * 三张管理磁贴给不给：与设置里团队版管理员的节同一个判断（`useSettingsAudience`）。用户和版本都读完之前不画，
+ * 免得个人版的管理员看见它们一闪；版本读不到按团队版。
  */
-function useAdminSection(): boolean {
+function useShowsTeamAdminTiles(): boolean {
   return shows({ who: "team-admin", edition: "team" }, useSettingsAudience());
 }
 
 /**
  * 工作台首页（`/workbench`，设计稿工作台那一屏）：按本地时间问好；今日四个数（在岗员工、今日完成、等你
- * 确认、今晚定时任务）；今日动态（今天做完的任务，按时间倒序，最多 10 条）；应用格子，团队版管理员在格子最后
- * 多三张管理磁贴。
+ * 确认、今晚定时任务）；今日动态（今天做完的任务，按时间倒序，最多 10 条）；应用格子（个人版没有能力、团队 Bot），
+ * 团队版管理员在格子最后多三张管理磁贴。
  * 「整理今日日报」先不做（规格「不做」）。
  *
  * 每个数只在它的来源读到后才画；还在读或读不到都是「—」，不编 0。今日口径见 `lib/workbench/today.ts`。
@@ -337,7 +344,8 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
   const inbox = useQuery(approvalInboxOptions());
   const overview = useQuery(autonomousOverviewQueryOptions(true));
   const automations = useQuery(automationListQueryOptions());
-  const adminSection = useAdminSection();
+  const teamAdminTiles = useShowsTeamAdminTiles();
+  const edition = useNavigationEdition();
 
   const names = new Map(
     (agents.data ?? []).map((agent) => [agent.id, agent.name]),
@@ -389,9 +397,8 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
   const name = user?.name?.trim() || user?.email || "";
   const hello = greetingFor(now);
   const apps = [
-    ...APP_TILES,
-    ...MORE_TILES,
-    ...(adminSection ? ADMIN_TILES : []),
+    ...[...APP_TILES, ...MORE_TILES].filter((tile) => offeredIn(tile, edition)),
+    ...(teamAdminTiles ? ADMIN_TILES : []),
   ];
 
   return (

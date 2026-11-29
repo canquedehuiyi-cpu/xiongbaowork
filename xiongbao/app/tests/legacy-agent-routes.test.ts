@@ -180,3 +180,16 @@ test("the searchable tabs keep the search; the others take nothing", () => {
     replace: true,
   });
 });
+
+test("/resources?tab=models 去 /settings/models#model-library；tab=components 去界面组件", () => {
+  // U62：模型库搬去 员工与模型 › 模型库，组件搬去 员工与模型 › 界面组件；搜索词不带过去（两处都没有搜索）。
+  expect(legacyResourcesTarget({ tab: "models", q: "gpt" })).toEqual({
+    to: "/settings/models",
+    hash: "model-library",
+    replace: true,
+  });
+  expect(legacyResourcesTarget({ tab: "components", q: "卡片" })).toEqual({
+    to: "/settings/models/components",
+    replace: true,
+  });
+});

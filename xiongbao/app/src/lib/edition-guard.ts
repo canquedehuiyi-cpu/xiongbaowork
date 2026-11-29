@@ -23,3 +23,15 @@ export function personalOnly(to: "/settings/connections/apps" | "/settings") {
     }
   };
 }
+
+/**
+ * A `beforeLoad` for a page only the team edition has: the personal edition is sent to `to`. 读不到版本
+ * 按团队版，页面照常打开。`/team-bots` 用它（U63、R08：个人版 `teamBots` 固定关，送去员工页）。
+ */
+export function teamOnly(to: "/bots") {
+  return async ({ context }: { context: { queryClient: QueryClient } }) => {
+    if ((await editionOf(context.queryClient)) === "personal") {
+      throw redirect({ to, replace: true });
+    }
+  };
+}

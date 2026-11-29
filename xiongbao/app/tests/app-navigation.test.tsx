@@ -23,9 +23,9 @@ test("NAVIGATION 里没有 admin", () => {
   for (const item of NAVIGATION) {
     expect([item.id, item.to.startsWith("/admin")]).toEqual([item.id, false]);
   }
-  const ids = (role: string | undefined, edition?: "team" | "personal") =>
-    navigationFor(role, edition).map((item): string => item.id);
-  const everyone = [
+  const ids = (edition?: "team" | "personal" | null) =>
+    navigationFor(edition).map((item): string => item.id);
+  const team = [
     "bots",
     "tasks",
     "autonomous",
@@ -36,11 +36,13 @@ test("NAVIGATION 里没有 admin", () => {
     "plans",
     "settings",
   ];
-  // 管理员和成员、两个版本看到的是同一份清单。
-  expect(ids("admin")).toEqual(everyone);
-  expect(ids("user")).toEqual(everyone);
-  expect(ids(undefined)).toEqual(everyone);
-  expect(ids("admin", "personal")).toEqual(everyone);
+  // 管理员和成员看到的是同一份清单（`navigationFor` 不看角色）。
+  expect(ids()).toEqual(team);
+  expect(ids("team")).toEqual(team);
+  // A04：个人版没有能力页，「能力」不给；版本还在读（null）时也先不给，个人版不会看见它一闪。
+  const withoutCapabilities = team.filter((id) => id !== "capabilities");
+  expect(ids("personal")).toEqual(withoutCapabilities);
+  expect(ids(null)).toEqual(withoutCapabilities);
 });
 
 test("the primary destinations are the six pages the user chose, under their Chinese names", () => {
@@ -73,7 +75,7 @@ test("the account menu is 我的分身, 套餐与用量, 设置, for admins too"
     section: "account",
   });
   expect(
-    navigationFor("admin")
+    navigationFor()
       .filter((item) => item.section === "account")
       .map(({ id, label, to }) => ({ id, label, to })),
   ).toEqual([

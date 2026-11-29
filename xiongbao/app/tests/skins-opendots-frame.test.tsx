@@ -548,7 +548,7 @@ describe("OpenDots frame", () => {
       actor = signedIn;
       const { view } = draw("/");
       // Routines is OpenDots' own rail button, to its own screen, so the list's entry is left out.
-      const expected = navigationFor(signedIn.role)
+      const expected = navigationFor()
         .filter(isNavigationLink)
         .filter((item) => item.id !== "routines");
       const rail = await view.findByRole("navigation", {

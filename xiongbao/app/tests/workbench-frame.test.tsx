@@ -22,6 +22,7 @@ import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { authKeys } from "@/lib/auth/queries";
 import type { ChannelSummary } from "@/lib/channels/queries";
+import { deploymentKeys } from "@/lib/deployment/queries";
 import { queryClient } from "@/query-client";
 import { SKINS } from "@/skins/registry";
 import { clearSkin } from "@/skins/store";
@@ -191,6 +192,13 @@ describe("WorkbenchFrame", () => {
   });
 
   test("在 /capabilities/skills 时亮「工作台」", async () => {
+    // 「能力」只在团队版，版本读到之前不画（A04）：先把团队版放进缓存。
+    queryClient.setQueryData(deploymentKeys.capabilities(), {
+      generativeUi: false,
+      selfHostBanner: false,
+      localEvaluation: false,
+      edition: "team",
+    });
     const { view } = renderFrame("/capabilities/skills");
     await view.findByText("技能页内容");
     expect(pressed(view)).toEqual(["工作台"]);

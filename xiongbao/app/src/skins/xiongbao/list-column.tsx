@@ -8,7 +8,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, useRouterState } from "@tanstack/react-router";
 import { useId } from "react";
-import { MORE_SIDEBAR_ONLY } from "@/components/app-sidebar/app-sidebar";
+import { useMoreSidebarOnly } from "@/components/app-sidebar/app-sidebar";
 import { isPendingSummon } from "@/components/app-sidebar/roster";
 import { EmployeeList } from "@/components/app-sidebar/sidebar-roster";
 import { agentListQueryOptions } from "@/lib/agents/queries";
@@ -158,7 +158,8 @@ function ContactsList() {
 }
 
 /**
- * 工作台：归「工作台」的导航项。常用（主导航）在前，更多（组团流程、团队 Bot、审批）在后。
+ * 工作台：归「工作台」的导航项。常用（主导航）在前，更多（组团流程、团队 Bot、审批）在后。个人版没有「能力」
+ * 和「团队 Bot」（A04、A07）。
  * 「管理」标题和行随管理后台解散删了（A09）：团队管理在设置侧栏里。
  */
 function WorkList() {
@@ -166,6 +167,7 @@ function WorkList() {
   const work = useNavigationItems().filter((item) => item.rail === "work");
   const primary = work.filter((item) => item.section === "primary");
   const more = work.filter((item) => item.section !== "primary");
+  const sidebarOnly = useMoreSidebarOnly();
   const navRow = (item: NavigationItem) => (
     <LinkRow
       current={navigationOwns(item, pathname)}
@@ -201,7 +203,7 @@ function WorkList() {
           className="m-0 flex list-none flex-col p-0"
         >
           {more.map(navRow)}
-          {MORE_SIDEBAR_ONLY.map((item) => (
+          {sidebarOnly.map((item) => (
             <LinkRow
               current={under(item.to)}
               icon={item.icon}

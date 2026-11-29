@@ -194,7 +194,12 @@ export const SCANNED: readonly Scanned[] = [
   { at: "/settings/notifications", file: "_authed/settings/notifications.tsx" },
   { at: "/settings/plans", file: "_authed/settings/plans.tsx" },
   { at: "/tasks", file: "_authed/_app/tasks.tsx" },
-  { at: "/team-bots", file: "_authed/_app/team-bots.tsx" },
+  {
+    at: "/team-bots",
+    file: "_authed/_app/team-bots.tsx",
+    // 只在团队版（Task 29，U63）：守卫先读版本，「加载中」那一遍等不到回答。以团队版管理员量，守卫立刻放行。
+    audience: "team-admin",
+  },
   { at: "/wakerflows/new", file: "_authed/_app/wakerflows.new.tsx" },
   { at: "/workbench", file: "_authed/_app/workbench.tsx" },
 

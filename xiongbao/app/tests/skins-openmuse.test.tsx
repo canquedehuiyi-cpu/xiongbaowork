@@ -885,7 +885,7 @@ describe("every XiongBao surface stays reachable", () => {
       renderAt("/s/goals");
       const menu = within(await openMenu());
       await menu.findByRole("link", { name: /^设置$/ });
-      for (const item of navigationFor(role).filter(isNavigationLink)) {
+      for (const item of navigationFor().filter(isNavigationLink)) {
         expect(
           menu
             .getByRole("link", { name: new RegExp(`^${item.label}$`) })

@@ -461,7 +461,7 @@ describe("the frame reaches every XiongBao surface", () => {
       const settings = within(menu).getByRole("link", { name: "设置" });
       // 设置 is drawn on its own link after the group, so it is compared last.
       expect([...drawn, settings.textContent?.trim()]).toEqual([
-        ...navigationFor(role)
+        ...navigationFor()
           .filter((item) => item.id !== "settings")
           .map((item) => item.label),
         "设置",
