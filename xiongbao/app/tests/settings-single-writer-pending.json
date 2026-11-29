@@ -23,10 +23,9 @@
     "key": "modelAllowlist",
     "files": [
       "app/src/components/admin/controls/controls-section.tsx",
-      "app/src/components/admin/controls/model-sections.tsx",
-      "app/src/routes/_authed/admin/enterprise.tsx"
+      "app/src/components/admin/controls/model-sections.tsx"
     ],
-    "reason": "待并入：企业管控、管理页与组件各写一份（spec §5.4），随 PR3-PR5 合并后删除本条"
+    "reason": "待并入：白名单已只剩员工与模型 › 团队的模型一处（model-sections.tsx 是唯一的字面量写入点，企业管控那一节已删，Task 19）；剩下的是 controls-section 的动态写入（键是变量，扫描器并入每个键），随 PR3-PR5 合并 controls-section 后删除本条"
   },
   {
     "mutation": "setEnterpriseSettingMutationOptions",

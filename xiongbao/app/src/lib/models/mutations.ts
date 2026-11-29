@@ -1,4 +1,5 @@
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
+import { agentKeys } from "@/lib/agents/queries";
 import { client, tryClient } from "@/lib/client";
 import type { ConnectedModel, ConversationModel } from "./queries";
 import { modelKeys } from "./queries";
@@ -36,9 +37,21 @@ export function connectModelMutationOptions(queryClient: QueryClient) {
  * A refusal is an answer rather than a failure — the endpoint answered, and what it said is the
  * useful part — so this reads the status and body itself instead of letting a non-OK turn into a
  * thrown sentence the screen would have to unwind.
+ *
+ * The server keeps the outcome (`lastTest`), so with a query client the library and every Bot's
+ * readiness are read again once the test settles; the button stays busy until they have been.
  */
-export function testModelMutationOptions() {
+export function testModelMutationOptions(queryClient?: QueryClient) {
   return mutationOptions({
+    onSettled: queryClient
+      ? () =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: modelKeys.library() }),
+            queryClient.invalidateQueries({
+              queryKey: [...agentKeys.all, "readiness"],
+            }),
+          ])
+      : undefined,
     mutationFn: async (
       id: string,
     ): Promise<{ ok: boolean; error?: string }> => {

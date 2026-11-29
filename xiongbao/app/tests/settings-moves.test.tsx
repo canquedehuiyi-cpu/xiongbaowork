@@ -550,3 +550,45 @@ test("U42 /admin/approvals 对管理员落到团队的审批设置一节", async
   expect(finalHref()).toBe("/settings/approvals#team-approvals");
   expect(container.querySelector("section#team-approvals")).not.toBeNull();
 }, 60000);
+
+/* -------------------- U33、U34：员工与模型（Task 19） -------------------- */
+
+test("U34 /admin/providers 对成员也先转走，落在员工与模型页顶，团队的模型一节不画、不报错", async () => {
+  const { container, finalHref } = await renderAt(
+    "/admin/providers",
+    "team-member",
+  );
+  expect(finalHref()).toBe("/settings/models#team-models");
+  expect(container.querySelector("h1")?.textContent).toBe("员工与模型");
+  expect(container.querySelector("#team-models")).toBeNull();
+  expect(container.textContent).not.toContain("出了点问题");
+}, 60000);
+
+test("U34 /admin/providers 对管理员落到团队的模型一节", async () => {
+  const { container, finalHref } = await renderAt(
+    "/admin/providers",
+    "team-admin",
+  );
+  expect(finalHref()).toBe("/settings/models#team-models");
+  expect(container.querySelector("section#team-models")).not.toBeNull();
+}, 60000);
+
+test("U33 /capabilities/models 在个人版也落到模型库一节；表里没有的 /capabilities/<未知> 走 notFound", async () => {
+  const { container, finalHref } = await renderAt(
+    "/capabilities/models",
+    "personal",
+  );
+  expect(finalHref()).toBe("/settings/models#model-library");
+  expect(container.querySelector("section#model-library")).not.toBeNull();
+  cleanup();
+  queryClient.clear();
+  const unknown = await renderAt("/capabilities/no-such-tab", "team-member");
+  expect(unknown.finalHref()).toBe("/");
+}, 60000);
+
+test("服务器发来的模型库、模型提供方旧地址换成新地址", () => {
+  expect(movedHref("/capabilities/models")).toBe(
+    "/settings/models#model-library",
+  );
+  expect(movedHref("/admin/providers")).toBe("/settings/models#team-models");
+});

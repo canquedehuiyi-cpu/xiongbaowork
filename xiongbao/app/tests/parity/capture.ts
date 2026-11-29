@@ -92,11 +92,14 @@ export const ROUTES: RouteSpec[] = [
   { path: "/settings/plans" },
   { path: "/settings/about" },
   { path: "/settings/devices" },
+  { path: "/settings/models" },
+  { path: "/settings/models/components" },
+  { path: "/settings/models/components/weekly-report" },
+  { path: "/settings/models/playground" },
   { path: "/settings/approvals/audit" },
   { path: "/settings/approvals/boundaries" },
   { path: "/settings/passwords" },
   { path: "/settings/connected-accounts" },
-  { path: "/settings/components-gallery" },
   { path: "/admin", slug: "admin" },
   { path: "/admin/people" },
   { path: "/admin/plugins" },
@@ -104,7 +107,6 @@ export const ROUTES: RouteSpec[] = [
   { path: "/admin/credentials" },
   { path: "/admin/enterprise" },
   { path: "/admin/identity-providers" },
-  { path: "/admin/components" },
 ];
 
 /** The page clock is pinned here so relative times ("3 小时前") read the same in every capture. */

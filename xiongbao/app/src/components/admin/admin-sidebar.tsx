@@ -1,11 +1,8 @@
 import {
   IconArrowLeft,
-  IconBrain,
   IconBuildingBank,
   IconBuildingSkyscraper,
-  IconCode,
   IconKey,
-  IconLayoutGrid,
   IconLockAccess,
   IconPuzzle,
   IconRadar,
@@ -63,11 +60,6 @@ const GROUPS: {
         linkOptions: { to: "/admin/plugins" },
       },
       {
-        title: "模型提供方",
-        icon: IconBrain,
-        linkOptions: { to: "/admin/providers" },
-      },
-      {
         title: "技能",
         icon: IconSlash,
         linkOptions: { to: "/admin/skills" },
@@ -76,16 +68,6 @@ const GROUPS: {
         title: "主动巡检",
         icon: IconRadar,
         linkOptions: { to: "/admin/proactive" },
-      },
-      {
-        title: "界面组件",
-        icon: IconLayoutGrid,
-        linkOptions: { to: "/admin/components" },
-      },
-      {
-        title: "试验台",
-        icon: IconCode,
-        linkOptions: { to: "/admin/playground" },
       },
     ],
   },

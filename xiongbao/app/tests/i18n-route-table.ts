@@ -95,10 +95,6 @@ export const SCANNED: readonly Scanned[] = [
   { at: "/autonomous", file: "_authed/_app/autonomous.tsx" },
   { at: "/bots", file: "_authed/_app/bots.index.tsx" },
   {
-    at: "/capabilities/components",
-    file: "_authed/_app/capabilities.components.tsx",
-  },
-  {
     at: "/capabilities/knowledge",
     file: "_authed/_app/capabilities.knowledge.tsx",
   },
@@ -109,7 +105,6 @@ export const SCANNED: readonly Scanned[] = [
     states: ["loaded"],
   },
   { at: "/capabilities/mine", file: "_authed/_app/capabilities.mine.tsx" },
-  { at: "/capabilities/models", file: "_authed/_app/capabilities.models.tsx" },
   {
     at: "/capabilities/plugins",
     file: "_authed/_app/capabilities.plugins.tsx",
@@ -184,9 +179,11 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { pending: 3, loaded: 15, failed: 4 },
   },
   {
-    at: "/admin/components",
-    file: "_authed/admin/components/index.tsx",
-    minLines: { pending: 2, loaded: 4, failed: 3 },
+    at: "/settings/models/components",
+    file: "_authed/settings/models/components/index.tsx",
+    audience: "team-admin",
+    // 合并三份后多了返回按钮、标题行的说明和「试验台」按钮：2026-11-29 实测 5 / 7 / 6。
+    minLines: { pending: 5, loaded: 7, failed: 6 },
   },
   {
     at: "/admin/credentials",
@@ -217,11 +214,6 @@ export const SCANNED: readonly Scanned[] = [
     at: "/admin/plugins/composio",
     file: "_authed/admin/plugins/composio.tsx",
     minLines: { pending: 5, loaded: 6, failed: 6 },
-  },
-  {
-    at: "/admin/providers",
-    file: "_authed/admin/providers.tsx",
-    minLines: { pending: 2, loaded: 8, failed: 8 },
   },
   {
     at: "/admin/skills",
@@ -258,11 +250,6 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { pending: 6, loaded: 6, failed: 6 },
   },
   {
-    at: "/settings/components-gallery",
-    file: "_authed/settings/components-gallery/index.tsx",
-    minLines: { pending: 4, loaded: 6, failed: 5 },
-  },
-  {
     at: "/settings/credentials",
     file: "_authed/settings/_personal/credentials.tsx",
     minLines: { pending: 4, loaded: 5, failed: 5 },
@@ -271,6 +258,14 @@ export const SCANNED: readonly Scanned[] = [
     at: "/settings/devices",
     file: "_authed/settings/devices.tsx",
     minLines: { pending: 7, loaded: 8, failed: 9 },
+  },
+  // 员工与模型：以团队版管理员量，团队的模型一节也画出来。三态实测：加载中 22 行、读完了 41 行、
+  // 请求失败 33 行。
+  {
+    at: "/settings/models",
+    file: "_authed/settings/models/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 22, loaded: 41, failed: 33 },
   },
   {
     at: "/settings/passwords",
@@ -291,7 +286,7 @@ export const SCANNED: readonly Scanned[] = [
   /*
    * 2026-11-16 第三轮：「待翻」桶里最后两页，但它们不是同一种问题。
    *
-   * - `/admin/playground` 一个字都不用翻。它页面本身全是中文（试验台、保存草稿、预览…），那十七行
+   * - `/settings/models/playground`（原 `/admin/playground`）一个字都不用翻。它页面本身全是中文（试验台、保存草稿、预览…），那十七行
    *   英文全在四个代码编辑框里：HTML / CSS / JS / JSON 的模板。`<div class="card">`、
    *   `.card { font: 14px }`、`"type": "object"` —— 翻成中文模板就不能用了。所以改的是量具：
    *   跳过 `spellCheck={false}` 的 textarea（写这个属性就是在声明「别当自然语言看」）。
@@ -299,9 +294,11 @@ export const SCANNED: readonly Scanned[] = [
    * - `/desktop-return` 页面（整栈桌面的「回到应用」中转页）已随整栈桌面删除。
    */
   {
-    at: "/admin/playground",
-    file: "_authed/admin/playground.tsx",
-    minLines: { pending: 16, loaded: 16, failed: 16 },
+    at: "/settings/models/playground",
+    file: "_authed/settings/models/playground.tsx",
+    audience: "team-admin",
+    // 页头多了一个返回「界面组件」的链接：2026-11-29 实测 17 / 17 / 17。
+    minLines: { pending: 17, loaded: 17, failed: 17 },
   },
 
   /*
@@ -319,7 +316,7 @@ export const SCANNED: readonly Scanned[] = [
    *   不是某个人的真数据丢了。
    * - 同一类资源在多个页面复用同一个夹具值（11 个 `/bots/*` 都用 `agt-scan`）。换一个值不会更真，
    *   只会让假答案多一份。
-   * - 参数值取自**地址里已有的词**（`connections.$key` 用 `github`、`admin/components/$name` 用
+   * - 参数值取自**地址里已有的词**（`connections.$key` 用 `github`、`settings/models/components/$name` 用
    *   `button`）。这类参数本来就是可枚举的标识符，用真值比用 `x-scan` 更容易看出页面在讲什么。
    *
    * 关于这一批的 `minLines`：它们普遍只有 1–7 行，比其余页面低得多，别读成「页面就这么小」。
@@ -329,8 +326,7 @@ export const SCANNED: readonly Scanned[] = [
    * 所以这里记的是**空壳的量**：它钉住「这一页能画出来、没崩、空状态那句是中文」，不声称整页
    * 文案都过了镜头。要往后推进，动作是给夹具补真数据，不是把下限调高。
    *
-   * 另有两条用 `states` 排掉「加载中」：`/admin/components/$name` 与
-   * `/settings/components-gallery/$name` 在请求没回来时一个字都不画（0 行），`/bots/$agentId/memory`
+   * 另有两条用 `states` 排掉「加载中」：`/settings/models/components/$name` 在请求没回来时一个字都不画（0 行），`/bots/$agentId/memory`
    * 也是。把 0 记进 `minLines` 等于把「没量到」写成「量到了」。
    */
   // 员工的十一个分页。地址里的 `$agentId` 全部用同一个夹具。
@@ -443,11 +439,13 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { pending: 2, loaded: 3, failed: 3 },
   },
   {
-    at: "/admin/components/$name",
-    file: "_authed/admin/components/$name.tsx",
+    at: "/settings/models/components/$name",
+    file: "_authed/settings/models/components/$name.tsx",
     params: { name: "button" },
+    audience: "team-admin",
     states: ["loaded", "failed"],
-    minLines: { loaded: 6, failed: 3 },
+    // 2026-11-29 实测 7 / 4（读完了：返回、标题、说明、预览说明、详情节与三行事实）。
+    minLines: { loaded: 7, failed: 4 },
   },
   {
     at: "/admin/plugins/$key",
@@ -479,13 +477,6 @@ export const SCANNED: readonly Scanned[] = [
     params: { slug: "summarise" },
     minLines: { pending: 2, loaded: 4, failed: 3 },
   },
-  {
-    at: "/settings/components-gallery/$name",
-    file: "_authed/settings/components-gallery/$name.tsx",
-    params: { name: "button" },
-    states: ["loaded", "failed"],
-    minLines: { loaded: 7, failed: 4 },
-  },
   // 私密登录表单：链接发到 Slack / 短信 / 手机上，落到的就是这一页。
   {
     at: "/sign-in/$requestId",
@@ -501,7 +492,7 @@ export const SCANNED: readonly Scanned[] = [
  * 取消掉的两档，都记在这里，别再发明回来：
  * - 「不足下限」：下限改成逐路由配（`Scanned.minLines`），那 26 个文件已在扫表里。
  *   遇到「页面天生太小」，配下限，不要往台账里塞。
- * - 「待翻」：`/admin/playground` 已翻完并进扫表（2026-11-16 第三轮）。
+ * - 「待翻」：`/settings/models/playground`（原 `/admin/playground`）已翻完并进扫表（2026-11-16 第三轮）。
  *   遇到「有英文」，翻它；翻不动就写在这儿并说明为什么翻不动，别只写「以后补」。
  * - 「参数」：33 个带 `$id` 的文件已进扫表（2026-11-16 第四轮）。理由原本是「要真实 id」，实际是
  *   「夹具没造」——量具保留路由自己的 `$` 模板、`initialEntries` 用夹具值替换，参数就有真值了。
@@ -572,6 +563,8 @@ export const UNCOVERED: readonly Uncovered[] = [
        * `bots.$agentId.memory` 不在此列：它是**条件**跳转（部署不支持记忆时才跳），留在扫表里。
        */
       "_authed/_app/assemble.$agentId.tsx",
+      // `/capabilities/*` 的兜底：先问旧地址表（U33 模型库），否则 notFound。
+      "_authed/_app/capabilities.$.tsx",
       "_authed/_app/connections.$key_.bots.$agentId.tsx",
       "_authed/_app/connections.$key_.tools.$tool.tsx",
       "_authed/_app/wakers_.$agentId.tsx",

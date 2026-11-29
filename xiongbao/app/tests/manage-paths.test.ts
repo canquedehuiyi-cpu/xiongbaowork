@@ -94,6 +94,18 @@ describe("where the pages a person manages live", () => {
     }
   });
 
+  test("模型库与团队的模型在员工与模型（U33、U34 同一处）", () => {
+    const team = managePaths("team");
+    expect(href(team.modelLibrary())).toBe("/settings/models#model-library");
+    expect(href(team.providers())).toBe("/settings/models#team-models");
+    // 个人版没有团队的模型：去允许也落在模型库。
+    const personal = managePaths("personal");
+    expect(href(personal.modelLibrary())).toBe(
+      "/settings/models#model-library",
+    );
+    expect(href(personal.providers())).toBe("/settings/models#model-library");
+  });
+
   test("an old Admin address goes to the same page in the personal edition", () => {
     expect(personalAdminRedirect("/admin/plugins")).toBe("/connections");
     expect(personalAdminRedirect("/admin/plugins/notion")).toBe(

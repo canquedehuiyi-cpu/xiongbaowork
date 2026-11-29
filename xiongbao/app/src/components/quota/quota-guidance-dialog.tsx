@@ -55,6 +55,7 @@ export function QuotaGuidanceDialog() {
                 render={
                   <Link
                     onClick={dismissQuotaGuidance}
+                    hash={guidance.cleanup.hash}
                     to={guidance.cleanup.href}
                   />
                 }

@@ -366,8 +366,10 @@ test("every old /resources?tab= link lands on the tab it meant, connectors on �
     ],
     ["/resources?tab=wakerflows", "/capabilities/wakerflows", {}],
     ["/resources?tab=projects", "/capabilities/projects", {}],
-    ["/resources?tab=models", "/capabilities/models", {}],
-    ["/resources?tab=components", "/capabilities/components", {}],
+    // 模型库搬去了 设置 › 员工与模型（U33）。
+    ["/resources?tab=models", "/settings/models", {}],
+    // 组件搬去了 设置 › 员工与模型 › 界面组件（U37）；搜索词不带走。
+    ["/resources?tab=components", "/settings/models/components", {}],
     ["/resources?tab=sources", "/capabilities/memory", {}],
   ];
   for (const [from, pathname, search] of cases) {

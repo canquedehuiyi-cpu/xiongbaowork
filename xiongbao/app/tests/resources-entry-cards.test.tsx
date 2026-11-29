@@ -18,7 +18,7 @@ import { settleReactWork } from "./settle-react-work";
 
 /**
  * 能力（M5b 起照上游的 `/capabilities/*`，熊宝的「资源入口」画法）against the reference's description (6)
- * as docs/design/ios-studio (05-能力与资源.png) draws it: six entries as one continuous panel of cells
+ * as docs/design/ios-studio (05-能力与资源.png) draws it: five entries as one continuous panel of cells
  * instead of a text tab row — the open one marked, with its line of description read as its
  * description — the other three as the small links on the 「资源入口」 title line, every one of them
  * a link to its own address, and the 插件 tab as the pill switch over a category
@@ -230,7 +230,8 @@ async function cardItems(view: View) {
   return within(list).getAllByRole("listitem");
 }
 
-const ENTRIES = ["插件", "技能", "知识库", "WakerFlow", "公开项目", "模型库"];
+// 模型库搬去了 设置 › 员工与模型（A54）。
+const ENTRIES = ["插件", "技能", "知识库", "WakerFlow", "公开项目"];
 
 test("the page is titled 能力 with the reference's subtitle", async () => {
   const { view } = draw();
@@ -240,12 +241,12 @@ test("the page is titled 能力 with the reference's subtitle", async () => {
   expect(view.getByText("释放你的员工潜能，解锁更多可能")).toBeTruthy();
 });
 
-test("six entry cells in one panel are the first links of the navigation; the open one carries its description and is marked", async () => {
+test("five entry cells in one panel are the first links of the navigation; the open one carries its description and is marked", async () => {
   const { view } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   const row = nav.querySelector("[data-slot='resource-entry-cards']");
   expect(row).toBeTruthy();
-  expect(row?.className).toContain("grid-cols-6");
+  expect(row?.className).toContain("grid-cols-5");
   const cards = within(row as HTMLElement).getAllByRole("link");
   expect(
     cards.map(
@@ -282,7 +283,7 @@ test("six entry cells in one panel are the first links of the navigation; the op
   expect(skills.getAttribute("data-state")).toBe("idle");
 });
 
-test("组件, 记忆与信息源, 角色模板 and 我的 are the secondary links of the 资源入口 section, each to its own address", async () => {
+test("记忆与信息源, 角色模板 and 我的 are the secondary links of the 资源入口 section, each to its own address", async () => {
   const { view, router, user } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   const more = nav.querySelector("[data-slot='resource-more-tabs']");
@@ -299,17 +300,17 @@ test("组件, 记忆与信息源, 角色模板 and 我的 are the secondary link
   const moreScope = within(more as HTMLElement);
   expect(
     moreScope.getAllByRole("link").map((link) => link.textContent),
-  ).toEqual(["组件", "记忆与信息源", "角色模板", "我的"]);
+  ).toEqual(["记忆与信息源", "角色模板", "我的"]);
 
-  await user.click(moreScope.getByRole("link", { name: "组件" }));
+  await user.click(moreScope.getByRole("link", { name: "记忆与信息源" }));
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/capabilities/components"),
+    expect(router.state.location.pathname).toBe("/capabilities/memory"),
   );
   // Each tab draws its own shell, so the navigation is read again from the page.
   await waitFor(() =>
     expect(
       within(view.getByRole("navigation", { name: "能力" }))
-        .getByRole("link", { name: "组件" })
+        .getByRole("link", { name: "记忆与信息源" })
         .getAttribute("aria-current"),
     ).toBe("page"),
   );

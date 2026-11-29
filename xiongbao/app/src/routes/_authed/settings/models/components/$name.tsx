@@ -12,13 +12,14 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { AdminComponentPreview } from "@/components/component-preview";
+import { AudienceComponentPreview } from "@/components/component-preview";
 import {
   PageRows,
   PageSection,
   PageShell,
 } from "@/components/layout/page-shell";
 import { SettingsItemBackground } from "@/components/settings/background";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,56 +58,49 @@ import {
 import {
   type ComponentRecord,
   componentListQueryOptions,
-  type DataFunctionSummary,
   dataFunctionsQueryOptions,
 } from "@/lib/components/queries";
-import { RENDERABLE_NAMES } from "@/lib/copilot/gallery-registry";
+import {
+  galleryComponent,
+  RENDERABLE_NAMES,
+} from "@/lib/copilot/gallery-registry";
+import { shows, useSettingsAudience } from "@/lib/settings/audience";
 import { queryClient } from "@/query-client";
 
 /**
- * Governance for one compiled component: publication, per-Bot grants, the model-facing description,
- * and which data functions it may read.
+ * 一个组件：所有人看它画出来的样子和详情；团队版管理员多一节「配置」（发布、描述、可用的员工、可读取的数据）。
+ * 原来是设置里只读的详情和管理里的治理页两份（X15、U36、U39），现在合成这一页。
+ *
+ * 没发布的组件按「没有这个组件」处理（管理员除外）：没人画得出它，对别人来说没发布和不存在没有区别。
  */
-/** The same way back from every state this route can be in. */
 const BACK = {
   label: "界面组件",
-  linkProps: { to: "/admin/components" },
+  linkProps: { to: "/settings/models/components" },
 } as const;
 
-export const Route = createFileRoute("/_authed/admin/components/$name")({
+const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
+
+export const Route = createFileRoute(
+  "/_authed/settings/models/components/$name",
+)({
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { name } = Route.useParams();
+  const audience = useSettingsAudience();
+  const admin = shows(TEAM_ADMIN, audience);
   const components = useQuery(componentListQueryOptions());
-  const agents = useQuery(agentListQueryOptions());
-  const dataFunctions = useQuery(dataFunctionsQueryOptions());
-
-  const setGrant = useMutation(setComponentGrantMutationOptions(queryClient));
-  const setFunction = useMutation(
-    setComponentFunctionMutationOptions(queryClient),
-  );
-  const setPublished = useMutation(
-    setComponentPublishedMutationOptions(queryClient),
-  );
-  const saveDraft = useMutation(saveComponentDraftMutationOptions(queryClient));
 
   /*
-   * Read out of the list rather than held in state, so a change made here is reflected here.
+   * 读取中什么也不画：这个应用没有加载占位，而「没有这个组件」在列表还没回来时说的是假话。
+   * 受众没读完也等：草稿组件对管理员是真的、对别人是「没有」，先画哪边都可能说错。
    */
-  const component = components.data?.find((entry) => entry.name === name);
-
-  /*
-   * Pending first and drawing nothing: there is no loading placeholder in this app, and the
-   * alternative here is worse than a blank — "no such component" while the list is still in flight
-   * says something false about a component that is about to appear.
-   */
-  if (components.isPending) return null;
+  if (components.isPending || !audience.ready) return null;
 
   if (components.error) {
     return (
-      <PageShell backButton={BACK} title="界面组件">
+      <PageShell backButton={BACK} title="界面组件" width="workbench">
         <p className="mt-8 text-destructive text-sm" role="alert">
           读不到组件。
         </p>
@@ -114,26 +108,28 @@ function RouteComponent() {
     );
   }
 
+  const component = components.data?.find(
+    (entry) => entry.name === name && (entry.published || admin),
+  );
+
   if (!component) {
-    /*
-     * A name in the URL is a claim, not a promise: it can be stale, mistyped, or a component this
-     * build no longer ships.
-     */
+    // 地址里的名字只是一个说法：可能过时、写错，或这一版已经不带它。
     return (
       <PageShell
         backButton={BACK}
         description="这里没有叫这个名字的组件。"
         title="没有这个组件"
+        width="workbench"
       >
         <Empty className="mt-12 min-h-[30dvh] border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{name}</EmptyTitle>
             <EmptyDescription className="text-pretty">
-              它可能被改了名，或者这个部署已不再自带它。
+              它可能被改了名或已被撤下，或者这个部署已不再自带它。
             </EmptyDescription>
           </EmptyHeader>
           <Button
-            render={<Link to="/admin/components" />}
+            render={<Link to="/settings/models/components" />}
             size="sm"
             variant="outline"
           >
@@ -145,25 +141,65 @@ function RouteComponent() {
   }
 
   return (
-    /*
-     * Keyed on the name so the draft is seeded from the component actually being looked at. The
-     * route component is reused when only the parameter changes, so without it the text held from
-     * the last one opened would be what a save wrote back.
-     */
-    <ComponentDetail
-      bots={agents.data ?? []}
-      component={component}
-      dataFunctions={dataFunctions.data ?? []}
-      key={component.name}
-      onPublish={(published) => setPublished.mutate({ name, published })}
-      onSaveDraft={(description) => saveDraft.mutate({ description, name })}
-      onSetFunction={(functionName, granted) =>
-        setFunction.mutate({ functionName, granted, name })
+    <PageShell
+      backButton={BACK}
+      // 写它给人看什么，不写发给模型的描述（那是写给模型读的）。
+      description={
+        galleryComponent(component.name)?.summary ??
+        component.publishedDescription ??
+        (admin ? "还没有发布，所以没有员工知道它。" : undefined)
       }
-      onSetGrant={(agentId, granted) =>
-        setGrant.mutate({ agentId, granted, name })
-      }
-    />
+      title={componentDisplayTitle(component)}
+      width="workbench"
+    >
+      {/* 页顶的画面：带边框和圆角，不撑满到边。 */}
+      <div className="relative mt-8 aspect-[2/1] max-w-4xl overflow-hidden rounded-lg border border-border bg-card">
+        <div className="absolute inset-0">
+          <SettingsItemBackground className="h-full w-full" />
+        </div>
+        <div className="absolute inset-0 z-10">
+          <AudienceComponentPreview
+            admin={admin}
+            kind={component.kind}
+            name={component.name}
+          />
+        </div>
+      </div>
+
+      {/* 节里的内容只在管理员看得到时才挂上，所以别人不会发出管理员才读得到的请求。 */}
+      <SettingsSection
+        audience={TEAM_ADMIN}
+        description="这个组件是做什么的，以及哪些员工可以用它来回答。"
+        id="config"
+        title="配置"
+      >
+        {/* 按名字做 key：路由组件只换参数时会被复用，没有 key 的话保存会把上一个组件的草稿写回来。 */}
+        <ComponentConfig component={component} key={component.name} />
+      </SettingsSection>
+
+      <PageSection title="详情">
+        <PageRows>
+          <FactRow icon={<IconTag />} label="类型">
+            {component.kind}
+          </FactRow>
+          <Separator />
+          <FactRow icon={<IconCode />} label="调用名">
+            <code className="rounded bg-foreground/5 px-1.5 py-0.5 text-xs">
+              {component.name}
+            </code>
+          </FactRow>
+          {admin ? (
+            <>
+              <Separator />
+              <FactRow icon={<IconClock />} label="上次修改">
+                {new Date(component.updatedAt).toLocaleString("zh-CN")}
+                {component.updatedBy ? `，由 ${component.updatedBy}` : null}
+              </FactRow>
+            </>
+          ) : null}
+        </PageRows>
+      </PageSection>
+    </PageShell>
   );
 }
 
@@ -236,32 +272,35 @@ function SheetRow({
 }
 
 /**
- * One component in full: what it is, what it looks like, what the model is told about it, and who
- * may use it.
+ * 一个组件的配置：发布了没有、模型读到的描述、哪些员工能用、能读哪些数据。
  *
- * Settings-screen shape rather than a form. Each row states where something stands and, if it can be
- * changed, opens a dialog to change it; nothing is saved by a button at the bottom of the page,
- * because there is no page-level state to save. Publication and the grants take effect as they are
- * switched, and the description is the one thing held while it is being typed — which is why it is
- * the only dialog with a Cancel.
+ * 设置页的样子，不是表单：每一行说现在是什么，能改的点开一个对话框改；页面底部没有「保存」，因为没有页面级的
+ * 状态。发布和授权随开关立即生效，描述是唯一一个边写边存着的，所以也是唯一带「取消」的对话框。
  */
-function ComponentDetail({
-  component,
-  bots,
-  dataFunctions,
-  onSetGrant,
-  onSetFunction,
-  onPublish,
-  onSaveDraft,
-}: {
-  component: ComponentRecord;
-  bots: { id: string; name: string }[];
-  dataFunctions: DataFunctionSummary[];
-  onSetGrant: (agentId: string, granted: boolean) => void;
-  onSetFunction: (functionName: string, granted: boolean) => void;
-  onPublish: (published: boolean) => void;
-  onSaveDraft: (description: string) => void;
-}) {
+function ComponentConfig({ component }: { component: ComponentRecord }) {
+  const name = component.name;
+  const agents = useQuery(agentListQueryOptions());
+  const dataFunctionsQuery = useQuery(dataFunctionsQueryOptions());
+  const bots = agents.data ?? [];
+  const dataFunctions = dataFunctionsQuery.data ?? [];
+
+  const setGrant = useMutation(setComponentGrantMutationOptions(queryClient));
+  const setFunction = useMutation(
+    setComponentFunctionMutationOptions(queryClient),
+  );
+  const setPublished = useMutation(
+    setComponentPublishedMutationOptions(queryClient),
+  );
+  const saveDraft = useMutation(saveComponentDraftMutationOptions(queryClient));
+  const onPublish = (published: boolean) =>
+    setPublished.mutate({ name, published });
+  const onSaveDraft = (description: string) =>
+    saveDraft.mutate({ description, name });
+  const onSetFunction = (functionName: string, granted: boolean) =>
+    setFunction.mutate({ functionName, granted, name });
+  const onSetGrant = (agentId: string, granted: boolean) =>
+    setGrant.mutate({ agentId, granted, name });
+
   const [sheet, setSheet] = useState<Sheet>(null);
   const [draft, setDraft] = useState(component.draftDescription);
   const withheld = new Set(component.withheldFrom);
@@ -289,127 +328,84 @@ function ComponentDetail({
         : held.map((fn) => fn.name).join(", ");
 
   return (
-    <PageShell
-      backButton={BACK}
-      description={
-        component.publishedDescription ?? "还没有发布，所以没有员工知道它。"
-      }
-      title={componentDisplayTitle(component)}
-    >
-      {/*
-       * The render at the top of the page. Bordered and rounded rather than bleeding to the edges:
-       * inside a prose column that is what the tiles do, and a page has no dialog edge to reach for.
-       */}
-      <div className="relative mt-8 aspect-[2/1] overflow-hidden rounded-lg border border-border bg-card">
-        <div className="absolute inset-0">
-          <SettingsItemBackground className="h-full w-full" />
-        </div>
-        <div className="absolute inset-0 z-10">
-          <AdminComponentPreview kind={component.kind} name={component.name} />
-        </div>
-      </div>
+    <>
+      <PageRows>
+        {/*
+         * First, and only when it applies: a component this build cannot draw is a fact that
+         * outranks everything under it, because none of it can have any effect.
+         */}
+        {renderable ? null : (
+          <>
+            <Item size="sm">
+              <ItemMedia variant="icon">
+                <IconAlertTriangle className="text-amber-600 dark:text-amber-400" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>本版本不包含</ItemTitle>
+                <ItemDescription>
+                  无论其他怎么设置，这里都画不出它。
+                </ItemDescription>
+              </ItemContent>
+            </Item>
+            <Separator />
+          </>
+        )}
 
-      <PageSection
-        description="这个组件是做什么的，以及哪些员工可以用它来回答。"
-        title="配置"
-      >
-        <PageRows>
-          {/*
-           * First, and only when it applies: a component this build cannot draw is a fact that
-           * outranks everything under it, because none of it can have any effect.
-           */}
-          {renderable ? null : (
-            <>
-              <Item size="sm">
-                <ItemMedia variant="icon">
-                  <IconAlertTriangle className="text-amber-600 dark:text-amber-400" />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>本版本不包含</ItemTitle>
-                  <ItemDescription>
-                    无论其他怎么设置，这里都画不出它。
-                  </ItemDescription>
-                </ItemContent>
-              </Item>
-              <Separator />
-            </>
-          )}
+        <Item size="sm">
+          <ItemMedia variant="icon">
+            <IconWorld />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>已发布</ItemTitle>
+            <ItemDescription>
+              {component.published
+                ? "员工可以用它来回答。"
+                : "没有员工能用它。"}
+              {component.hasUnpublishedChanges
+                ? " 描述有尚未发布的改动。"
+                : null}
+            </ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Switch
+              aria-label="已发布"
+              checked={component.published}
+              data-testid={`publish-${component.name}`}
+              onCheckedChange={onPublish}
+            />
+          </ItemActions>
+        </Item>
 
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconWorld />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>已发布</ItemTitle>
-              <ItemDescription>
-                {component.published
-                  ? "员工可以用它来回答。"
-                  : "没有员工能用它。"}
-                {component.hasUnpublishedChanges
-                  ? " 描述有尚未发布的改动。"
-                  : null}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Switch
-                aria-label="已发布"
-                checked={component.published}
-                data-testid={`publish-${component.name}`}
-                onCheckedChange={onPublish}
-              />
-            </ItemActions>
-          </Item>
+        <Separator />
 
-          <Separator />
+        <SheetRow
+          icon={<IconFileText />}
+          label="描述"
+          onOpen={() => setSheet("description")}
+          summary={component.draftDescription || "还没有"}
+          testId={`description-${component.name}`}
+        />
 
-          <SheetRow
-            icon={<IconFileText />}
-            label="描述"
-            onOpen={() => setSheet("description")}
-            summary={component.draftDescription || "还没有"}
-            testId={`description-${component.name}`}
-          />
+        <Separator />
 
-          <Separator />
+        <SheetRow
+          icon={<IconUsers />}
+          label="可用的员工"
+          onOpen={() => setSheet("grants")}
+          summary={grantSummary}
+          testId={`grants-${component.name}`}
+        />
 
-          <SheetRow
-            icon={<IconUsers />}
-            label="可用的员工"
-            onOpen={() => setSheet("grants")}
-            summary={grantSummary}
-            testId={`grants-${component.name}`}
-          />
+        <Separator />
 
-          <Separator />
-
-          <SheetRow
-            icon={<IconDatabase />}
-            label="可读取的数据"
-            onOpen={() => setSheet("functions")}
-            summary={functionSummary}
-            testId={`functions-${component.name}`}
-          />
-        </PageRows>
-      </PageSection>
-
-      <PageSection title="详情">
-        <PageRows>
-          <FactRow icon={<IconTag />} label="类型">
-            {component.kind}
-          </FactRow>
-          <Separator />
-          <FactRow icon={<IconCode />} label="调用名">
-            <code className="rounded bg-foreground/5 px-1.5 py-0.5 text-xs">
-              {component.name}
-            </code>
-          </FactRow>
-          <Separator />
-          <FactRow icon={<IconClock />} label="上次修改">
-            {new Date(component.updatedAt).toLocaleString("zh-CN")}
-            {component.updatedBy ? `，由 ${component.updatedBy}` : null}
-          </FactRow>
-        </PageRows>
-      </PageSection>
+        <SheetRow
+          icon={<IconDatabase />}
+          label="可读取的数据"
+          onOpen={() => setSheet("functions")}
+          summary={functionSummary}
+          testId={`functions-${component.name}`}
+        />
+      </PageRows>
 
       {/*
        * The one dialog holding state of its own, so the one with something to discard. The draft is
@@ -565,6 +561,6 @@ function ComponentDetail({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </PageShell>
+    </>
   );
 }

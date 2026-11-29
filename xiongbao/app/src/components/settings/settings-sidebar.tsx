@@ -5,7 +5,6 @@ import {
   IconChecks,
   IconDevices,
   IconKey,
-  IconLayoutGrid,
   IconLink,
   IconLock,
   IconSchool,
@@ -43,8 +42,7 @@ export type SettingsTopic = {
 };
 
 /*
- * 七个话题照设计稿 §5.2。未完成的话题暂时仍指旧页（§9）：员工与模型 → /capabilities/models，
- * 连接与技能 → /connections，团队管理 → /admin；搬完一个话题就把它的地址改到新页。
+ * 七个话题照设计稿 §5.2。未完成的话题暂时仍指旧页（§9）：连接与技能 → /connections，团队管理 → /admin；搬完一个话题就把它的地址改到新页。
  */
 const TOPICS: SettingsTopic[] = [
   {
@@ -63,8 +61,7 @@ const TOPICS: SettingsTopic[] = [
     id: "models",
     title: "员工与模型",
     icon: IconSparkles,
-    linkOptions: { to: "/capabilities/models" },
-    owns: ["/settings/models"],
+    linkOptions: { to: "/settings/models" },
   },
   {
     id: "approvals",
@@ -123,11 +120,6 @@ const LEGACY_TAIL: LegacyItem[] = [
     linkOptions: { to: "/settings/learning" },
   },
   { title: "密码", icon: IconKey, linkOptions: { to: "/settings/passwords" } },
-  {
-    title: "组件展示",
-    icon: IconLayoutGrid,
-    linkOptions: { to: "/settings/components-gallery" },
-  },
   {
     title: "密钥",
     icon: IconLock,

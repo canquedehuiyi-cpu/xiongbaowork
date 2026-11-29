@@ -106,6 +106,51 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     to: "/settings/approvals/what-if",
     search: ["action"],
   },
+  // 员工与模型（Task 19）：能力 › 模型库与管理 › 模型提供方都并进 /settings/models。
+  {
+    id: "U33",
+    from: "/capabilities/models",
+    to: "/settings/models",
+    hash: "model-library",
+  },
+  {
+    id: "U34",
+    from: "/admin/providers",
+    to: "/settings/models",
+    hash: "team-models",
+  },
+  // 界面组件与试验台（Task 20）：设置 › 组件展示、能力 › 组件、管理 › 界面组件与试验台并进 员工与模型 之下。
+  // 能力页那一份带的 `?q=` 搜索词不带走：新的列表页没有搜索框。
+  {
+    id: "U36",
+    from: "/settings/components-gallery/$name",
+    to: "/settings/models/components/$name",
+  },
+  {
+    id: "U35",
+    from: "/settings/components-gallery",
+    to: "/settings/models/components",
+  },
+  {
+    id: "U37",
+    from: "/capabilities/components",
+    to: "/settings/models/components",
+  },
+  {
+    id: "U39",
+    from: "/admin/components/$name",
+    to: "/settings/models/components/$name",
+  },
+  {
+    id: "U38",
+    from: "/admin/components",
+    to: "/settings/models/components",
+  },
+  {
+    id: "U40",
+    from: "/admin/playground",
+    to: "/settings/models/playground",
+  },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

@@ -236,6 +236,71 @@ export function createEnterpriseGate(
 }
 
 /**
+ * Which model a run of this Bot will speak before it starts, and whether the allowlist lets it.
+ *
+ * The half of {@link governRun} that decides, with nothing written: the run gate calls it before every
+ * browser run, and the read-only readiness route (agents/readiness.ts) calls it to say whether a
+ * coworker can be given work, so the two cannot disagree. A built-in Bot answers on the model bound
+ * to it, else on the person's pick for this conversation, else on the deployment's. A remote Bot
+ * chooses its own model, so there is nothing to judge before its run: `model` is undefined and
+ * `allowed` is true, as the gate lets the run start and judges what it streams.
+ */
+export type RunModelJudgment = {
+  builtIn: boolean;
+  /** 内置员工这次会用的模型（provider/model）；远程员工 undefined */
+  model: string | undefined;
+  source: "bound" | "configured";
+  allowed: boolean;
+};
+
+export async function judgeRunModel(
+  controls: NonNullable<ReturnType<typeof enterpriseControls>>,
+  actorId: string,
+  agentId: string,
+  threadId: string | null,
+): Promise<RunModelJudgment> {
+  return (await judge(controls, actorId, agentId, threadId)).judgment;
+}
+
+/** {@link judgeRunModel}, and the allowlist it read, which the gate also needs for a remote stream. */
+async function judge(
+  controls: NonNullable<ReturnType<typeof enterpriseControls>>,
+  actorId: string,
+  agentId: string,
+  threadId: string | null,
+) {
+  let builtIn = false;
+  let bound: string | null = null;
+  try {
+    const [row] = await controls.deps.database
+      .select({ type: agents.type })
+      .from(agents)
+      .where(eq(agents.id, agentId))
+      .limit(1);
+    builtIn = row?.type === "built_in";
+    if (builtIn) bound = await boundModelName(controls.deps.database, agentId);
+  } catch {
+    builtIn = false;
+    bound = null;
+  }
+  const allowlist = controls.snapshot()?.settings.modelAllowlist;
+  const isAllowed = (model: string) =>
+    !allowlist?.enabled || allowlist.models.includes(model);
+  // A built-in Bot answers on the model bound to it, else on the person's pick for this
+  // conversation, else on the deployment's.
+  const model = builtIn
+    ? (bound ?? (await builtInModelFor(controls.deps, actorId, threadId)))
+    : undefined;
+  const judgment: RunModelJudgment = {
+    builtIn,
+    model,
+    source: bound ? "bound" : "configured",
+    allowed: model ? isAllowed(model) : true,
+  };
+  return { judgment, isAllowed, allowlist };
+}
+
+/**
  * The model allowlist, and one usage row per run with the model that served it.
  *
  * A built-in Bot runs on the deployment's configured model, so it is known before the run and a model
@@ -269,31 +334,14 @@ async function governRun(
   const inFrame = <T>(work: () => T): T =>
     tenant === undefined ? work() : runAsTenant(tenant, work);
 
-  let builtIn = false;
-  let bound: string | null = null;
-  try {
-    const [row] = await controls.deps.database
-      .select({ type: agents.type })
-      .from(agents)
-      .where(eq(agents.id, agentId))
-      .limit(1);
-    builtIn = row?.type === "built_in";
-    if (builtIn) bound = await boundModelName(controls.deps.database, agentId);
-  } catch {
-    builtIn = false;
-    bound = null;
-  }
-  const allowlist = controls.snapshot()?.settings.modelAllowlist;
-  const isAllowed = (model: string) =>
-    !allowlist?.enabled || allowlist.models.includes(model);
-  // A built-in Bot answers on the model bound to it, else on the person's pick for this
-  // conversation, else on the deployment's.
-  const configured = builtIn
-    ? (bound ?? (await builtInModelFor(controls.deps, actor.id, threadId)))
-    : undefined;
-  const configuredSource: "configured" | "bound" = bound
-    ? "bound"
-    : "configured";
+  const { judgment, isAllowed, allowlist } = await judge(
+    controls,
+    actor.id,
+    agentId,
+    threadId,
+  );
+  const configured = judgment.model;
+  const configuredSource = judgment.source;
 
   const record = (
     model: string,
@@ -319,7 +367,7 @@ async function governRun(
         ),
       );
 
-  if (configured && !isAllowed(configured)) {
+  if (configured && !judgment.allowed) {
     await record(configured, configuredSource, false);
     await recordAuditEvent(controls.deps.auditStore, {
       eventType: "model.refused",

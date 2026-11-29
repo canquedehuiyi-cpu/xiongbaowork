@@ -59,6 +59,13 @@ export function managePaths(edition: "team" | "personal") {
         linkOptions({ to: "/settings/approvals/describe" }),
       boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
       whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
+      // 「使用员工」的开关：个人版没有管理页，回到设置。
+      capabilities: () => linkOptions({ to: "/settings" }),
+      // 员工与模型里的模型库；个人版没有团队的模型，「去允许」也落在模型库。
+      modelLibrary: () =>
+        linkOptions({ to: "/settings/models", hash: "model-library" }),
+      providers: () =>
+        linkOptions({ to: "/settings/models", hash: "model-library" }),
       /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
       deploymentName: productName(),
       /** Which edition these paths are for, for the sentences that differ beyond a name. */
@@ -102,6 +109,13 @@ export function managePaths(edition: "team" | "personal") {
       linkOptions({ to: "/settings/approvals/describe" }),
     boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
     whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
+    // 能力开关（使用员工等）今天在 /admin/permissions；团队页建好后改这一处。
+    capabilities: () => linkOptions({ to: "/admin/permissions" }),
+    // 员工与模型里的模型库，和团队的模型一节（提供方、允许的模型）；锚点与 U33、U34 一致。
+    modelLibrary: () =>
+      linkOptions({ to: "/settings/models", hash: "model-library" }),
+    providers: () =>
+      linkOptions({ to: "/settings/models", hash: "team-models" }),
     deploymentName: "本部署",
     edition: "team" as const,
   };

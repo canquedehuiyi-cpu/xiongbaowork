@@ -11,19 +11,19 @@ import { cleanup, render, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { ConnectorsTab } from "@/components/resources/capability-tabs";
 import { authKeys } from "@/lib/auth/queries";
-import type { ComponentRecord } from "@/lib/components/queries";
 import type { InstallListing, PluginsPage } from "@/lib/plugins/queries";
 import { capabilitiesRouter } from "./capabilities-router";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * Stories E1 and E4 (D08): the zones — models (E4), skills (the person's own and the deployment's),
- * connectors with their grant and account state, knowledge bases, memory sources and components —
+ * Stories E1 and E4 (D08): the zones — skills (the person's own and the deployment's),
+ * connectors with their grant and account state, knowledge bases and memory sources —
  * each fail on their own. M5b 起它们是「能力」的各个页签（`/capabilities/*`，照上游）；连接器搬到了「连接」页
  * （`/connections`），那一页 import 的就是这里单独画出来的 `ConnectorsTab`。
  *
  * Every zone is drawn from a fake `fetch` keyed by path; a path in `fail` answers 500, so a failure
- * is asserted as that tab's own alert while the other tabs still show their rows.
+ * is asserted as that tab's own alert while the other tabs still show their rows. 模型库不再是能力的页签
+ * （设置 › 员工与模型，A54），它读不到时的报错在 `settings-models.test.tsx` 里测；组件也不是（A56），它读不到时的样子在 `settings-components.test.tsx` 里测。
  */
 let registeredHere = false;
 beforeAll(() => {
@@ -146,21 +146,6 @@ const listings: InstallListing[] = [
   { kind: "mcp", ref: "standup", listedAt: null },
 ];
 
-const component: ComponentRecord = {
-  name: "showTable",
-  title: "Table",
-  kind: "builtin",
-  draftDescription: "",
-  publishedDescription: null,
-  published: true,
-  publishedAt: null,
-  updatedBy: null,
-  updatedAt: "2026-11-01T00:00:00.000Z",
-  hasUnpublishedChanges: false,
-  withheldFrom: [],
-  functions: [],
-};
-
 const notebook = (id: string, title: string) => ({
   id,
   title,
@@ -177,21 +162,6 @@ const binding = (notebookId: string, agentId: string) => ({
 });
 
 const responses: Record<string, () => unknown> = {
-  "/api/models": () => ({
-    models: [
-      {
-        id: "m1",
-        provider: "openai",
-        baseUrl: null,
-        modelName: "gpt-6",
-        label: null,
-        enabled: true,
-        updatedAt: "2026-11-01T00:00:00.000Z",
-        coworkers: 2,
-      },
-    ],
-    templates: [],
-  }),
   "/api/plugins": () => page,
   "/api/plugins/listings": () => ({ listings }),
   "/api/plugins/connections": () => ({
@@ -232,7 +202,6 @@ const responses: Record<string, () => unknown> = {
       },
     ],
   }),
-  "/api/components": () => ({ components: [component] }),
   // The 项目 zone (story RES2) starts from the person's machines; none here.
   "/api/devices": () => ({ devices: [] }),
   /*
@@ -285,20 +254,16 @@ function draw({ fail = [], tab }: { fail?: string[]; tab: string }) {
 
 /** Where each zone is now: its tab of 能力. */
 const ADDRESS: Record<string, string> = {
-  models: "/capabilities/models",
   skills: "/capabilities/skills",
   knowledge: "/capabilities/knowledge",
   sources: "/capabilities/memory",
-  components: "/capabilities/components",
 };
 
 /** The name of each zone's content region. */
 const LABEL: Record<string, string> = {
-  models: "模型库",
   skills: "技能",
   knowledge: "知识库",
   sources: "记忆与信息源",
-  components: "组件",
   connectors: "连接器",
 };
 
@@ -343,12 +308,6 @@ const healthy: Record<
   string,
   { tab: string; check: (view: View) => Promise<void> }
 > = {
-  模型: {
-    tab: "models",
-    check: async (view) => {
-      await (await panel(view)).findByText("gpt-6 · OpenAI");
-    },
-  },
   技能: {
     tab: "skills",
     check: async (view) => {
@@ -374,12 +333,6 @@ const healthy: Record<
     tab: "sources",
     check: async (view) => {
       await (await panel(view)).findByText("飞书文档同步");
-    },
-  },
-  组件: {
-    tab: "components",
-    check: async (view) => {
-      await (await panel(view)).findByText("数据表格");
     },
   },
 };
@@ -524,7 +477,6 @@ test("knowledge bases say how many employees each is authorised to; the memory s
  * names its own loss — 「读不到技能」, not a bare 「读不到」 that any alert on the page would match.
  */
 const failures: { path: string; down: Record<string, string> }[] = [
-  { path: "/api/models", down: { 模型: "读不到模型库" } },
   // Skills and connectors are both drawn from `/api/plugins`, so that read failing is both tabs'.
   {
     path: "/api/plugins",
@@ -532,7 +484,6 @@ const failures: { path: string; down: Record<string, string> }[] = [
   },
   { path: "/api/knowledge/notebooks", down: { 知识库: "读不到知识库" } },
   { path: "/api/memory/sources", down: { 信息源: "读不到信息源" } },
-  { path: "/api/components", down: { 组件: "读不到组件" } },
 ];
 
 for (const { path, down } of failures) {
@@ -608,7 +559,6 @@ test("a person with no skills, connectors or bases sees each tab say so rather t
 
 test("each tab reads its own endpoints, the knowledge tab one detail per base", async () => {
   const expected: Record<string, string[]> = {
-    models: ["/api/models"],
     skills: ["/api/plugins", "/api/agents"],
     connectors: ["/api/plugins", "/api/plugins/connections"],
     knowledge: [
@@ -617,7 +567,6 @@ test("each tab reads its own endpoints, the knowledge tab one detail per base", 
       "/api/knowledge/notebooks/nb-2",
     ],
     sources: ["/api/memory/sources"],
-    components: ["/api/components"],
   };
   for (const [tab, paths] of Object.entries(expected)) {
     const { requested } = draw({ tab });

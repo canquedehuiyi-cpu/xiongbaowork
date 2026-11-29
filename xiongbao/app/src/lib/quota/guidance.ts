@@ -10,11 +10,18 @@ import { type QuotaErrorDetails, RequestError } from "@/lib/client";
  */
 
 /** The screens that free a slot. Every one is a registered route in `routeTree.gen.ts`. */
-/** M5b：员工列表在 /bots、电脑与设备在设置里自己的分区、模型库是「能力」的一个页签。 */
+/** 员工列表在 /bots、电脑与设备在设置里自己的分区、模型库是 设置 › 员工与模型 的一节（`hash`）。 */
 export type QuotaCleanupHref =
   | "/bots"
   | "/settings/devices"
-  | "/capabilities/models";
+  | "/settings/models";
+
+/** 去腾名额的那一页，和页上的那一节（没有就落在页顶）。 */
+type QuotaCleanup = Readonly<{
+  href: QuotaCleanupHref;
+  hash?: string;
+  label: string;
+}>;
 
 export type QuotaGuidance = Readonly<{
   metric: QuotaErrorDetails["metric"];
@@ -29,14 +36,14 @@ export type QuotaGuidance = Readonly<{
    */
   upgradeHref: "/settings/plans";
   /** Absent when nothing can be deleted to make room — a monthly tally only resets. */
-  cleanup?: Readonly<{ href: QuotaCleanupHref; label: string }>;
+  cleanup?: QuotaCleanup;
 }>;
 
 type MetricCopy = Readonly<{
   label: string;
   title: string;
   hint: string;
-  cleanup?: Readonly<{ href: QuotaCleanupHref; label: string }>;
+  cleanup?: QuotaCleanup;
 }>;
 
 const COPY: Readonly<Record<QuotaErrorDetails["metric"], MetricCopy>> = {
@@ -62,7 +69,11 @@ const COPY: Readonly<Record<QuotaErrorDetails["metric"], MetricCopy>> = {
     label: "自定义模型",
     title: "当前套餐不支持更多自定义模型",
     hint: "从模型库删除不再使用的模型即可腾出名额，或升级套餐获得更多名额。",
-    cleanup: { href: "/capabilities/models", label: "管理模型库" },
+    cleanup: {
+      href: "/settings/models",
+      hash: "model-library",
+      label: "管理模型库",
+    },
   },
   tasksPerMonth: {
     label: "本月任务",

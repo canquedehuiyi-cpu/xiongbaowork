@@ -289,7 +289,8 @@ const APPS: readonly (readonly [string, string])[] = [
 ];
 
 const ADMIN: readonly (readonly [string, string])[] = [
-  ["模型与套餐", "/admin/providers"],
+  // A16：改名员工与模型，落到团队的模型一节。
+  ["员工与模型", "/settings/models#team-models"],
   ["审计记录", "/settings/approvals/audit"],
   ["平台设置", "/admin/platform"],
 ];

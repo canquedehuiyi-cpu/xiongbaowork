@@ -37,6 +37,11 @@ export const modelRegistry = pgTable(
     /** The model's context window in tokens (0216): the sidebar's usage bar divides by it. Null: unknown. */
     contextWindow: integer("context_window"),
     enabled: boolean("enabled").notNull().default(true),
+    /** The latest test (0002): when, whether it passed, the HTTP status, one line of why. Never a body or a key. */
+    lastTestAt: timestamp("last_test_at", { withTimezone: true }),
+    lastTestOk: boolean("last_test_ok"),
+    lastTestStatus: integer("last_test_status"),
+    lastTestReason: text("last_test_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -48,6 +53,10 @@ export const modelRegistry = pgTable(
     check(
       "model_registry_context_window_positive",
       sql`${table.contextWindow} > 0`,
+    ),
+    check(
+      "model_registry_last_test_reason_short",
+      sql`char_length(${table.lastTestReason}) <= 200`,
     ),
     uniqueIndex("model_registry_tenant_model_idx").on(
       table.tenantId,

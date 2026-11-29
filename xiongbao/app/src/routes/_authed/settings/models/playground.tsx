@@ -1,6 +1,7 @@
 import { OpenGenerativeUIActivityRenderer } from "@copilotkit/react-core/v2";
+import { IconChevronLeft } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
 import { Button } from "@/components/ui/button";
@@ -25,12 +26,14 @@ import {
   type SandboxedRecord,
   sandboxedListQueryOptions,
 } from "@/lib/sandboxed/queries";
+import { guardSubpage } from "@/lib/settings/audience";
 
 /**
  * Browser-authored components are edited as drafts, previewed in the production sandbox renderer,
  * and used by conversations only after publishing.
  */
-export const Route = createFileRoute("/_authed/admin/playground")({
+export const Route = createFileRoute("/_authed/settings/models/playground")({
+  beforeLoad: guardSubpage("team-admin", "/settings/models"),
   component: PlaygroundPage,
 });
 
@@ -200,6 +203,13 @@ function PlaygroundPage() {
         <div className="flex items-start gap-2">
           <SidebarToggle className="-ml-2 shrink-0" />
           <div>
+            <Link
+              className="mb-1 inline-flex items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
+              to="/settings/models/components"
+            >
+              <IconChevronLeft className="size-4" />
+              界面组件
+            </Link>
             <h1 className="font-semibold text-2xl tracking-tight">试验台</h1>
             <p className="mt-1 max-w-prose text-pretty text-muted-foreground text-sm leading-relaxed">
               在这里写组件，不用重新部署就能发布。你编辑的是草稿；对话里只会画出已发布的版本。

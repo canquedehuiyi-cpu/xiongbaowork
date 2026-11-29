@@ -33,4 +33,11 @@ export const SETTING_KEYS: readonly string[] = [
   "enterprise.actionRecording",
   "network.policy.organization",
   "enterprise.inactiveComputerDays",
+  // 员工与模型（Task 19）。唯一的白名单开关「只用允许的模型」写 `modelAllowlist.enabled`，记在
+  // `enterprise.modelAllowlist`；打开允许的模型对话框的那一行写 `modelAllowlist.models`，按它写的数据
+  // 叫 `enterprise.modelAllowlist.models`（§5.1.5，同 actionKinds 的子键）。
+  "enterprise.modelAllowlist",
+  "enterprise.modelAllowlist.models",
+  // 模型库的「接入」：人人都有，两个版本都有。
+  "models.library",
 ];

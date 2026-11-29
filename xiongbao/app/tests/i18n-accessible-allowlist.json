@@ -170,7 +170,7 @@
     "reason": "example-value: 元数据片段示例"
   },
   {
-    "file": "app/src/routes/_authed/admin/playground.tsx",
+    "file": "app/src/routes/_authed/settings/models/playground.tsx",
     "text": "refund_card",
     "reason": "example-value: 工具名示例"
   },

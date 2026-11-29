@@ -1,9 +1,12 @@
-import { IconPlus } from "@tabler/icons-react";
+import { IconCloud, IconCube, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
+import { Fragment, useId, useState } from "react";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import { QueryError } from "@/components/layout/query-error";
+import { CARD_FACE } from "@/components/resources/resource-kit";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,6 +14,7 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import {
@@ -20,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   connectModelMutationOptions,
@@ -36,55 +41,69 @@ import {
   PROVIDER_NAMES,
   poolChoiceName,
 } from "@/lib/models/queries";
+import { modelTestLine } from "@/lib/settings/status-words";
 import { formatTokens } from "@/lib/threads/sidebar";
 import { cn } from "@/lib/utils";
-import { CARD_FACE, SectionHead, TabEmpty } from "./resource-kit";
 
 /**
- * 能力与资源 › 模型库: the platform's experience models and the tenant's own library, moved out of the
- * single long page into their own tab (parity plan F4) with their behaviour unchanged.
+ * 员工与模型 › 模型库（`#model-library`，P07、P08）：平台体验模型（只读）和你自己的模型库，从能力 › 模型库
+ * 原样搬来。每行的连通测试结果读服务器记下的最近一次测试（`lastTest`），用有效状态的原因词（§5.5）；打开
+ * 页面不会测试，只有点「测试」才测。
  */
-export function ModelsTab() {
+export function ModelLibrarySection() {
   return (
-    <>
+    <SettingsSection
+      description="接入你自己的模型，并测试它连不连得上。平台提供的体验模型也列在这里。"
+      id="model-library"
+      title="模型库"
+    >
       <PlatformModelZone />
       <ModelZone />
-    </>
+    </SettingsSection>
   );
 }
 
-/** One zone of the tab: the section head (title, its one verb on the right), a line, the rows. */
+/**
+ * 模型库里的一块：小标题（右边是它唯一的动作）、一句说明、各行。小标题的间距照电脑与设备「团队的电脑」的
+ * 小标题：第一块紧跟节的描述（16px），第二块隔开 48px。
+ */
 function Zone({
   title,
   description,
   action,
+  first = false,
   children,
 }: {
   title: string;
   description: string;
   action?: ReactNode;
+  first?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="mt-[22px]">
-      <SectionHead aside={action} className="mb-[4px]" title={title} />
-      <p className="max-w-prose text-pretty text-[13px] text-muted-foreground leading-[1.6]">
+    <div data-slot="model-zone">
+      <div
+        className={cn(
+          "flex min-h-8 items-center justify-between gap-4",
+          first ? "mt-4" : "mt-12",
+        )}
+      >
+        <h3 className="font-medium text-sm">{title}</h3>
+        {action}
+      </div>
+      <p className="mt-1 max-w-prose text-pretty text-muted-foreground text-sm leading-relaxed">
         {description}
       </p>
       {children}
-    </section>
+    </div>
   );
 }
-
-/** A model's row: the workbench card face, name over its line, the verbs on the right. */
-const MODEL_ROW = cn(
-  CARD_FACE,
-  "px-[13px] py-[10px] dark:border-border [&_[data-slot=item-title]]:font-bold [&_[data-slot=item-title]]:text-[13px] [&_[data-slot=item-description]]:text-[12px]",
-);
 
 /**
  * The four states a list of anything has, said once rather than five times. A failed read is an
  * alert with a retry; a failed background refetch keeps the rows it already had under that alert.
+ * The rows sit in one `PageRows` card, divided by `Separator`s, like every other section on the page
+ * (one `Item` variant per page).
  */
 function ZoneRows({
   children,
@@ -106,16 +125,16 @@ function ZoneRows({
 }) {
   if (query.isPending) {
     return (
-      <div className="mt-[12px] flex flex-col gap-[9px]">
-        <Skeleton className="h-[60px] rounded-[13px]" />
-        <Skeleton className="h-[60px] w-2/3 rounded-[13px]" />
+      <div className="mt-4 flex flex-col gap-3">
+        <Skeleton className="h-14 rounded-[14px]" />
+        <Skeleton className="h-14 w-2/3 rounded-[14px]" />
       </div>
     );
   }
   return (
     <>
       {query.error ? (
-        <div className="mt-[12px]">
+        <div className="mt-4">
           <QueryError
             error={query.error}
             label={failure}
@@ -125,20 +144,26 @@ function ZoneRows({
         </div>
       ) : null}
       {query.data === undefined || empty ? null : (
-        <div className="mt-[12px] flex flex-col gap-[9px]">{children}</div>
+        <PageRows>{children}</PageRows>
       )}
     </>
   );
 }
 
 function ZoneEmpty({
+  icon,
   title,
   description,
 }: {
+  icon: ComponentType<{ className?: string }>;
   title: string;
   description: string;
 }) {
-  return <TabEmpty description={description} title={title} />;
+  return (
+    <PageEmpty icon={icon} title={title}>
+      {description}
+    </PageEmpty>
+  );
 }
 
 /**
@@ -164,8 +189,10 @@ function ModelZone() {
     <Zone
       action={
         <Button
+          data-setting-key="models.library"
           disabled={locked}
           onClick={() => setConnecting((open) => !open)}
+          size="sm"
           variant={connecting ? "outline" : "default"}
         >
           <IconPlus />
@@ -185,12 +212,16 @@ function ModelZone() {
         failure="读不到模型库"
         query={library}
       >
-        {models.map((model) => (
-          <ModelRow key={model.id} model={model} queryClient={queryClient} />
+        {models.map((model, index) => (
+          <Fragment key={model.id}>
+            {index > 0 ? <Separator /> : null}
+            <ModelRow model={model} queryClient={queryClient} />
+          </Fragment>
         ))}
       </ZoneRows>
       {!library.isPending && !library.error && models.length === 0 ? (
         <ZoneEmpty
+          icon={IconCube}
           description="每位员工都在用这个部署自带的模型回答。接入一个模型，才能给某位员工配上它自己的模型。"
           title="还没有接入任何模型"
         />
@@ -211,6 +242,7 @@ function PlatformModelZone() {
   const pool = library.data?.pool ?? [];
   return (
     <Zone
+      first
       description="平台提供并托管密钥的共享模型，套餐内可直接给员工使用，不需要你自己的 key。"
       title="平台体验模型"
     >
@@ -219,21 +251,28 @@ function PlatformModelZone() {
         failure="读不到平台体验模型"
         query={library}
       >
-        {pool.map((model) => (
-          <Item className={MODEL_ROW} key={model.id} variant="outline">
-            <ItemContent>
-              <ItemTitle>{poolChoiceName(model)}</ItemTitle>
-              <ItemDescription>
-                {model.available
-                  ? `有 ${model.coworkers} 位员工在它上面回答`
-                  : `暂不可用——平台还没有为它配置密钥（有 ${model.coworkers} 位员工绑定了它）`}
-              </ItemDescription>
-            </ItemContent>
-          </Item>
+        {pool.map((model, index) => (
+          <Fragment key={model.id}>
+            {index > 0 ? <Separator /> : null}
+            <Item size="sm">
+              <ItemMedia variant="icon">
+                <IconCloud />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{poolChoiceName(model)}</ItemTitle>
+                <ItemDescription>
+                  {model.available
+                    ? `有 ${model.coworkers} 位员工在它上面回答`
+                    : `暂不可用——平台还没有为它配置密钥（有 ${model.coworkers} 位员工绑定了它）`}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
+          </Fragment>
         ))}
       </ZoneRows>
       {!library.isPending && !library.error && pool.length === 0 ? (
         <ZoneEmpty
+          icon={IconCloud}
           description="你的套餐目前没有可用的平台体验模型。"
           title="暂无平台体验模型"
         />
@@ -269,7 +308,7 @@ function ConnectForm({
 
   return (
     <form
-      className={cn(CARD_FACE, "mt-[12px] flex flex-col gap-3 p-[14px]")}
+      className={cn(CARD_FACE, "mt-4 flex flex-col gap-3 p-4")}
       onSubmit={(event) => {
         event.preventDefault();
         if (locked || !ready) return;
@@ -381,7 +420,7 @@ function ModelRow({
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
   const toggle = useMutation(setModelEnabledMutationOptions(queryClient));
-  const test = useMutation(testModelMutationOptions());
+  const test = useMutation(testModelMutationOptions(queryClient));
   const remove = useMutation(deleteModelMutationOptions(queryClient));
   const references = useMutation(modelReferencesMutationOptions());
   const [listed, setListed] = useState<string[] | null>(null);
@@ -392,21 +431,39 @@ function ModelRow({
     toggle.error,
   ].find((error): error is Error => error instanceof Error);
   const message = failure?.message ?? (failure ? "这件事没能完成。" : null);
+  /*
+   * 结果以服务器记下的为准：测完重读模型库就有新的 `lastTest`。不带这个字段的旧服务器，退回这一次测试的回答。
+   */
+  const tested = modelTestLine(
+    model.lastTest !== undefined
+      ? model.lastTest
+      : test.data
+        ? { ok: test.data.ok, status: null, reason: test.data.error ?? null }
+        : null,
+  );
 
   return (
-    <Item className={MODEL_ROW} variant="outline">
+    <Item size="sm">
+      <ItemMedia variant="icon">
+        <IconCube />
+      </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle>{modelChoiceName(model)}</ItemTitle>
-        <ItemDescription>
+        <ItemDescription className="line-clamp-none">
           {model.enabled
             ? `有 ${model.coworkers} 位员工在它上面回答`
             : "已停用——绑定到它的员工都用这个部署自带的模型回答"}
-          {test.data ? (
-            <span className="block">
-              {test.data.ok
-                ? "连接测试通过。"
-                : `连接测试失败：${test.data.error ?? "服务商拒绝了这次请求"}`}
-            </span>
+          <span
+            className={cn(
+              "block",
+              tested.tone === "blocked" ? "text-destructive" : null,
+            )}
+            data-slot="model-test"
+          >
+            {tested.text}
+          </span>
+          {tested.detail ? (
+            <span className="block">{tested.detail}</span>
           ) : null}
           {listed?.length ? (
             <span className="block">{listed.join(", ")}</span>
@@ -424,7 +481,11 @@ function ModelRow({
           size="sm"
           variant="outline"
         >
-          {test.isPending ? "正在测试…" : "测试"}
+          {test.isPending
+            ? "正在测试…"
+            : tested.next?.action === "retest"
+              ? tested.next.label
+              : "测试"}
         </Button>
         <Button
           disabled={toggle.isPending}

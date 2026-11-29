@@ -6128,6 +6128,8 @@ await startupLifecycle.run(async (startup) => {
         database,
         direct: (actor, agentId) => channelStore.direct(actor, agentId),
       },
+      // Whether each coworker can be given work now, by the run gate's own judgment; read-only.
+      readiness: { database },
       // 员工此刻: the same pause row and running tasks the per-Bot reads use, for a batch at once;
       // an external employee whose computer cannot be reached anywhere is offline.
       presence: {

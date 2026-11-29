@@ -34,6 +34,19 @@ const lookup = async (hostname: string) =>
       : [{ address: "93.184.216.34", family: 4 }];
 
 describe("the probe", () => {
+  test("probe 把 HTTP 状态一起返回", async () => {
+    const answer = await probe("openai", null, "m", "k", {
+      lookup,
+      fetchImpl: recordingFetch(() => new Response("{}", { status: 503 })).impl,
+    });
+    expect(answer).toMatchObject({ ok: false, status: 503 });
+    const passed = await probe("openai", null, "m", "k", {
+      lookup,
+      fetchImpl: recordingFetch(() => new Response("{}", { status: 200 })).impl,
+    });
+    expect(passed).toMatchObject({ ok: true, status: 200 });
+  });
+
   test("google's key travels in a header, never in the URL", async () => {
     const network = recordingFetch(() => new Response("{}", { status: 200 }));
     const answer = await probe("google", null, "gemini-9", "AIza-secret-key", {
@@ -188,7 +201,7 @@ describe("the probe", () => {
       "sk-custom-secret",
       { lookup, fetchImpl: network.impl },
     );
-    expect(answer).toEqual({ ok: true });
+    expect(answer).toEqual({ ok: true, status: 200 });
     expect(network.calls).toHaveLength(1);
     expect(network.calls[0]?.headers.get("authorization")).toBe(
       "Bearer sk-custom-secret",

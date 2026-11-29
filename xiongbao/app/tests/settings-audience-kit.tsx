@@ -128,10 +128,53 @@ const ENTERPRISE = {
   otel: { configured: false },
   actionRecordRetentionDays: 30,
 };
+/** 受众读的两条：按 `AudienceName` 回答，`StubOptions.reads` 盖不掉。 */
+const AUDIENCE_READS = new Set(["/api/me", "/api/capabilities"]);
+
+/** 员工与模型 › 团队的模型读的两样：提供方列出的模型（团队版：管理员从中允许）、最近 30 天的用量。 */
+const AVAILABLE_MODELS = {
+  provider: "openai",
+  source: "openai",
+  exposure: "allowed",
+  default: "gpt-5.6-terra",
+  listed: true,
+  models: [
+    { id: "gpt-6-sol", label: "GPT-6 Sol", vendor: "openai" },
+    { id: "gpt-5.6-terra", label: "GPT-5.6 Terra", vendor: "openai" },
+  ],
+};
+const MODEL_USAGE = {
+  days: 30,
+  summary: [
+    {
+      model: "openai/gpt-5.6-terra",
+      source: "configured",
+      runs: 14,
+      refused: 1,
+      people: 2,
+      lastUsedAt: "2026-11-07T04:21:42.051Z",
+    },
+  ],
+  recent: [],
+};
 const EXTRA_READS: Record<string, unknown> = {
   "/api/computers/fleet": FLEET,
   "/api/host-access": HOST_ACCESS,
   "/api/admin/enterprise": ENTERPRISE,
+  "/api/model-catalogue/available": AVAILABLE_MODELS,
+  "/api/admin/enterprise/models/usage": MODEL_USAGE,
+};
+
+/**
+ * 单个测试自己加的回答和记账：`reads` 按路径名回答 GET（先于夹具；值是函数时调用它，返回一个 `Response`，
+ * 用来造失败），`seen` 记下每个请求的「方法 路径名」。
+ *
+ * 受众由 `/api/me` 与 `/api/capabilities` 决定，这两条**不能**用 `reads` 改：写了也不生效，一律按受众回答，
+ * 测试不会悄悄绕开受众。要另一种受众，换 `AudienceName`。
+ */
+export type StubOptions = {
+  reads?: Record<string, unknown>;
+  seen?: string[];
 };
 
 export class OfflineWebSocket extends EventTarget {
@@ -153,7 +196,10 @@ export class OfflineWebSocket extends EventTarget {
  * `localEvaluation` 按受众改写；`unknown-edition` = 管理员 + 能力接口 500。夹具没有的请求回 404。
  * 用完由测试自己还原 `fetch`。
  */
-export function stubFetchFor(audience: AudienceName): void {
+export function stubFetchFor(
+  audience: AudienceName,
+  options: StubOptions = {},
+): void {
   const original = globalThis.fetch;
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -163,6 +209,18 @@ export function stubFetchFor(audience: AudienceName): void {
       );
       const method =
         init?.method ?? (input instanceof Request ? input.method : "GET");
+      options.seen?.push(`${method.toUpperCase()} ${url.pathname}`);
+      if (
+        method.toUpperCase() === "GET" &&
+        options.reads &&
+        url.pathname in options.reads &&
+        !AUDIENCE_READS.has(url.pathname)
+      ) {
+        const answer = options.reads[url.pathname];
+        return typeof answer === "function"
+          ? (answer as () => Response)()
+          : Response.json(answer);
+      }
       if (
         method.toUpperCase() === "GET" &&
         url.pathname === "/api/capabilities"
@@ -221,8 +279,9 @@ export function stubFetchFor(audience: AudienceName): void {
 export async function renderAt(
   href: string,
   audience: AudienceName,
+  options: StubOptions = {},
 ): Promise<{ container: HTMLElement; finalHref: () => string }> {
-  stubFetchFor(audience);
+  stubFetchFor(audience, options);
   const router = createRouter({
     routeTree,
     context: { queryClient },

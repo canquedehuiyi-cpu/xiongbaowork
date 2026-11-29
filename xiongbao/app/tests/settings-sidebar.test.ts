@@ -51,7 +51,7 @@ describe("设置侧栏的七个话题", () => {
     const to = (id: string) =>
       settingsTopics(admin).find((t) => t.id === id)?.linkOptions;
     expect(to("account")).toEqual({ to: "/settings" });
-    expect(to("models")).toEqual({ to: "/capabilities/models" });
+    expect(to("models")).toEqual({ to: "/settings/models" });
     expect(to("approvals")).toEqual({ to: "/settings/approvals" });
     expect(to("connections")).toEqual({ to: "/connections" });
     expect(to("devices")).toEqual({ to: "/settings/devices" });
@@ -101,18 +101,13 @@ describe("套餐与用量、关于、部署设置、电脑不再是侧栏项", (
 });
 
 describe("过渡分组", () => {
-  test("团队版是 学习、密码、组件展示", () => {
-    expect(legacyTail(admin).map((i) => i.title)).toEqual([
-      "学习",
-      "密码",
-      "组件展示",
-    ]);
+  test("团队版是 学习、密码（组件展示已搬进员工与模型 › 界面组件）", () => {
+    expect(legacyTail(admin).map((i) => i.title)).toEqual(["学习", "密码"]);
   });
   test("个人版另有密钥、技能，密码叫已保存的登录（活动已搬进审批与安全，叫审计记录）", () => {
     expect(legacyTail(personal).map((i) => i.title)).toEqual([
       "学习",
       "已保存的登录",
-      "组件展示",
       "密钥",
       "技能",
     ]);
