@@ -55,6 +55,28 @@ import { newId } from "../../../../lib/new-id";
 /** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
 const AGENT_NOT_FOUND = "Couldn't find that Bot.";
 
+/**
+ * A recipient a draft came back with whose Bot could not be read (a network failure, a 5xx; not a
+ * 404, which means it is gone). It stays in To: under this name, so the group is not quietly one
+ * short and a change to To: writes it back with the rest; nothing is sent while it is there. Only
+ * drawn as a chip: it is never offered to `@` and never sent to.
+ */
+type UnreadableRecipient = AgentProfile & { readonly unreadable: true };
+
+function unreadableRecipient(id: string): AgentProfile {
+  const placeholder = {
+    id,
+    name: "读不到的员工",
+    title: "",
+    unreadable: true,
+  } as unknown as UnreadableRecipient;
+  return placeholder;
+}
+
+function isUnreadable(profile: AgentProfile): boolean {
+  return (profile as Partial<UnreadableRecipient>).unreadable === true;
+}
+
 export const Route = createFileRoute("/_authed/_app/channel/new")({
   /*
    * The pending recipient's id, read as text whatever the router parsed it into (`searchText`):
@@ -210,25 +232,17 @@ function NewConversation({
   const waitingForUrlAgent =
     needsUrlAgentDetail && detailPending && !detailError;
   const urlAgentDetailFailed = needsUrlAgentDetail && detailError && !fetched;
-  const loadError =
-    rosterError && profiles === undefined
-      ? "读不到员工列表。"
-      : urlAgentDetailFailed
-        ? /*
-           * The server's 404 sentence (agents/routes.ts `mapStoreError`) means this person cannot see
-           * the Bot: a shared Team Bot link lands here once it is unpublished or undescribed. Any
-           * other failure is a load that can be retried, and says so.
-           */
-          detailFailure?.message === AGENT_NOT_FOUND
-          ? "你用不了这位员工。它可能还没发布、没有共享给你，或者还没写好说明。"
-          : "读不到这位员工。"
-        : null;
   /*
    * Back to a draft this page left (终审 #17): the To: field it was left with, read once on arrival. Only
    * while it still starts with the URL's Bot, the one that is always written with it. Each is looked up
    * the way the URL's one is: in the roster, or read on its own when the roster does not list it (a Bot
-   * made from the picker that the roster has not caught up with, a hidden one). One that is gone or a
-   * preset original is left out.
+   * made from the picker that the roster has not caught up with, a hidden one).
+   *
+   * Nobody is dropped on the way back (cards review, Important #1). Until every one has been read the
+   * page draws nothing, as it does while the roster loads: no send, no change to To: that would write
+   * a short list back, and the chips arrive together rather than the group's title changing as they
+   * come. One that is gone (404) or a preset original is left out; one that could not be read stays,
+   * as `unreadableRecipient`, and holds the message until it is read or taken out.
    */
   const [returning] = useState(() =>
     agent && returningTo?.[0] === agent ? returningTo : undefined,
@@ -242,12 +256,41 @@ function NewConversation({
       retry: false,
     })),
   });
-  const returned = returning?.flatMap((id, index) => {
-    const profile =
-      offered?.find((entry) => entry.id === id) ??
-      returningDetails[index]?.data;
-    return profile && profile.id === id && offerable(profile) ? [profile] : [];
-  });
+  const returnedStates = returning?.map(
+    (
+      id,
+      index,
+    ):
+      | { state: "ready"; profile: AgentProfile }
+      | { state: "gone" | "waiting" }
+      | { state: "unreadable"; id: string } => {
+      const listedHere = profiles?.find((profile) => profile.id === id);
+      if (listedHere)
+        return offerable(listedHere)
+          ? { state: "ready", profile: listedHere }
+          : { state: "gone" };
+      const detail = returningDetails[index];
+      if (detail?.data)
+        return detail.data.id === id && offerable(detail.data)
+          ? { state: "ready", profile: detail.data }
+          : { state: "gone" };
+      if (detail?.error)
+        return detail.error.message === AGENT_NOT_FOUND
+          ? { state: "gone" }
+          : { state: "unreadable", id };
+      return { state: "waiting" };
+    },
+  );
+  const restoring =
+    profiles !== undefined &&
+    (returnedStates?.some((entry) => entry.state === "waiting") ?? false);
+  const returned = returnedStates?.flatMap((entry) =>
+    entry.state === "ready"
+      ? [entry.profile]
+      : entry.state === "unreadable"
+        ? [unreadableRecipient(entry.id)]
+        : [],
+  );
   /**
    * Employees picked in the To: field, in the order they will answer; until one is picked, the ones
    * this entry was left with, or else the URL's one.
@@ -255,6 +298,22 @@ function NewConversation({
   const [picked, setPicked] = useState<AgentProfile[] | null>(null);
   const selected =
     picked ?? (returned?.length ? returned : chosen ? [chosen] : []);
+  const holdsUnreadable = selected.some(isUnreadable);
+  const loadError =
+    rosterError && profiles === undefined
+      ? "读不到员工列表。"
+      : urlAgentDetailFailed
+        ? /*
+           * The server's 404 sentence (agents/routes.ts `mapStoreError`) means this person cannot see
+           * the Bot: a shared Team Bot link lands here once it is unpublished or undescribed. Any
+           * other failure is a load that can be retried, and says so.
+           */
+          detailFailure?.message === AGENT_NOT_FOUND
+          ? "你用不了这位员工。它可能还没发布、没有共享给你，或者还没写好说明。"
+          : "读不到这位员工。"
+        : holdsUnreadable
+          ? "读不到这位员工。刷新页面再试，或者把它移出收件人。"
+          : null;
   const anchor = useComboboxAnchor();
   const recipients: Recipient[] = selected.map((profile) => ({
     id: profile.id,
@@ -281,7 +340,8 @@ function NewConversation({
 
   const submit = async (draft: ComposerDraft) => {
     const recipient = recipients[0];
-    if (!recipient || !canSend(recipients, draft.text)) return;
+    if (!recipient || holdsUnreadable || !canSend(recipients, draft.text))
+      return;
     if (group) {
       setError(null);
       try {
@@ -315,7 +375,7 @@ function NewConversation({
     }
   };
 
-  if (profiles === undefined && !rosterError) return null;
+  if ((profiles === undefined && !rosterError) || restoring) return null;
 
   return (
     <div className="flex h-full flex-col">
@@ -426,6 +486,9 @@ function NewConversation({
            * 写进这条历史要在读员工之前、同步做：成功页的「选模型并开始对话」先调这里，紧接着新开一条历史去员工
            * 设置（`setupHistory="push"`）。先把「原有收件人 + 新员工」整体写进这一条（地址里是第一位，历史
            * 状态里是全部），从员工设置返回时草稿原样带着他们（终审 #17）；等读完再写，就会把员工设置那条顶掉。
+           *
+           * 约定：下面的 navigate 必须在这个回调里同步排进历史，前面不能有 await。向导随后用
+           * `router.history.flush()` 把它先交给浏览器，flush 只交得出已经排进去的写入。
            */
           const to = selected.some((bot) => bot.id === agentId)
             ? selected
@@ -460,7 +523,9 @@ function NewConversation({
          * sent, so the people it is with are the ones picked here, and a first message can address
          * one of them as every later one can.
          */
-        agents={toAgentOptions(selected)}
+        agents={toAgentOptions(
+          selected.filter((profile) => !isUnreadable(profile)),
+        )}
         // Choosing a coworker answers the "To:" field, so the message is what remains: the caret
         // lands in the composer the moment a recipient exists, whether picked here or in the URL.
         // Not before: an empty To: keeps the caret, even though the composer below takes words.
