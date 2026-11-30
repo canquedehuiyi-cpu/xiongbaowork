@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { compile } from "tailwindcss";
+import { LIBRARY_SCOPE } from "../../scripts/brand/guard/words";
 
 /**
  * An interface a Bot draws inside a Card shows one frame in the conversation, not two.
@@ -159,7 +160,7 @@ async function open(
   // The agent SDK's stylesheet first, then the app's, as main.tsx imports them.
   await page.addStyleTag({
     content: readFileSync(
-      packageStylesheet("@copilotkit/react-core/v2/styles.css"),
+      packageStylesheet(`${LIBRARY_SCOPE}react-core/v2/styles.css`),
       "utf8",
     ),
   });

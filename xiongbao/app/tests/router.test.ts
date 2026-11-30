@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { LIBRARY_LOWER, LIBRARY_SCOPE } from "../../scripts/brand/guard/words";
 import { router } from "../src/router";
 import {
   routeBuildRollupOutputOptions,
@@ -89,7 +90,7 @@ test("does not manually chunk lazy content or dependencies", () => {
   ).toBeUndefined();
   expect(
     selectXiongBaoManualChunk(
-      "/repo/node_modules/.bun/@copilotkit+react-core@1.70.1/node_modules/@copilotkit/react-core/dist/index.js",
+      `/repo/node_modules/.bun/@${LIBRARY_LOWER}+react-core@1.70.1/node_modules/${LIBRARY_SCOPE}react-core/dist/index.js`,
     ),
   ).toBeUndefined();
   expect(
