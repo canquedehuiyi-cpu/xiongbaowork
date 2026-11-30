@@ -1,7 +1,7 @@
 import type { Message } from "@ag-ui/core";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import AgentOrb from "@/components/agents/orb/agent-orb";
 import { ChannelAvatar } from "@/components/channels/avatar";
@@ -54,6 +54,15 @@ import { newId } from "../../../../lib/new-id";
  */
 /** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
 const AGENT_NOT_FOUND = "Couldn't find that Bot.";
+
+/**
+ * How long a draft coming back waits for its recipients to be read before it is drawn anyway, with
+ * the ones still unread held as `unreadableRecipient` (cards re-review, M-B). A Bot's details are one
+ * small read that answers in well under a second; eight seconds is past a slow mobile connection, and
+ * about as long as a blank page can stay blank before it reads as broken. `client` has no deadline of
+ * its own, so without one a read that never answers would keep the page blank for good.
+ */
+const RESTORE_LIMIT_MS = 8_000;
 
 /**
  * A recipient a draft came back with whose Bot could not be read (a network failure, a 5xx; not a
@@ -243,6 +252,12 @@ function NewConversation({
    * a short list back, and the chips arrive together rather than the group's title changing as they
    * come. One that is gone (404) or a preset original is left out; one that could not be read stays,
    * as `unreadableRecipient`, and holds the message until it is read or taken out.
+   *
+   * Only the first restore blanks the page (cards re-review, M-A). Once it has been drawn, a read
+   * again (the network coming back, the detail invalidated) leaves the page and the message being
+   * written where they are: the recipient stays a placeholder until the read answers, and is swapped
+   * for the Bot then. And the first restore is given `RESTORE_LIMIT_MS`; one still unread by then is
+   * drawn as a placeholder too.
    */
   const [returning] = useState(() =>
     agent && returningTo?.[0] === agent ? returningTo : undefined,
@@ -281,23 +296,43 @@ function NewConversation({
       return { state: "waiting" };
     },
   );
-  const restoring =
+  const stillReading =
     profiles !== undefined &&
     (returnedStates?.some((entry) => entry.state === "waiting") ?? false);
-  const returned = returnedStates?.flatMap((entry) =>
+  /** The page has been drawn once since arriving, or the first restore ran out of time. */
+  const [restored, setRestored] = useState(false);
+  const restoring = stillReading && !restored;
+  useEffect(() => {
+    if (profiles !== undefined && !stillReading) setRestored(true);
+  }, [profiles, stillReading]);
+  useEffect(() => {
+    if (!restoring) return;
+    const limit = setTimeout(() => setRestored(true), RESTORE_LIMIT_MS);
+    return () => clearTimeout(limit);
+  }, [restoring]);
+  const returned = returnedStates?.flatMap((entry, index) =>
     entry.state === "ready"
       ? [entry.profile]
-      : entry.state === "unreadable"
-        ? [unreadableRecipient(entry.id)]
+      : entry.state === "unreadable" || entry.state === "waiting"
+        ? [unreadableRecipient(returning?.[index] ?? "")]
         : [],
   );
+  /** A returning recipient's Bot, once it has been read: what a placeholder for it is swapped for. */
+  const readBack = (id: string) => {
+    const index = returning?.indexOf(id) ?? -1;
+    const entry = index < 0 ? undefined : returnedStates?.[index];
+    return entry?.state === "ready" ? entry.profile : undefined;
+  };
   /**
    * Employees picked in the To: field, in the order they will answer; until one is picked, the ones
    * this entry was left with, or else the URL's one.
    */
   const [picked, setPicked] = useState<AgentProfile[] | null>(null);
-  const selected =
-    picked ?? (returned?.length ? returned : chosen ? [chosen] : []);
+  const selected = (
+    picked ?? (returned?.length ? returned : chosen ? [chosen] : [])
+  ).map((profile) =>
+    isUnreadable(profile) ? (readBack(profile.id) ?? profile) : profile,
+  );
   const holdsUnreadable = selected.some(isUnreadable);
   const loadError =
     rosterError && profiles === undefined

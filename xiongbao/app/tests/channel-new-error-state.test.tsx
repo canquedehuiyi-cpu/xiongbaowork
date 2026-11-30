@@ -18,7 +18,13 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as CreateAgentDialogModule from "@/components/agents/create-agent-dialog";
 import * as SidebarToggleModule from "@/components/layout/sidebar-toggle";
@@ -679,6 +685,182 @@ test("a returning recipient that could not be read (5xx) stays in To:, says so, 
     await expectMessageComposerDisabled(view, false);
     expect(view.queryByRole("alert", { hidden: true })).toBeNull();
   });
+});
+
+test("reading an unreadable recipient again leaves the page and the message being written in place", async () => {
+  let answer: () => Promise<Response> = SERVER_ERROR;
+  await withDetails({ "hidden-bot": () => answer() }, async () => {
+    const query = queryClientWithAgents([
+      GENERAL_ASSISTANT,
+      agent({ id: "second-bot", name: "Second Bot" }),
+    ]);
+    const view = await renderReturning(query, [
+      "general-assistant",
+      "hidden-bot",
+      "second-bot",
+    ]);
+    await waitFor(() => expect(toField(view)).toHaveLength(3));
+    // Taken out, the rest can be written to.
+    fireEvent.click(
+      view.getByRole("button", { hidden: true, name: "移除 读不到的员工" }),
+    );
+    await expectMessageComposerDisabled(view, false);
+    await typeDraft("for the two of you", view);
+    const editor = view.getByRole("textbox", { hidden: true, name: "消息" });
+
+    // The read goes again (the network is back, or the detail was invalidated) and is slow.
+    let release: () => void = () => {};
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        release = () =>
+          resolve(
+            NativeResponse.json({
+              agent: agent({ id: "hidden-bot", name: "Hidden Bot" }),
+            }),
+          );
+      });
+    await act(async () => {
+      void query.invalidateQueries({
+        queryKey: agentKeys.detail("hidden-bot"),
+      });
+    });
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(1),
+    );
+    await settleReactWork();
+    // Still the same composer, with the words in it, and To: as the person left it.
+    expect(editor.isConnected).toBe(true);
+    expect(view.getByRole("textbox", { hidden: true, name: "消息" })).toBe(
+      editor,
+    );
+    expect(editor.textContent).toBe("for the two of you");
+    expect(toField(view)).toEqual(["General Assistant", "Second Bot"]);
+
+    release();
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(0),
+    );
+    expect(editor.isConnected).toBe(true);
+    expect(editor.textContent).toBe("for the two of you");
+    // Taken out by the person, it stays out.
+    expect(toField(view)).toEqual(["General Assistant", "Second Bot"]);
+  });
+});
+
+test("a placeholder kept in To: is swapped for the Bot when a later read answers, without the page going blank", async () => {
+  let answer: () => Promise<Response> = SERVER_ERROR;
+  await withDetails({ "hidden-bot": () => answer() }, async () => {
+    const query = queryClientWithAgents([GENERAL_ASSISTANT]);
+    const view = await renderReturning(query, [
+      "general-assistant",
+      "hidden-bot",
+    ]);
+    await waitFor(() =>
+      expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]),
+    );
+    const editor = view.getByRole("textbox", { hidden: true, name: "消息" });
+
+    let release: () => void = () => {};
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        release = () =>
+          resolve(
+            NativeResponse.json({
+              agent: agent({ id: "hidden-bot", name: "Hidden Bot" }),
+            }),
+          );
+      });
+    await act(async () => {
+      void query.invalidateQueries({
+        queryKey: agentKeys.detail("hidden-bot"),
+      });
+    });
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(1),
+    );
+    await settleReactWork();
+    expect(editor.isConnected).toBe(true);
+    expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]);
+
+    release();
+    await waitFor(() =>
+      expect(toField(view)).toEqual(["General Assistant", "Hidden Bot"]),
+    );
+    expect(editor.isConnected).toBe(true);
+    expect(view.queryByRole("alert", { hidden: true })).toBeNull();
+    await expectMessageComposerDisabled(view, false);
+  });
+});
+
+test("a returning recipient whose read never answers is drawn as unreadable after the restore limit", async () => {
+  // The page's own limit on the first restore (`RESTORE_LIMIT_MS` in channel/new.tsx): eight seconds.
+  const RESTORE_LIMIT_MS = 8_000;
+  const limits: (() => void)[] = [];
+  const realSetTimeout = globalThis.setTimeout;
+  // Replaced by hand: bun's `spyOn` on `setTimeout` asks for its fake timers instead.
+  globalThis.setTimeout = ((
+    handler: TimerHandler,
+    delay?: number,
+    ...rest: unknown[]
+  ) => {
+    if (delay === RESTORE_LIMIT_MS && typeof handler === "function") {
+      limits.push(handler as () => void);
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }
+    return realSetTimeout(handler as () => void, delay, ...rest);
+  }) as unknown as typeof setTimeout;
+  let release: () => void = () => {};
+  const never = new Promise<Response>((resolve) => {
+    release = () =>
+      resolve(
+        NativeResponse.json({
+          agent: agent({ id: "hidden-bot", name: "Hidden Bot" }),
+        }),
+      );
+  });
+  try {
+    await withDetails({ "hidden-bot": () => never }, async () => {
+      const query = queryClientWithAgents([GENERAL_ASSISTANT]);
+      const view = await renderReturning(query, [
+        "general-assistant",
+        "hidden-bot",
+      ]);
+      await waitFor(() => expect(limits).toHaveLength(1));
+      await settleReactWork();
+      expect(
+        view.queryByRole("textbox", { hidden: true, name: "消息" }),
+      ).toBeNull();
+
+      // Time is up: drawn, with the one still unread held as a placeholder that says so.
+      await act(async () => limits[0]?.());
+      await waitFor(() =>
+        expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]),
+      );
+      expect(
+        (await view.findByRole("alert", { hidden: true })).textContent,
+      ).toBe("读不到这位员工。刷新页面再试，或者把它移出收件人。");
+      await expectMessageComposerDisabled(view, true);
+      expect(view.router.state.location.state.newConversationTo).toEqual([
+        "general-assistant",
+        "hidden-bot",
+      ]);
+
+      // The read answers late: the placeholder becomes the Bot.
+      release();
+      await waitFor(() =>
+        expect(toField(view)).toEqual(["General Assistant", "Hidden Bot"]),
+      );
+      await expectMessageComposerDisabled(view, false);
+    });
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
 });
 
 test("a change to To: while a recipient is unreadable writes it back with the rest", async () => {
