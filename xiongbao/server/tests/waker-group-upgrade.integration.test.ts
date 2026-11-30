@@ -1256,7 +1256,7 @@ describe("phase 1: what a crash, a race or a rule leaves", () => {
     });
   });
 
-  test("an adopted orphan gets the order upstream would have seeded", async () => {
+  test("an adopted orphan gets the order the groups service would have seeded", async () => {
     const alice = await person("alice");
     // Positions put the Bot that sorts later by id first: only the seed keeps that order.
     const [first, second] = await twoOutOfIdOrder(alice);
