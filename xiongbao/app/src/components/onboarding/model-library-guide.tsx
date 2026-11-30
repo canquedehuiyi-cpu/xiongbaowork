@@ -43,7 +43,7 @@ export function ModelLibraryGuide({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="text-sm font-medium">还没有接入任何模型</h2>
         <p className="text-muted-foreground text-sm">
-          员工现在用部署自带的模型回答。接入一个你自己的模型，就能给某位员工配上它。
+          员工现在用部署默认模型回答。接入一个你自己的模型，就能给某位员工配上它。
         </p>
         <div className="mt-2">
           <Button

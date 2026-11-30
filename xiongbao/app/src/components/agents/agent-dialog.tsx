@@ -1155,7 +1155,7 @@ export function ModelItem({
       ] as const,
   );
   const items: Record<string, string> = {
-    none: "部署自带的模型",
+    none: "部署默认模型",
     ...Object.fromEntries(poolNames),
     ...Object.fromEntries(libraryNames),
   };
@@ -1179,7 +1179,7 @@ export function ModelItem({
         <ItemTitle>模型</ItemTitle>
         <ItemDescription>
           {connected.length === 0 && pool.length === 0
-            ? "还没有可选的模型，所以这位员工用部署自带的模型回答。"
+            ? "还没有可选的模型，所以这位员工用部署默认模型回答。"
             : "可以给每位员工选不同的模型：开发用一个，审核用另一个。"}
         </ItemDescription>
         {error ? (
@@ -1248,7 +1248,7 @@ export function ModelItem({
           </Select>
         ) : (
           <span className="text-sm text-muted-foreground">
-            {items[current] ?? "部署自带的模型"}
+            {items[current] ?? "部署默认模型"}
           </span>
         )}
       </ItemActions>

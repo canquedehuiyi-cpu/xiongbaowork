@@ -199,7 +199,7 @@ function ModelZone() {
           接入
         </Button>
       }
-      description="每位员工都在这些模型之一上回答，或者用这个部署启动时自带的模型——正因如此，开发者可以跑在一个模型上、它的审核员跑在另一个上。"
+      description="每位员工都在这些模型之一上回答，或者用部署默认模型——正因如此，开发者可以跑在一个模型上、它的审核员跑在另一个上。"
       title="模型"
     >
       {library.data && locked ? (
@@ -222,7 +222,7 @@ function ModelZone() {
       {!library.isPending && !library.error && models.length === 0 ? (
         <ZoneEmpty
           icon={IconCube}
-          description="每位员工都在用这个部署自带的模型回答。接入一个模型，才能给某位员工配上它自己的模型。"
+          description="每位员工都在用部署默认模型回答。接入一个模型，才能给某位员工配上它自己的模型。"
           title="还没有接入任何模型"
         />
       ) : null}
@@ -452,7 +452,7 @@ function ModelRow({
         <ItemDescription className="line-clamp-none">
           {model.enabled
             ? `有 ${model.coworkers} 位员工在它上面回答`
-            : "已停用——绑定到它的员工都用这个部署自带的模型回答"}
+            : "已停用——绑定到它的员工都改用部署默认模型回答"}
           <span
             className={cn(
               "block",

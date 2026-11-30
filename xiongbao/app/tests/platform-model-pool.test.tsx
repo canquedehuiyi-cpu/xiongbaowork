@@ -359,7 +359,7 @@ test("the deployment's own model clears both bindings", async () => {
 
   const user = await openPicker();
   await user.click(
-    within(document.body).getByRole("option", { name: "部署自带的模型" }),
+    within(document.body).getByRole("option", { name: "部署默认模型" }),
   );
 
   await waitFor(() => expect(writes).toHaveLength(1));
