@@ -688,10 +688,14 @@ export function Composer({
 
   /*
    * 离开时存下草稿，只在离开前记了回到这段对话的返回点时（发送区状态行的「去连接」「申请管理员授权」）。读最新
-   * 的字和附件要用 ref：卸载时的清理函数只看得到挂载那一刻的值。
+   * 的字和附件要用 ref：卸载时的清理函数只看得到挂载那一刻的值。ref 在每次提交后的 effect 里更新；卸载时的清理
+   * 在最后一次提交之后才跑，读到的就是屏幕上最后的样子。
    */
   const latestDraft = useRef({ segments: value, attachments: staged });
-  latestDraft.current = { segments: value, attachments: staged };
+  // 提交后再记，不在渲染时写 ref：被丢弃的渲染不会留下没发生过的草稿。
+  useEffect(() => {
+    latestDraft.current = { segments: value, attachments: staged };
+  });
   useEffect(() => {
     if (!channelId) return;
     return () => {

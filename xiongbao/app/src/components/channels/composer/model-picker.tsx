@@ -39,9 +39,13 @@ import {
   switchModel,
   thinks,
 } from "@/lib/models/effort";
-import type { ModelCatalogue, ModelOption } from "@/lib/models/queries";
+import {
+  type ModelCatalogue,
+  type ModelLibrary,
+  type ModelOption,
+  modelLibraryQueryOptions,
+} from "@/lib/models/queries";
 import { cn } from "@/lib/utils";
-import { saveReturnPoint } from "./draft";
 
 /** One row of the popup: a model, or a thinking effort for the model in use. */
 type Choice =
@@ -389,7 +393,7 @@ export function boundModelOf(
  */
 export function ComposerModel({
   agent,
-  channelId,
+  boundLabel,
   ...picker
 }: {
   /** 收件员工；没有（群组、还没选人）就只是选择器。 */
@@ -397,27 +401,46 @@ export function ComposerModel({
     AgentProfile,
     "id" | "canManage" | "modelRef" | "platformModelRef"
   > | null;
-  /** 点去员工设置之前记返回点，回来时草稿还在。 */
-  channelId?: string;
+  /**
+   * 绑定模型的显示名，调用方读得到时给（对话页读侧栏「环境」，见 `boundModelLabel`）。不给就到你的模型库里按
+   * 员工绑定的那一行找；都找不到才写模型标识。
+   */
+  boundLabel?: string | null;
 } & ComponentProps<typeof ModelPicker>) {
   const bindsModel = Boolean(agent?.modelRef || agent?.platformModelRef);
   const readiness = useQuery({
     ...agentReadinessQueryOptions(agent?.id ?? ""),
     enabled: agent !== null && bindsModel,
   });
-  if (agent && bindsModel && readiness.isLoading) return null;
   const bound = agent && bindsModel ? boundModelOf(readiness.data) : null;
+  const library = useQuery({
+    ...modelLibraryQueryOptions(),
+    enabled: bound !== null && !boundLabel,
+  });
+  if (agent && bindsModel && readiness.isLoading) return null;
   if (agent && bound)
     return (
       <BoundModel
         agentId={agent.id}
         canManage={agent.canManage}
-        model={bound}
-        {...(channelId ? { channelId } : {})}
+        model={boundLabel?.trim() || libraryLabel(library.data, agent) || bound}
         {...(picker.className ? { className: picker.className } : {})}
       />
     );
   return <ModelPicker {...picker} />;
+}
+
+/** 你的模型库里员工绑定的那一行的显示名（`label`，空时用模型名）；库里没有（别人的员工）为 null。 */
+function libraryLabel(
+  library: ModelLibrary | undefined,
+  agent: Pick<AgentProfile, "modelRef" | "platformModelRef">,
+): string | null {
+  const row = agent.modelRef
+    ? library?.models.find((model) => model.id === agent.modelRef)
+    : agent.platformModelRef
+      ? library?.pool.find((model) => model.id === agent.platformModelRef)
+      : undefined;
+  return row ? row.label?.trim() || row.modelName : null;
 }
 
 const BOUND_HINT = "这位员工在员工设置里绑定了模型，在这里不能改。";
@@ -426,13 +449,11 @@ function BoundModel({
   agentId,
   canManage,
   model,
-  channelId,
   className,
 }: {
   agentId: string;
   canManage: boolean;
   model: string;
-  channelId?: string;
   className?: string;
 }) {
   const inner = (
@@ -458,9 +479,6 @@ function BoundModel({
                 "hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
               )}
               data-slot="composer-model-bound"
-              onClick={() => {
-                if (channelId) saveReturnPoint(channelId);
-              }}
               params={{ agentId }}
               to="/bots/$agentId/setup"
             >

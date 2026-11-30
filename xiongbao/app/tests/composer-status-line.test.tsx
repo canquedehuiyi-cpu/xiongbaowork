@@ -29,6 +29,7 @@ import type { ReactNode } from "react";
 import { Composer } from "@/components/channels/composer/composer";
 import {
   clearStashedDraft,
+  peekReturnPoint,
   takeReturnPoint,
 } from "@/components/channels/composer/draft";
 import {
@@ -37,6 +38,7 @@ import {
 } from "@/components/channels/composer/model-picker";
 import { ReturnToConversation } from "@/components/channels/composer/return-to-conversation";
 import {
+  boundModelLabel,
   ComposerStatusLine,
   executionPlaceOf,
 } from "@/components/channels/composer/status-line";
@@ -48,12 +50,17 @@ import {
 import { type AppAccess, botAppsQueryOptions } from "@/lib/app-access/queries";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
-import type { ModelCatalogue } from "@/lib/models/queries";
+import {
+  type ModelCatalogue,
+  modelLibraryQueryOptions,
+} from "@/lib/models/queries";
 import {
   connectionsQueryOptions,
   type PluginServer,
   pluginsPageQueryOptions,
 } from "@/lib/plugins/queries";
+import { sidebarQueryOptions } from "@/lib/threads/sidebar";
+import type { SidebarEnvironment } from "../../shared/conversation-sidebar";
 import { settleReactWork } from "./settle-react-work";
 
 /*
@@ -137,6 +144,26 @@ const agent = (overrides: Partial<AgentProfile> = {}): AgentProfile =>
     ...overrides,
   }) as AgentProfile;
 
+/** 往编辑器里打字的办法（同 composer-send-failure）：一次纯文本粘贴，落在光标处。 */
+function typeInto(container: HTMLElement, words: string) {
+  const editor = container.querySelector("[contenteditable]") as HTMLElement;
+  editor.focus();
+  const caret = document.createRange();
+  caret.selectNodeContents(editor);
+  caret.collapse(false);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(caret);
+  fireEvent.paste(editor, {
+    clipboardData: {
+      files: [],
+      items: [],
+      types: ["text/plain"],
+      getData: (type: string) => (type === "text/plain" ? words : ""),
+    },
+  });
+}
+
 const readiness = (
   overrides: Partial<AgentReadiness> = {},
 ): AgentReadiness => ({
@@ -192,6 +219,13 @@ function seededClient(input: {
   readiness?: AgentReadiness;
   apps?: AppAccess[];
   connected?: string[];
+  /** 对话 t1 侧栏的「环境」；不给就不放，侧栏读取走 404。 */
+  environment?: SidebarEnvironment;
+  /** 你的模型库；不给就不放，读取走 404。 */
+  library?: {
+    models: { id: string; label: string | null; modelName: string }[];
+    pool: { id: string; label: string | null; modelName: string }[];
+  };
 }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -222,8 +256,26 @@ function seededClient(input: {
     skills: [],
     botsMayCallBack: true,
   } as never);
+  if (input.environment)
+    client.setQueryData(sidebarQueryOptions({ threadId: "t1" }).queryKey, {
+      environment: input.environment,
+    } as never);
+  if (input.library)
+    client.setQueryData(modelLibraryQueryOptions().queryKey, {
+      ...input.library,
+      templates: [],
+      customModels: true,
+    } as never);
   return client;
 }
+
+const onLaptop: SidebarEnvironment = {
+  kind: "device",
+  deviceName: "演示笔记本",
+  online: true,
+  project: { id: "p1", name: "门店报表" },
+  model: { label: "DeepSeek 推理" },
+};
 
 /**
  * 一个小路由：对话页画输入框（带状态行），连接页、员工设置页、技能与应用页各画一个能认出来的标记，连接页
@@ -257,7 +309,7 @@ function drawRoutes(client: QueryClient, conversation: () => ReactNode) {
 
 function statusOnly(client: QueryClient, profile = agent()) {
   return drawRoutes(client, () => (
-    <ComposerStatusLine agent={profile} channelId="c1" />
+    <ComposerStatusLine agent={profile} channelId="c1" threadId="t1" />
   ));
 }
 
@@ -280,9 +332,38 @@ describe("发送区状态行", () => {
     expect(view.queryByRole("link", { name: "去员工设置改" })).toBeNull();
   });
 
-  test("执行环境按员工在哪儿跑写三种说法", () => {
+  test("执行环境按员工在哪儿跑写：云端工作区、配对的电脑、连接的电脑", () => {
     expect(executionPlaceOf({ builtIn: true })).toBe("员工云端工作区");
-    expect(executionPlaceOf({ builtIn: false })).toBe("仅对话");
+    expect(executionPlaceOf({ builtIn: true }, { kind: "cloud" })).toBe(
+      "员工云端工作区",
+    );
+    // 设备模式：内置员工的动作落在配对的电脑上，读得到电脑名就写上，不在线也写明。
+    expect(executionPlaceOf({ builtIn: true }, onLaptop)).toBe(
+      "已配对电脑：演示笔记本",
+    );
+    expect(
+      executionPlaceOf({ builtIn: true }, { ...onLaptop, online: false }),
+    ).toBe("已配对电脑：演示笔记本（不在线）");
+    expect(executionPlaceOf({ builtIn: true }, { kind: "device" })).toBe(
+      "已配对电脑",
+    );
+    // 按地址接入的员工：和建员工对话框同一个说法。侧栏怎么说都不看。
+    expect(executionPlaceOf({ builtIn: false })).toBe("连接的电脑");
+    expect(executionPlaceOf({ builtIn: false }, onLaptop)).toBe("连接的电脑");
+    expect(
+      executionPlaceOf(
+        {
+          builtIn: false,
+          external: {
+            harness: "claude-code",
+            deviceId: "d1",
+            workdirRef: "fld_1",
+            rules: {} as never,
+          },
+        },
+        onLaptop,
+      ),
+    ).toBe("已配对电脑：演示笔记本");
     expect(
       executionPlaceOf({
         builtIn: false,
@@ -306,6 +387,60 @@ describe("发送区状态行", () => {
         },
       }),
     ).toBe("员工云端工作区");
+  });
+
+  test("在配对电脑上干活时（选了设备或项目的那种部署），状态行写已配对电脑和电脑名", async () => {
+    const { view } = statusOnly(seededClient({ environment: onLaptop }));
+    const place = await view.findByText("已配对电脑：演示笔记本");
+    expect(place.getAttribute("data-slot")).toBe("composer-place");
+    expect(view.queryByText("员工云端工作区")).toBeNull();
+  });
+
+  test("按地址接入的员工写「连接的电脑」", async () => {
+    const { view } = statusOnly(
+      seededClient({
+        readiness: readiness({
+          kind: "remote",
+          model: null,
+          source: "remote",
+          verdict: "remote",
+        }),
+      }),
+      agent({ builtIn: false, endpoint: "https://agent.example.test/ag-ui" }),
+    );
+    expect(await view.findByText("连接的电脑")).toBeTruthy();
+    expect(view.queryByText("仅对话")).toBeNull();
+  });
+
+  test("点「去员工设置改」不记返回点", async () => {
+    const { view } = statusOnly(seededClient({}));
+    const change = await view.findByRole("link", { name: "去员工设置改" });
+    await act(async () => {
+      fireEvent.click(change);
+    });
+    await view.findByTestId("setup-page");
+    expect(peekReturnPoint()).toBeNull();
+  });
+
+  test("绑定模型的状态点写模型的显示名", async () => {
+    const { view } = statusOnly(
+      seededClient({
+        readiness: readiness({
+          model: "deepseek/deepseek-reasoner",
+          source: "model_library",
+          lastTest: {
+            at: "2026-11-30T00:00:00Z",
+            ok: true,
+            status: 200,
+            reason: null,
+          },
+        }),
+        environment: onLaptop,
+      }),
+    );
+    const dot = await view.findByRole("button", { name: /^模型：/ });
+    expect(dot.getAttribute("aria-label")).toContain("DeepSeek 推理");
+    expect(dot.getAttribute("aria-label")).not.toContain("deepseek/");
   });
 
   test("相关应用未授予时，状态点写「<员工名>还不能用<应用>」", async () => {
@@ -391,6 +526,13 @@ describe("发送区状态行", () => {
       />
     ));
     await view.findByText("季度报表.xlsx");
+    // 挂载以后又打了几个字：存下的要是屏幕上最后的样子，不是挂载那一刻的。
+    typeInto(view.container, "，按门店拆开");
+    await waitFor(() =>
+      expect(
+        view.container.querySelector("[contenteditable]")?.textContent,
+      ).toContain("按门店拆开"),
+    );
     fireEvent.click(
       await view.findByRole("button", { name: "百度网盘：百度网盘尚未连接" }),
     );
@@ -419,6 +561,7 @@ describe("发送区状态行", () => {
       return found;
     })) as HTMLElement;
     expect(editor.textContent).toContain("帮我整理网盘里的报表");
+    expect(editor.textContent).toContain("按门店拆开");
     expect(await view.findByText("季度报表.xlsx")).toBeTruthy();
     // 回来了，返回点和存下的草稿都清掉。
     expect(takeReturnPoint()).toBeNull();
@@ -487,12 +630,13 @@ describe("发送区的模型", () => {
   function drawModel(
     client: QueryClient,
     profile = agent({ modelRef: "model-1" }),
+    boundLabel?: string | null,
   ) {
     return drawRoutes(client, () => (
       <ComposerModel
         agent={profile}
         catalogue={catalogue}
-        channelId="c1"
+        {...(boundLabel !== undefined ? { boundLabel } : {})}
         onChange={() => undefined}
         value={{ model: "m1", effort: null }}
       />
@@ -521,6 +665,68 @@ describe("发送区的模型", () => {
     // 没有能选的那个按钮。
     expect(
       view.container.querySelector("[data-slot=composer-model]"),
+    ).toBeNull();
+    // 点它去员工设置，不记返回点。
+    await act(async () => {
+      fireEvent.click(link);
+    });
+    await view.findByTestId("setup-page");
+    expect(peekReturnPoint()).toBeNull();
+  });
+
+  const boundLibrary = readiness({
+    model: "deepseek/deepseek-reasoner",
+    source: "model_library",
+  });
+
+  test("绑定模型显示显示名：调用方给的（侧栏读到的）优先", async () => {
+    const { view } = drawModel(
+      seededClient({ readiness: boundLibrary }),
+      agent({ modelRef: "model-1" }),
+      "DeepSeek 推理",
+    );
+    expect(await view.findByText("DeepSeek 推理")).toBeTruthy();
+    expect(view.queryByText("deepseek/deepseek-reasoner")).toBeNull();
+  });
+
+  test("调用方没给时到你的模型库里找显示名，没有显示名用模型名", async () => {
+    const { view } = drawModel(
+      seededClient({
+        readiness: boundLibrary,
+        library: {
+          models: [
+            {
+              id: "model-1",
+              label: "推理用的 DeepSeek",
+              modelName: "deepseek-reasoner",
+            },
+          ],
+          pool: [],
+        },
+      }),
+    );
+    expect(await view.findByText("推理用的 DeepSeek")).toBeTruthy();
+    cleanup();
+    const pool = drawModel(
+      seededClient({
+        readiness: readiness({ source: "platform_pool" }),
+        library: {
+          models: [],
+          pool: [{ id: "pool-1", label: null, modelName: "glm-4.6" }],
+        },
+      }),
+      agent({ platformModelRef: "pool-1" }),
+    );
+    expect(await pool.view.findByText("glm-4.6")).toBeTruthy();
+  });
+
+  test("哪里都找不到显示名时才写模型标识", () => {
+    expect(boundModelLabel(boundLibrary, onLaptop)).toBe("DeepSeek 推理");
+    expect(boundModelLabel(boundLibrary, { model: null })).toBeNull();
+    expect(boundModelLabel(boundLibrary, null)).toBeNull();
+    // 没绑定：侧栏的模型名是部署默认的，不算。
+    expect(
+      boundModelLabel(readiness({ source: "conversation" }), onLaptop),
     ).toBeNull();
   });
 

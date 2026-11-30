@@ -1656,6 +1656,15 @@ export function ChannelChat({
         }
       : null;
 
+  /*
+   * 绑定模型的显示名在侧栏「环境」里（同一个查询，这里不轮询）。只在员工资料写着绑了模型时读。
+   */
+  const boundEnvironment = useQuery({
+    ...sidebarQueryOptions(sidebarSource),
+    enabled: Boolean(botProfile?.modelRef || botProfile?.platformModelRef),
+    refetchInterval: false,
+  }).data?.environment;
+
   const sayRef = useRef(say);
   sayRef.current = say;
   const stopEpoch = useRef(0);
@@ -1952,10 +1961,10 @@ export function ChannelChat({
                */
               <ComposerModel
                 agent={botProfile ?? null}
+                boundLabel={boundEnvironment?.model?.label ?? null}
                 catalogue={
                   botProfile?.runsOnXiongBaoModel ? models.data : undefined
                 }
-                channelId={channel.id}
                 disabled={!channel.active}
                 onChange={runModel.choose}
                 saving={runModel.saving}
@@ -1965,7 +1974,11 @@ export function ChannelChat({
             // 输入框上方一行：发给谁、在哪儿执行、相关能力能不能用（§5.7.3）。删掉的员工的对话不画。
             statusLine={
               botProfile && channel.active ? (
-                <ComposerStatusLine agent={botProfile} channelId={channel.id} />
+                <ComposerStatusLine
+                  agent={botProfile}
+                  channelId={channel.id}
+                  threadId={channel.threadId}
+                />
               ) : undefined
             }
             // Readiness is handled by `say`; deletion is the only disabled-chat state.

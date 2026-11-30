@@ -9,7 +9,10 @@ import {
 } from "@/components/settings/app-status-section";
 import { runtimeOf } from "@/lib/agents/external";
 import type { AgentProfile, ExternalRun } from "@/lib/agents/queries";
-import { agentReadinessQueryOptions } from "@/lib/agents/readiness";
+import {
+  type AgentReadiness,
+  agentReadinessQueryOptions,
+} from "@/lib/agents/readiness";
 import { type AppAccess, botAppsQueryOptions } from "@/lib/app-access/queries";
 import { useSettingsAudience } from "@/lib/settings/audience";
 import {
@@ -19,7 +22,9 @@ import {
   type StatusLine,
   sourceLabel,
 } from "@/lib/settings/status-words";
+import { sidebarQueryOptions } from "@/lib/threads/sidebar";
 import { cn } from "@/lib/utils";
+import type { SidebarEnvironment } from "../../../../../shared/conversation-sidebar";
 import { saveReturnPoint } from "./draft";
 
 /*
@@ -27,26 +32,42 @@ import { saveReturnPoint } from "./draft";
  * 能力现在能不能用。执行环境只读，后面跟「去员工设置改」。能力是一排状态点，词照 `modelStatusLine` /
  * `appStatusLine`；点开一个才展开它的数据范围、权限和下一步。
  *
- * 从这里离开对话页的每个链接，点之前都先记一个返回点（`saveReturnPoint`），输入框卸载时把草稿和附件存下，
- * 连接页和应用页顶部给「回到原来的对话」。
+ * 去连接、去申请授权的链接（状态点展开后的下一步），点之前都先记一个返回点（`saveReturnPoint`），输入框卸载时
+ * 把草稿和附件存下，连接页、应用页和技能与应用页顶部给「回到原来的对话」。「去员工设置改」不记：员工设置页不给
+ * 「回到原来的对话」，记了只会让之后打开的连接页多一条过期的提醒。
  */
 
-/** 员工在哪儿执行（§5.7.3 的三种说法）。 */
-export type ExecutionPlace = "员工云端工作区" | "已配对电脑" | "仅对话";
-
 /**
- * 外部员工看它跑在云电脑还是招聘人配对的电脑上；在熊宝里跑的员工用自己的云端工作区；按地址接入的员工在别人
- * 的服务上跑，熊宝只和它对话，不给它电脑。
+ * 员工在哪儿执行（§5.7.3、§16.2）。
+ *
+ * - 外部员工：看它跑在云电脑上还是招聘人配对的电脑上（只有招聘人读得到 `runtime`，外部员工也只有招聘人看得到）。
+ * - 内置员工：看这一段对话的侧栏「环境」（`GET /api/threads/:threadId/sidebar` 的 `environment`）。电脑上的
+ *   动作落在哪台机器，是部署的运行方式定的（`TENANT_RUNTIME=device` 时落在配对的电脑上，项目也只在这时才有），
+ *   侧栏按运行时同一个判断（`machinesOf`）给出 `kind` 和电脑名。读不到侧栏时按云端工作区说。
+ * - 按地址接入的员工：和建员工对话框同一个说法，「连接的电脑」。
+ *
+ * 读得到电脑名就写上，电脑不在线也写明。
  */
 export function executionPlaceOf(
   agent: Pick<AgentProfile, "builtIn" | "external">,
-): ExecutionPlace {
+  environment?: Pick<
+    SidebarEnvironment,
+    "kind" | "deviceName" | "online"
+  > | null,
+): string {
+  const paired = () => {
+    const name = environment?.deviceName;
+    if (!name) return "已配对电脑";
+    return environment?.online === false
+      ? `已配对电脑：${name}（不在线）`
+      : `已配对电脑：${name}`;
+  };
   if (agent.external)
-    // 只有招聘人读得到 `runtime`；别人读到的只有是哪一家，按配对的电脑说。
     return runtimeOf(agent.external as Pick<ExternalRun, "runtime">) === "cloud"
       ? "员工云端工作区"
-      : "已配对电脑";
-  return agent.builtIn ? "员工云端工作区" : "仅对话";
+      : paired();
+  if (!agent.builtIn) return "连接的电脑";
+  return environment?.kind === "device" ? paired() : "员工云端工作区";
 }
 
 /** 一个状态点：模型，或者一个应用。 */
@@ -78,6 +99,22 @@ const TONE_DOT: Record<StatusLine["tone"], string> = {
   unknown: "bg-muted-foreground/50",
 };
 
+/**
+ * 绑定模型的显示名：员工绑了模型库或平台体验模型时，侧栏「环境」的 `model.label` 就是那一行的显示名（服务器
+ * `threads/sidebar.ts` 的 `modelLabel`，`label` 空时用模型名）。没绑定、或读不到侧栏时为 null，调用方退回标识。
+ */
+export function boundModelLabel(
+  readiness: Pick<AgentReadiness, "source"> | undefined,
+  environment: Pick<SidebarEnvironment, "model"> | null | undefined,
+): string | null {
+  if (
+    readiness?.source !== "model_library" &&
+    readiness?.source !== "platform_pool"
+  )
+    return null;
+  return environment?.model?.label?.trim() || null;
+}
+
 /** 员工用谁的账号调这个应用。 */
 function rangeOf(held: AppAccess | undefined): string | undefined {
   if (!held) return undefined;
@@ -91,12 +128,25 @@ function rangeOf(held: AppAccess | undefined): string | undefined {
 export function ComposerStatusLine({
   agent,
   channelId,
+  threadId,
 }: {
   agent: AgentProfile;
   channelId: string;
+  /** 这段对话的线程：读侧栏的「环境」（在哪台电脑上、绑定模型的显示名）。不给就只按员工资料说。 */
+  threadId?: string;
 }) {
   const audience = useSettingsAudience();
   const readiness = useQuery(agentReadinessQueryOptions(agent.id));
+  /*
+   * 侧栏那一份读取（同一个工厂、同一个键）。这里不轮询：在哪台电脑上不会随手变，侧栏面板开着时它自己会轮询，
+   * 数据跟着更新。远程员工侧栏不说在哪，不读。
+   */
+  const sidebar = useQuery({
+    ...sidebarQueryOptions({ threadId: threadId ?? "" }),
+    enabled: Boolean(threadId) && (agent.builtIn || Boolean(agent.external)),
+    refetchInterval: false,
+  });
+  const environment = sidebar.data?.environment ?? null;
   const apps = useQuery(botAppsQueryOptions(agent.id));
   const status = useAppStatus([agent]);
   const [open, setOpen] = useState<string | null>(null);
@@ -120,7 +170,10 @@ export function ComposerStatusLine({
     const line = modelStatusLine(r, {
       isAdmin: audience.isAdmin,
       edition: audience.edition,
-      modelLabel: r.model ?? MODEL_SOURCE_LABEL.deployment_default,
+      modelLabel:
+        boundModelLabel(r, environment) ??
+        r.model ??
+        MODEL_SOURCE_LABEL.deployment_default,
       sourceLabel: sourceLabel(r.source, r.deploymentDefault),
     });
     capabilities.push({ id: "model", label: "模型", line, text: line.text });
@@ -181,11 +234,15 @@ export function ComposerStatusLine({
           发给<span className="text-foreground">{agent.name}</span>
         </span>
         <span aria-hidden>·</span>
-        <span data-slot="composer-place">{executionPlaceOf(agent)}</span>
+        {/* 侧栏还在读时先不写，免得先说云端、再改成电脑。 */}
+        {sidebar.isLoading ? null : (
+          <span data-slot="composer-place">
+            {executionPlaceOf(agent, environment)}
+          </span>
+        )}
         {agent.canManage ? (
           <Link
             className="underline underline-offset-2 hover:text-foreground"
-            onClick={leave}
             params={{ agentId: agent.id }}
             to="/bots/$agentId/setup"
           >
