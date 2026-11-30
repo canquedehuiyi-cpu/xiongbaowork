@@ -1,8 +1,5 @@
 import { type BaseEvent, EventType } from "@ag-ui/client";
-import {
-  RUN_ENDED_EARLY,
-  SEGMENT_LIMIT_MESSAGE,
-} from "@xiongbao/toolkit/headless-tools";
+import { runStopReasonOf, runStopText } from "@xiongbao/shared/run-stop";
 import { answerFailed } from "../learning/tool-outcome";
 import { mask } from "../local-learning/evidence";
 import { workspaceFilesWritten } from "./evidence-gate";
@@ -54,36 +51,6 @@ const PATH_CHARS = 120;
  */
 const MASK_INPUT_CHARS = 2000;
 
-/*
- * 停下的三种原因，和设计稿 5.2 的说法一致。PR 2（Task 3）会把这两个函数放进 `shared/run-stop.ts`，前后端
- * 共用；那之前先在这里认，合入后改为从那里导入。
- */
-type RunStopReason = "ended_early" | "segment_limit" | "timeout";
-
-function runStopReasonOf(
-  error: string,
-): { reason: RunStopReason; seconds?: number } | null {
-  if (error.includes(RUN_ENDED_EARLY)) return { reason: "ended_early" };
-  if (error.includes(SEGMENT_LIMIT_MESSAGE)) return { reason: "segment_limit" };
-  const timeout = /stopped after (\d+)s/.exec(error);
-  if (timeout) return { reason: "timeout", seconds: Number(timeout[1]) };
-  return null;
-}
-
-function runStopText(stop: {
-  reason: RunStopReason;
-  seconds?: number;
-}): string {
-  switch (stop.reason) {
-    case "ended_early":
-      return "提前结束";
-    case "segment_limit":
-      return "步数到顶";
-    case "timeout":
-      return stop.seconds === undefined ? "超时" : `超时 ${stop.seconds} 秒`;
-  }
-}
-
 /** 先截、再脱敏、压成一行、按字数截短：超出的末尾写「…」，连它在内不超过 `max` 字。 */
 function clean(text: string, max: number): string {
   const flat = mask(text.slice(0, MASK_INPUT_CHARS))
@@ -114,6 +81,7 @@ function firstSentence(text: string): string {
     : trimmed;
 }
 
+/** 停在哪：三种停下和卡片历史同一个说法（`shared/run-stop.ts`），其余是「出错了：」加错误首句。 */
 function stoppedAtOf(error: string): string {
   const stop = runStopReasonOf(error);
   if (stop) return `被停下了：${runStopText(stop)}`;

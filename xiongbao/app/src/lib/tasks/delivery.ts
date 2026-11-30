@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { runStopReasonOf, runStopText } from "@xiongbao/shared/run-stop";
 import { OVERDUE_AFTER_DUE_MS } from "../../../../shared/delivery-timing";
 import { client } from "../client";
 
@@ -616,6 +617,9 @@ export function eventLine(
         return { text: "这一轮被后来的一轮接替了" };
       {
         const raw = text("error");
+        // 被停下（提前结束、步数到顶、超时）不是出错：照常的颜色，说停下和原因，不折叠原文。
+        const stop = raw ? runStopReasonOf(raw) : null;
+        if (stop) return { text: `这一轮被停下了：${runStopText(stop)}` };
         const plain = plainErrorText(raw);
         return {
           text: "",

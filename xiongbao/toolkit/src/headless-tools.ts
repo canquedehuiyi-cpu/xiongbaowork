@@ -9,21 +9,24 @@ import {
   type Tool,
   type ToolCall,
 } from "@ag-ui/client";
+import {
+  RUN_ENDED_EARLY,
+  SEGMENT_LIMIT_MESSAGE,
+} from "@xiongbao/shared/run-stop";
 import { XIONGBAO_WAITING_METADATA } from "@xiongbao/shared/waiting";
 import { Observable, type Subscription } from "rxjs";
 import { withApprovalContext } from "./continuation";
 import type { AuditInitiator } from "./initiator";
 import { TURN_LIMITS } from "./limits";
 
-/**
- * What a person reads when a Bot's stream ends with neither an answer nor an error.
- *
- * It used to read "Remote agent ended without a terminal event.", in red under the message: seen on
- * XiongBao Desktop when the LangGraph harness died on a provider's refusal it did not catch. The
- * harness now ends every run with an error of its own, so this is for a Bot that still does not.
+/*
+ * The two errors a headless run ends with when it is stopped rather than broken: a stream that ended
+ * without a terminal event (`RUN_ENDED_EARLY`) and a turn that used up its rounds of tool calls
+ * (`SEGMENT_LIMIT_MESSAGE`). They live in `shared/run-stop.ts` with the code that tells a stop from an
+ * error, so the card history in the browser reads the same sentences; re-exported for this package's
+ * importers.
  */
-export const RUN_ENDED_EARLY =
-  "The Bot stopped before it finished answering. Try again.";
+export { RUN_ENDED_EARLY, SEGMENT_LIMIT_MESSAGE };
 
 /** Client tools supplied by XiongBao when the caller has no browser. */
 export type HeadlessTool = {
@@ -74,10 +77,6 @@ export class HeadlessToolSuspension extends Error {
     this.name = "HeadlessToolSuspension";
   }
 }
-
-/** What the run's error says when a turn used up its rounds of tool calls. A host may recognise it. */
-export const SEGMENT_LIMIT_MESSAGE =
-  "The headless tool continuation limit was reached.";
 
 /** The light turn's ceiling, unless the turn says otherwise (`TURN_LIMITS.toolSegments`). */
 const MAX_TOOL_SEGMENTS = TURN_LIMITS.toolSegments;
