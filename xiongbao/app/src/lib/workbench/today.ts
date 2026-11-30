@@ -1,3 +1,4 @@
+import type { ApprovalInboxData } from "@/lib/approvals";
 import type { UnifiedEntry } from "@/lib/autonomous/unified";
 
 /*
@@ -22,12 +23,28 @@ export type TodayTask = {
   updatedAt: string;
   /** 归档的时间；没归档（或归档后又动过）是 null，老服务端不带。 */
   archivedAt?: string | null;
+  /** 这件活在哪段对话里做的（看板的 `open`）；地方没了是 null，老服务端不带。 */
+  open?: { kind: string; id: string } | null;
+  /** 老服务端只给这个：任务所在的单聊。 */
+  channelRef?: string | null;
 };
 
 /** 算「做完了」的任务状态。 */
 export const COMPLETED_STATUSES: readonly string[] = [
   "awaiting_review",
   "done",
+];
+
+/** 员工交了成果、等你验收的状态（交付闭环的「已交成果 · 等你验收」）。 */
+export const TO_ACCEPT_STATUS = "awaiting_review";
+
+/** 员工正在做的状态。 */
+export const RUNNING_STATUS = "running";
+
+/** 工作台从任务看板读的状态：做完了的两种，加上正在做的。 */
+export const WORKBENCH_STATUSES: readonly string[] = [
+  ...COMPLETED_STATUSES,
+  RUNNING_STATUS,
 ];
 
 /** 今晚到早上几点为止。 */
@@ -79,18 +96,15 @@ function completedToday<T extends TodayTask>(
 export type TodayStats = {
   onDuty: number;
   doneToday: number;
-  waitingOnYou: number;
   tonight: number;
 };
 
 /**
- * 工作台的四个数：在岗员工（本人的员工数）、今日完成（这些员工今天做完的）、等你确认（审批收件箱里等你
- * 的）、今晚定时任务。`employees` 是本人员工的 id。每个数只管把给它的东西数对；哪个来源没读到，由页面
- * 决定不画那个数。
+ * 工作台前三格之后的三个数：在岗员工（本人的员工数）、今日完成（这些员工今天做完的）、今晚定时任务。
+ * `employees` 是本人员工的 id。每个数只管把给它的东西数对；哪个来源没读到，由页面决定不画那个数。
  */
 export function todayStats(input: {
   tasks: readonly TodayTask[];
-  waiting: number;
   autonomous: readonly Pick<UnifiedEntry, "nextRunAt">[];
   employees: readonly string[];
   now: Date;
@@ -100,11 +114,53 @@ export function todayStats(input: {
   return {
     onDuty: input.employees.length,
     doneToday: completedToday(input.tasks, input.employees, input.now).length,
-    waitingOnYou: input.waiting,
     tonight: input.autonomous.filter((entry) => {
       const next = timeOf(entry.nextRunAt);
       return next >= from && next < until;
     }).length,
+  };
+}
+
+/** 审批收件箱里还在等你决定的系统审批。 */
+export function waitingApprovals(
+  inbox: ApprovalInboxData,
+): ApprovalInboxData["requests"] {
+  return inbox.requests.filter((request) => request.status === "pending");
+}
+
+export type HeadlineCounts = {
+  waiting: number | null;
+  toAccept: number | null;
+  running: number | null;
+};
+
+/**
+ * 工作台前三格（spec §5.7.4、A10），哪个来源读不到那一格就是 null，页面画「—」：
+ *
+ * - 等你处理 = 系统审批（审批收件箱里还在等的）+ 员工提问（`/api/bots/attention` 每位员工的 `questions`）。
+ *   员工画的确认卡只在 `questions` 里（Task 13），不进系统审批，所以只算一次。`attention` 的 `approvals`
+ *   和收件箱数的是同一批系统审批，不再加。收件箱的 `questions` 和 `attention` 的提问是同一批，也不再加。
+ *   两个来源缺一个就是 null。
+ * - 可验收 = 员工交了成果、等你验收的任务（`awaiting_review`）。
+ * - 正在运行 = 正在做的任务，调用方已经挑好。
+ */
+export function headlineCounts(input: {
+  inbox: ApprovalInboxData | undefined;
+  attention: readonly { approvals: number; questions: number }[] | undefined;
+  deliveries: readonly { status: string }[] | undefined;
+  running: readonly unknown[] | undefined;
+}): HeadlineCounts {
+  const { inbox, attention, deliveries, running } = input;
+  return {
+    waiting:
+      inbox && attention
+        ? waitingApprovals(inbox).length +
+          attention.reduce((sum, bot) => sum + bot.questions, 0)
+        : null,
+    toAccept: deliveries
+      ? deliveries.filter((task) => task.status === TO_ACCEPT_STATUS).length
+      : null,
+    running: running ? running.length : null,
   };
 }
 

@@ -82,12 +82,15 @@ function CardFrame({
   ariaLabel,
   children,
   highlighted = false,
+  taskId,
 }: {
   label: ReactNode;
   tone: "green" | "amber" | "blue";
   ariaLabel: string;
   children: ReactNode;
   highlighted?: boolean;
+  /** 交付卡带上任务 id，工作台首页点「可验收」里的一条时滚到这里（`lib/channels/scroll-to-card.ts`）。 */
+  taskId?: string;
 }) {
   const fallback = useWbFallback();
   return (
@@ -98,6 +101,7 @@ function CardFrame({
         highlighted ? "border-(--wb-blue-line)" : "border-(--wb-line2)",
       )}
       data-delivery-card={ariaLabel}
+      data-delivery-task={taskId}
       style={fallback}
     >
       <span
@@ -521,6 +525,7 @@ function DeliveredCard({
     <CardFrame
       ariaLabel="交付卡"
       highlighted={open}
+      taskId={event.taskId}
       label={open ? "已交成果 · 等你验收" : "已交成果"}
       tone="blue"
     >

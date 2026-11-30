@@ -32,6 +32,7 @@ import {
 import { useBackgroundRun } from "@/lib/channels/background-run";
 import { useMarkOpenChannelRead } from "@/lib/channels/mark-read";
 import { type AgentChannel, channelQueryOptions } from "@/lib/channels/queries";
+import { useScrollToCard } from "@/lib/channels/scroll-to-card";
 import { useOpenComputerOnRequest } from "@/lib/computers/panel-view";
 import {
   PREVIEW_PANEL_WIDTH,
@@ -63,6 +64,12 @@ const chatSearchSchema = z.object({
     // 地址里 `?preview=123` 会被读成数字、`true` 读成布尔：不是字符串、或是空串，都当没有，不抛进错误页。
     .catch(undefined)
     .transform((value) => (value === "" ? undefined : value)),
+  /** 打开后滚到这件活的交付卡（工作台首页「可验收」，`useScrollToCard`）；坏值读成没有。 */
+  card: z
+    .string()
+    .optional()
+    .catch(undefined)
+    .transform((value) => (value === "" ? undefined : value)),
 });
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -83,7 +90,8 @@ export const Route = createFileRoute("/_authed/_app/channel/$channelId")({
 
 function RouteComponent() {
   const { channelId } = Route.useParams();
-  const { settings, watch } = Route.useSearch();
+  const { settings, watch, card: focusCard } = Route.useSearch();
+  useScrollToCard(focusCard);
   const channel = useQuery(channelQueryOptions(channelId));
   const navigate = Route.useNavigate();
   // 预览是详情栏的第三种内容：和看电脑、员工资料互斥，开哪个就清掉另外两个的参数。

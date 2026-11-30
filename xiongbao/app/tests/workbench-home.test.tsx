@@ -18,15 +18,22 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { authKeys } from "@/lib/auth/queries";
 import { queryClient } from "@/query-client";
 import { WorkbenchHome } from "@/skins/xiongbao/workbench-home";
 import { settleReactWork } from "./settle-react-work";
 
 /*
- * 工作台首页（聊天工作台 Task 10）：问候、今日四个数、今日动态、应用格子（团队版管理员多三张管理磁贴）。API 是个
- * 假的，按产品接口的形状回答；页面和路由都是真的。时间都用本地时间的构造函数写。
+ * 工作台首页（聊天工作台 Task 10）：问候、今日六个数（前三格等你处理、可验收、正在运行，设置整理 Task 33）、
+ * 今日动态、应用格子（团队版管理员多三张管理磁贴）。API 是个假的，按产品接口的形状回答（不看查询串）；页面和
+ * 路由都是真的。时间都用本地时间的构造函数写。
  */
 
 class OfflineWebSocket extends EventTarget {
@@ -111,6 +118,7 @@ const TASKS = [
     executorAgentId: "a1",
     status: "awaiting_review",
     updatedAt: at(14, 13, 15).toISOString(),
+    open: { kind: "channel", id: "c-login" },
   }),
   card({
     title: "核对本月报销单",
@@ -118,10 +126,24 @@ const TASKS = [
     status: "done",
     updatedAt: at(14, 11, 40).toISOString(),
   }),
-  card({ title: "进行中的", status: "running" }),
+  card({
+    title: "进行中的",
+    status: "running",
+    open: { kind: "group", id: "g-running" },
+  }),
   card({ title: "失败的", status: "failed" }),
   card({ title: "昨天的", updatedAt: at(13, 23, 59).toISOString() }),
 ];
+
+/** 一条系统审批的动作：小熊会计要发邮件。 */
+const SEND_MAIL = {
+  botId: "a2",
+  toolRef: "gmail/send",
+  scope: "gmail",
+  effect: "send",
+  threadId: "th-a2",
+  args: {},
+};
 
 /** 等你的：一个问题，一个待批的动作；已经批过的不算。 */
 const INBOX = {
@@ -132,15 +154,48 @@ const INBOX = {
       id: "r1",
       status: "pending",
       createdAt: at(14, 9).toISOString(),
-      action: { botId: "a2", toolRef: "gmail.send", args: {} },
+      action: SEND_MAIL,
     },
     {
       id: "r2",
       status: "approved",
       createdAt: at(14, 8).toISOString(),
-      action: { botId: "a2", toolRef: "gmail.send", args: {} },
+      action: SEND_MAIL,
     },
   ],
+};
+
+/** 员工提问：代码熊有一个提问（上面收件箱里那条）和一张确认卡，都在 questions；approvals 是收件箱里那条系统审批。 */
+const ATTENTION = {
+  bots: [
+    {
+      agentId: "a1",
+      name: "代码熊",
+      questions: 2,
+      approvals: 0,
+      handoffs: 0,
+      unread: 0,
+      paused: false,
+      notify: "all",
+      items: 0,
+      tasks: { needsInput: 0, ready: 0, failed: 0 },
+      waitingIn: "c-a1",
+    },
+    {
+      agentId: "a2",
+      name: "小熊会计",
+      questions: 0,
+      approvals: 1,
+      handoffs: 0,
+      unread: 0,
+      paused: false,
+      notify: "all",
+      items: 0,
+      tasks: { needsInput: 0, ready: 0, failed: 0 },
+      waitingIn: "th-a2",
+    },
+  ],
+  lastPingId: null,
 };
 
 /** 今晚要跑的：一个定时任务（21:00）、一个自动任务（次日 02:00）；次日 09:00 的不算。 */
@@ -212,6 +267,7 @@ beforeEach(() => {
     ["GET /api/agents", { agents: AGENTS }],
     ["GET /api/tasks", { tasks: TASKS }],
     ["GET /api/approvals", INBOX],
+    ["GET /api/bots/attention", ATTENTION],
     ["GET /api/agents/autonomous/all", { autonomous: OVERVIEW }],
     ["GET /api/automations", { automations: AUTOMATIONS }],
     ["GET /api/capabilities", { localEvaluation: false, edition: "team" }],
@@ -257,6 +313,14 @@ function renderHome(user: SignedIn = member, now: Date = NOW) {
         path: "/tasks",
         getParentRoute: () => root,
         component: () => <p>任务看板页内容</p>,
+      }),
+      createRoute({
+        path: "/approvals",
+        getParentRoute: () => root,
+        validateSearch: (search: Record<string, unknown>) => ({
+          focus: typeof search.focus === "string" ? search.focus : undefined,
+        }),
+        component: () => <p>待审批页内容</p>,
       }),
     ]),
     history: createMemoryHistory({ initialEntries: ["/workbench"] }),
@@ -320,12 +384,146 @@ describe("工作台首页", () => {
     ).toBeTruthy();
   });
 
-  test("四个数：在岗员工、今日完成、等你确认、今晚定时任务", async () => {
+  test("六个数：等你处理、可验收、正在运行，在岗员工、今日完成、今晚定时任务", async () => {
     const { view } = renderHome();
+    // 等你处理 = 一条还在等的系统审批 + 代码熊的两个提问（一个提问、一张确认卡）。
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("3"));
+    await waitFor(() => expect(stat(view, "可验收")).toBe("1"));
+    await waitFor(() => expect(stat(view, "正在运行")).toBe("1"));
     await waitFor(() => expect(stat(view, "在岗员工")).toBe("3"));
     await waitFor(() => expect(stat(view, "今日完成")).toBe("2"));
-    await waitFor(() => expect(stat(view, "等你确认")).toBe("2"));
     await waitFor(() => expect(stat(view, "今晚定时任务")).toBe("2"));
+    // 「等你确认」并进了「等你处理」（A10）。
+    expect(view.queryByText("等你确认")).toBeNull();
+  });
+
+  test("前三格依次是 等你处理、可验收、正在运行", async () => {
+    const { view } = renderHome();
+    const stats = await view.findByRole("region", { name: "今日数据" });
+    const terms = Array.from(stats.querySelectorAll("dt")).map(
+      (term) => term.textContent,
+    );
+    expect(terms).toEqual([
+      "等你处理",
+      "可验收",
+      "正在运行",
+      "在岗员工",
+      "今日完成",
+      "今晚定时任务",
+    ]);
+  });
+
+  test("点等你处理里的一条审批去 /approvals?focus=<id>", async () => {
+    const { view, router } = renderHome();
+    const stats = within(await view.findByRole("region", { name: "今日数据" }));
+    const toggle = await stats.findByRole("button", { name: "等你处理 3" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const panel = within(stats.getByRole("region", { name: "等你处理" }));
+    const links = panel.getAllByRole("link");
+    // 一条审批一行，员工提问按员工一行；只有提问有数的员工才列。
+    expect(links.map((link) => link.textContent)).toEqual([
+      "小熊会计 等你批准：send（Gmail）",
+      "代码熊 有 2 个问题等你回答",
+    ]);
+    expect(links[0]?.getAttribute("href")).toBe("/approvals?focus=r1");
+    // 提问去员工在等你的那段对话。
+    expect(links[1]?.getAttribute("href")).toBe("/channel/c-a1");
+    fireEvent.click(links[0] as HTMLElement);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/approvals"),
+    );
+    expect(router.state.location.search).toEqual({ focus: "r1" });
+    expect(await view.findByText("待审批页内容")).toBeTruthy();
+  });
+
+  test("可验收的一件去它的对话并滚到交付卡，正在运行的一件去它的对话", async () => {
+    const { view } = renderHome();
+    const stats = within(await view.findByRole("region", { name: "今日数据" }));
+    fireEvent.click(await stats.findByRole("button", { name: "可验收 1" }));
+    const accept = within(stats.getByRole("region", { name: "可验收" }));
+    const delivery = accept.getByRole("link", {
+      name: "代码熊 交了「短信验证码登录」，等你验收",
+    });
+    expect(delivery.getAttribute("href")).toBe(
+      `/channel/c-login?card=${encodeURIComponent(TASKS[0]?.id ?? "")}`,
+    );
+    // 同一时间只开一格。
+    fireEvent.click(stats.getByRole("button", { name: "正在运行 1" }));
+    expect(stats.queryByRole("region", { name: "可验收" })).toBeNull();
+    const running = within(stats.getByRole("region", { name: "正在运行" }));
+    expect(
+      running
+        .getByRole("link", { name: "代码熊 正在做「进行中的」" })
+        .getAttribute("href"),
+    ).toBe("/group/g-running");
+    // 再点一下收起。
+    fireEvent.click(stats.getByRole("button", { name: "正在运行 1" }));
+    expect(stats.queryByRole("region", { name: "正在运行" })).toBeNull();
+  });
+
+  test("在对话外面跑的活（没有对话可去）去它的详情页；一件都没有时直说", async () => {
+    answers.set("GET /api/tasks", {
+      tasks: [
+        card({
+          id: "flow-card",
+          title: "流程里的",
+          status: "running",
+          open: { kind: "pipeline", id: "run-1" },
+        }),
+      ],
+    });
+    const { view } = renderHome();
+    const stats = within(await view.findByRole("region", { name: "今日数据" }));
+    fireEvent.click(await stats.findByRole("button", { name: "正在运行 1" }));
+    expect(
+      within(stats.getByRole("region", { name: "正在运行" }))
+        .getByRole("link", { name: "代码熊 正在做「流程里的」" })
+        .getAttribute("href"),
+    ).toBe("/tasks/flow-card");
+    fireEvent.click(stats.getByRole("button", { name: "可验收 0" }));
+    expect(
+      within(stats.getByRole("region", { name: "可验收" })).getByText(
+        "现在没有等你验收的成果。",
+      ),
+    ).toBeTruthy();
+  });
+
+  test("处理后数字和清单一起变：和待审批页、侧栏读的是同一批查询", async () => {
+    const { view } = renderHome();
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("3"));
+    // 在待审批页批了那条：收件箱里没有还在等的了，刷新同一个查询键。
+    answers.set("GET /api/approvals", {
+      ...INBOX,
+      requests: INBOX.requests.map((request) => ({
+        ...request,
+        status: "approved",
+      })),
+    });
+    await queryClient.invalidateQueries({ queryKey: ["approvals"] });
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("2"));
+    // 在对话里验收了那件交付：看板的卡变成已完成，刷新 `["tasks"]`。
+    answers.set("GET /api/tasks", {
+      tasks: TASKS.map((task) =>
+        task.status === "awaiting_review" ? { ...task, status: "done" } : task,
+      ),
+    });
+    await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    await waitFor(() => expect(stat(view, "可验收")).toBe("0"));
+  });
+
+  test("员工提问读不到时等你处理画「—」，别的格子照常", async () => {
+    failing.add("GET /api/bots/attention");
+    const { view } = renderHome();
+    await waitFor(() => expect(stat(view, "可验收")).toBe("1"));
+    await waitFor(() => expect(stat(view, "等你处理")).toContain("读不到"), {
+      timeout: 4000,
+    });
+    expect(stat(view, "等你处理")).toContain("—");
+    // 读不到的格子点不开。
+    const stats = within(view.getByRole("region", { name: "今日数据" }));
+    expect(stats.queryByRole("button", { name: /等你处理/ })).toBeNull();
   });
 
   test("任务看板按全部时间读（今天做完的也可能是很早以前建的）", async () => {
@@ -346,7 +544,7 @@ describe("工作台首页", () => {
     );
   });
 
-  test("只按本人的员工、每种做完了的状态读：别人的卡和还在跑的卡挤不掉今天做完的", async () => {
+  test("只按本人的员工、每种状态（做完了的两种和正在做的）各读一次：别人的卡挤不掉这几种", async () => {
     renderHome();
     await waitFor(() => expect(requests).toContain("GET /api/tasks"));
     const calls: string[] = [];
@@ -364,6 +562,7 @@ describe("工作台首页", () => {
     expect(reads.map((query) => query.get("status")).sort()).toEqual([
       "awaiting_review",
       "done",
+      "running",
     ]);
     for (const query of reads) {
       expect(query.get("period")).toBe("all");
@@ -376,13 +575,16 @@ describe("工作台首页", () => {
     failing.add("GET /api/automations");
     const { view } = renderHome();
     await waitFor(() => expect(stat(view, "在岗员工")).toBe("3"));
-    await waitFor(() => expect(stat(view, "等你确认")).toBe("2"));
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("3"));
     // 失败的读会重试一次，给它时间。
     await waitFor(() => expect(stat(view, "今日完成")).toContain("读不到"), {
       timeout: 4000,
     });
     expect(stat(view, "今日完成")).toContain("—");
     expect(stat(view, "今日完成")).not.toContain("0");
+    // 可验收、正在运行和今日完成是同一批读，一起读不到。
+    expect(stat(view, "可验收")).toContain("读不到");
+    expect(stat(view, "正在运行")).toContain("读不到");
     await waitFor(
       () => expect(stat(view, "今晚定时任务")).toContain("读不到"),
       { timeout: 4000 },
@@ -399,7 +601,14 @@ describe("工作台首页", () => {
     });
     const { view } = renderHome();
     await view.findByRole("region", { name: "今日数据" });
-    for (const label of ["在岗员工", "今日完成", "等你确认", "今晚定时任务"]) {
+    for (const label of [
+      "等你处理",
+      "可验收",
+      "正在运行",
+      "在岗员工",
+      "今日完成",
+      "今晚定时任务",
+    ]) {
       expect(stat(view, label)).toContain("—");
     }
   });
@@ -590,7 +799,7 @@ describe("工作台首页", () => {
     expect(stat(view, "今日完成")).toContain("—");
   });
 
-  test("手机上不横向溢出：页面一列是 minmax(0,1fr)、两边留白，四个数两列，应用格子三列", async () => {
+  test("手机上不横向溢出：页面一列是 minmax(0,1fr)、两边留白，六个数三列两行，应用格子三列", async () => {
     const { view } = renderHome();
     const heading = await view.findByRole("heading", { level: 1 });
     const page = heading.parentElement as HTMLElement;
@@ -602,8 +811,8 @@ describe("工作台首页", () => {
 
     const stats = view.getByRole("region", { name: "今日数据" });
     const list = stats.querySelector("dl") as HTMLElement;
-    expect(list.className.split(" ")).toContain("grid-cols-2");
-    expect(list.className.split(" ")).toContain("md:grid-cols-4");
+    // 手机上也是三列：前三格（等你处理、可验收、正在运行）总在第一行。
+    expect(list.className.split(" ")).toContain("grid-cols-3");
     for (const tile of Array.from(list.children)) {
       expect(tile.className.split(" ")).toContain("min-w-0");
     }

@@ -4,6 +4,7 @@ import {
   IconBolt,
   IconBoxSeam,
   IconChecks,
+  IconChevronRight,
   IconCircleCheck,
   IconCpu,
   IconLayoutKanban,
@@ -14,65 +15,46 @@ import {
   IconUsers,
   IconUsersGroup,
 } from "@tabler/icons-react";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { approvalPhrase } from "@xiongbao/shared/tool-name";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import {
   employeeGroups,
   listedEmployees,
 } from "@/components/app-sidebar/roster";
-import { waitingCount } from "@/components/approvals/waiting";
 import { ChannelAvatar } from "@/components/channels/avatar";
 import {
   SidebarToggleBar,
   useSidebarToggleVisible,
 } from "@/components/layout/sidebar-toggle";
 import { agentListQueryOptions } from "@/lib/agents/queries";
-import { approvalInboxOptions } from "@/lib/approvals";
+import { type ApprovalInboxData, approvalInboxOptions } from "@/lib/approvals";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { automationListQueryOptions } from "@/lib/automations/queries";
 import { autonomousOverviewQueryOptions } from "@/lib/autonomous/queries";
 import { buildEntries } from "@/lib/autonomous/unified";
-import { client } from "@/lib/client";
+import {
+  type BotAttention,
+  botAttentionQueryOptions,
+} from "@/lib/bot-lifecycle/queries";
 import { offeredIn, useNavigationEdition } from "@/lib/navigation";
 import { shows, useSettingsAudience } from "@/lib/settings/audience";
 import { cn } from "@/lib/utils";
+import { workbenchTasksQueryOptions } from "@/lib/workbench/queries";
 import {
-  COMPLETED_STATUSES,
   clockOf,
+  FEED_LIMIT,
   greetingFor,
+  headlineCounts,
+  RUNNING_STATUS,
+  TO_ACCEPT_STATUS,
   type TodayTask,
   todayFeed,
   todayStats,
+  waitingApprovals,
 } from "@/lib/workbench/today";
 import { TONE } from "./employee-card";
-
-/**
- * 今天做完的卡，按全部时间读（`period=all`）。看板的时间窗按建卡时间算，月初建、今天做完的卡不能被它
- * 挡在外面。服务端一次最多给最近更新的 200 张，所以只要本人员工（`executors=`）、每种「做完了」的状态
- * 各读一次：工作区里别人的卡、还在跑的卡挤不掉今天做完的。一个人的员工一天做完超过 200 张才会少数。
- * 键在 `["tasks"]` 下面，看板改了卡（查收、归档）时一起刷新。
- */
-const todayTasksQueryOptions = (employees: readonly string[]) =>
-  queryOptions({
-    queryKey: ["tasks", "workbench-today", employees],
-    queryFn: async () => {
-      if (employees.length === 0) return [];
-      const executors = employees.map(encodeURIComponent).join(",");
-      const pages = await Promise.all(
-        COMPLETED_STATUSES.map((status) =>
-          client<TodayTask[]>(
-            `/api/tasks?period=all&status=${status}&executors=${executors}`,
-            "tasks",
-            { fallback: "读不到今天的任务。" },
-          ),
-        ),
-      );
-      // 两次读之间卡换了状态时可能两边都有，按 id 只留一张。
-      return [...new Map(pages.flat().map((task) => [task.id, task])).values()];
-    },
-    refetchInterval: 30_000,
-  });
 
 /** 现在几点，每分钟走一次：问候、「今天」「今晚」跨过点时跟着变。 */
 function useNow(fixed: Date | undefined): Date {
@@ -107,18 +89,62 @@ function readingOf(
     : "loading";
 }
 
-function Stat({ label, value }: { label: string; value: Reading }) {
+/** 前三格的数从 `headlineCounts` 来：读到了是数；是 null 时看是哪个来源读不到还是还在读。 */
+function readingFrom(
+  value: number | null,
+  queries: readonly { isError: boolean; data: unknown }[],
+): Reading {
+  if (value !== null) return value;
+  return queries.some((query) => query.isError && query.data === undefined)
+    ? "error"
+    : "loading";
+}
+
+/** 前三格能点开：点了在格子下面列出是哪几件，每件直达那张卡。 */
+type StatToggle = {
+  expanded: boolean;
+  controls: string;
+  onToggle: () => void;
+};
+
+function Stat({
+  label,
+  value,
+  toggle,
+}: {
+  label: string;
+  value: Reading;
+  toggle?: StatToggle;
+}) {
+  const labelId = useId();
+  const valueId = useId();
+  const interactive = toggle !== undefined && typeof value === "number";
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col-reverse rounded-[14px] border p-3.5",
+        "relative flex min-w-0 flex-col-reverse rounded-[14px] border p-3.5",
         TONE.card,
-        TONE.line,
+        interactive && toggle.expanded ? TONE.line2 : TONE.line,
+        interactive &&
+          "transition-[border-color] duration-150 hover:border-[color:var(--wb-line2,var(--border))] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--wb-accent,var(--ring))]",
       )}
     >
-      <dt className={cn("text-[12px]", TONE.muted)}>{label}</dt>
+      <dt className={cn("text-[12px]", TONE.muted)} id={labelId}>
+        {label}
+      </dt>
       <dd className="m-0 font-bold text-[24px] tabular-nums leading-tight">
-        {typeof value === "number" ? (
+        {interactive ? (
+          <button
+            aria-controls={toggle.controls}
+            aria-expanded={toggle.expanded}
+            aria-labelledby={`${labelId} ${valueId}`}
+            className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-inherit outline-none after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
+            onClick={toggle.onToggle}
+            type="button"
+          >
+            <span id={valueId}>{value}</span>
+          </button>
+        ) : typeof value === "number" ? (
           value
         ) : (
           <>
@@ -130,6 +156,160 @@ function Stat({ label, value }: { label: string; value: Reading }) {
         )}
       </dd>
     </div>
+  );
+}
+
+/** 前三格点开后列出的一件：一句话，点了去哪。 */
+type HeadlineRow = { key: string; text: string; link: LinkProps };
+
+type HeadlineKey = "waiting" | "toAccept" | "running";
+
+/** 前三格的名字，和点开后一件都没有时说的话。 */
+const HEADLINES: Record<HeadlineKey, { label: string; empty: string }> = {
+  waiting: { label: "等你处理", empty: "现在没有等你处理的事。" },
+  toAccept: { label: "可验收", empty: "现在没有等你验收的成果。" },
+  running: { label: "正在运行", empty: "现在没有正在做的任务。" },
+};
+
+/** 点开后最多列几件；更多的去对应的页面看。 */
+const HEADLINE_ROWS = FEED_LIMIT;
+
+/** 列不下时最后一行去哪：等你处理去待审批，另外两格去任务看板（复查和筛选在那里）。 */
+const HEADLINE_MORE: Record<HeadlineKey, LinkProps> = {
+  waiting: { to: "/approvals" },
+  toAccept: { to: "/tasks" },
+  running: { to: "/tasks" },
+};
+
+/**
+ * 一件活在哪段对话里：看板的 `open` 说是单聊还是群聊；老服务端只给 `channelRef`。都没有（或在组团流程、
+ * WakerFlow 里跑）时去这件活自己的详情页。`card` 给了时，到了对话再滚到这件活的交付卡（`useScrollToCard`）。
+ */
+function taskLink(task: TodayTask, card: boolean): LinkProps {
+  const search = card ? { card: task.id } : undefined;
+  if (task.open?.kind === "channel")
+    return {
+      to: "/channel/$channelId",
+      params: { channelId: task.open.id },
+      search,
+    };
+  if (task.open?.kind === "group")
+    return {
+      to: "/group/$channelId",
+      params: { channelId: task.open.id },
+      search,
+    };
+  if (task.open === undefined && task.channelRef)
+    return {
+      to: "/channel/$channelId",
+      params: { channelId: task.channelRef },
+      search,
+    };
+  return { to: "/tasks/$taskId", params: { taskId: task.id } };
+}
+
+/**
+ * 等你处理的各件：系统审批一条一行，去 `/approvals?focus=<id>`（待审批页标出那一条并滚过去）；员工提问按员工
+ * 一行，去它在等你的那段对话（`waitingIn`，提问卡贴在输入框上方、确认卡在对话末尾），说不出是哪段时去员工页。
+ * 行数加起来和格子里的数一样。
+ */
+function waitingRows(
+  inbox: ApprovalInboxData,
+  attention: readonly BotAttention[],
+  nameOf: (agentId: string, fallback?: string) => string,
+): HeadlineRow[] {
+  const approvals = waitingApprovals(inbox)
+    .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map(
+      (request): HeadlineRow => ({
+        key: `approval:${request.id}`,
+        text: `${nameOf(request.action.botId)} 等你批准：${approvalPhrase(request.action)}`,
+        link: { to: "/approvals", search: { focus: request.id } },
+      }),
+    );
+  const questions = attention
+    .filter((bot) => bot.questions > 0)
+    .map(
+      (bot): HeadlineRow => ({
+        key: `questions:${bot.agentId}`,
+        text: `${nameOf(bot.agentId, bot.name)} 有 ${bot.questions} 个问题等你回答`,
+        link: bot.waitingIn
+          ? { to: "/channel/$channelId", params: { channelId: bot.waitingIn } }
+          : { to: "/bots/$agentId", params: { agentId: bot.agentId } },
+      }),
+    );
+  return [...approvals, ...questions];
+}
+
+/** 点开的那一格下面的清单。 */
+function HeadlinePanel({
+  id,
+  which,
+  rows,
+}: {
+  id: string;
+  which: HeadlineKey;
+  rows: readonly HeadlineRow[];
+}) {
+  const { label, empty } = HEADLINES[which];
+  const shown = rows.slice(0, HEADLINE_ROWS);
+  const more = rows.length - shown.length;
+  return (
+    <section
+      aria-label={label}
+      className={cn(
+        "mt-3 rounded-[14px] border px-3.5 py-1.5",
+        TONE.card,
+        TONE.line,
+      )}
+      id={id}
+    >
+      {rows.length === 0 ? (
+        <p className={cn("m-0 py-2.5 text-[13px]", TONE.muted)}>{empty}</p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {shown.map((row) => (
+            <HeadlineItem key={row.key} link={row.link}>
+              {row.text}
+            </HeadlineItem>
+          ))}
+          {more > 0 ? (
+            <HeadlineItem link={HEADLINE_MORE[which]} muted>
+              {`还有 ${more} 件`}
+            </HeadlineItem>
+          ) : null}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function HeadlineItem({
+  link,
+  muted = false,
+  children,
+}: {
+  link: LinkProps;
+  muted?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li className={cn("border-t first:border-t-0", TONE.line)}>
+      <Link
+        {...link}
+        className={cn(
+          "flex min-w-0 items-center gap-2.5 rounded-[8px] py-2.5 text-[13px]",
+          muted ? TONE.muted : TONE.fg2,
+          TONE.focus,
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate">{children}</span>
+        <IconChevronRight
+          aria-hidden="true"
+          className={cn("size-4 shrink-0", TONE.muted)}
+        />
+      </Link>
+    </li>
   );
 }
 
@@ -326,8 +506,8 @@ function useShowsTeamAdminTiles(): boolean {
 }
 
 /**
- * 工作台首页（`/workbench`，设计稿工作台那一屏）：按本地时间问好；今日四个数（在岗员工、今日完成、等你
- * 确认、今晚定时任务）；今日动态（今天做完的任务，按时间倒序，最多 10 条）；应用格子（个人版没有能力、团队 Bot），
+ * 工作台首页（`/workbench`，设计稿工作台那一屏）：按本地时间问好；今日六个数，前三格是等你处理、可验收、
+ * 正在运行（spec §5.7.4、A10，点开列出是哪几件、每件直达那张卡），后面是在岗员工、今日完成、今晚定时任务；今日动态（今天做完的任务，按时间倒序，最多 10 条）；应用格子（个人版没有能力、团队 Bot），
  * 团队版管理员在格子最后多三张管理磁贴。
  * 「整理今日日报」先不做（规格「不做」）。
  *
@@ -342,6 +522,7 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
   const user = useQuery(currentUserQueryOptions()).data;
   const agents = useQuery(agentListQueryOptions());
   const inbox = useQuery(approvalInboxOptions());
+  const attention = useQuery(botAttentionQueryOptions());
   const overview = useQuery(autonomousOverviewQueryOptions(true));
   const automations = useQuery(automationListQueryOptions());
   const teamAdminTiles = useShowsTeamAdminTiles();
@@ -377,16 +558,59 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
     : [];
   // 先知道本人有哪些员工，再按他们读今天做完的卡。
   const tasks = useQuery({
-    ...todayTasksQueryOptions(employees),
+    ...workbenchTasksQueryOptions(employees),
     enabled: agents.data !== undefined,
   });
   const counts = todayStats({
     tasks: tasks.data ?? [],
-    waiting: inbox.data ? waitingCount(inbox.data) : 0,
     autonomous,
     employees,
     now,
   });
+  /** 可验收、正在运行：本人员工手上没归档的卡，和今日完成同一批读。 */
+  const openTasks =
+    tasks.data !== undefined && agents.data !== undefined
+      ? tasks.data.filter((task) => !task.archivedAt)
+      : undefined;
+  const toAccept = openTasks?.filter(
+    (task) => task.status === TO_ACCEPT_STATUS,
+  );
+  const running = openTasks?.filter((task) => task.status === RUNNING_STATUS);
+  const headline = headlineCounts({
+    inbox: inbox.data,
+    attention: attention.data,
+    deliveries: toAccept,
+    running,
+  });
+  const [expanded, setExpanded] = useState<HeadlineKey | null>(null);
+  const panelId = useId();
+  const toggleOf = (which: HeadlineKey): StatToggle => ({
+    expanded: expanded === which,
+    controls: panelId,
+    onToggle: () => setExpanded((open) => (open === which ? null : which)),
+  });
+  /** 员工的名字按员工名单念（和今日动态一样）；名单里没有时用来源带的名字，都没有叫「员工」。 */
+  const nameOf = (agentId: string, fallback = "员工") =>
+    names.get(agentId) ?? fallback;
+  const doing = (task: TodayTask) =>
+    task.executorAgentId ? nameOf(task.executorAgentId) : "员工";
+  const rows: Record<HeadlineKey, HeadlineRow[] | undefined> = {
+    waiting:
+      inbox.data && attention.data
+        ? waitingRows(inbox.data, attention.data, nameOf)
+        : undefined,
+    toAccept: toAccept?.map((task) => ({
+      key: task.id,
+      text: `${doing(task)} 交了「${task.title}」，等你验收`,
+      link: taskLink(task, true),
+    })),
+    running: running?.map((task) => ({
+      key: task.id,
+      text: `${doing(task)} 正在做「${task.title}」`,
+      link: taskLink(task, false),
+    })),
+  };
+  const openRows = expanded ? rows[expanded] : undefined;
   const automationsReading =
     automations.data !== undefined && !triggersKnown
       ? { isError: true, data: undefined }
@@ -414,7 +638,22 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
           </h1>
 
           <section aria-label="今日数据">
-            <dl className="m-0 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <dl className="m-0 grid grid-cols-3 gap-2.5 md:gap-3">
+              <Stat
+                label={HEADLINES.waiting.label}
+                toggle={toggleOf("waiting")}
+                value={readingFrom(headline.waiting, [inbox, attention])}
+              />
+              <Stat
+                label={HEADLINES.toAccept.label}
+                toggle={toggleOf("toAccept")}
+                value={readingFrom(headline.toAccept, [tasks, agents])}
+              />
+              <Stat
+                label={HEADLINES.running.label}
+                toggle={toggleOf("running")}
+                value={readingFrom(headline.running, [tasks, agents])}
+              />
               <Stat
                 label="在岗员工"
                 value={reading(agents, () => counts.onDuty)}
@@ -424,10 +663,6 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
                 value={readingOf([tasks, agents], () => counts.doneToday)}
               />
               <Stat
-                label="等你确认"
-                value={reading(inbox, () => counts.waitingOnYou)}
-              />
-              <Stat
                 label="今晚定时任务"
                 value={readingOf(
                   [overview, automationsReading],
@@ -435,6 +670,9 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
                 )}
               />
             </dl>
+            {expanded && openRows ? (
+              <HeadlinePanel id={panelId} rows={openRows} which={expanded} />
+            ) : null}
           </section>
 
           <section aria-labelledby="workbench-feed-title">

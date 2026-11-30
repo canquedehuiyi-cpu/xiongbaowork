@@ -889,6 +889,8 @@ test("交付卡：交付物和自查，「验收」发验收，「退回」要�
   const handIn = await view.findByRole("group", { name: "交付卡" });
   await within(handIn).findByRole("button", { name: "验收" });
   expect(handIn.textContent).toContain("已交成果 · 等你验收");
+  // 工作台首页「可验收」点进来（`?card=<任务 id>`）按它找到这张卡滚过去。
+  expect(handIn.getAttribute("data-delivery-task")).toBe(delivered.taskId);
   expect(
     within(handIn)
       .getByRole("link", { name: "竞品价格表-第46周.xlsx" })
