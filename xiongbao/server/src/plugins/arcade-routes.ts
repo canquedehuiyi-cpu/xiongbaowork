@@ -107,7 +107,7 @@ export function signInUrlFor(
   return flowId ? `${base}?flow_id=${encodeURIComponent(flowId)}` : base;
 }
 
-/** 厂商与本部署写给运维的句子不给普通成员看（#1223 不点名提供商）。 */
+/** 厂商与本部署写给运维的句子不给普通成员看（不点名提供商）。 */
 const NAMES_A_BROKER = /\b(composio|arcade)\b/i;
 
 function personSentence(error: unknown, generic: string): string {
@@ -813,7 +813,7 @@ export function mountArcadeRoutes(
    * 配置、读不出来。只读，问的是厂商；账号来自 {@link accountFor}。
    *
    * 读不到时答一条「读不出来」，从不答「需要同意」：把读不到说成需要同意，会让人去同意一个也许已经给过
-   * 的权限。厂商与本部署写给运维的句子不给成员看（#1223），带提供商名字的原因换成通用的一句。不逐个动作
+   * 的权限。厂商与本部署写给运维的句子不给成员看，带提供商名字的原因换成通用的一句。不逐个动作
    * 授权的部署（Composio）答空清单。
    */
   routes.get("/servers/:id/grants", signedIn, async (context) => {

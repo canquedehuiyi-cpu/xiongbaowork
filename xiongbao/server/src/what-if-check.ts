@@ -162,7 +162,7 @@ const ORDER: Record<"app" | "computer", WhatIfLayerId[]> = {
 
 /**
  * The kind of action a safety requirement is about. This product's requirement ids name where the floor came
- * from (`destructive_tool`, `outbound_send`, …); the earlier kinds name the action (`deleting`, `sending`, …).
+ * from (`destructive_tool`, `outbound_send`, …); the kinds name the action (`deleting`, `sending`, …).
  */
 function safetyKind(id: string): ActionKind {
   return (
@@ -421,9 +421,9 @@ async function approvalLayers(
    * it to ask every time or to leave it to the person. So this layer is read from what the gate did.
    */
   /*
-   * M5: whether the safety floor settled it. The earlier open-by-default kinds answer with `safety`;
+   * M5: whether the safety floor settled it. open-by-default kinds answer with `safety`;
    * in this XiongBao deleting, sending, sharing and posting are a floor that only offers Allow once
-   * (the user's decision, #398), and the gate answers with that floor's own source
+   * (the user's decision), and the gate answers with that floor's own source
    * (`outbound_send`, …), whatever a rule or a saved allow says.
    */
   const floorDecided = (outcome: Awaited<ReturnType<typeof decideAction>>) =>

@@ -29,7 +29,7 @@ export class AccountModeRefusedError extends Error {
 }
 
 /**
- * Personal ⇄ Shared，管理员做一次的决定（`account-mode.ts`，#757）。
+ * Personal ⇄ Shared，管理员做一次的决定（`account-mode.ts`）。
  *
  * 旧账号在 vendor 处全部撤销成功之前，什么都不变。切到一半的切换会让人们的邮箱挂在一个不再用到它们的应用
  * 上，或者让团队账号挂在一个不再用它的应用上——屏幕上没有任何东西说明的常设授权。所以一次撤销失败就保留

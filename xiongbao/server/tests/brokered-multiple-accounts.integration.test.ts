@@ -32,8 +32,7 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 一个人有两个 Gmail，Bot 可以用其中任一个（`brokered-multiple-accounts.integration.test.ts`，
- * #1298）。
+ * 一个人有两个 Gmail，Bot 可以用其中任一个。
  *
  * 断言：应用页面按 Composio 报出的地址列出两个账号；明确要求「再连一个账号」时铸一个要求另一个账号的
  * 链接；点名第二个地址的调用进第二个账号的 id；点名这个人没有的地址（包括别人的）在问 vendor 之前就被

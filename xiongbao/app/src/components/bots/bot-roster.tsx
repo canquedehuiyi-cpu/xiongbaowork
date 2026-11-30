@@ -83,7 +83,7 @@ export function BotRoster(props: RosterProps) {
   /*
    * The flip is drawn beside the roster, not inside it: a summon refreshes the roster before it
    * answers, and a filter that matched the preset may match nobody once it is the person's own copy
-   * (Codex review, PR #607). The roster then answers with its no-match frame, and the flip must not
+   * (Codex review). The roster then answers with its no-match frame, and the flip must not
    * go with it, or it never hands over and the person is never taken to the conversation.
    */
   return (

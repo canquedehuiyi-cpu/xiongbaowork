@@ -4,8 +4,8 @@
 # Three properties are asserted before the worktree exists, because each of them has silently cost a
 # comparison section in the past:
 #   - the pin is a full commit, not a branch (a moving baseline compares this change against nothing);
-#   - the pin exists in this clone (03df9efa…, an earlier value, did not: it failed inside
-#     `git worktree add` with "invalid reference", which reads like a checkout bug). A shallow clone that
+#   - the pin exists in this clone (a missing one would otherwise fail inside `git worktree add` with
+#     "invalid reference", which reads like a checkout bug). A shallow clone that
 #     lacks it is an error (the checkout needs fetch-depth: 0); a full clone whose history simply does not
 #     hold that commit (a repository started after the pin) has no baseline to compare with, so the
 #     comparison is skipped with one line saying so, and only the zero-fail gate on the head decides;

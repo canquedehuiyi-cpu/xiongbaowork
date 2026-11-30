@@ -292,7 +292,7 @@ describe("deployment configuration", () => {
   );
 
   /*
-   * The worker secret `scripts/start.sh` falls back to locally (audit #633 M2). It is printed in this
+   * The worker secret `scripts/start.sh` falls back to locally (audit M2). It is printed in this
    * repository, so on a deployed server it opens `/internal/routines/run` to anybody; off production
    * it is the developer's default and only warned about, like the example key above.
    */

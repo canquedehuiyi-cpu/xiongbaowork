@@ -2,7 +2,7 @@
  * Arcade 的传输层与 broker（X5）。
  * broker 的类型叫 `ArcadeBroker`（本产品的 `ComposioBroker` 仍是 Composio 的形状），
  * 并多一个 `asComposioBroker`，把它桥接到 store 与路由使用的 `{ userId }` 形状。
- * 这里的英文句子只给运维/管理员看；会到达普通成员的句子在路由里换成不点名提供商的中文（#1223）。
+ * 这里的英文句子只给运维/管理员看；会到达普通成员的句子在路由里换成不点名提供商的中文。
  */
 import Arcade, { APIError } from "@arcadeai/arcadejs";
 import { englishName, productName } from "../brand";

@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { roleWriterPasswordStatement } from "../scripts/role-writer-password";
 
 /**
- * The statement the compose `migrate` service runs after the migrations (audit #633 M1), so the role
+ * The statement the compose `migrate` service runs after the migrations (audit M1), so the role
  * writer migration 0109 creates without a password can log in with the one the server is given.
  *
  * The real-database case runs the statement as the owner inside a transaction and rolls it back: the

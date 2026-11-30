@@ -788,7 +788,7 @@ test("puts the server beside the database and the Bots, and the worker beside th
 });
 
 /**
- * The whole start-up chain, as the server checks it (audit #633 M1, C1).
+ * The whole start-up chain, as the server checks it (audit M1), C1).
  *
  * Only `migrate` holds the owner: it creates the roles and sets the role writer's password, which a
  * data privilege cannot. The server and the worker connect as `xiongbao_app`, which row-level security
@@ -855,7 +855,7 @@ test("leaves neither the server nor the worker an RLS opt-out", () => {
 });
 
 /**
- * The worker secret has no default (audit #633 M2): the development value is public and opens the
+ * The worker secret has no default (audit M2): the development value is public and opens the
  * endpoint that fires routines. Unset, Compose still reads the file, so every other command keeps
  * working, and the worker is handed an empty value it refuses to start on (`worker/src/env.ts`).
  */

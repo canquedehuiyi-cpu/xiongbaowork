@@ -534,7 +534,7 @@ describe("the employee's own page and its pages", () => {
     expect(
       within(connection).getByTestId("coworker-framework").textContent,
     ).toBe("熊宝内置");
-    // The earlier Setup keeps 独立运行 with 身份, beside 可见性.
+    // The Setup keeps 独立运行 with 身份, beside 可见性.
     const runtime = screen
       .getByRole("heading", { level: 2, name: "身份" })
       .closest("section") as HTMLElement;

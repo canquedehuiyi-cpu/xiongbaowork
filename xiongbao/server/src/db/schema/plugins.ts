@@ -730,7 +730,7 @@ export const skillTools = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.skillId, table.ref] }),
-    // Answering "which skills want this tool" without scanning, for the withdrawal question in #106.
+    // Answering "which skills want this tool" without scanning, for the withdrawal question.
     index("skill_tools_ref_idx").on(table.ref),
   ],
 );

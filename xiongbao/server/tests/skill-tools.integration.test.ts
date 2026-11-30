@@ -179,7 +179,7 @@ describe("a skill declaring the tools it needs", () => {
       expect(await declaredBy(skill)).toEqual([heldRef]);
     }));
 
-  // M3: the earlier "accepts the web research roles" case is not adopted: This product has no @research
+  // M3: "accepts the web research roles" case is not adopted: This product has no @research
   // role (no researchRoleFor in plugins/catalogue; plugins session), so every @research ref is refused.
 
   test("still refuses a research role that does not exist", () =>

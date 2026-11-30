@@ -33,14 +33,10 @@ env:
   # a branch: a moving baseline turns 「新增失败」into "whatever main was when this job started", and the
   # comparison then says nothing about the change under test.
   #
-  # 2026-11-18: moved from 2aacf0f19f (2026-11-04, before the product directory rename and before
-  # examples/xiongbao existed) to e63acdfb51 (run 44264063700, 46/46). Two things came from that staleness:
-  # the baseline had to be located under its old product directory, and the app baseline had to be generated with TENANT_PACKAGE_DIR pointing at the package
-  # directory under its earlier name, which this tree no longer carries. Both allowances are gone below; the pin now needs neither.
-  # Also: 03df9efa... (an even earlier value) does not exist in this repository — prepare-baseline.sh now
-  # says so by name instead of failing inside `git worktree add`.
-  # 2026-11-27 (R4 Task 26): moved to 28bd45bd25 (run 45944300793, green), past migration 0240, so the
-  # baseline's database has the application roles under their current names like head's.
+  # A pinned commit that is not in this repository's history (a repository started after the pin) has
+  # no baseline to compare with: prepare-baseline.sh says so in one line, the comparison is skipped and
+  # only the zero-fail gate on the head decides. A shallow clone missing it is still an error. Move the
+  # pin to a green commit of this repository to bring the comparison back.
   DELIVERY_BASELINE_SHA: 28bd45bd2532c661f7a43fd62c18af26e992b969
 
 jobs:
@@ -257,12 +253,8 @@ jobs:
       - name: Baseline app tests (the frozen tree's own tenant package)
         if: env.DELIVERY_BASELINE_PRESENT != '0'
         continue-on-error: true
-        # No TENANT_PACKAGE_DIR override: the baseline is now the last green main commit, so it carries
-        # examples/xiongbao and generates its own app config. The override existed because the previous
-        # baseline (2aacf0f) predated examples/xiongbao: `generate:app-config` exited 1 there, `set -e`
-        # stopped the script, and base.log held no `Ran … tests` line, so the comparison was empty on
-        # every run since the baseline was pinned. That commit's own CI used the package directory under its
-        # earlier name; it is not in this tree any more, which is why the refresh and this removal had to land together.
+        # No TENANT_PACKAGE_DIR override: the baseline is a green main commit that carries examples/xiongbao
+        # and generates its own app config.
         run: bash scripts/ci/run-tests.sh "$(bash scripts/ci/baseline-dir.sh)" app "$RUNNER_TEMP/base.log" "${{ matrix.shard }}" "$PWD"
       - name: Generate configuration and run app tests (this shard)
         run: bash scripts/ci/run-tests.sh "$PWD" app "$RUNNER_TEMP/head.log" "${{ matrix.shard }}" "$PWD"

@@ -620,7 +620,7 @@ export function createWakerGroupLink(deps: {
       try {
         return await runAsTenant(owner, () =>
           database.transaction(async (tx) => {
-            // The lock the earlier `lockedBots` takes: a Bot change and a leave line up one by one.
+            // The lock `lockedBots` takes: a Bot change and a leave line up one by one.
             const [row] = (await tx.execute(
               sql`select ${channels.tenantId} as tenant_id, ${channelCreatedBy} as created_by
                     from ${channels}

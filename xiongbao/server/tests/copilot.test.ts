@@ -1314,7 +1314,7 @@ describe("what a Bot is told it holds", () => {
 });
 
 /*
- * M3: the earlier "which apps a Bot is told it can use" and "where each app stands, as the Bot's page
+ * M3: "which apps a Bot is told it can use" and "where each app stands, as the Bot's page
  * says it" are not carried: they test `builtInAgentConfiguration`'s `apps` argument (`BotApp`,
  * `grantedToolGuidance`), which this tree does not take; see the M3 note on that signature.
  */

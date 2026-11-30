@@ -2,7 +2,7 @@
  * Listen port for the container supervisor.
  *
  * An empty `PORT=` (compose blank, leftover `.env` line) is unset, not zero — the same empty-string
- * trap #96/#114/#312 found for the server and computer. `??` only fires on undefined, so
+ * trap found more than once for the server and computer. `??` only fires on undefined, so
  * `Number.parseInt("", 10)` used to be `NaN` and `Bun.serve({ port: NaN })` bound an ephemeral port
  * while compose still published 4300. Prefix typos (`30o0`) also used to start on 30 via parseInt.
  */

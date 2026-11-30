@@ -36,7 +36,7 @@ import { SidebarToggle, useSidebarToggleVisible } from "./sidebar-toggle";
  * `wide` is for pages that are a table you scan, where forcing the prose column would wrap every
  * row. It is not a licence for anything else to be wide.
  *
- * `full` is the earlier frame for the audit log (`page-parts.tsx`): exactly the panel's height, never
+ * `full` is the frame for the audit log (`page-parts.tsx`): exactly the panel's height, never
  * scrolls, so the table inside can be the one thing that scrolls.
  */
 type ShellWidth = "prose" | "wide" | "workbench" | "full";

@@ -5,7 +5,7 @@
  * Each sentence is what server/src/approvals/policy.ts does:
  * - Deleting, sending, sharing and posting in an app or on a website are safety asks, decided before
  *   any rule or the switch is read, so they ask with the switch off, and only Allow once is offered
- *   (this deployment's floor, #398; opening them to "for a conversation" and "always"
+ *   (this deployment's floor; opening them to "for a conversation" and "always"
  *   is not taken here).
  * - Payments and credential or security-setting changes are hand-offs, not asks: the person does
  *   them, the Bot never does.

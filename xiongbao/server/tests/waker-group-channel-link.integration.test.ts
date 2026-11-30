@@ -3074,7 +3074,7 @@ describe("routes", () => {
         }[];
       }
 
-      test("dissolving a linked crew leaves the channel.deleted row the earlier delete leaves", async () => {
+      test("dissolving a linked crew leaves the channel.deleted row a plain delete leaves", async () => {
         const alice = await person("alice");
         const api = crewApi({ auditStore: createAuditStore(database) });
         const made = await linkedCrew(api, alice, "留痕", await bots(alice, 2));

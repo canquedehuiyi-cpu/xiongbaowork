@@ -164,7 +164,7 @@ async function rosterOf(database: Database, groupId: string) {
 }
 
 /**
- * What the earlier `create` does after making the channel (`seedOrder`), for an orphan a crash left
+ * What the groups service's `create` does after making the channel (`seedOrder`), for an orphan a crash left
  * before it: the chat's Bots in the crew's `position` order. Threads already there are kept, so it
  * changes nothing for a chat that was seeded. In the owner's frame.
  */
@@ -462,7 +462,7 @@ export async function convertGroups(
     await converted(groupId, channelId);
   }
 
-  /** The earlier `seedOrder` for a crew's chat, in the owner's frame; harmless on a seeded chat. */
+  /** The groups service's `seedOrder` for a crew's chat, in the owner's frame; harmless on a seeded chat. */
   function seed(owner: string, groupId: string, channelId: string) {
     return runAsTenant(owner, () =>
       seedRoster(database, groups.store, owner, groupId, channelId),

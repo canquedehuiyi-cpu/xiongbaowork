@@ -1841,7 +1841,7 @@ const DEFAULT_PORT = 3001;
  * process.env.SERVER_PORT` never fell through to the second name, and `Number.parseInt("")` is
  * `NaN`. Given `NaN`, `Bun.serve` binds an ephemeral port: the server came up somewhere nobody had
  * asked for, `SERVER_PORT` ignored, and the script polling it reported a server that never
- * started — the failure #312 set out to remove, back through the other name.
+ * started — the failure this check set out to remove, back through the other name.
  *
  * A value that is not a whole port number is refused for the reason the caps above are: `30o1`
  * used to start the server on port 30, and a typo has to fail where somebody is looking.

@@ -547,7 +547,7 @@ describe("built-in safety requirements", () => {
       shopify("SHOPIFY_UPDATE_ORDER", { id: 123, note: "gift wrap" }),
     ).toBeUndefined();
     // A field left empty is not an argument sent: the billing_address the Bot did not
-    // fill in must not hand the note off as money-moving (#890).
+    // fill in must not hand the note off as money-moving.
     expect(
       shopify("SHOPIFY_UPDATE_ORDER", {
         id: 123,
@@ -4052,7 +4052,7 @@ describe("floors: computer tools", () => {
 });
 
 /*
- * #398 安全评审的修复（I1–I4、M1、M3、M4、M5）：键盘写法、页面级按键、在按钮上按键、中文按钮和
+ * 安全评审的修复（I1–I4、M1、M3、M4、M5）：键盘写法、页面级按键、在按钮上按键、中文按钮和
  * 输入框，以及几处收窄的边界。都在「全部总是允许」之上跑。
  */
 describe("floors: the cases the first pass missed", () => {
@@ -4386,10 +4386,10 @@ describe("floors: the cases the first pass missed", () => {
 
 /*
  * M5：「在这段对话里都允许」、按种类的管理员设置和自动审核指引都收进来，但本部署
- * 的审批底线（#398）不打开：删除、对外发送、分享、公开发布仍只给「允许一次」，付款、改凭据、改
+ * 的审批底线不打开：删除、对外发送、分享、公开发布仍只给「允许一次」，付款、改凭据、改
  * 安全设置仍交给本人，审查认出的安全类别仍交给本人。
  */
-describe("M5: the earlier conversation answers and kinds, under this deployment's floors", () => {
+describe("M5: conversation answers and kinds, under this deployment's floors", () => {
   const grant = (
     over: Partial<ApprovalConversationGrant> = {},
   ): ApprovalConversationGrant => ({
@@ -4581,7 +4581,7 @@ describe("M5: the earlier conversation answers and kinds, under this deployment'
     ).not.toContain("ADMIN GUIDANCE");
   });
 
-  test("strictestRule takes the owner's rules or, the options fourth", () => {
+  test("strictestRule takes the owner's rules, or an options object, fourth", () => {
     expect(
       strictestRule(candidate(), [], [], { conversation: [grant()] })?.layer,
     ).toBe("conversation");

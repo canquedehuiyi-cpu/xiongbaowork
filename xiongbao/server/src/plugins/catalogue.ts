@@ -1706,7 +1706,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze([
       "resume_trigger",
       "delete_trigger",
       /*
-       * 目标（goal）的六个写工具， v1.0.0 的同一条目。整合分支上还没有这些工具，先列成写，
+       * 目标（goal）的六个写工具。整合分支上还没有这些工具，先列成写，
        * 等它们并进来、被广播时不会被当成读。
        */
       "create_goal",

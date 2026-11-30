@@ -281,7 +281,7 @@ describe("checking where a name actually resolves", () => {
   });
 
   /*
-   * NO_PROXY (Codex P1 on #7). Bun's fetch dials a NO_PROXY host directly, so the pod resolves it at
+   * NO_PROXY (Codex P1). Bun's fetch dials a NO_PROXY host directly, so the pod resolves it at
    * connect time: a name the guard could not resolve must not be waved through as "the proxy's
    * problem". Matching as driven against Bun: exact, leading dot, `*`, host:port, case and spaces.
    */

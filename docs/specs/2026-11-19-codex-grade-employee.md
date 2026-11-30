@@ -22,10 +22,10 @@
 2. **8 步就收尾**：`server/src/copilot.ts:1388` `TOOL_STEPS = 8`（有搜索工具 +2，`:1324-1326`）；无人值守轮是 48（`toolkit/src/runtime/last-step.ts:77`）。到最后一步 `last-step.ts:150-156` 置 `toolChoice:none` 并注入 `LAST_STEP_NOTICE`（`shared/run-notices.ts:17`）要模型「现在作答、说明没做完什么」。之后没有续跑，界面也不提示——用户看到的就是「自己停了」。
 3. **说完就停**：一步没调工具就结束本轮；只有 `unkeptPromise` 判为失诺才追问，最多 `MOST_NUDGES = 2`（`last-step.ts:61`）。WP-3.1 的中文词表（`toolkit/src/runtime/unkept-promise.ts:86-87`）漏了 DeepSeek 最常见的「让我…」「我将…」「我先…」「我来…」「首先…」「下面开始…」「然后我会…」；以问句收尾（「需要我继续吗？」）一律放行。
 4. **没有计划**：全仓无 todo / plan 类工具；`shared/bot-prompt.ts:551-561` 的 HOW_TO_WORK 只讲取数与重试；员工角色卡只有一两句人设。
-5. **子代理被劝退、看不见**：`run_subagent` 对人发起的对话默认可用（`server/src/index.ts:3747-3762`，与套餐无关，每轮最多 5 个，不可嵌套），但工具描述（`server/src/agents/subagent.ts:175-180`）、提示词（`shared/bot-prompt.ts:337-352`）和租户包 `skills.yaml`（#676 改过）都先强调「比自己做慢、只在…时用、优先串行」；前端折叠成一行「子任务」（`app/…/tool-activity.tsx:175`）。
+5. **子代理被劝退、看不见**：`run_subagent` 对人发起的对话默认可用（`server/src/index.ts:3747-3762`，与套餐无关，每轮最多 5 个，不可嵌套），但工具描述（`server/src/agents/subagent.ts:175-180`）、提示词（`shared/bot-prompt.ts:337-352`）和租户包 `skills.yaml`都先强调「比自己做慢、只在…时用、优先串行」；前端折叠成一行「子任务」（`app/…/tool-activity.tsx:175`）。
 6. **卡流看门狗**：`config.ts:1769-1772` 默认 0（关）；且只包远端 AG-UI（`copilot.ts:2629`），对内置员工不起作用。不是「中途停」的主因。
 
-WP-3.1（#697）已补中文句末标点、子代理交还熔断、看门狗环境示例；WP-3.2（#698）已补工具行实测事实与实时耗时。**以上 1–5 都还没解决。**
+WP-3.1 已补中文句末标点、子代理交还熔断、看门狗环境示例；WP-3.2 已补工具行实测事实与实时耗时。**以上 1–5 都还没解决。**
 
 ## 2. 分期修复
 

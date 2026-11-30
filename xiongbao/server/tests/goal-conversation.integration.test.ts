@@ -71,7 +71,7 @@ const pluginStore = createPluginStore({
 /**
  * Routines, added and given to this Bot.
  *
- * M3: the earlier boot adds it and gives every Bot all of its tools (`ensureAlwaysOnApp` in
+ * M3: a boot that adds it and gives every Bot all of its tools (`ensureAlwaysOnApp` in
  * plugins/personal-defaults), which this product does not adopt. The test adds the catalogue app and
  * grants each tool it lists itself, which is what that did for one Bot.
  */

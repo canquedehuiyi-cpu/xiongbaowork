@@ -294,7 +294,7 @@ test("「新建群组」 sits beside 「新对话」 at the top and opens the �
   );
 });
 
-test("the switch opens on 会话, the earlier whole list, with 员工 and 群组 beside it", async () => {
+test("the switch opens on 会话, the whole list, with 员工 and 群组 beside it", async () => {
   const { view } = renderSidebar("/bots", { groups: [] });
   const switcher = await view.findByRole("group", { name: "侧栏列表" });
   expect(

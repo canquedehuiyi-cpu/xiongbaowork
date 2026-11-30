@@ -96,7 +96,7 @@ describe("POST /api/plugins/grants", () => {
  *
  * `store.grant` is a bare upsert and the mcp branch of `enablementRefusal` checked only the role, so
  * a ref naming an app this deployment had not added was stored and then invisible — the surface that
- * reports a grant nothing advertises is built per server row, and there was no row. #572 closed the
+ * reports a grant nothing advertises is built per server row, and there was no row. A migration closed the
  * way these rows were MADE, by taking an app's grants when the app is removed, and its migration
  * deleted the ones already there. This is the other door into the same room: add the app afterwards
  * and the id is the same, the action names are the same, and every such grant resolves, with nobody
@@ -190,7 +190,7 @@ describe("POST /api/plugins/grants, for an app this deployment does not have", (
   /*
    * TAKING SOMETHING AWAY IS STILL ALWAYS ALLOWED, which matters more here than anywhere else.
    *
-   * The rows this check exists to prevent are the same shape as the rows #572's migration had to
+   * The rows this check exists to prevent are the same shape as the rows an earlier migration had to
    * delete. Applying the check to a revoke would mean the reason a dead row is wrong is the reason
    * it can never be removed, and an administrator looking at one in the UI would have to wait for
    * somebody to write another migration.

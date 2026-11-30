@@ -3263,7 +3263,7 @@ describe("a dynamic client the vendor has evicted", () => {
   }
 
   /*
-   * Missing or revoked is still none : only a FAULT stops
+   * Missing or revoked is still none: only a FAULT stops
    * Connect. An administrator who revoked the client in the vault expects the next Connect to register
    * a fresh one, not a 503 and a read-failure row on every press.
    */
@@ -5733,7 +5733,7 @@ test("a tool with no read-only label is not a read to a check-in", () =>
     await seedCheckInTools(database, store);
     try {
       // M3: a check-in's reads are its scope (`proactive/scope.ts`) over this store's catalogue, not
-      // the earlier read-only classifier. Both servers count as the person's own here, so only the
+      // read-only classifier. Both servers count as the person's own here, so only the
       // labels decide.
       const reads = await createCheckInScope({
         catalogue: checkInCatalogue(store),
@@ -5922,7 +5922,7 @@ async function seedNotionForCheckIn(database: Database, store: PluginStore) {
 
 /**
  * M3: a check-in's reads are its scope (`proactive/scope.ts`) over this store's catalogue, as index.ts
- * wires it, not the earlier read-only classifier. Every server counts as the person's own here, so only
+ * wires it, not read-only classifier. Every server counts as the person's own here, so only
  * the labels decide, which is what these cases are about.
  */
 function checkInScopeOf(store: PluginStore) {

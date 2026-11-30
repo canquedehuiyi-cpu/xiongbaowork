@@ -56,7 +56,7 @@ const { workerSharedSecret, serverInternalUrl, databaseUrl, owner } =
 const database = createDatabase(databaseUrl);
 
 /*
- * The server's tenant-isolation preflight, before the first tick writes anything (audit #633 C1).
+ * The server's tenant-isolation preflight, before the first tick writes anything (audit C1).
  *
  * Every phase below writes through this pool — run rows, the work queue, the routines' clocks — so a
  * `DATABASE_URL` naming the owner or a `BYPASSRLS` role takes row-level security away from this

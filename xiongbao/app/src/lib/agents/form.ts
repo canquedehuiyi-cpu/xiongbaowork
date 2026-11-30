@@ -155,7 +155,7 @@ export function agentInputFrom(values: AgentFormPatch) {
 }
 
 /**
- * The full update body for changing one or two fields of a coworker (the earlier Setup rows; here the
+ * The full update body for changing one or two fields of a coworker (the Setup rows; here the
  * detail page's 运行方式 section).
  *
  * The update endpoint takes the whole profile, so unchanged fields ride along as stored. Not a

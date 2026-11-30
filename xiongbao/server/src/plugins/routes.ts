@@ -212,14 +212,14 @@ function brokerRefusal(
 /**
  * The broker's name, in whatever case a sentence spells it.
  *
- * A person connects their work apps through 熊宝 and is never told which company sits behind it
- *. Most of the broker layer's sentences were written for an operator who can open
+ * A person connects their work apps through 熊宝 and is never told which company sits behind it.
+ * Most of the broker layer's sentences were written for an operator who can open
  * that company's dashboard, so they name it. Case-insensitive, so `composio://linear` is caught as
  * well as "Composio"; `COMPOSIO_API_KEY` is left alone by the word boundary (the underscore is part
  * of the word), because that is the setting an admin sets and naming it is how a person knows what
  * to ask for.
  */
-// X5：Arcade 与 Composio 一样不在成员看到的句子里点名（#1223）。
+// X5：Arcade 与 Composio 一样不在成员看到的句子里点名。
 const NAMES_THE_BROKER = /\b(composio|arcade)\b/i;
 const NAMES_THE_BROKER_EVERYWHERE = /\b(composio|arcade)\b/gi;
 
@@ -707,8 +707,8 @@ export function createPluginRoutes(
       );
     }
     /*
-     * Marks the server as reached as the signed-in person through Microsoft, with this scope
-     *. Null puts it back on the deployment's credential; absent leaves it as it is.
+     * Marks the server as reached as the signed-in person through Microsoft, with this scope.
+     * Null puts it back on the deployment's credential; absent leaves it as it is.
      */
     if (
       body.entraScope !== undefined &&
@@ -1185,7 +1185,7 @@ export function createPluginRoutes(
       const refusal = brokerRefusal(error, DIRECTORY_UNAVAILABLE);
       return context.json({ error: refusal.error }, refusal.status);
     }
-    // An app awaiting this deployment's own client is connectable once one is stored (#950).
+    // An app awaiting this deployment's own client is connectable once one is stored.
     directory = withDeploymentClients(directory, await heldClients());
     /*
      * AN APP THAT CANNOT BE CONNECTED IS NOT AN APP TO OFFER. Every kind but this one ends at a
@@ -1205,7 +1205,7 @@ export function createPluginRoutes(
       );
     const matched = connectable.filter(matches);
     /*
-     * 在等这个部署自己客户端的应用（#950，例如 Shopify）：不进 `apps`，因为现在还连不上；单独列出名字，
+     * 在等这个部署自己客户端的应用（例如 Shopify）：不进 `apps`，因为现在还连不上；单独列出名字，
      * 管理员在「部署专属客户端」里从这里挑，不用手填应用名。保存客户端以后，它就进 `apps`。
      */
     const awaitingClient = directory
@@ -4033,7 +4033,7 @@ export function createPluginRoutes(
       }
       // Taking something away is always allowed: see the note on `intent`. It matters more here
       // than anywhere else, because the rows this check exists to prevent are the same shape as the
-      // rows #572's migration had to delete, and an administrator has to be able to remove one by
+      // rows an earlier migration had to delete, and an administrator has to be able to remove one by
       // hand rather than wait for a migration.
       if (intent === "revoke") return null;
 
@@ -4043,7 +4043,7 @@ export function createPluginRoutes(
        *
        * Nothing checked that the app existed. `store.grant` is a bare upsert, so a ref naming an
        * app this deployment has not added was stored and then invisible: the surface that reports a
-       * grant nothing advertises is built per server row, and there was no row. #572 fixed the way
+       * grant nothing advertises is built per server row, and there was no row. A migration fixed the way
        * these rows were MADE — a removal used to leave its grants behind — and added the migration
        * that deleted the ones already there. This is the other door into the same room. Add the app
        * afterwards and the id is the same, the action names are the same, and every one of those
@@ -4394,7 +4394,7 @@ export function createPluginRoutes(
    * approved. Then each is written by the store as the routes write it, with its own row on the trail,
    * and one more row says they were one change, with the sentence it came from.
    *
-   * A SHARED APP'S AUDIENCE IS DECIDED ONCE, as the earlier `POST /grants` decides it for each grant:
+   * A SHARED APP'S AUDIENCE IS DECIDED ONCE, as `POST /grants` decides it for each grant:
    * every action here is the same app's, and {@link sharedGrantApproval} depends on the app and the
    * Bot alone. An admin's save records the approval it sent, or the Bot's exposure now when none was
    * sent and no admin decided one before; an approval this deployment cannot read refuses the save
@@ -4760,7 +4760,7 @@ export function createPluginRoutes(
    *
    * NOTHING IN THIS REPOSITORY CALLS IT. It is what the browser used to post to when a Bot's tool
    * loop ran client-side; that loop moved to the server, and the client helper for this went with it.
-   * Kept rather than removed, because #37 hardened it with `canUseBot` after that move — so removing
+   * Kept rather than removed, because a later fix hardened it with `canUseBot` after that move — so removing
    * it belongs in a change that says so, not in a merge resolution.
    */
   routes.post("/call", requireUser, async (context) => {

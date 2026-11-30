@@ -705,7 +705,7 @@ export function createAgentDesktopReader(opts: {
           DESKTOP_LIMITS.adCommandTimeoutMs,
         );
     /*
-     * The title as it is after the read too (final review, round 2: a P1 finding on #494): a wait can
+     * The title as it is after the read too (final review, round 2: a P1 finding): a wait can
      * take 30 seconds, and the window may have gone to a bank's or a payment page meanwhile. Read
      * with the same words as before it; a hit throws away what was read and keeps none of its refs.
      */

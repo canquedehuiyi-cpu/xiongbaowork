@@ -2,7 +2,7 @@
  * Listen port for a Bot process.
  *
  * An empty `PORT=` (compose blank, leftover `.env` line) is unset, not zero — the same empty-string
- * trap #96/#114/#312/#343 found for the server, computer, and supervisor. `??` only fires on
+ * trap found more than once for the server, computer, and supervisor. `??` only fires on
  * undefined, so `Number.parseInt("", 10)` used to be `NaN` and `Bun.serve({ port: NaN })` bound an
  * ephemeral port while compose still published 4200/4201. Prefix typos (`42o0`) also used to start
  * on 42 via parseInt.

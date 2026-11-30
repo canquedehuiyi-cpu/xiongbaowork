@@ -18,7 +18,7 @@ import { removePeople, seedPeople } from "./support/people";
  * 断开一个 Arcade 应用后的兄弟对账（同一认证提供商下、厂商那边也已结束的应用，本地行一并结束），每一次断开
  * 成功都要做，厂商那边本来就没有连接（`vendorRevocationRequested` 为 false）时也做。以前只在这次真的请厂商
  * 撤销时才做：第一次断开时对账没做完（例如 `authProviderOf` 超时），再按断开就跳过对账，兄弟应用的本地行
- * 一直留着（Codex 对 #435 的 P2）。
+ * 一直留着（Codex 的 P2）。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const suite = randomUUID().slice(0, 8).replaceAll("-", "");

@@ -17,7 +17,7 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 对一个邮箱的批准从不覆盖另一个（`approvals-account.integration.test.ts`，#1298）。
+ * 对一个邮箱的批准从不覆盖另一个（`approvals-account.integration.test.ts`）。
  *
  * 一个人有两个 Gmail，让员工从工作邮箱发信并按了「这里始终允许」。同样的一封信从私人邮箱发出是另一个
  * 请求：它与第一个不等价，摘要不同，为工作邮箱保存的规则不放行它。卡片点名它问的是哪个账号。

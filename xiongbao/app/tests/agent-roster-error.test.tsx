@@ -536,7 +536,7 @@ test("a hidden coworker from /agents is on the /bots roster after the listed one
   const view = renderAgents(failingQueryClient());
   await landedOnBots(view);
 
-  // Under its own 已隐藏 section, folded until asked for, as the earlier Hidden is.
+  // Under its own 已隐藏 section, folded until asked for.
   expect(await view.findByRole("heading", { name: "已隐藏" })).toBeTruthy();
   expect(view.queryByText("Tucked Agent")).toBeNull();
   await showHidden(view);

@@ -170,7 +170,7 @@ export function giveableAppsQueryOptions() {
  * WHOSE EYES THE STATE IS READ THROUGH. `owner` asks as the Bot's owner deciding whether to give it
  * the app (`?view=owner`): only then does this product's server answer `owner_grantable` (X3). Without it
  * an owner looking at their own Bot reads `not_granted` and can ask an admin, which is X2's
- * behaviour and stays the default. The earlier server answers the owner's view unasked.
+ * behaviour and stays the default. A server that answered the owner's view unasked would not need it.
  */
 export type AppAccessView = "owner" | undefined;
 

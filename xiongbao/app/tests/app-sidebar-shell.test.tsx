@@ -283,7 +283,7 @@ test("the primary navigation lists 熊宝's destinations in the order the user c
   const nav = await view.findByRole("navigation", { name: "主导航" });
   const links = [...nav.querySelectorAll("a")];
   /*
-   * 用户决定找回 #452 去掉的熊宝分组标题：「工作管理」下是任务看板、自主工作、@Waker，「员工资源」下是员工、
+   * 用户决定找回改版时去掉的熊宝分组标题：「工作管理」下是任务看板、自主工作、@Waker，「员工资源」下是员工、
    * 能力、连接（v0.2.7 的两组），所以主导航按组排，六项都在。
    */
   expect(links.map((link) => [textOf(link), hrefOf(link)])).toEqual([
@@ -324,7 +324,7 @@ test("更多 holds 组团流程; the old pages are not linked from the sidebar",
   ).toEqual([
     ["组团流程", "/pipelines"],
     /*
-     * 用户决定找回 #452 去掉的熊宝直达入口：团队 Bot 和审批收件箱回到「更多」，两页也恢复成页面，所以不再在
+     * 用户决定找回改版时去掉的熊宝直达入口：团队 Bot 和审批收件箱回到「更多」，两页也恢复成页面，所以不再在
      * 下面「只重定向、不该被链接」的清单里。
      */
     ["团队 Bot", "/team-bots"],

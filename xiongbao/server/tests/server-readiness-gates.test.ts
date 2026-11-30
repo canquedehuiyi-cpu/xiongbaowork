@@ -473,7 +473,7 @@ describe("the public default database password", () => {
 });
 
 /*
- * Audit #633 M1: the compose file gives the role writer the same public word by default, so the
+ * Audit M1: the compose file gives the role writer the same public word by default, so the
  * server holds that URL to the same rule, and says which setting it was.
  */
 describe("the public default role writer password", () => {
@@ -516,7 +516,7 @@ describe("the public default role writer password", () => {
 });
 
 /*
- * Audit #633 C1: the CronJob's sweep runs the same gate before it writes. Started as the chart starts
+ * Audit C1: the CronJob's sweep runs the same gate before it writes. Started as the chart starts
  * it, against a database that cannot be reached, the role facts are unknown: under `refuse` it stops
  * there and never sweeps. No database needed.
  */

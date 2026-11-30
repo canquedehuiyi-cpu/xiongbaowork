@@ -54,7 +54,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
  * 2026-11-13 group-unify, 3.1.1; migration 0207).
  *
  * The heir is the earliest member still in the group whose account is not deactivated, ties by email
- * — the order the earlier `people()` reads, so its "who started this" and the database's `created_by`
+ * — the order the groups service's `people()` reads, so its "who started this" and the database's `created_by`
  * agree again. The crew goes with the group, and everything of the crew's: its portrait and video,
  * its flow templates, its runs, the cards those runs filed on the board. The last one out leaves the
  * chat deleted and keeps the crew. A running flow stops a creator leaving, and only postpones a

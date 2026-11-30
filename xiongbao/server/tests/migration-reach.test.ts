@@ -359,7 +359,7 @@ describe("the migrations this repository ships", () => {
     ).toEqual([]);
   });
 
-  // M3: the earlier arcade-branch incident (a database that ran the earlier pre-merge arcade
+  // M3: an arcade-branch incident (a database that ran a pre-merge arcade
   // migrations) cannot happen to this product, which never shipped Arcade, and its own 0074..0080
-  // carry stamps older than that branch's, so the pinned answer is the earlier folder only.
+  // carry stamps older than that branch's, so the pinned answer is that folder only.
 });

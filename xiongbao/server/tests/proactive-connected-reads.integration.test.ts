@@ -101,9 +101,9 @@ const channelOf = (bot: string) => `${bot}-channel`;
 /** Notion: the person's own grant, an MCP server, and the tools as a refresh records them. */
 const NOTION = "notion";
 /*
- * M3: a name on Notion's reviewed read list. The earlier `notion-digest-<suite>` carried only the
- * vendor's readOnlyHint; in this product a catalogue entry with a reviewed list is judged by that list
- * (integration branch #406), so a vendor read that is not on it is a write in chat and is never a
+ * M3: a name on Notion's reviewed read list. `notion-digest-<suite>` carried only the
+ * vendor's readOnlyHint; in this product a catalogue entry with a reviewed list is judged by that list,
+ * so a vendor read that is not on it is a write in chat and is never a
  * check-in read. The tool is still labelled read below, as a refresh records it.
  */
 const notionDigest = "notion-list-recent-pages";
@@ -453,7 +453,7 @@ const fixtures = (() => {
         }),
       );
 
-      // M3: the earlier Tasks at Arcade is gone here: This product does not take Arcade.
+      // M3: Tasks at Arcade is not here: This product does not take Arcade.
 
       // Web search on the deployment's own key: a reviewed read, and nobody's own account.
       await server({
@@ -818,9 +818,9 @@ describe("a check-in reads what the person connected, through the tools that say
     );
     expect(asked).toEqual([]);
 
-    // M3: the earlier "reached any other way, the dispatcher refuses a check-in's call there too" is
+    // M3: "reached any other way, the dispatcher refuses a check-in's call there too" is
     // not kept: the plugin store refuses a check-in's call by the tool's label
-    // (`check_in_not_a_read`), and whose account a server runs on is the earlier `ownCredential`,
+    // (`check_in_not_a_read`), and whose account a server runs on is `ownCredential`,
     // which this product does not have. A check-in is only ever offered the person's own connections
     // (`proactive/scope.ts`), at load, before each call and at the remote callback door.
   });
@@ -874,7 +874,7 @@ describe("a check-in reads what the person connected, through the tools that say
   });
 
   // M3: "an Arcade app the person connected is read through its read-only label, and its other
-  // tools are not offered" is the earlier Arcade deployment, which this product does not take.
+  // tools are not offered" is an Arcade deployment, which this product does not take.
 });
 
 describe("the memory tools' own id", () => {

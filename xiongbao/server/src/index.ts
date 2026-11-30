@@ -1682,7 +1682,7 @@ await startupLifecycle.run(async (startup) => {
    * 一、启用检查（`assertActivatable`）：另一个提供商还持有连接时拒绝启用这一个，直接换环境变量会
    * 留下谁也撤销不了的账号。要等，启动在它失败时停下。
    *
-   * 二、这个部署的存储读写哪一家的连接（`storedProvider`，#1017）。这与「哪个 broker 是活动的」是
+   * 二、这个部署的存储读写哪一家的连接（`storedProvider`）。这与「哪个 broker 是活动的」是
    * 两个问题：配置指明了就是它；一个 key 都没有（key 后来撤了）时由实际持有的行说它们属于谁，于是留下的
    * Arcade 连接仍读作 Arcade 的，页面如实显示，而不是被当成 Composio 的行读丢。两家都持有行而没有活动的
    * 提供商时拒绝启动：那样的部署里启用任何一边都会被第一条拒绝，所以这里说清楚手动的出路。store、账号
@@ -2159,7 +2159,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Where a Bot handing work to another gets decided.
    *
-   * The queue is the one #216 shipped, shared with the idle-computer culler and with routines: durable
+   * The queue is the durable one, shared with the idle-computer culler and with routines: durable
    * work claimed by whichever replica gets to it, leased so a dead replica's work comes back. A hop is
    * that, because the Bot being addressed will very likely run on a different pod from the Bot that
    * addressed it, and a hop held in memory is lost the moment either is rescheduled.
@@ -2405,7 +2405,7 @@ await startupLifecycle.run(async (startup) => {
   });
 
   /**
-   * M5: a read for one of the earlier admin drafting routes, across every person when the request
+   * M5: a read for one of admin drafting routes, across every person when the request
    * holds the admin capability (`requireAdminUser` in app.ts mounts it), as the audit list reads as
    * `platform` (G01-E P7). Anyone else reads in their own frame; the routes answer them with
    * `requireAdmin` before any read.
@@ -2584,7 +2584,7 @@ await startupLifecycle.run(async (startup) => {
    * proactive/scope.ts and proactive/restriction.ts. Read afresh per question, so a connection
    * withdrawn or a label changed applies on the next call.
    *
-   * M3: the earlier plugin store says per server whose credential it runs on (`ownCredential`) and per
+   * M3: plugin store says per server whose credential it runs on (`ownCredential`) and per
    * tool whether its catalogue labels it a read (`labelledRead`), and lists a person's own connections
    * (`ownConnections`). Until the plugins session brings those, they are read from what this store
    * has: a server is the person's own where they hold a connection to it (their OAuth grant or their
@@ -3916,7 +3916,7 @@ await startupLifecycle.run(async (startup) => {
    * is talking to.
    */
   /*
-   * The one way a Bot is built for a person : a
+   * The one way a Bot is built for a person: a
    * person's chat request, a hop's delivery and a routine's or responsibility's headless turn all ask
    * this, so the Bot a person talks to and the Bot that works at three in the morning cannot hold
    * different tools, grants, model or role.
@@ -6088,7 +6088,7 @@ await startupLifecycle.run(async (startup) => {
           }
         : {}),
       localLearning: { database, engine: localLearningEngine },
-      // The earlier started work, at `/api/bot-tasks` (`/api/tasks` is the board, mounted below).
+      // The started work, at `/api/bot-tasks` (`/api/tasks` is the board, mounted below).
       tasks: { store: taskStore, runner: taskRunner },
       responsibilities: {
         store: responsibilityStore,
@@ -6152,7 +6152,7 @@ await startupLifecycle.run(async (startup) => {
         auditStore: bootAuditStore,
         auditTrail: createAgentTrailReader(database),
       },
-      // The earlier model catalogue, at `/api/model-catalogue` (`/api/models` is the library, below).
+      // The model catalogue, at `/api/model-catalogue` (`/api/models` is the library, below).
       models: modelCatalogue,
       modelChoices,
       // The checklist onboarding ends on. Facts and verdicts about this configuration, never values.

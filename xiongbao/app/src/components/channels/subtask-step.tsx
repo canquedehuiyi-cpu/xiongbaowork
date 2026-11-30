@@ -34,7 +34,7 @@ type ToolItem = Extract<VisibleChatItem, { kind: "tool" }>;
  * long it took and what it handed back. So each subtask is a card of its own, the subtasks of one
  * step side by side (`SubtaskCards` in `tool-activity.tsx`), and nothing else draws them a second
  * time. What the line learned stays: no "Needs your approval" badge with nothing to press (a stop is
- * "已交还", said plainly inside), the reason and time from #678, the steps read only once it opens.
+ * "已交还", said plainly inside), the reason and time it ended, the steps read only once it opens.
  *
  * Its steps are read only once the row is opened. A closed row needs nothing from its thread: how
  * it ended is in the call's own result, and while it works the folded line says so.

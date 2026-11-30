@@ -128,7 +128,7 @@ test("an app's call XiongBao asks about draws its card in the conversation", asy
   expect(card.getByRole("radio", { name: "允许一次" })).toBeTruthy();
   expect(card.getByRole("radio", { name: "拒绝" })).toBeTruthy();
   expect(card.queryByRole("radio", { name: "在这里总是允许" })).toBeNull();
-  // 本部署的底线（#398）：对外发送只能「允许一次」，不打开「在这段对话里都允许」。
+  // 本部署的底线：对外发送只能「允许一次」，不打开「在这段对话里都允许」。
   expect(card.queryByRole("radio", { name: "在这段对话里都允许" })).toBeNull();
 });
 

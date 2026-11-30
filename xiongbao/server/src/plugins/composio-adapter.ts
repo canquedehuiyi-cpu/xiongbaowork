@@ -3304,8 +3304,8 @@ export function buildComposioClient(
       const configName = `${name} ${configSuffix()}`;
 
       /*
-       * EXCEPT A SERVER-TO-SERVER GRANT, WHOSE CREDENTIAL IS THE DEPLOYMENT'S AND NOT A PERSON'S
-       *. `S2S_OAUTH2` is a client-credentials grant: Composio exchanges a client id
+       * EXCEPT A SERVER-TO-SERVER GRANT, WHOSE CREDENTIAL IS THE DEPLOYMENT'S AND NOT A PERSON'S.
+       * `S2S_OAUTH2` is a client-credentials grant: Composio exchanges a client id
        * and secret for the token itself, so the client belongs on the config, and it is the one this
        * deployment holds in its vault (`deployment-clients.ts`), handed in by the caller. Without it
        * a config would be created that Composio accepts and every connect against it fails on, so

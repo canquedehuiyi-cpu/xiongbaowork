@@ -213,7 +213,7 @@ describe("shapes a real thread contains", () => {
   /*
    * And a person's turn is not the same case. Content is required there, so `null` is not a message
    * somebody sent: it used to reach a projection and draw as a blank line. Refused and counted, so
-   * the surface can say so, which is the decision #207 made and this does not disturb.
+   * the surface can say so, which is a deliberate decision this does not disturb.
    */
   test("a person's turn with no content is still refused and counted", () => {
     const { messages, unreadable } = readableTurns([

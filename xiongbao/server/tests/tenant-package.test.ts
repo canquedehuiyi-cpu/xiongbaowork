@@ -2162,7 +2162,7 @@ describe("pairing a package's coworkers with its skills", () => {
 });
 
 /**
- * The earlier starter and upgrade suites, run whole in the catalogue partition the way the
+ * The starter and upgrade suites, run whole in the catalogue partition the way the
  * blank-endpoint test below is: the package they synchronize lands there, and so do the fixtures
  * standing in for what a deployment already held.
  */

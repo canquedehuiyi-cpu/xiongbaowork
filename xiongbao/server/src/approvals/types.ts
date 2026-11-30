@@ -37,7 +37,7 @@ export type { ApprovalVia };
  * says (`safetyRequirement` in ./policy). An admin can close each kind further
  * (`ApprovalTeamSettings.actionKinds`).
  *
- * 本部署的审批底线（#398）不打开：删除、对外发送、分享、公开发布总是先问且只给
+ * 本部署的审批底线不打开：删除、对外发送、分享、公开发布总是先问且只给
  * 「允许一次」，付款、改凭据、改安全设置交给本人。管理员的设置只能让它更严（交给本人），不能放宽。
  */
 export type ActionKind =

@@ -196,7 +196,7 @@ import {
 // M3: This product's plugins directory is kept as-is, so `refFromToolName` comes from its `store.ts`
 // (there is no `plugin-store/model.ts`), and `grantedToolGuidance` takes this product's
 // arguments (the tools, the connected vendors, and whether this run holds a browser to search the
-// public web with): the earlier app states (`BotApp`, `loadApps`), its "waiting behind search" wording
+// public web with): app states (`BotApp`, `loadApps`), its "waiting behind search" wording
 // and `holdsWebSearch` are not in this product's `plugins/tools.ts` yet.
 import { refFromToolName } from "./plugins/store";
 import {
@@ -1112,7 +1112,7 @@ export function builtInAgentConfiguration(
    */
   pickedSkill?: string,
   /*
-   * M3: the earlier `apps` (the apps this Bot holds, as they stand for this person) is not taken: its
+   * M3: `apps` (the apps this Bot holds, as they stand for this person) is not taken: its
    * `BotApp` type and the `grantedToolGuidance` that reads it are not in this product's plugins yet.
    */
   /**
@@ -1335,7 +1335,7 @@ export function builtInAgentConfiguration(
        * The asking section is this product's: XiongBao asks the person before consequential actions, so
        * the Bot does not ask as well. Worded for this product's floors (approvals/policy.ts), and the
        * connected-app bullet only for a run that holds a connected-app tool, as
-       * `CONNECTOR_APPROVAL_GUIDANCE` is; then the earlier closed test. See `builtInAskingGuidance`.
+       * `CONNECTOR_APPROVAL_GUIDANCE` is; then the general closed test. See `builtInAskingGuidance`.
        */
       ...(slim ? slimWorkingGuidance : workingGuidance)({
         untrusted: slim ? SLIM_UNTRUSTED : UNTRUSTED_GUIDANCE,
@@ -1735,7 +1735,7 @@ export async function buildAgents(
   botNames: ReadonlyMap<string, string> = new Map(
     agents.map((agent) => [agent.id, agent.name]),
   ),
-  // M3: the earlier `loadApps` (each Bot's apps for the person asking) is not taken; see the note on
+  // M3: `loadApps` (each Bot's apps for the person asking) is not taken; see the note on
   // the plugins imports.
   /**
    * Which model a built-in coworker was bound to in the tenant's model library. Absent means every
@@ -2233,7 +2233,7 @@ async function buildAgent(
   const loaded = await withAppCallsOf(appCalls, () => loadTools(agent.id));
   // Nobody is watching, so the run has to finish on its own: the same reading the prompt is given.
   const unattended = isUnattended(mode);
-  // M3: the earlier `loadApps` (the apps this Bot holds, as they stand) is not taken; see the plugins imports.
+  // M3: `loadApps` (the apps this Bot holds, as they stand) is not taken; see the plugins imports.
 
   /*
    * Whether narrowing can do anything here at all.
@@ -2568,7 +2568,7 @@ async function buildAgent(
    *
    * The refusal is the person's answer; the log line and the audit row are the admin's, because a Bot
    * over the limit fails on every message until somebody looks, and nobody looks at what they cannot
-   * see. Ported from #948, with the limit read from the API the runtime resolves.
+   * see. With the limit read from the API the runtime resolves.
    */
   const limitFor = (runModel: RuntimeModel) =>
     runModel.plan ? null : toolLimitFor(runModel, apiKey ?? undefined);
@@ -3417,7 +3417,7 @@ function remoteAgentWithStandingRole(
    * row the browser sent is read there as conversation data. Absent when the Bot holds no skill.
    * See `picked-skill.ts`.
    *
-   * M3: the earlier `apps` is still not taken; see the note on the plugins imports.
+   * M3: `apps` is still not taken; see the note on the plugins imports.
    */
   pickedSkillFor?: (input: RunAgentInput) => string | undefined,
   /** 它手上握着哪些技能，一行一条。和 `pickedSkillFor` 分开：那份随消息变，这份随 grants 变。 */
@@ -3441,7 +3441,7 @@ function remoteAgentWithStandingRole(
    *
    * M3: counting also what the Bot holds and was not offered on this turn, marked as such, so
    * it does not tell the person it cannot do something it could on another turn. That marking is a
-   * parameter of the earlier `grantedToolGuidance`, which this product's plugins directory does not have,
+   * parameter of `grantedToolGuidance`, which this product's plugins directory does not have,
    * and listing those tools unmarked would tell the Bot it can call tools it was not sent.
    */
   const holdingsMessageFor = (offered: GrantedTool[]) => {
@@ -3981,7 +3981,7 @@ export async function resolveRuntimeAgents(
    * positional reason `loadInstructions` gives. Absent, every run uses the deployment's model.
    */
   pickedModel?: PickedModel,
-  // M3: the earlier `loadApps` is not taken; see the note on the plugins imports.
+  // M3: `loadApps` is not taken; see the note on the plugins imports.
   /** After the earlier parameters, for the positional reason they give. See {@link buildAgents}. */
   resolveAgentModel?: AgentModelResolver,
   /** The asker's 分身's information sources. Appended last; see {@link buildAgents}. */
@@ -4147,7 +4147,7 @@ export function effortProviderOptions(
 /** What one Bot may call, for the person whose request this is. */
 export type LoadToolsForBot = (botId: string) => Promise<GrantedTool[]>;
 
-// M3: the earlier `LoadAppsForBot` (each Bot's apps, as they stand for the person a run is for) is not
+// M3: `LoadAppsForBot` (each Bot's apps, as they stand for the person a run is for) is not
 // taken: its `BotApp` type lives in a `plugins/tools.ts` this product does not have yet.
 
 /**
@@ -4395,7 +4395,7 @@ export type MountedCopilotRuntime = {
 export function mountCopilotRuntime(
   config: DeploymentConfig,
   /**
-   * The one way a Bot is built for a person, shared with every other surface .
+   * The one way a Bot is built for a person, shared with every other surface.
    * Built by the caller with this deployment's seams — tools, grants, assertions, model binding, the
    * 分身's sources, the current project — so a hop and a chat turn cannot hold different tools.
    */

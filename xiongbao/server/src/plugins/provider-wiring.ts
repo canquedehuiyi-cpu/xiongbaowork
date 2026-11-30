@@ -6,8 +6,8 @@ import { type ProviderDecision, providerDecision } from "./broker";
  * 入口处的提供商决定，厂商构造函数从外面传进来：这个文件不引入任何厂商包，
  * 测试不用启动服务、不用发请求就能回答。
  *
- * 要点：本产品的 Composio 工厂除了 `actions` 与 `broker` 还带 `guides`（#1297 密钥指引）和
- * `accounts`（#1298 逐个列账号），所以这里对工厂的返回值是泛型的，原样交回给 `index.ts`。
+ * 要点：本产品的 Composio 工厂除了 `actions` 与 `broker` 还带 `guides`（密钥指引）和
+ * `accounts`（逐个列账号），所以这里对工厂的返回值是泛型的，原样交回给 `index.ts`。
  */
 type ClientFactory<Client, Options = undefined> = (
   apiKey: string,

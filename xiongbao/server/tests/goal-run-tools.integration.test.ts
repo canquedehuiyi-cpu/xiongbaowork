@@ -36,7 +36,7 @@ import { afterAll, afterEach, beforeEach } from "./support/platform-frame";
 /**
  * The tools a goal's own run puts in front of the model, one per job.
  *
- * FOUND AFTER #1159: Routines began carrying a goal's tools for conversations, and every Bot holds
+ * FOUND LATER: Routines began carrying a goal's tools for conversations, and every Bot holds
  * Routines, so a goal's run was sent its own `create_goal` and `mcp__routines__create_goal` beside
  * it, and so on for each goal tool: two tools for one job, under two names and two descriptions.
  *

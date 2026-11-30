@@ -35,7 +35,7 @@
 | 建群组并按挑选顺序定员工顺序 | `POST /api/groups`（`group.ts` 的 `create` + `GroupStore.seedOrder`）；改群名用 `ChannelStore.rename`。**缺口**：已有群里加员工、移员工、改员工顺序没有服务方法，本期补上（3.3） |
 | 员工模型 | `store.update` 写 `modelRef` / `platformModelRef`；**`store.create` 不写模型**，执行器建好后再更新一次 |
 | 对话里的卡片 | `shared/connect-prompt.ts` 的标记 + 前端卡片解析 |
-| 管理员能力每次重读 | #455、#456 的 `decisionRefusal` 与门 |
+| 管理员能力每次重读 | `decisionRefusal` 与门 |
 
 ## 2. 目标与非目标
 

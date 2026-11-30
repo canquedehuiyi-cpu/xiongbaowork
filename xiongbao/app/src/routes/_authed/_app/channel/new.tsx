@@ -353,7 +353,7 @@ function NewConversation({ composition }: { composition: string }) {
         </Combobox>
       </div>
       {/*
-       * This product's own new-employee wizard (the one 员工 › 新建员工 opens), rather than the earlier New Bot
+       * This product's own new-employee wizard (the one 员工 › 新建员工 opens), rather than a separate New Bot
        * sheet, so an employee made here has the same persona, model and portrait steps.
        */}
       <CreateAgentDialog

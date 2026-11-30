@@ -147,7 +147,7 @@ describe("matte surfaces", () => {
   test("nothing frosts what is behind it", () => {
     /*
      * Surfaces are matte (docs/design/ios-studio: 哑光材质，不用磨砂玻璃). The one blur left is inside a
-     * Bot's live orb (the earlier `.bot-orb-live .agent-orb::after`), which draws the orb itself and
+     * Bot's live orb (the `.bot-orb-live .agent-orb::after`), which draws the orb itself and
      * sits behind no card or panel, so it is taken out before looking.
      */
     const surfaces = styles.replace(

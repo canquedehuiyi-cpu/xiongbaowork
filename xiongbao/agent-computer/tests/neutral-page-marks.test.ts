@@ -80,7 +80,7 @@ describe.skipIf(!asked)(
       const { chromium } = await import("playwright");
       browser = await chromium.launch({ channel: "chromium" });
       // One launch for the whole describe, and it cannot be cut: a cold Chromium start on a CI runner
-      // can pass bun's 5000ms default (it did on PR #565), so the hooks get an explicit budget.
+      // can pass bun's 5000ms default (it has in CI), so the hooks get an explicit budget.
     }, BROWSER_HOOK_MS);
 
     afterAll(async () => {

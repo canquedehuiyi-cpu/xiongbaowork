@@ -289,7 +289,7 @@ DEEPSEEK_THINKING=disabled
    - 管理员在 `/plans` 把工作空间切到允许「可接入自己的模型」的套餐即可。这里不涉及付费，切换立即生效。
 3. **v0.2.0 的模型「测试」按钮必然失败。**
    - 不论密钥是否正确，都显示 "The connectivity test could not be run."，原因是前端发的是 GET，服务端只认 POST。
-   - canquedehuiyi-cpu/xiongbaowork#276 已修复，下一个镜像版本生效。在那之前，直接用对话来验证模型。
+   - 这个问题已修复，下一个镜像版本生效。在那之前，直接用对话来验证模型。
 4. **在服务器上写入密钥，不要把它打在命令里。**
    - 用 `read -rsp "提示语" K` 读入，提示语原样保留，出现提示后只粘贴一次。粘两次会得到两倍长度的无效密钥，供应商会报 `Authentication Fails`。
    - 可以只检查长度，不显示内容。DeepSeek 密钥是 35 位：
@@ -303,7 +303,7 @@ DEEPSEEK_THINKING=disabled
 6. **要在自己电脑上执行命令，得跟本人的「我的分身」说。**
    - 生产默认 `TENANT_RUNTIME=device`：员工的电脑操作跑在这个员工**主人**配对的设备上（`server/src/devices/selection.ts`）。品牌包的公共员工不归任何人，所以永远用不了谁的电脑，会提示 "does not belong to a tenant with machines of its own."。
    - v0.2.0 里侧栏那段「我的分身」对话（`/channel/channel_<uuid>`）其实由公共员工 `general-assistant` 接，它当时也叫「我的分身」，所以在这段对话里用不了电脑。这段对话是首页「开始新对话」不 @ 时默认交给第一个公共员工建出来的；多用户部署（`XIONGBAO_SINGLE_USER=false`）不会给每个人建品牌包的对话。实测改为跟本人的分身（`avatar-<本人>`）对话后，命令在配对的 Windows 设备上跑通了。
-   - 已修复（#283、#286）：
+   - 已修复：
      - 公共员工改名「通用助手」，它的说明写明不代表任何人、用不了任何人的电脑。
      - 每个人第一次打开应用（读对话列表）时，自动有一段和本人分身的对话「我的分身」；删掉的不会再补回来。
      - 不 @ 时默认交给本人的分身，而不是第一个公共员工。

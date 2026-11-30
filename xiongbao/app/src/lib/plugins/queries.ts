@@ -103,14 +103,14 @@ export type PluginServer = {
   entraScope?: string | null;
   /**
    * Whether this app is PERSONAL, held one credential per person, or SHARED, with a single
-   * deployment-held account that every Bot holding a grant acts as (X1 #427).
+   * deployment-held account that every Bot holding a grant acts as (X1).
    *
    * 熊宝服务端只在 broker 行上下发（默认 `personal`），非 broker 行没有这个字段，所以这里是可选的；
    * 缺省读作个人账号。
    */
   accountMode?: "personal" | "shared" | null;
   /**
-   * 熊宝服务端下发的 Shared 应用团队账号状态（X1 #427）：是否已连接、何时、由谁、是否经过检查。vendor 处的
+   * 熊宝服务端下发的 Shared 应用团队账号状态（X1）：是否已连接、何时、由谁、是否经过检查。vendor 处的
    * 身份不下发。非 Shared 应用为 null，非 broker 行没有这个字段。
    *
    * 另一种读法把同一件事拆成 `sharedVendorConnected`（服务器上）和连接列表里的 deployment 行

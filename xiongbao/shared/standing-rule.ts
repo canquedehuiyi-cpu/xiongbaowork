@@ -3,7 +3,7 @@
  * this conversation".
  *
  * Opening every kind of action that asks to standing answers by default is one design. THIS
- * DEPLOYMENT KEEPS ITS FLOORS (#398): deleting, sending, sharing and posting ask every time with
+ * DEPLOYMENT KEEPS ITS FLOORS: deleting, sending, sharing and posting ask every time with
  * Allow once and Deny only (`ONCE_ONLY_SOURCES` below), and paying or changing account settings is
  * handed to the person (server/src/approvals/policy.ts). An admin can close any other kind further
  * (Admin → Approvals); then it asks every time and only Allow once and Deny stay (`closed`).

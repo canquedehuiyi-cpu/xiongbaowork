@@ -11477,7 +11477,7 @@ export function createPluginStore(options: PluginStoreOptions) {
        * ONE APP'S REFUSAL IS ONE APP'S REFUSAL, and until now it was everybody's. A throw out of
        * `revoke` left this loop before the delete and before the trail, so three accounts already
        * withdrawn at Composio kept their rows and got no row on the trail. That was survivable while
-       * repeating the act did nothing — and #574 made repeating it the documented recovery, so the
+       * repeating the act did nothing — and a later fix made repeating it the documented recovery, so the
        * second pass asks again for those three, Composio answers `false` because the accounts are
        * gone, and each writes `vendorRevocationRequested: false` about a withdrawal this deployment
        * asked for and got. That field exists to tell an account we acted on from one that outlives

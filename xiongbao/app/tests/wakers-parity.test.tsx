@@ -939,7 +939,7 @@ test("with only employees still 待召唤, the page shows them rather than an em
 });
 
 /*
- * Codex 评审（PR #607）：召唤成功后名单会先刷新再交回结果。筛选只命中那位预设、而本人那份不命中时（预设不是本人的，
+ * Codex 评审：召唤成功后名单会先刷新再交回结果。筛选只命中那位预设、而本人那份不命中时（预设不是本人的，
  * 算「未绑定设备」；本人那份带着本人设备那一行），名单落到「没有符合筛选条件」的空状态。翻卡动画不能跟着名单一起
  * 卸掉：卸掉了就交不回 onDone，人进不了会话，之后的召唤也一直是禁用的。
  */
@@ -994,7 +994,7 @@ test("a summon whose copy falls outside the filter still plays out and opens the
 });
 
 /*
- * Codex 评审（PR #607）：复制成功、建会话失败时，服务端留下了那份员工（再召唤会找到它），只是回了错误。名单得照样
+ * Codex 评审：复制成功、建会话失败时，服务端留下了那份员工（再召唤会找到它），只是回了错误。名单得照样
  * 刷新：预设不再是待召唤，本人那份出现在已召唤。
  */
 test("a summon that fails after the copy was made still refreshes the roster", async () => {

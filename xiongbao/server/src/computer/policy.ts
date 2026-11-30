@@ -183,7 +183,7 @@ export type PolicyContext = {
    *
    * REQUIRED, not optional, and flattened to two always-present strings. cel-js throws on an
    * unbound identifier and a throw fails closed, so a rule naming this field would have refused
-   * every action built by a call site that forgot it — the failure #115 exists to prevent. `id` is
+   * every action built by a call site that forgot it — the failure this guard exists to prevent. `id` is
    * `""` for `person` and `deployment`, which carry none, the same neutral `mcp.effect` uses.
    */
   initiator: { kind: AuditInitiatorKind; id: string };

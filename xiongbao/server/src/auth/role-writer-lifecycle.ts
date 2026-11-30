@@ -182,7 +182,7 @@ export function reportReadiness(event: ReadinessDiagnostic): void {
 
 /**
  * The server's tenant-isolation preflight, for a process that opens the application's pool and
- * serves nothing: the routines worker's loop and the CronJob's sweep (audit #633 C1).
+ * serves nothing: the routines worker's loop and the CronJob's sweep (audit C1).
  *
  * Both write through that pool (run rows, the work queue, the routines' clocks), so a URL naming the
  * owner or a `BYPASSRLS` role takes the database's layer away from them exactly as it would from the

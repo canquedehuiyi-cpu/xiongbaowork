@@ -38,7 +38,7 @@
 
 - 一次运行的全部状态就是 `group_task_runs` 的一行：`status`、`cursor` 和 `steps`（jsonb，每步 `state/output/error`）。过程中的状态变化直接覆盖，事后读不到"第 2 步什么时候开始、停过几次、谁跳过的"。
 - 休眠表 `flow_run_events`（`flow-run-coordination.ts:93`：`sequence bigserial`、`run_id`、`correlation_id`、`type`、`payload`）和 `flow_run_retries`（`:160`：`source_run_id`、`source_revision`、`definition_revision`、`node_id`、`new_run_id`、`fingerprint`、`status ∈ prepared|ready|unknown|cancelled`）同样无人读写，同样没有 FORCE。
-- 重启恢复 `server/src/wakerflows/recovery.ts:17-40`（WF-F，#90）：进程中途死掉的运行一律**以失败收尾，不重放**，"由人决定是否重新运行"。但现在"重新运行"只能从第一步开始，前面已经完成、已经花了额度的步骤要再跑一遍。
+- 重启恢复 `server/src/wakerflows/recovery.ts:17-40`（WF-F）：进程中途死掉的运行一律**以失败收尾，不重放**，"由人决定是否重新运行"。但现在"重新运行"只能从第一步开始，前面已经完成、已经花了额度的步骤要再跑一遍。
 
 ### 1.5 版本与回滚：每次保存已经留下了模板版本，但没有完整定义
 

@@ -404,7 +404,7 @@ describe("what the 分身 is told", () => {
 
   test("no sources is no block, byte for byte the prompt it was before", () => {
     expect(avatarSourcesGuidance([])).toBeNull();
-    // M3: the earlier prompt now also names the Bot and carries its own guidance and the date, so the
+    // M3: prompt now also names the Bot and carries its own guidance and the date, so the
     // 分身 with no sources is compared with the same 分身 never given a list, byte for byte.
     const prompt = promptOf(
       builtInAgentConfiguration(
@@ -540,7 +540,7 @@ describe("what the 分身 is told", () => {
         undefined,
         undefined,
         undefined,
-        // M3: the earlier recordToolLimitRefusal, holdsTools, pickedModel, botNames and
+        // M3: recordToolLimitRefusal, holdsTools, pickedModel, botNames and
         // resolveAgentModel now come before the sources loader.
         undefined,
         undefined,
@@ -609,7 +609,7 @@ describe("what the 分身 is told", () => {
         "synthetic-model-key",
       ),
     );
-    // M3: the earlier prompt opens by naming the Bot; the edited text is what follows it.
+    // M3: prompt opens by naming the Bot; the edited text is what follows it.
     // M5: it is at the head of the role section.
     expect(prompt).toContain(`<role>\n${edited}\n\n`);
     expect(prompt).toContain('"label":"周报"');

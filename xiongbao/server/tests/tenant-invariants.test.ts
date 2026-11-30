@@ -166,7 +166,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   "src/agents/wake-up.ts": { 'runAsTenant("platform"': 2 },
   // The fourth is the signed-out /api/capabilities count of identity providers (deployment rows).
   // The second `asAdminPlatform` is the audit trail's CSV export, read as the list is.
-  // M5: the third and fourth are the earlier admin drafting routes (#1381, #1397–#1399), which
+  // M5: the third and fourth are admin drafting routes, which
   // replay a draft over everybody's trail (`adminAuditReader`) and approval requests
   // (`adminApprovals`), only for an administrator holding the capability.
   "src/app.ts": {
@@ -174,7 +174,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
     "asAdminPlatform(": 4,
     'runAsTenant("platform"': 4,
   },
-  // M3: the second is the earlier prune of everybody's check-in ledger and pings (housekeeping).
+  // M3: the second is prune of everybody's check-in ledger and pings (housekeeping).
   "src/audit-retention.ts": {
     'runAsTenant("platform"': 2,
     "set_config('app.tenant_id', 'platform'": 1,
@@ -232,7 +232,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   "src/identity/store.ts": { 'runAsTenant("platform"': 4 },
   // Learning's container assignment is the deployment's (start, the nudge on read, Admin's check),
   // and the GitHub callback's "is this person still active" reads the deployment's people table.
-  // M3: the earlier wiring adds "who is this" reads, each commented where it is made: the session,
+  // M3: wiring adds "who is this" reads, each commented where it is made: the session,
   // roles and Entra token of a request not yet framed, a Bot's isolation switch and owner for its
   // computer seat, people's names for the admin computer list, the boot-time model check; and the
   // background translator of `text_translations` (no tenant column). Task 14 removed seven with
@@ -243,7 +243,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // The three `runAsTenant("platform")` are that translator and, from main, the boot refresh of
   // XiongBao's own apps' saved tools (`refreshOwnListings`) and the broker relist rounds
   // (`relistOutdatedBrokeredApps`), described above.
-  // M5: one `asPlatform` is `adminRead`, the reads behind the earlier admin drafting
+  // M5: one `asPlatform` is `adminRead`, the reads behind admin drafting
   // routes (audit questions, what-if, grant decisions), taken only while the capability is held.
   "src/index.ts": { 'runAsTenant("platform"': 3, "asPlatform(": 10 },
   "src/memory/ingestion.ts": { 'runAsTenant("platform"': 2 },
@@ -272,7 +272,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // lands in `lastError`). Only the writes after the listing (the server's `team` tool rows, its
   // status columns and the audit rows) run as `platform`.
   "src/plugins/store.ts": { 'runAsTenant("platform"': 4 },
-  // M3: the earlier engine asks as `platform` what is unoffered, whom to ping, what is stale and
+  // M3: engine asks as `platform` what is unoffered, whom to ping, what is stale and
   // what is due; each setting then runs in the tenant stamped on its own row.
   "src/proactive/engine.ts": { 'runAsTenant("platform"': 5 },
   // L1: the local learning sweep asks as `platform` which people have had conversations lately and

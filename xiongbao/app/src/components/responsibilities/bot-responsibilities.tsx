@@ -30,10 +30,10 @@ import { responsibilitiesQueryOptions } from "@/lib/responsibilities";
  * employee, only that employee's, and each row opens that employee's own 长期职责 page
  * (`/bots/$agentId/responsibilities`).
  *
- * The earlier skins draw its own responsibilities list with its dialogs in place. This product's page is
+ * Other skins draw its own responsibilities list with its dialogs in place. This product's page is
  * a different design (its triggers, GitHub bindings and runs), so the skins link to it rather than
  * carrying a second editor. The employee's own 长期职责 page (`/bots/$agentId/responsibilities`)
- * carries the earlier list and dialogs (`./responsibilities.tsx`).
+ * carries a list and dialogs of its own (`./responsibilities.tsx`).
  */
 export function BotResponsibilities({ agentId }: { agentId?: string }) {
   const goals = useQuery(responsibilitiesQueryOptions());

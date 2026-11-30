@@ -804,7 +804,7 @@ test("a link naming a preset original does not make it the recipient", async () 
 });
 
 /*
- * Codex 评审（PR #607）：链接点名的员工也可能从详情读回来——缓存里有（看过它的资料页），或者它不在默认名单里（本人
+ * Codex 评审：链接点名的员工也可能从详情读回来——缓存里有（看过它的资料页），或者它不在默认名单里（本人
  * 隐藏了它）。详情读回来的预设原件同样不能当收件人。
  */
 const PRESET_DOCTOR = agent({

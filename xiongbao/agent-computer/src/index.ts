@@ -772,7 +772,7 @@ async function readablePageText(
   const collapsed = raw.replace(/\n{3,}/g, "\n\n").trim();
   return {
     /*
-     * Cut between characters, not through one. #539 fixed this for a control's name and value in the
+     * Cut between characters, not through one. This was fixed for a control's name and value in the
      * snapshot and left the page text, which is the same bug at thirty times the length: `slice`
      * counts UTF-16 code units, an emoji is two, and a limit landing between the halves hands the Bot
      * a lone high surrogate that reads as U+FFFD — a character that is not on the page.

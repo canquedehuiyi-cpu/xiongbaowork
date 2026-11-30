@@ -1578,7 +1578,7 @@ describe("a remote Bot past what one request may carry", () => {
     );
     expect(recorded.at(-1)?.offered.length).toBe(sent.length);
     expect(recorded.at(-1)?.granted).toBe(big.length);
-    // M3: the earlier Selection also records the `limit` it cut to; This product's plugins/selection.ts
+    // M3: Selection also records the `limit` it cut to; This product's plugins/selection.ts
     // has no such field, so the row's count above is what is asserted.
   });
 });

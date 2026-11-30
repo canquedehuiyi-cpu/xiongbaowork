@@ -345,7 +345,7 @@ describe("a server row says whether a Shared app's team account is connected", (
   });
 });
 
-describe("the rest of what the earlier page reads off a server row", () => {
+describe("the rest of what the page reads off a server row", () => {
   test("skippedTools is an empty list on every row, because this deployment records none", async () => {
     const { byId } = await rowsFor(MEMBER);
     expect(

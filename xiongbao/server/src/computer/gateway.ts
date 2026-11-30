@@ -1743,7 +1743,7 @@ export function createComputerGateway(
         actorId: actor.id,
         botId: seat.botId,
         toolRef: toolName,
-        // M5: 电脑动作本身用`approvalEffectOf`/`approvalScopeOf`（#1381/#1402 的重放和 what-if 用同一套），
+        // M5: 电脑动作本身用`approvalEffectOf`/`approvalScopeOf`（重放和 what-if 用同一套），
         // 本地应用和桌面窗口仍按本产品的说法。
         effect: app
           ? app.readOnly === true

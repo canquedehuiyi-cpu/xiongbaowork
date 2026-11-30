@@ -1,7 +1,7 @@
 # 期八：外部编码员工走熊宝的模型代理
 
 日期：2026-11-19 · 状态：**期八·一（模型代理）和期八·二（云电脑里跑，§8.2）已实现，其余分期见 §8**
-基线：`main` 3279f261（期九·一 #717 之后）。
+基线：`main` 3279f261（期九·一之后）。
 
 ## 1. 用户拍板
 
@@ -166,7 +166,7 @@ Codex / Claude Code  ──令牌──▶  /api/agent-model/v1/…  ──真�
 
 **云电脑里的接口**。`agent-computer/src/acp-cloud.ts`，路由 `/acp/frame`、`/acp/events`、`/acp/ack`，在 `index.ts` 里排在电脑令牌检查、席位检查和「个人浏览器 id」检查之后，所以：没有令牌或令牌不对一律 401，不带可用员工 id 400，个人浏览器 id 403；`agentId` 和席位不一致 400（一位员工的路由只能替它自己说话）；`/acp/events` 关掉 Bun 的空闲超时。每位员工一个 runner 的 ACP 宿主（`runner/src/acp/host.ts`，同一份代码），一个宿主一条连接，新流替换旧流。`roots` 固定成这位员工的工作目录（和它的文件工具、shell 用同一个目录：`<WORKSPACE_DIR>/computers/<席位>`，没有分席位时就是工作区根），`apps` 恒为空；有自己 Linux 用户的员工（`COMPUTER_PER_BOT_USERS`）返回 409 拒绝，避免适配器用本进程的用户跑进那位员工的目录。
 
-**镜像**（`agent-computer/Dockerfile`）。新加的独立一步，在拷源码之前：`docker/acp-adapters/package.json` 只钉 `@agentclientprotocol/claude-agent-acp@0.107.0`（自带 Claude Code），`bun.lock` 锁全部传递依赖（已不含任何 Codex），`bun install --frozen-lockfile --production` 装进 `/opt/xiongbao-acp`，装完当场检查适配器版本 `0.107.0`，不对就构建失败。启动时不再 `npx`、不下载任何东西。预计体积约 **0.43 GB**（本机实测 `node_modules` 425 MB：Claude Code 二进制 346 MB，其余是依赖；去掉 Codex 后比原来的约 0.9 GB 少约 0.45 GB）。另外拷入 `runner/src/acp/`、`runner/src/idle.ts`、`runner/src/mcp-client.ts`、`runner/src/bundled-runtime.ts` 和 `shared/acp.ts`；`IDLE_MS` 挪到 `runner/src/idle.ts`，宿主不再经 `app-host.ts` 带进整个 MCP 桥。**根 `Dockerfile`（服务器镜像，里面也跑一台电脑，CI 的 per-bot-users-smoke 用的就是它）同样要拷这几个 runner 文件到 `/app/runner/src`**：电脑从 `/app/agent-computer/src` 按 `../../runner/src/acp/host` 找宿主，缺了进程启动即崩（PR #722 第一次 image job 的根因）；这个镜像里没有适配器，云员工的 open 只会 `start_failed`。`tests/acp-adapters-image.test.ts` 检查版本钉死且和 `ACP_MANIFEST` 一致、锁文件含这个版本且不含 Codex、这一步用冻结安装并排在源码之前，顺着 import 检查宿主运行时依赖的每个模块都拷进了电脑镜像，并检查根 Dockerfile 拷了同一批文件。
+**镜像**（`agent-computer/Dockerfile`）。新加的独立一步，在拷源码之前：`docker/acp-adapters/package.json` 只钉 `@agentclientprotocol/claude-agent-acp@0.107.0`（自带 Claude Code），`bun.lock` 锁全部传递依赖（已不含任何 Codex），`bun install --frozen-lockfile --production` 装进 `/opt/xiongbao-acp`，装完当场检查适配器版本 `0.107.0`，不对就构建失败。启动时不再 `npx`、不下载任何东西。预计体积约 **0.43 GB**（本机实测 `node_modules` 425 MB：Claude Code 二进制 346 MB，其余是依赖；去掉 Codex 后比原来的约 0.9 GB 少约 0.45 GB）。另外拷入 `runner/src/acp/`、`runner/src/idle.ts`、`runner/src/mcp-client.ts`、`runner/src/bundled-runtime.ts` 和 `shared/acp.ts`；`IDLE_MS` 挪到 `runner/src/idle.ts`，宿主不再经 `app-host.ts` 带进整个 MCP 桥。**根 `Dockerfile`（服务器镜像，里面也跑一台电脑，CI 的 per-bot-users-smoke 用的就是它）同样要拷这几个 runner 文件到 `/app/runner/src`**：电脑从 `/app/agent-computer/src` 按 `../../runner/src/acp/host` 找宿主，缺了进程启动即崩（曾是 image job 失败的根因）；这个镜像里没有适配器，云员工的 open 只会 `start_failed`。`tests/acp-adapters-image.test.ts` 检查版本钉死且和 `ACP_MANIFEST` 一致、锁文件含这个版本且不含 Codex、这一步用冻结安装并排在源码之前，顺着 import 检查宿主运行时依赖的每个模块都拷进了电脑镜像，并检查根 Dockerfile 拷了同一批文件。
 
 **模型怎么注入**。和设备端是同一套：设备端的 Codex 用临时 `CODEX_HOME` 里的 `config.toml`（令牌放进环境变量不写文件），云电脑里的 Claude Code 用 `ANTHROPIC_*` 环境变量，令牌是同一种短期令牌（`acp.open.model`）。区别只有代理地址：云电脑在部署自己的网络里，用 `XIONGBAO_AGENT_MODEL_COMPUTER_URL`（例如 `http://server:3001`；不设就用设备用的地址，即 `XIONGBAO_AGENT_MODEL_PUBLIC_URL`，再不然部署的公开地址），`createAcpModelAccess` 对云员工发这个地址。云员工**必须有自己的模型**：电脑上没有登录，也从不读主人的设置，没有模型的云员工这一轮直接以「还没有可用的模型，请在员工设置里为它选一个模型」结束，不发任何帧，轮次标 cancelled。适配器进程的环境是白名单（和 shell 命令一样的变量，加上出站过滤器的代理变量，`HOME` 指向员工自己的家目录 `XIONGBAO_ACP_STATE_DIR/homes/<席位>`，不在工作文件夹里），本进程的其余变量（电脑令牌、带密码的代理）全部取消继承；Claude Code 的自动更新和非必要流量都关掉。
 

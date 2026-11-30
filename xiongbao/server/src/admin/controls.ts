@@ -289,7 +289,7 @@ export function* enterpriseChecks(
      * So an entry approves the app it names directly, or the app its row instantiates, as the
      * database says (`mcpAppOfRow`) — never by taking the spelling apart.
      *
-     * The always-on app is never held back (the earlier `isAlwaysOn` exemption), and here that is
+     * The always-on app is never held back (`isAlwaysOn` exemption), and here that is
      * `alwaysOnHere`: Routines is always on only on the personal edition. On the team edition it is
      * an app an admin grants and takes away like any other, so the list governs it too.
      */

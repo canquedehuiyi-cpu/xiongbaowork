@@ -28,7 +28,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 /**
  * 升级之后，broker（Composio）的每个应用重新列一次工具。
  *
- * #1177（本产品的迁移 0146）开始把 Composio 什么标签都没给的动作记为 `unclassified`，之前记的是
+ * 迁移 0146 开始把 Composio 什么标签都没给的动作记为 `unclassified`，之前记的是
  * 普通写操作（不是 destructive、不是 unclassified）。从旧版升级上来的部署留着那些行：后台只读路径
  * 对 `unclassified` 敬而远之，对这些旧行却照常放行，和全新安装不一致。存下来的行分不清「Composio
  * 标了 create/update」和「什么都没标」，所以不能在迁移里改写，只能重新问一次。

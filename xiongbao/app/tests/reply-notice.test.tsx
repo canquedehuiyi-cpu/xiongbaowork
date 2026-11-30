@@ -383,7 +383,7 @@ test("a Bot the attention list does not name is named from the Bots list, and sa
 });
 
 /*
- * ONE MOMENT, ONE NOTICE. Measured on Windows (#1265): one turn that ended asking the person which
+ * ONE MOMENT, ONE NOTICE. Measured on Windows: one turn that ended asking the person which
  * colour of apple they prefer raised four toasts, "needs you", "replied" twice with the same words,
  * and "replied" again with the server's "A question needs your answer" line.
  */

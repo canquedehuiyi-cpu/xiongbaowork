@@ -68,7 +68,7 @@ if (!serverInternalUrl) {
 const database = createDatabase(config.databaseUrl);
 
 /*
- * The server's tenant-isolation preflight, before the sweep writes anything (audit #633 C1). This job
+ * The server's tenant-isolation preflight, before the sweep writes anything (audit C1). This job
  * connects with the API's own `DATABASE_URL` and writes run rows, the queue and the routines' clocks
  * through it, so it answers to the same gate under the same mode: the chart hands it the API's
  * environment, `config.extraEnv` included.

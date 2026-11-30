@@ -315,7 +315,7 @@ args[7] = gateway;
 args[8] = {} as never;
 args[9] = profiles as never;
 args[12] = auditStore;
-// M3: This product's createApp takes `coworker` at 33 (the earlier `learning` comes later here).
+// M3: This product's createApp takes `coworker` at 33 (`learning` comes later here).
 args[33] = { botBrowser: {} };
 const app = createApp(...args);
 

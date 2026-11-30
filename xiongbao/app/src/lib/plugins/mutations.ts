@@ -782,7 +782,7 @@ export type KeyGuide = { steps: string; url: string | null };
 /** What the first press on a key app answers: the boxes, and the guide that goes above them. */
 export type BrokerFieldsAnswer = {
   fields: BrokerField[];
-  /** Null only where the server answered no guide, which a server older than #1297 does. */
+  /** Null only where the server answered no guide, which an older server does. */
   guide: KeyGuide | null;
 };
 

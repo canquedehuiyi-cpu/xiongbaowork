@@ -310,7 +310,7 @@ test("top to bottom: 新对话, the search, the conversations, the destinations,
   expect(follows(list, nav)).toBe(true);
   expect(follows(nav, more)).toBe(true);
   expect(follows(more, account)).toBe(true);
-  // 用户决定找回 #452 去掉的熊宝分组标题「工作管理」「员工资源」，六项按组排。
+  // 用户决定找回改版时去掉的熊宝分组标题「工作管理」「员工资源」，六项按组排。
   expect(textOf(nav)).toBe(
     "工作管理任务看板自主工作@Waker员工资源人才市场能力连接",
   );
@@ -377,7 +377,7 @@ test("the search narrows the list to what it has loaded", async () => {
 });
 
 /*
- * 经用户同意修改：用户决定找回 #452 去掉的熊宝中间栏，所以这一条从「对话旁边没有中间栏」改成锁定找回后的样子——
+ * 经用户同意修改：用户决定找回改版时去掉的熊宝中间栏，所以这一条从「对话旁边没有中间栏」改成锁定找回后的样子——
  * 外壳照 `_app.tsx` 那样带上中间栏时，对话旁边有一栏讲这位员工、带「对话任务 / 自动任务」页签；侧栏里仍然没有
  * 页签；窄屏不画这一栏；离开对话页就没有它。
  */

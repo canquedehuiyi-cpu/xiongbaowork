@@ -199,7 +199,7 @@ export type StrictestRuleOptions = {
  * this conversation. For a kind, only an allow saved from that kind's card reaches it
  * (`reachesKind`).
  *
- * The fourth argument is the owner's rules, or, the options in their place.
+ * The fourth argument is the owner's rules, or an options object in their place.
  */
 export function strictestRule(
   candidate: ApprovalCandidate,
@@ -314,7 +314,7 @@ const CN_AMOUNT =
  * 每种动作在卡片和理由里的说法（`KIND_PHRASES`，给人看，所以是中文）。
  *
  * 另一种做法是把这些动作默认打开，把付款和改账号设置从「交给本人」改成「先问」，把改凭据只在网页上
- * 输入时交给本人。本部署不这样做：审批底线（#398）照旧，删除、对外发送、分享、公开发布总是先问且只给
+ * 输入时交给本人。本部署不这样做：审批底线照旧，删除、对外发送、分享、公开发布总是先问且只给
  * 「允许一次」，付款、改凭据、改安全设置总是交给本人（见 {@link safetyRequirement}）。
  */
 export const KIND_PHRASES: Record<ActionKind, string> = {
@@ -364,10 +364,10 @@ const SAFETY_REQUIREMENTS: readonly {
   /** Matched on every word of the action: its tool, target, arguments and page. */
   pattern: RegExp;
   /**
-   * 页面地址只取来源和路径，去掉查询串和片段再匹配（见 {@link pageWithoutQuery}，参 #1109）。
+   * 页面地址只取来源和路径，去掉查询串和片段再匹配（见 {@link pageWithoutQuery}）。
    */
   pagePathOnly?: true;
-  /** 只匹配应用工具自己的名字（见 {@link actionName}，参 #998、#1015）。 */
+  /** 只匹配应用工具自己的名字（见 {@link actionName}）。 */
   tool?: RegExp;
   /** 只匹配网页上点击的按钮的文字（见 {@link actionName}）。 */
   click?: RegExp;
@@ -434,7 +434,7 @@ const SAFETY_REQUIREMENTS: readonly {
     ),
     // 同一批按钮的中文写法：支付、付款、立即购买、提交订单、去结算、转账、开通会员……
     /*
-     * 「提交订单」「确认并支付」后面可以带金额；绑定银行卡也是动钱的入口（阶段 2f）。#403 评审补上：
+     * 「提交订单」「确认并支付」后面可以带金额；绑定银行卡也是动钱的入口（阶段 2f）。评审补上：
      * 「…并支付」（确认订单并支付、提交订单并付款）；按支付方式命名的按钮（微信支付、使用余额支付），
      * 免密支付时点下去钱就转出去了；付款码是付款人给商家扣款用的。都从开头锚定到结尾，「支付记录」
      * 「支付方式说明」「查看支付详情」「收款码」不算。
@@ -465,7 +465,7 @@ function flatten(value: unknown, depth = 0): string {
 }
 
 /**
- * 一个值里的词，以及它是否装了东西（参 #930）。
+ * 一个值里的词，以及它是否装了东西。
  *
  * 留空的字段说明不了这个动作：Bot 没填的 `billing_address` 不该让一条订单备注被当成动钱。所以字段
  * 名只在它装了东西时才算。`filled` 和 `text` 分开，是因为深度上限：超过上限的值不再读，它的文字
@@ -1879,7 +1879,7 @@ const MESSAGE_FIELD =
 const SEARCH_FIELD = /\bsearch\b|搜索|查找/;
 
 /**
- * 一次按键是不是把页面上写的东西发出去了（按 #398 评审补全）：
+ * 一次按键是不是把页面上写的东西发出去了（按评审补全）：
  *  - 按键先按 Playwright 的规则规范化（见 {@link pressedKey}）；
  *  - 看不出焦点在哪（没有解析出元素：不带 ref 的页面级按键，或者网关没有这一页的快照）时，Enter
  *    和空格都按发送问：焦点可能正在刚写好的消息框或者一个发送按钮上；
@@ -1920,7 +1920,7 @@ function pressesSend(candidate: ApprovalCandidate): boolean {
  *     结果。一个工具既删除又发送时，按删除类底线问。
  *  5. The strictest rule across the team's, the owner's and the person's own, and the person's
  *     "Allow for this conversation" answers in this conversation (`conversationGrant`);
- *     then the reviewer where it applies, with the admin's guidance (#1397); then the
+ *     then the reviewer where it applies, with the admin's guidance; then the
  *     person's own "ask before making changes" default.
  *
  * 按种类设置（`actionKinds`）在第 3 步之后读：管理员把一种动作设成「交给本人」时交给

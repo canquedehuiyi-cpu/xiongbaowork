@@ -343,7 +343,7 @@ const REFUSALS: {
   },
   {
     /*
-     * X1 #427. The switch revokes accounts at the vendor one by one before it moves the mode, and
+     * X1. The switch revokes accounts at the vendor one by one before it moves the mode, and
      * answers 409 with the failures when one of them would not go: the mode stands, but the
      * revocations that did go are gone, so the screen has to be read again.
      */
@@ -364,7 +364,7 @@ const REFUSALS: {
     variables: { serverId: "linear", ownerGrants: "admin" as const },
   },
   {
-    // X1 #425: an account that is not the person's own, or is gone at the vendor, is a 404.
+    // X1: an account that is not the person's own, or is gone at the vendor, is a 404.
     name: "making one account the default",
     route: "POST /api/plugins/servers/:id/accounts/:accountId/default",
     status: 404,

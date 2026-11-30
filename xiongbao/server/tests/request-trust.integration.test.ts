@@ -167,7 +167,7 @@ async function boot(
     },
   } as unknown as RoutineRunner;
   args[28] = async () => ({ text: "called", isError: false });
-  // M3: This product's `coworker` is parameter 33 (the earlier `learning` comes later here).
+  // M3: This product's `coworker` is parameter 33 (`learning` comes later here).
   args[33] = {
     delivery: {
       authenticated: {

@@ -101,7 +101,7 @@ describe("what an unauthenticated caller may reach", () => {
  * A person takes the wheel at a login wall precisely because they no longer want the Bot acting, and
  * `control.ts` states the property outright: "While a person holds control every acting call from the
  * Bot is refused". That was true of the page from the start and untrue of the shell, which arrived
- * later (#62) and was never wired to the wheel, so a Bot could run a command and rewrite the
+ * later and was never wired to the wheel, so a Bot could run a command and rewrite the
  * workspace underneath somebody mid-sign-in.
  *
  * The list lives here, beside the other path decision, rather than in `index.ts`, for the reason the

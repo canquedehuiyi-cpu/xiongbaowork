@@ -105,7 +105,7 @@ export function BotProfile({
 
 /**
  * 对你: this person's relationship with one employee — pause, notifications, a new conversation,
- * 重置 (as v0.2.7 had it here; 管理 keeps the earlier row too), and the row to its activity when
+ * 重置 (as v0.2.7 had it here; 管理 keeps its own row too), and the row to its activity when
  * nothing is running or lined up (`BotActivityRow`; with something under way, `BotActivityGlance`
  * draws its own section under this one). One section of the employee's own page (/bots/$agentId).
  * Where updates go follows this section (`UpdateRoutingSection`, the same setting as 设置 › 通知).

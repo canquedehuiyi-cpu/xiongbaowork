@@ -377,7 +377,7 @@ const resumeTick = (
 const resumeApproval = resumeTick();
 
 const app = new Hono<{ Variables: AppVariables }>();
-// M3: the earlier bot task routes are `createBotTaskRoutes` at /api/bot-tasks here; This product's /api/tasks
+// M3: bot task routes are `createBotTaskRoutes` at /api/bot-tasks here; This product's /api/tasks
 // is the task board.
 app.route(
   "/api/bot-tasks",

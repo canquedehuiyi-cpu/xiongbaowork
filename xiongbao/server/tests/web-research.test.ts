@@ -37,10 +37,10 @@ describe("whether a Bot holds a search tool", () => {
   // or Firecrawl entries (plugins session).
 });
 
-// M3: the earlier research providers in the catalogue (Exa, Firecrawl, their read lists and
+// M3: research providers in the catalogue (Exa, Firecrawl, their read lists and
 // credentials) are not in this product's plugins/catalogue; the plugins session owns porting them.
 
-// M3: the earlier research guidance in grantedToolGuidance ("For public-web research you can
+// M3: research guidance in grantedToolGuidance ("For public-web research you can
 // use:") is not in this product's plugins/tools; it waits for phase 4's search (plugins session).
 
 describe("a skill declaring research by role", () => {

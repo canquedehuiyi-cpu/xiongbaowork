@@ -1113,7 +1113,7 @@ describe("a check-in reads only what something vouched for", () => {
       ],
     };
     // M3: the check-in's reads are its scope over the catalogue (proactive/scope.ts), as index.ts wires
-    // it; the earlier read-only classifier is that scope here. The server counts as the person's own, so
+    // it; read-only classifier is that scope here. The server counts as the person's own, so
     // only what vouches for each tool decides.
     const scope = createCheckInScope({
       catalogue: checkInCatalogue(

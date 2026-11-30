@@ -352,7 +352,7 @@ describe("createRoutineRunner", () => {
     });
   });
 
-  // Audit #633 M2: the internal endpoint takes a run id and nothing else, so a finished id presented
+  // Audit M2: the internal endpoint takes a run id and nothing else, so a finished id presented
   // again must not fire the routine again.
   test.each(["succeeded", "failed", "skipped", "waiting"] as const)(
     "never runs again a run row already closed as %p",

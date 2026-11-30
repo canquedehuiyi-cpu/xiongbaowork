@@ -12,7 +12,7 @@ import { AppSidebar } from "./app-sidebar";
  * for another one. The app's own pages pass the conversation workspace (`_app.tsx`), which draws a
  * column only beside a conversation.
  *
- * The sidebar is flat on 熊宝's sidebar token rather than the earlier inset panel, 300px before anybody
+ * The sidebar is flat on 熊宝's sidebar token rather than an inset panel, 300px before anybody
  * drags its edge: wide enough for a two-line conversation row with its faces.
  */
 export function AppShell({
