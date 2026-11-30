@@ -6,11 +6,16 @@ import {
   expect,
   test,
 } from "bun:test";
+import type { Message } from "@ag-ui/core";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, within } from "@testing-library/react";
+import { TURN_TIME_LIMIT_MINUTES } from "@xiongbao/shared/turn-notices";
 import type { ReactNode } from "react";
 import { InlineApproval } from "@/components/approvals/inline-approval";
+import { ChatTranscript } from "@/components/channels/chat-transcript";
+import { APPROVED_RUNNING_MS } from "@/lib/approvals";
+import { ConversationWorkingContext } from "@/lib/channels/conversation-working";
 import {
   blockedRound,
   type ChatDeliveryEvent,
@@ -182,6 +187,15 @@ const delivered: ChatDeliveryEvent = {
   deliverable: { kind: "deliverable", notes: ["发票都在表里了"] },
 };
 
+/**
+ * 卡片接口和流水都读到了：在员工手上的卡出现「改预计时间」（要卡片状态，也要流水对上「接下」那一行），
+ * 已交的卡出现「已提交，待验收」。
+ */
+async function loaded(receipt: HTMLElement, handedIn: boolean) {
+  if (handedIn) await within(receipt).findByText("已提交，待验收");
+  else await within(receipt).findByRole("button", { name: "改预计时间" });
+}
+
 describe("已提交，待验收", () => {
   test("交付已提交时卡片写「已提交，待验收」", async () => {
     serve({
@@ -241,6 +255,7 @@ describe("本轮结束，任务受阻", () => {
     expect(
       await within(receipt).findByText("本轮结束，任务受阻"),
     ).toBeDefined();
+    expect(receipt.hasAttribute("data-delivery-blocked")).toBe(true);
     // 最后一次「成功」的那一步，用对话里工具行同样的说法，不写工具的英文名。
     expect(
       within(receipt).getByText("最后成功的一步：保存了文件 invoices.csv"),
@@ -290,11 +305,89 @@ describe("本轮结束，任务受阻", () => {
         <DeliveryChatCard agentName="小周" event={accepted} />,
       );
       const receipt = await view.findByRole("group", { name: "接活回执" });
-      await settleReactWork();
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      // 先等卡片和流水都读到了（只有两样都到了才会出现的东西），再断言没有受阻行，免得空过。
+      await loaded(receipt, current.status === "awaiting_review");
       expect(receipt.textContent).not.toContain("任务受阻");
+      expect(receipt.hasAttribute("data-delivery-blocked")).toBe(false);
       cleanup();
     }
+  });
+
+  test("受阻时卡头就说受阻，用提醒色，不再是绿色的「已接下」", async () => {
+    serve({ card: card(), events: failedRound() });
+    const view = withQueries(
+      <DeliveryChatCard agentName="小周" event={accepted} />,
+    );
+    const receipt = await view.findByRole("group", { name: "接活回执" });
+    const head = await within(receipt).findByText("本轮结束，任务受阻");
+    expect(head.className).toContain("text-(--wb-amber-fg)");
+    expect(head.className).not.toContain("text-(--wb-green-fg)");
+    expect(within(receipt).queryByText("已接下")).toBeNull();
+    // 这句只在卡头说一次。
+    expect(within(receipt).getAllByText("本轮结束，任务受阻")).toHaveLength(1);
+  });
+
+  test("新一轮在跑时不画受阻，跑完仍受阻时再画出来", async () => {
+    serve({ card: card(), events: failedRound() });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const draw = (working: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <ConversationWorkingContext.Provider value={working}>
+          <DeliveryChatCard agentName="小周" event={accepted} />
+        </ConversationWorkingContext.Provider>
+      </QueryClientProvider>
+    );
+    const view = render(draw(true));
+    const receipt = await view.findByRole("group", { name: "接活回执" });
+    await loaded(receipt, false);
+    expect(receipt.textContent).not.toContain("任务受阻");
+    expect(within(receipt).getByText("已接下")).toBeDefined();
+    // 这一轮跑完，流水仍停在那次失败上：受阻行回来。
+    view.rerender(draw(false));
+    expect(
+      await within(receipt).findByText("本轮结束，任务受阻"),
+    ).toBeDefined();
+    expect(
+      within(receipt).getByText("最后成功的一步：保存了文件 invoices.csv"),
+    ).toBeDefined();
+  });
+
+  test("转录把自己的「在跑」交给画在里面的接活回执", async () => {
+    serve({ card: card(), events: failedRound() });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const messages = [
+      { id: "u1", role: "user", content: "把这周的发票整理成一张表" },
+      { id: "a1", role: "assistant", content: "好的，我接下了。" },
+      { id: "u2", role: "user", content: "接着做" },
+    ] as Message[];
+    const draw = (busy: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <ChatTranscript
+          busy={busy}
+          messages={messages}
+          notes={[
+            {
+              key: "receipt",
+              anchor: "a1",
+              node: <DeliveryChatCard agentName="小周" event={accepted} />,
+            },
+          ]}
+          restoring={false}
+        />
+      </QueryClientProvider>
+    );
+    const view = render(draw(true));
+    const receipt = await view.findByRole("group", { name: "接活回执" });
+    await loaded(receipt, false);
+    expect(receipt.textContent).not.toContain("任务受阻");
+    view.rerender(draw(false));
+    expect(
+      await within(receipt).findByText("本轮结束，任务受阻"),
+    ).toBeDefined();
   });
 
   test("只认服务器自己判的失败：换人、被后来的一轮接替都不算受阻", () => {
@@ -313,12 +406,16 @@ describe("本轮结束，任务受阻", () => {
         ]),
       ).toBeNull();
     }
-    // 提醒、逾期这类行不算下文，受阻照旧。
+    // 提醒、逾期、你批复延期这类行不算下文，受阻照旧。
     expect(
       blockedRound([
         ...history,
         flow("overdue", "2026-11-30T03:31:00.000Z"),
         flow("notified", "2026-11-30T03:31:00.000Z", { result: "sent" }),
+        flow("extension_granted", "2026-11-30T03:32:00.000Z", {
+          dueAt: "2026-11-30T05:00:00.000Z",
+        }),
+        flow("extension_denied", "2026-11-30T03:33:00.000Z"),
       ]),
     ).toEqual({ lastStep: "保存了文件 invoices.csv" });
     // 交接和 run_failed 在同一个事务里写、时刻相同，排在 run_failed 前面也按 runId 认得出。
@@ -392,6 +489,17 @@ describe("已批准，正在执行", () => {
       expect(view.queryByRole("button")).toBeNull();
       cleanup();
     }
+  });
+
+  test("续跑按工作轮的钟算：批准 15 分钟后还在续跑，仍写「已批准，正在执行」", async () => {
+    // 原来的 10 分钟窗口会在这里提前改回「已允许一次」（审查 M1）。
+    expect(APPROVED_RUNNING_MS).toBe(TURN_TIME_LIMIT_MINUTES * 60_000);
+    const fifteen = new Date(Date.now() - 15 * 60_000).toISOString();
+    serve({ approvals: [request("consumed", fifteen)] });
+    const view = draw();
+    expect(
+      await view.findByText("已批准，正在执行：保存文件 notes.txt"),
+    ).toBeDefined();
   });
 
   test("续跑结束（completed）或早已超时后改回决定本身", async () => {

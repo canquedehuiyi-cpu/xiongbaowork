@@ -26,6 +26,7 @@ import {
   approvalInboxOptions,
 } from "@/lib/approvals";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { ConversationWorkingContext } from "@/lib/channels/conversation-working";
 import { CONTINUE_TEXT } from "@/lib/channels/step-limit";
 import {
   type GroupMessage,
@@ -262,34 +263,37 @@ export function GroupChat({ channelId }: { channelId: string }) {
               title={`跟${bots.map((bot) => bot.name).join("和")}说点什么`}
             />
           ) : null}
-          {messages.map((message) => (
-            <GroupLine
-              key={message.id}
-              message={message}
-              name={
-                message.agentId
-                  ? (names.get(message.agentId) ?? "一位员工")
-                  : message.ownerUserId === me?.id
-                    ? "你"
-                    : (people.get(message.ownerUserId) ?? "一位同事")
-              }
-              answeredBy={
-                // 外部员工自己的回答记在它自己的行里，不是谁「代答」的。
-                message.answeredBy && message.answeredBy !== message.agentId
-                  ? (names.get(message.answeredBy) ?? "另一位员工")
-                  : undefined
-              }
-              harness={
-                message.agentId
-                  ? bots.find((bot) => bot.id === message.agentId)?.harness
-                  : undefined
-              }
-              ownerName={people.get(message.ownerUserId)}
-              mine={message.ownerUserId === me?.id}
-              delivery={deliveryOf.get(message.id)}
-              meId={me?.id}
-            />
-          ))}
+          {/* 有回复还在跑或排着时，接活回执不说「本轮结束，任务受阻」：见 `ConversationWorkingContext`。 */}
+          <ConversationWorkingContext.Provider value={working}>
+            {messages.map((message) => (
+              <GroupLine
+                key={message.id}
+                message={message}
+                name={
+                  message.agentId
+                    ? (names.get(message.agentId) ?? "一位员工")
+                    : message.ownerUserId === me?.id
+                      ? "你"
+                      : (people.get(message.ownerUserId) ?? "一位同事")
+                }
+                answeredBy={
+                  // 外部员工自己的回答记在它自己的行里，不是谁「代答」的。
+                  message.answeredBy && message.answeredBy !== message.agentId
+                    ? (names.get(message.answeredBy) ?? "另一位员工")
+                    : undefined
+                }
+                harness={
+                  message.agentId
+                    ? bots.find((bot) => bot.id === message.agentId)?.harness
+                    : undefined
+                }
+                ownerName={people.get(message.ownerUserId)}
+                mine={message.ownerUserId === me?.id}
+                delivery={deliveryOf.get(message.id)}
+                meId={me?.id}
+              />
+            ))}
+          </ConversationWorkingContext.Provider>
           {/* 这一轮员工留在电脑上的文件，各带下载链接。 */}
           <GroupTurnArtifacts
             channelId={channelId}

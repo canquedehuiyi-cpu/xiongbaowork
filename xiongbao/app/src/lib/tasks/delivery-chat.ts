@@ -444,12 +444,16 @@ export function bounceText(reason: string): string {
  * - 一轮失败时服务器写 `run_failed`，接着写一行 `failure_handoff`（`server/src/tasks/failure-handoff.ts`），
  *   正文里每次工具调用一行「序号. 工具名（参数摘要）：成功 / 没成」。最后成功的一步从这里读。
  * - 下一轮带着交接开工写 `failure_handoff_carried`，叫醒员工写 `nudged`，又跑完一轮写 `run_ended`，交了写
- *   `delivered`……这些都是下文，有了就不再是「受阻」。提醒、逾期、改预计时间这类行不算下文。
+ *   `delivered`……这些都是下文，有了就不再是「受阻」。提醒、逾期、改预计时间、批复延期这类行不算下文。
+ * - 人在单聊里发消息开的新一轮不写任何行，由对话自己说（`ConversationWorkingContext`，调用方看）。
  */
 
 /** 一轮收尾以后、不算下文的行：它们不说明员工又动了。 */
 const NOT_A_SEQUEL = new Set([
   "failure_handoff",
+  // 你批复了延期申请：是你的决定，员工没有因此再动。
+  "extension_granted",
+  "extension_denied",
   "notified",
   "nudge_skipped",
   "overdue",

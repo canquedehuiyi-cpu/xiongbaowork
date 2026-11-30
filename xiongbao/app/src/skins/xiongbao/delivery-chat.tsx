@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { AppOpenButton } from "@/components/channels/app-open-button";
 import type { TranscriptNote } from "@/components/channels/chat-transcript";
 import {
@@ -7,6 +7,7 @@ import {
   PreviewButton,
 } from "@/components/channels/turn-artifacts";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { ConversationWorkingContext } from "@/lib/channels/conversation-working";
 import { artifactHref } from "@/lib/computers/artifact";
 import type {
   AppPreviewTarget,
@@ -84,6 +85,7 @@ function CardFrame({
   children,
   highlighted = false,
   taskId,
+  blocked = false,
 }: {
   label: ReactNode;
   tone: "green" | "amber" | "blue";
@@ -92,6 +94,8 @@ function CardFrame({
   highlighted?: boolean;
   /** 交付卡带上任务 id，工作台首页点「可验收」里的一条时滚到这里（`lib/channels/scroll-to-card.ts`）。 */
   taskId?: string;
+  /** 接活回执此刻说的是「本轮结束，任务受阻」。 */
+  blocked?: boolean;
 }) {
   const fallback = useWbFallback();
   return (
@@ -101,6 +105,7 @@ function CardFrame({
         "m-0 flex w-full min-w-0 max-w-[560px] flex-col gap-2 rounded-(--wb-radius) border bg-(--wb-card) px-3.5 py-3 text-(--wb-fg) text-[13px] leading-[1.6]",
         highlighted ? "border-(--wb-blue-line)" : "border-(--wb-line2)",
       )}
+      data-delivery-blocked={blocked ? "" : undefined}
       data-delivery-card={ariaLabel}
       data-delivery-task={taskId}
       style={fallback}
@@ -232,9 +237,13 @@ function AcceptedCard({
 }) {
   const { card, mine, history, index, now, zone } = state;
   const [dialog, setDialog] = useState<"due" | "criteria" | null>(null);
-  // 最近一轮失败停下、之后没有下文，活还在员工手上（spec §5.7.5）。
+  /*
+   * 最近一轮失败停下、之后没有下文，活还在员工手上（spec §5.7.5）。对话此刻又在跑（人发消息开了新一轮、
+   * 批准后的续跑）时不说：新一轮服务器不写「开工」行，只有对话自己知道（`ConversationWorkingContext`）。
+   */
+  const working = useContext(ConversationWorkingContext);
   const blocked =
-    mine && card?.status === "running" && history
+    !working && mine && card?.status === "running" && history
       ? blockedRound(history)
       : null;
   const editable = mine && card !== undefined && index >= 0 && canExtend(card);
@@ -246,7 +255,13 @@ function AcceptedCard({
     new Date(currentDue).getTime() !== new Date(event.dueAt).getTime();
   const subject = card?.title;
   return (
-    <CardFrame ariaLabel="接活回执" label="已接下" tone="green">
+    <CardFrame
+      ariaLabel="接活回执"
+      blocked={blocked !== null}
+      // 受阻时卡头就说受阻，用延期申请那种提醒色，不再是绿色的「已接下」。
+      label={blocked ? "本轮结束，任务受阻" : "已接下"}
+      tone={blocked ? "amber" : "green"}
+    >
       <span className="[overflow-wrap:anywhere]">
         {subject ? `${subject} · ` : null}
         {event.dueAt ? (
@@ -267,13 +282,8 @@ function AcceptedCard({
       {card && mine && card.status === "done" ? (
         <ResultLine>这件活已经验收了</ResultLine>
       ) : null}
-      {blocked ? (
-        <span className="flex flex-col gap-0.5" data-delivery-blocked="">
-          <ResultLine>本轮结束，任务受阻</ResultLine>
-          {blocked.lastStep ? (
-            <Muted>{`最后成功的一步：${blocked.lastStep}`}</Muted>
-          ) : null}
-        </span>
+      {blocked?.lastStep ? (
+        <ResultLine>{`最后成功的一步：${blocked.lastStep}`}</ResultLine>
       ) : null}
       {card && mine && card.status === "cancelled" ? (
         <ResultLine>这件活已经取消了</ResultLine>

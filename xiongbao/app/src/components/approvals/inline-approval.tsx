@@ -14,6 +14,7 @@ import {
 import { DecisionCard } from "@/components/decisions/decision-card";
 import type { Tone } from "@/components/gallery/frame";
 import {
+  APPROVED_RUNNING_MS,
   type ApprovalDecision,
   approvalInboxOptions,
   carryingOnFrom,
@@ -257,7 +258,8 @@ export function InlineApproval({
                * 正在执行」（spec §5.7.5），续跑结束再说决定本身。「我自己做了」不是批准，照旧。
                */
               running={
-                request.decision !== "handled" && carryingOnFrom(request)
+                request.decision !== "handled" &&
+                carryingOnFrom(request, Date.now(), APPROVED_RUNNING_MS)
               }
               title={title}
             />

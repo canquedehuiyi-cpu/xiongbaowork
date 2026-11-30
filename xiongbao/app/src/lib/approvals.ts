@@ -4,6 +4,7 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 import { offersStandingRule as offersStandingRuleFor } from "@xiongbao/shared/standing-rule";
+import { TURN_TIME_LIMIT_MINUTES } from "@xiongbao/shared/turn-notices";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
 import { client } from "@/lib/client";
 import {
@@ -273,13 +274,25 @@ const CARRYING_ON = new Set(["approved", "denied", "consumed"]);
  */
 const CARRY_ON_MS = 2 * 5 * 60_000;
 
-/** Whether the server is still carrying on from this one request: decided, and its turn not yet over. */
+/**
+ * 审批结果行说「已批准，正在执行」最多说多久（spec §5.7.5，Task 34 修复 M1）。批准后的续跑按工作轮的钟走
+ * （`server/src/approvals/resume-sweep.ts`，`TURN_LIMITS.workTurnTimeoutMs`，25 分钟），上面那 10 分钟会在
+ * 续跑还在做时就把这一行改回「已允许一次」。屏幕上的这个时限是 `TURN_TIME_LIMIT_MINUTES`，服务端有测试
+ * 把它和 `workTurnTimeoutMs` 绑在一起。只管这一行的说法：对话「在跑」（拦着发送的那个）仍按上面的 10 分钟。
+ */
+export const APPROVED_RUNNING_MS = TURN_TIME_LIMIT_MINUTES * 60_000;
+
+/**
+ * Whether the server is still carrying on from this one request: decided, and its turn not yet over.
+ * `within` is how long after the decision it still counts; the conversation's hold uses the default.
+ */
 export function carryingOnFrom(
   request: Pick<
     ApprovalRequestData,
     "status" | "decidedAt" | "createdAt" | "action"
   >,
   now = Date.now(),
+  within = CARRY_ON_MS,
 ): boolean {
   return (
     /*
@@ -290,7 +303,7 @@ export function carryingOnFrom(
      */
     !request.action.toolRef.startsWith("acp/") &&
     CARRYING_ON.has(request.status) &&
-    now - Date.parse(request.decidedAt ?? request.createdAt) < CARRY_ON_MS
+    now - Date.parse(request.decidedAt ?? request.createdAt) < within
   );
 }
 
