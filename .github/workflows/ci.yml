@@ -35,8 +35,8 @@ env:
   #
   # 2026-11-18: moved from 2aacf0f19f (2026-11-04, before the product directory rename and before
   # examples/xiongbao existed) to e63acdfb51 (run 44264063700, 46/46). Two things came from that staleness:
-  # the baseline had to be located under its old product directory, and the app baseline had to be generated with TENANT_PACKAGE_DIR=../examples/qoderwake, a
-  # package this tree no longer carries. Both allowances are gone below; the pin now needs neither.
+  # the baseline had to be located under its old product directory, and the app baseline had to be generated with TENANT_PACKAGE_DIR pointing at the package
+  # directory under its earlier name, which this tree no longer carries. Both allowances are gone below; the pin now needs neither.
   # Also: 03df9efa... (an even earlier value) does not exist in this repository — prepare-baseline.sh now
   # says so by name instead of failing inside `git worktree add`.
   # 2026-11-27 (R4 Task 26): moved to 28bd45bd25 (run 45944300793, green), past migration 0240, so the
@@ -253,8 +253,8 @@ jobs:
         # examples/xiongbao and generates its own app config. The override existed because the previous
         # baseline (2aacf0f) predated examples/xiongbao: `generate:app-config` exited 1 there, `set -e`
         # stopped the script, and base.log held no `Ran … tests` line, so the comparison was empty on
-        # every run since the baseline was pinned. That commit's own CI used ../examples/qoderwake; it is
-        # not in this tree any more, which is why the refresh and this removal had to land together.
+        # every run since the baseline was pinned. That commit's own CI used the package directory under its
+        # earlier name; it is not in this tree any more, which is why the refresh and this removal had to land together.
         run: bash scripts/ci/run-tests.sh "$(bash scripts/ci/baseline-dir.sh)" app "$RUNNER_TEMP/base.log" "${{ matrix.shard }}" "$PWD"
       - name: Generate configuration and run app tests (this shard)
         run: bash scripts/ci/run-tests.sh "$PWD" app "$RUNNER_TEMP/head.log" "${{ matrix.shard }}" "$PWD"
@@ -997,7 +997,7 @@ jobs:
   # drive the hosted runner's Google Chrome against fixture pages the probe serves itself on
   # 127.0.0.1 (read, type, click, navigate, scroll, cancel, restart, refused addresses). Headless,
   # because the box has no desktop. This is not a user's device: pairing, offline reconnect and the
-  # approval loop on real hardware stay a person's step (docs/acceptance/HUMAN-STEPS.md, section 11).
+  # approval loop on real hardware stay a person's step (the manual steps, kept in the private operations repository).
   g5-browser-probe:
     name: G5 runner browser probe (real Chrome, ubuntu-latest)
     runs-on: ubuntu-latest
@@ -1048,7 +1048,7 @@ jobs:
 
   # The same G5 probe on a Windows machine, with Chrome headed (no --headless): the hosted
   # windows-latest image runs an interactive desktop session. Not a user's device; the real-hardware
-  # part stays a person's step (docs/acceptance/HUMAN-STEPS.md).
+  # part stays a person's step (the manual steps, kept in the private operations repository).
   g5-browser-probe-windows:
     name: G5 runner browser probe (real Chrome, windows-latest)
     runs-on: windows-latest
@@ -1085,7 +1085,7 @@ jobs:
           name: g5-browser-probe-windows-log
           path: ${{ runner.temp }}/g5-browser-windows.log
 
-  # Desktop control phase 2 (plan docs/plans/2026-11-12-desktop-write.md, Task 10): the runner's own
+  # Desktop control phase 2: the runner's own
   # desktop.windows and desktop.snapshot through the pinned agent-desktop binary, against a real
   # editor on each hosted runner (Notepad, TextEdit, gedit under Xvfb with an AT-SPI bus). Read only.
   # A runner without accessibility permission or a session bus fails the probe; it is never skipped.

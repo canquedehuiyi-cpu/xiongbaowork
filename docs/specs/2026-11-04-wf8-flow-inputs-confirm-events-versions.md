@@ -3,7 +3,7 @@
 - 日期：2026-11-04
 - 状态：**已定稿**（2026-11-04）。第 4 节的待决策项已全部决定，均采纳建议；本文不含代码。
 - 故事：`docs/acceptance/STORIES.md` WF8（D10）：输入参数、确认回答与跳过、运行事件及错误恢复、版本定义与回滚。11-02 的 MVP 决定曾把它移到 v1.0 后，现在拉回范围。
-- 原文出处：`docs/specs/2026-10-06-qoderwake-replica.md` 里没有 WF8 的逐条描述（D10 只定义了组团流水线）。功能清单来自 `docs/plans/2026-10-10-完整仿制接手.md:61-67` 对原版 `WorkflowPage` 客户端契约的只读审计："运行 args/idempotencyKey、事件、分页历史、terminate 和 retryFromCorrelationId；确认 answer/skip；定义版本与 rollback；meta.inputSchema 参数输入；Flow 触发器的 args"。该审计的原始证据文件不在本仓库，原版的后台语义也**没有经过付费实测**，所以本文写的是我们自己的语义，不是对原版行为的断言。
+- 原文出处：初版规格（未随仓库发布）里没有 WF8 的逐条描述（D10 只定义了组团流水线）。功能清单来自早期规划对参考产品 `WorkflowPage` 客户端契约的只读审计："运行 args/idempotencyKey、事件、分页历史、terminate 和 retryFromCorrelationId；确认 answer/skip；定义版本与 rollback；meta.inputSchema 参数输入；Flow 触发器的 args"。该审计的原始证据文件不在本仓库，参考产品的后台语义也**没有经过付费实测**，所以本文写的是我们自己的语义，不是对参考产品行为的断言。
 - 一并处理：AUT3 遗留缺口（`STORIES.md:166`）：自动任务启动 WakerFlow 时固定传 `inputs: {}`，自动任务表单也没有填 Flow 输入的地方。
 - 相关：WF7（节点类型，本文之后做）、WF9（会话与分享，最后做）、AUT1–AUT3、WF-F（重启恢复）。
 

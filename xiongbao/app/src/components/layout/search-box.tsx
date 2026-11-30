@@ -2,9 +2,8 @@ import { IconSearch } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
 /**
- * A workbench search box: 32px, the magnifier on the right as the reference draws it
- * (docs/acceptance/qoderwake-reference/). Controlled; the caller decides whether a keystroke writes
- * the URL or a local draft.
+ * A workbench search box: 32px, the magnifier on the right as the reference draws it. Controlled; the
+ * caller decides whether a keystroke writes the URL or a local draft.
  */
 export function SearchBox({
   label,

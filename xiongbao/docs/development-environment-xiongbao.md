@@ -6,7 +6,7 @@
 
 ---
 
-# 部署与本地起服（QoderWake 复刻，全部落 D 盘）
+# 部署与本地起服（全部落 D 盘）
 
 面向"在这台 Windows 机器上把它跑起来并测一遍"的人。`xiongbao/README.md` 与 `xiongbao/docs/deployment.md` 讲的是通用自托管；这一份只讲本仓库改完之后的实际形状，命令都是本会话真跑过的。
 
@@ -48,7 +48,7 @@ done
 
 手写的迁移只有 DDL。**租户隔离要手工补，形状照 `0072`（不是 `0067`）**：`0067` 及之前那批循环建的是**一条 `FOR ALL` 策略**，读写共用一个表达式——那正是"任何租户可写平台内置行"的来源，别再抄它。`0072` 的循环对每张有 `tenant_id` 的表建**四条**：`FOR SELECT`（本租户 / `system` / `platform`）、`FOR INSERT`（WITH CHECK：本租户或 platform 作用域）、`FOR UPDATE`（USING 与 WITH CHECK 都用写作用域）、`FOR DELETE`（USING 用写作用域）。**没有 `tenant_id` 的子表**（例如 `waker_group_members` 以组为键）循环看不见，必须单独写 `EXISTS (SELECT 1 FROM 父表 …)` 策略并同样分四条，否则它整个在 RLS 之外。末尾给 `xiongbao_app` 授权。
 
-补完要登记三件套，否则 `drizzle-kit generate` 与 `tests/migration-journal.test.ts` 会一起骗人：`meta/_journal.json` 条目的 **`tag` 必须带四位数字前缀**（`0072_rls_command_scopes`，只写后半段会同时红"每个迁移有对应条目"和"条目按自己的 idx 命名"两条断言），`meta/0072_snapshot.json` 必须存在——纯策略迁移不动表/列/索引，所以正解是**复制上一号快照、只换 `id` 并把 `prevId` 接到上一号的 `id`**（`.scratch/qoderwake-replica/seed-snapshots.mjs` 与 `register-0072.mjs` 就是这个做法），`when` 用真实当前时间且必须晚于上一条。
+补完要登记三件套，否则 `drizzle-kit generate` 与 `tests/migration-journal.test.ts` 会一起骗人：`meta/_journal.json` 条目的 **`tag` 必须带四位数字前缀**（`0072_rls_command_scopes`，只写后半段会同时红"每个迁移有对应条目"和"条目按自己的 idx 命名"两条断言），`meta/0072_snapshot.json` 必须存在——纯策略迁移不动表/列/索引，所以正解是**复制上一号快照、只换 `id` 并把 `prevId` 接到上一号的 `id`**（当时本机的 `seed-snapshots.mjs` 与 `register-0072.mjs` 就是这个做法，未入库），`when` 用真实当前时间且必须晚于上一条。
 
 ## 3. 服务端
 
@@ -202,17 +202,17 @@ done
 上一条说"16 位里 11 位是 fintech 示例包的英文名，下一刀改 `examples/xiongbao/agents.yaml`"。**错了，而且错的方向是危险的**：把一个数据库残留当成了产品缺陷。实测：
 - `grep -rl "Ticket Triage"` 全仓只命中 **`examples/fintech/agents/ticket-triage.yaml`** —— 另一个示例包。
 - `select name, tenant_id, package_id from agents where name in ('Ticket Triage','Vendor Review','Expense Review')` ⇒ 三行都是 `tenant_id='system'`、同一个 `package_id=90f73a05-…`（fintech 包那次同步留下的）。`select tenant_id, count(*) from agents group by 1` ⇒ **16 行全在 `system`**。
-- 所以 qoderwake 品牌包**自己**只声明 5 位（`general-assistant / backend-engineer / code-reviewer / qa-engineer / ops-assistant`，见 `examples/xiongbao/agents.yaml`），这 5 位显示名**都是中文**；它们的 `title` 是英文（`Backend Engineer` 等）是**包里就这么写的**，不是漏翻。
+- 所以改名前的品牌包**自己**只声明 5 位（`general-assistant / backend-engineer / code-reviewer / qa-engineer / ops-assistant`，见 `examples/xiongbao/agents.yaml`），这 5 位显示名**都是中文**；它们的 `title` 是英文（`Backend Engineer` 等）是**包里就这么写的**，不是漏翻。
 - 界面上多出来的 11 位是**本机 dev 库的历史行**（早先用 fintech 包跑过一次），走查时会被误读成"本产品有 16 位员工"。**判 D1 之前先清这张库**，或按 `package_id` 过滤再看。
 - **仍然成立的部分**：D1 的骨架证据不受影响（双页签「员工/小组」、带计数的状态筛选、卡片「打开」→ `/agents?agent=<id>`），白标开关生效也不受影响。
 - **教训（写死）**：从**渲染出来的列表**倒推"产品内容"，等于把测试残留当成需求。要看 `tenant_id`/`package_id`/来源文件三样对齐了再下结论——这次我只做了第一样就写了工单级结论。
 
 ## 12. 再更正上一条的定性：这**不是本机脏数据，是产品缺陷**（见工单 029，提交 `889eb34`）
-上一条把 11 位英文员工说成"本机 dev 库的历史残留"。**定性错了，方向反过来才成立**：`deployment_packages` 全库只有 1 行、`source_path` 已经是 `../examples/xiongbao`，而那 11 位员工与 2 个频道**就带着这个 qoderwake 的 `package_id`**。也就是说换包时包行被改写、旧包写下的内容行**没有任何回收路径**（`tenant-package.ts` 的 `omittedAgentIds` 只管"本包内留空 id"，注释里写的是从频道里过滤掉、每次同步禁用再启用，**不删行**）。
+上一条把 11 位英文员工说成"本机 dev 库的历史残留"。**定性错了，方向反过来才成立**：`deployment_packages` 全库只有 1 行、`source_path` 已经是 `../examples/xiongbao`，而那 11 位员工与 2 个频道**就带着改名前那个包的 `package_id`**。也就是说换包时包行被改写、旧包写下的内容行**没有任何回收路径**（`tenant-package.ts` 的 `omittedAgentIds` 只管"本包内留空 id"，注释里写的是从频道里过滤掉、每次同步禁用再启用，**不删行**）。
 - **谁能碰到**：任何换过品牌包的租户都会，不是我本机的偶然。
 - **不只是难看**：座位配额按行数算（`assertCapacity(tenant,"wakers")`），**11 个幽灵白占 11 席**，Free 档会被顶满并在租户真要建员工时回 402——拒得"看起来合理"，这才是它危险的地方。`/wakers`、@ 派活候选（B1）、装配页（015）读同一批行，三处一起错。
 - 本轮为走查**手工清了本机 dev 库**（`DELETE 11` / profiles `DELETE 11` / channels `DELETE 2`，`docker exec -i` 才收 stdin——第一次不带 `-i` 整段事务**根本没执行**，别踩）。清完 D1 实屏变成「全部 (5) / 待命 (5)」，五位中文名字。
-- **手工清理不等于修好了**：只要不再换包它就不复发，一换包就再来一次。修法与需要先拍的那一件事（人改过的包内员工是"回收"还是"删除"，我建议沿用已有的软删 `agent_profiles.deleted_at`，保住授权/审计外键）都在 **`.scratch/qoderwake-replica/tickets/029-品牌包切换不删除旧内容.md`**。
+- **手工清理不等于修好了**：只要不再换包它就不复发，一换包就再来一次。修法与需要先拍的那一件事（人改过的包内员工是"回收"还是"删除"，我建议沿用已有的软删 `agent_profiles.deleted_at`，保住授权/审计外键）记在当时的本机工单「品牌包切换不删除旧内容」里（未入库）。
 
 ## 13. 走查记录（2026-10-07，清完幽灵之后的干净数据）
 | spec 项 | 屏幕 | 结果 |

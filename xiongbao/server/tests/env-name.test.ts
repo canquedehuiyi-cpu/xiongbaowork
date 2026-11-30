@@ -5,7 +5,7 @@ import { loadConfig } from "../src/config";
 
 const environment = {
   DATABASE_URL: "postgres://xiongbao:xiongbao@127.0.0.1:5432/xiongbao",
-  KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+  KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
   XIONGBAO_SINGLE_USER: "true",
 };
 

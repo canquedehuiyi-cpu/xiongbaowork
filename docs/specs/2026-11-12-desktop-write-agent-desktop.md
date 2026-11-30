@@ -136,7 +136,7 @@
 ## 6. 打包、签名与许可证
 
 **打包**
-- agent-desktop 作为第二个随附程序，放进设备端 Tauri 安装包，与现有的 `openbot-runner` 并列（`tauri.bundle.conf.json` 的 `externalBin`）。按平台各放一个。
+- agent-desktop 作为第二个随附程序，放进设备端 Tauri 安装包，与现有的 `xiongbao-runner` 并列（`tauri.bundle.conf.json` 的 `externalBin`）。按平台各放一个。
 - 体积：Windows 和 macOS 各约 3.8 MB，Linux 约 7.2 MB。
 - 版本锁定在 v1.2.0。构建时下载官方发布包并核对写死的 SHA-256 校验值，对不上就构建失败。
 - 设备端启动时检查它的版本号，对不上就按「桌面助手启动失败」处理。

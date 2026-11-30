@@ -18,7 +18,7 @@
 1. 审批有 5 处：设置 › 审批、`/approvals`、管理 › 审批、每位员工的「审批与权限」、首次引导；「改动前先问」这个开关有 3 个名字（做任何改动前都先问我、改动前先问我、员工动手之前）。
 2. 模型有 5 处：能力 › 模型库、管理 › 模型提供方、企业管控里藏着的模型白名单、员工设置、对话里的模型选择器。
 3. 主动巡检 5 处，设备 4 处；技能、插件、密钥各有个人和管理员两份页面。
-4. 企业管控只能靠输入地址进去；约 18 个只做重定向的旧地址；上游留下的英文分区没人挂载；团队版专属的入口出现在个人版里。
+4. 企业管控只能靠输入地址进去；约 18 个只做重定向的旧地址；早期界面留下的英文分区没人挂载；团队版专属的入口出现在个人版里。
 
 审计和实测又指出另一面的成本：
 - 人已经连好了网盘，员工还是说没有权限。实测「v0.2.16 首轮」§9 百度网盘：连接页显示「已连接」「已授予 1 位员工」，被 @ 的员工却回复自己没有被授予百度网盘的工具权限。
@@ -257,8 +257,8 @@
 | `capability.proactive`（组织层） | 管理 › 主动巡检 的开关、管理 › 权限、企业管控 | 团队管理 › 权限 | 主动与通知 ★ 里是只读状态 + 链接 |
 | `modelAllowlist` | 管理 › 模型提供方「只用允许的模型」+ 对话框、企业管控「模型白名单」+ 对话框 | 员工与模型 ★（模型提供方那套，目录可搜） | 企业管控那一节删除 |
 | 模型用量 | 管理 › 模型提供方「用量」、企业管控「最近 30 天」 | 员工与模型 ★ 用量 | 企业管控那份删除 |
-| 部署密钥 | 管理 › 凭据（fork 自己的对话框版）、`/admin/credentials/new`（上游添加页） | 上游 `components/manage/credentials-page.tsx` + `new-credential-page.tsx` | fork 的 `routes/_authed/admin/credentials.tsx` 删除 |
-| 部署电脑 | 管理 › 电脑（fork 自己的）、个人版 电脑（上游 `computers-page.tsx`，两个版本都能画） | 上游 `components/manage/computers-page.tsx` | fork 的 `routes/_authed/admin/computers.tsx` 删除 |
+| 部署密钥 | 管理 › 凭据（后加的对话框版）、`/admin/credentials/new`（早期界面的添加页） | 早期界面的 `components/manage/credentials-page.tsx` + `new-credential-page.tsx` | 后加的 `routes/_authed/admin/credentials.tsx` 删除 |
+| 部署电脑 | 管理 › 电脑（后加的）、个人版 电脑（早期界面的 `computers-page.tsx`，两个版本都能画） | 早期界面的 `components/manage/computers-page.tsx` | 后加的 `routes/_authed/admin/computers.tsx` 删除 |
 | 应用目录 | 能力 › 插件（只读浏览）、`/connections` 格子、管理 › 插件 发现插件 | 连接子页（你的格子 + ★ 团队的应用） | 能力 › 插件 归档 |
 | 界面组件 | 设置 › 组件展示、能力 › 组件、管理 › 界面组件 | `/settings/models/components`（管理员版页面，非管理员只读） | 另两份归档 |
 
@@ -543,7 +543,7 @@
 | 编号 | 现在 | 去向 | 新名字 | 处理 | 理由 |
 |---|---|---|---|---|---|
 | N01 | `/admin` 概览（五组十七行，含企业管控） | `/settings/team` | — | 删除 | 5.10 |
-| N02 | 凭据 › 添加按钮 + 对话框、已配置的凭据（fork 页） | 连接与技能 ★ 团队的密钥 → `/settings/connections/keys` | 已保存的密钥 | 合并 | 与上游页同数据（`credentialListQueryOptions`） |
+| N02 | 凭据 › 添加按钮 + 对话框、已配置的凭据（后加的页面） | 连接与技能 ★ 团队的密钥 → `/settings/connections/keys` | 已保存的密钥 | 合并 | 与早期界面的密钥页同数据（`credentialListQueryOptions`） |
 | N03 | 凭据 › `/new` 添加凭据 | `/settings/connections/keys/new` | 添加密钥 | 搬入 | 布局技能的参考写法 |
 | N04 | 边界规则 › 员工绝不能、规则怎么生效（试运行、被拦下的动作、除此之外） | `/settings/approvals/boundaries` ★ | — | 搬入 | 安全类 |
 | N05 | 边界规则 › `/new`（从这里开始、规则内容） | `/settings/approvals/boundaries/new` | — | 搬入 | |
@@ -560,7 +560,7 @@
 | N16 | 审批 › 团队账号使用申请 | 待审批 `/approvals` ★ | — | 搬入 | 待办 |
 | N17 | `/admin/approvals/guidance` 自动审核的指引（指引、移除） | `/settings/approvals/guidance` | 自动审查的指引 | 搬入 + 改名 | |
 | N18 | `/admin/approvals/describe` 用一句话描述团队规则 | `/settings/approvals/describe` | — | 搬入 | |
-| N19 | 电脑 › 这个部署里的电脑（停止、重置、更新） | 电脑与设备 ★ `#team-computers` | — | 合并 | 留上游 `computers-page.tsx` |
+| N19 | 电脑 › 这个部署里的电脑（停止、重置、更新） | 电脑与设备 ★ `#team-computers` | — | 合并 | 留早期界面的 `computers-page.tsx` |
 | N20 | 电脑 › 这台电脑上的文件夹 | 电脑与设备 ★ | — | 合并 | 同上 |
 | N21 | 插件 › 已连接 | 连接子页 ★ 团队的应用 | 已为团队打开 | 搬入 + 改名 | |
 | N22 | 插件 › 发现插件 / 浏览插件 | 同上 | 发现应用 | 搬入 + 改名 | 两名合一 |
@@ -768,9 +768,9 @@
 
 | 编号 | 文件 | 原因 |
 |---|---|---|
-| X01 | `components/admin/controls/computer-sections.tsx` | 上游英文版闲置电脑 / 网络分区，没有路由挂载（只有一个测试引用） |
+| X01 | `components/admin/controls/computer-sections.tsx` | 早期界面的英文版闲置电脑 / 网络分区，没有路由挂载（只有一个测试引用） |
 | X02 | `components/admin/controls/network-describe.tsx` | 只被 D01 引用（「用一句话描述网络规则」从未露出） |
-| X03 | `components/admin/controls/recording-section.tsx` | 上游英文版，没人引用 |
+| X03 | `components/admin/controls/recording-section.tsx` | 早期界面的英文版，没人引用 |
 | X04 | `components/admin/controls/mcp-allowlist-section.tsx` | 同上 |
 | X05 | `components/admin/controls/sign-in-section.tsx` | 同上 |
 | X06 | `components/passwords/passwords-page.tsx` | 没人引用；`/settings/passwords` 自己定义了页面 |
@@ -778,8 +778,8 @@
 | X08 | `routes/_authed/admin/enterprise.tsx` | 中文分区先抽成组件搬走，其余是重复 |
 | X09 | `routes/_authed/admin/index.tsx` | 概览删除 |
 | X10 | `components/admin/admin-sidebar.tsx` | 管理侧栏删除 |
-| X11 | `routes/_authed/admin/credentials.tsx` | fork 的对话框版，与上游密钥页同数据 |
-| X12 | `routes/_authed/admin/computers.tsx` | fork 版，上游 `computers-page.tsx` 两个版本都能画 |
+| X11 | `routes/_authed/admin/credentials.tsx` | 后加的对话框版，与早期界面的密钥页同数据 |
+| X12 | `routes/_authed/admin/computers.tsx` | 后加的版本，早期界面的 `computers-page.tsx` 两个版本都能画 |
 | X13 | `components/resources/plugins-tab.tsx` | 能力 › 插件归档（它只用到的 `lib/plugins/market.ts` 一并删，实施者确认没有别的引用） |
 | X14 | `routes/_authed/settings/components-gallery/index.tsx` | 与管理员组件页合并，非管理员看只读版 |
 | X15 | `routes/_authed/settings/components-gallery/$name.tsx` | 同上 |
@@ -967,7 +967,7 @@ v0.2.17 发版之后开工。设置部分 5 个 PR（每个一到两个话题）
 - 审计和活动统一叫「审计记录」；凭据和密钥统一叫「密钥」；密码、已保存的登录、保存的登录统一叫「已保存的登录」。
 - 能力开关在前端用中文名，不再显示服务器的英文 `title`。
 - 个人版隐藏「能力」和「团队 Bot」入口。
-- 密钥页、电脑页留上游的那份实现，删 fork 的那份。
+- 密钥页、电脑页留早期界面的那份实现，删后加的那份。
 - 「用一句话描述网络规则」（X02）从未露出，按「删除没人挂载的代码」删掉，不在这次补上。
 
 ## 十六、实施前核对后的补充判断（控制方判断，可推翻）

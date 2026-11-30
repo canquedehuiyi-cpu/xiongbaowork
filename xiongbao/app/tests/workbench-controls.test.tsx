@@ -12,9 +12,8 @@ import {
 import { WorkbenchEmpty } from "@/components/layout/workbench-empty";
 
 /*
- * The controls every workbench page shares, shaped after the reference screenshots in
- * docs/acceptance/qoderwake-reference/: a 32px filter box that names itself in grey before its value
- * ("运行状态 在线 ▾"), a search box with the magnifier at its start, underline tabs (需要操作 /
+ * The controls every workbench page shares, shaped after the reference screenshots: a 32px filter box
+ * that names itself in grey before its value ("运行状态 在线 ▾"), a search box with the magnifier at its start, underline tabs (需要操作 /
  * 查收结果, 插件市场 / 我的插件, the sidebar's 员工 / 群组) and an empty state with our own mascot.
  */
 

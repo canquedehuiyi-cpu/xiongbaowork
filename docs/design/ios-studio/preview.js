@@ -211,7 +211,7 @@ function resources() {
     ['Google Drive', '读取已授权的 Google Drive 文件。', 'Google', 'folder', 'white'],
     ['百度网盘', '读取提问者已授权的网盘文件。', '百度', 'cloud', 'white', true],
     ['Notion', '查询页面与数据库。', 'Notion', 'book', 'graphite'],
-    ['例行任务', '按计划运行预先设定的指令。', 'OpenBot', 'clock', 'red'],
+    ['例行任务', '按计划运行预先设定的指令。', '熊宝', 'clock', 'red'],
   ];
   return `<section class="section"><div class="section-head"><h2>资源入口</h2><span class="summary" style="margin:0">模型库 · 组件 · 信息源与记忆</span></div>
     <div class="resource-tabs glass">${sections.map(([label, glyph, tone], index) => `<div class="resource-tab ${index === 0 ? 'selected' : ''}">${symbol(glyph, tone)}<strong>${label}</strong>${icon('arrow')}</div>`).join('')}</div>

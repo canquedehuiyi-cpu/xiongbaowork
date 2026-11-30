@@ -423,8 +423,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   这个数据库触发器换回旧镜像后仍然有效，移交不可撤销：回滚时先按部署文档第 6.2 节单独停用它，要撤销自动转换也按那一节执行。
   设备端不涉及。
 
-- **逐步重写（去掉上游名）：对外可见的名字改为熊宝，旧名在兼容窗口内继续有效。**
-  依据 `docs/plans/2026-11-12-gradual-rewrite.md` 的 Task 1–19。运维需要知道的：
+- **逐步重写：对外可见的名字改为熊宝，旧名在兼容窗口内继续有效。**
+  运维需要知道的：
   - 环境变量以 `XIONGBAO_*` 为正式写法，旧前缀的配置名照旧可用，新名优先；客户文档、`docker/delivery.env.example` 只写新名。
     镜像内部默认值（自托管横幅、行级安全强制、容器内标记这三项）不再是镜像 ENV，改放
     `/etc/xiongbao/defaults.env`，优先级最低：你写的 `XIONGBAO_X` 高于你写的旧前缀同名配置，再高于默认值。构建标识改为
@@ -494,7 +494,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 - **Windows 可以在引擎开关下操作桌面（试用，默认不变）。** Windows 设备端默认仍用原来的读取器，只能查看；在设备端所在电脑上
   设置环境变量 `XIONGBAO_DESKTOP_ENGINE=agent-desktop` 并彻底退出、重开设备端后，员工可以在 Windows 上点击、输入、按键、
   切换和启动应用，审批与批准后再核对的规则和其他平台一致。runner 另加 `--desktop-compare`，把两个引擎读到的控件并排列出，
-  供验收对比。验收步骤见 `docs/acceptance/HUMAN-STEPS.md` 第 19 节；验收通过后的下一个版本才把 Windows 默认切到新引擎。
+  供验收对比。验收步骤在私有运维仓库的人工步骤里；验收通过后的下一个版本才把 Windows 默认切到新引擎。
   升级须知：不需要迁移，不需要改配置；不设这个变量时行为与 v0.2.9 相同。
 
 - **兼容 PostgreSQL 17.12 及同期补丁版本：「这个身份已绑定给别人」「包不能接管用户建的员工」等提示不再变成原始 SQL 错误。**
@@ -544,7 +544,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   演示账号邮箱改为 `admin@xiongbao.local`，旧库里的旧演示账号邮箱启动时自动改写。环境变量有了 `XIONGBAO_*` 新名，
   旧前缀的配置名照用，两个都设时用新名并在启动日志提示一次，京东云的 `.env.delivery` 一字不用改；直接调 `loadConfig`
   的脚本（定时任务触发、闲置电脑回收、凭据重封等）也认新名。租户包目录改名为 `examples/xiongbao`：`TENANT_PACKAGE_DIR`
-  仍写旧路径 `examples/qoderwake` 时自动改找新目录，启动时打一行提示，建议改成新路径。OTel 默认 `service.name` 改为
+  仍写改名前的旧路径时自动改找新目录，启动时打一行提示，建议改成新路径。OTel 默认 `service.name` 改为
   `xiongbao`（属性名前缀当时不变），按服务名建的仪表盘和告警要跟着改。设备端随包的 runner 改名为 `xiongbao-runner`，
   按文件名写的 EDR / 防火墙白名单要改；新版启动时会停掉本机旧名的 runner。组织登录 cookie 改名，旧名照认，已登录
   的人不用重新登录。向第三方注册的 OAuth 客户端名、Composio 授权配置名后缀和内置插件的厂商名改为品牌名（已有的 Composio
@@ -566,7 +566,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   同一个人在同一段对话里 10 分钟内最多新起草 5 份，每人最多 20 份等待确认，草稿 7 天过期。起草时被剔除的模型、技能、应用、定时
   任务由小管家在卡片上方的话里说明，卡片不列；应用的状态只在确认后的结果里出现。新接口：`/api/proposals/:id`
   （`GET`、`PATCH`、`apply`、`discard`、`retry`）与 `POST/DELETE /api/groups/:id/bots`、`PUT /api/groups/:id/order`；
-  新审计事件 `staffing.proposal_*`。前端不再向员工提供 `save_bot`；`bot-creator` 技能的说明在 qoderwake、personal、
+  新审计事件 `staffing.proposal_*`。前端不再向员工提供 `save_bot`；`bot-creator` 技能的说明在 xiongbao、personal、
   fintech 三个包里都改为用新工具。说明见 [docs/staffing.md](docs/staffing.md)，CI 新增浏览器端到端「G6 staffing
   lifecycle (browser, mocked model)」。需要跑迁移 0201，不需要改配置。
 

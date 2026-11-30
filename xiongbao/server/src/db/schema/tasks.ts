@@ -42,7 +42,7 @@ export const taskStatus = pgEnum("task_status", [
 ]);
 
 /**
- * A task: the unit QoderWake's board is built from.
+ * A task: the unit the board is built from.
  *
  * A projection, not a second engine -- every row is written from facts the
  * run/approval/routine machinery already produces. A card that is not being followed

@@ -22,7 +22,7 @@ import { Route as TasksRoute } from "@/routes/_authed/_app/tasks";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * F2 任务看板 parity (docs/plans/2026-11-07-qoderwake-cn-frontend-parity.md, 任务看板 row): the page
+ * F2 任务看板 parity (the 任务看板 row of the front-end parity plan): the page
  * reads top to bottom as 工作记录横幅（数据周期 + 四张统计卡 + 状态行）→ 关注区（需要操作 / 查收结果）→
  * 全部任务（列表/泳道、搜索、员工/群组 · 触发 · 状态 · 数据周期筛选）, and every switch and filter lives
  * in the address. The reference screenshot puts the cards and the period INSIDE the banner. Real route, real router, controlled fetch — the harness tasks-workbench-navigation uses.

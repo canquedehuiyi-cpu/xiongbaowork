@@ -33,7 +33,7 @@ const baseEnvironment = {
 const productionEnvironment = {
   ...baseEnvironment,
   NODE_ENV: "production",
-  KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+  KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
 };
 
 const {

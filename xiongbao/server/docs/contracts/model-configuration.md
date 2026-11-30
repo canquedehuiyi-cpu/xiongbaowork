@@ -57,14 +57,13 @@ DeepSeek 在 2026-10-09 实测回的句子是"支持的模型名是 …，但你
 
 ## 5. 冒烟：手工那遍已经跑过，脚本那遍还没落
 
-2026-10-09 用户授权后手工跑过一遍（命令与 SSE 事件计数在
-`.scratch/qoderwake-replica/acceptance-v0.1/wp13-smoke-2026-10-09.md`）：真实 DeepSeek 回了一句话、
+2026-10-09 用户授权后手工跑过一遍（命令与 SSE 事件计数记在当时的本机验收记录里，未入库）：真实 DeepSeek 回了一句话、
 看板恰好一张卡、卡的 `open` 落进那段对话。**没跑成自动化的是因为它不在 A 线路径里**——
 现有 `bun run test:smoke` 跑的是 `xiongbao/tests/smoke`（原有的 `journey.test.ts` 在那儿，默认员工是 fintech 的
 `risk-analyst`，不动它），而 A 线只有 `xiongbao/server/**` 与 `xiongbao/server/docs/contracts`。
 
 要谁认领都行，形状就是上面那三条断言：
-- 落到 `xiongbao/server/tests/smoke/qoderwake-chat.test.ts`（`XIONGBAO_SMOKE=1` 才跑，默认跳过）→ 需要同时给
-  `xiongbao/package.json` 加一条 `test:smoke:qoderwake`（B 名下）；
+- 落到 `xiongbao/server/tests/smoke/board-chat.test.ts`（`XIONGBAO_SMOKE=1` 才跑，默认跳过）→ 需要同时给
+  `xiongbao/package.json` 加一条 `test:smoke:board-chat`（B 名下）；
 - 或直接放 `xiongbao/tests/smoke/` 复用现有脚本（该目录归属见分工表）。
 凭据：只用 `.env` 里那把 key，且**每次跑之前问用户**（会产生真实外部调用）。

@@ -5,7 +5,7 @@ export type LabeledSelectOption<T extends string> = { value: T; label: string };
 
 /**
  * A workbench filter: a 32px box that names itself in grey before its value — 「运行状态 在线 ▾」
- * — as the reference screenshots draw every toolbar filter (docs/acceptance/qoderwake-reference/).
+ * — as the reference screenshots draw every toolbar filter.
  *
  * A native <select> underneath, so keyboard, screen readers and mobile pickers work for free; its
  * accessible name is the visible label.

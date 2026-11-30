@@ -529,7 +529,7 @@ describe("the routines CronJob's preflight", () => {
         HOME: process.env.HOME ?? "",
         NODE_ENV: "production",
         DATABASE_URL: "postgres://unit:unit@127.0.0.1:1/unreachable",
-        KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+        KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
         WORKER_SHARED_SECRET: "unit-worker-secret",
         SERVER_INTERNAL_URL: "http://127.0.0.1:1",
         XIONGBAO_SINGLE_USER: "true",
