@@ -15,7 +15,7 @@ import {
   type ComposerDraft,
   toAgentOptions,
 } from "@/components/channels/composer";
-import { ModelPicker } from "@/components/channels/composer/model-picker";
+import { ComposerModel } from "@/components/channels/composer/model-picker";
 import { ConversationView } from "@/components/channels/conversation-view";
 import { seedMessage } from "@/components/channels/transcript-messages";
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
@@ -405,7 +405,9 @@ function NewConversation({ composition }: { composition: string }) {
         // Commands must be loaded before the first channel message is sent.
         commands={skillCommands}
         modelPicker={
-          <ModelPicker
+          // 只有一位收件员工、它绑定了模型时只读显示绑定的那个；群组照旧让人选。
+          <ComposerModel
+            agent={group ? null : (selected[0] ?? null)}
             catalogue={pickable ? models.data : undefined}
             onChange={draftModel.choose}
             value={draftModel.value}

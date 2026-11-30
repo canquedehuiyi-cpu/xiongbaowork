@@ -4,6 +4,7 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 import { offersStandingRule as offersStandingRuleFor } from "@xiongbao/shared/standing-rule";
+import { TURN_TIME_LIMIT_MINUTES } from "@xiongbao/shared/turn-notices";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
 import { client } from "@/lib/client";
 import {
@@ -263,15 +264,51 @@ export const approvalRequestOptions = (id: string) =>
 const CARRYING_ON = new Set(["approved", "denied", "consumed"]);
 
 /**
- * How long after the decision a request still counts as the server carrying on.
+ * How long after the decision a request still counts as the conversation's run: the hold that keeps
+ * "Thinking" and Stop up and parks new messages behind the turn. Ten minutes.
  *
- * The server stops a turn it carries on at five minutes (`TURN_LIMITS.turnTimeoutMs` in
- * toolkit/limits.ts), and this allows twice that, as the routine sweep does for a run. A request
- * still not `completed` after it is one the resume loop is retrying or giving up on, not a turn this
- * conversation is in, and counting it would leave "Thinking" and Stop up, and messages parked behind
- * them, for good.
+ * This is not the length of the turn that carries on. That turn runs on the work-turn clock
+ * (`TURN_LIMITS.workTurnTimeoutMs`, 25 minutes), and the approval's result line keeps saying it is
+ * running for that long (`APPROVED_RUNNING_MS` below). The hold is kept shorter on purpose: a request
+ * still not `completed` after ten minutes is usually one the resume loop is retrying or giving up on,
+ * and holding the conversation that long would park the person's messages behind a turn that may
+ * never start. A carry-on turn that does start marks the request `completed` when it ends, either
+ * way, so the result line comes back on its own.
  */
 const CARRY_ON_MS = 2 * 5 * 60_000;
+
+/**
+ * 审批结果行说「已批准，正在执行」最多说多久（spec §5.7.5，Task 34 修复 M1）。批准后的续跑按工作轮的钟走
+ * （`server/src/approvals/resume-sweep.ts`，`TURN_LIMITS.workTurnTimeoutMs`，25 分钟），上面那 10 分钟会在
+ * 续跑还在做时就把这一行改回「已允许一次」。屏幕上的这个时限是 `TURN_TIME_LIMIT_MINUTES`，服务端有测试
+ * 把它和 `workTurnTimeoutMs` 绑在一起。只管这一行的说法：对话「在跑」（拦着发送的那个）仍按上面的 10 分钟。
+ */
+export const APPROVED_RUNNING_MS = TURN_TIME_LIMIT_MINUTES * 60_000;
+
+/**
+ * Whether the server is still carrying on from this one request: decided, and its turn not yet over.
+ * `within` is how long after the decision it still counts; the conversation's hold uses the default.
+ */
+export function carryingOnFrom(
+  request: Pick<
+    ApprovalRequestData,
+    "status" | "decidedAt" | "createdAt" | "action"
+  >,
+  now = Date.now(),
+  within = CARRY_ON_MS,
+): boolean {
+  return (
+    /*
+     * Not an external employee's permission (`acp/…`, 外部员工 Task 12): its answer goes to the
+     * agent on the hirer's computer, whose turn goes on in the run this conversation already
+     * follows, and the request is never marked `completed`. Counted, it held every message typed
+     * for ten minutes after each approval.
+     */
+    !request.action.toolRef.startsWith("acp/") &&
+    CARRYING_ON.has(request.status) &&
+    now - Date.parse(request.decidedAt ?? request.createdAt) < within
+  );
+}
 
 /** Whether the server is carrying this conversation on after one of its approvals was decided. */
 export function carryingOnAfterApproval(
@@ -281,16 +318,7 @@ export function carryingOnAfterApproval(
 ): boolean {
   return (inbox?.requests ?? []).some(
     (request) =>
-      request.action.threadId === threadId &&
-      /*
-       * Not an external employee's permission (`acp/…`, 外部员工 Task 12): its answer goes to the
-       * agent on the hirer's computer, whose turn goes on in the run this conversation already
-       * follows, and the request is never marked `completed`. Counted, it held every message typed
-       * for ten minutes after each approval.
-       */
-      !request.action.toolRef.startsWith("acp/") &&
-      CARRYING_ON.has(request.status) &&
-      now - Date.parse(request.decidedAt ?? request.createdAt) < CARRY_ON_MS,
+      request.action.threadId === threadId && carryingOnFrom(request, now),
   );
 }
 

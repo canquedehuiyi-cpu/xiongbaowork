@@ -64,6 +64,7 @@ export function ConversationView({
   onStop,
   voiceCall,
   modelPicker,
+  statusLine,
   routine,
   typist,
 }: {
@@ -164,6 +165,8 @@ export function ConversationView({
   voiceCall?: { active: boolean; supported: boolean; onStart(): void };
   /** The composer's model picker. See `Composer`. */
   modelPicker?: ReactNode;
+  /** 输入框上方的状态行。See `Composer`. */
+  statusLine?: ReactNode;
   /** The Bot and conversation for the composer's routine clock. See `Composer`. */
   routine?: { agentId: string; channelId: string };
 }) {
@@ -568,6 +571,7 @@ export function ConversationView({
         )}
         <Composer
           modelPicker={modelPicker}
+          statusLine={statusLine}
           {...(routine ? { routine } : {})}
           agents={agents}
           crews={crews}

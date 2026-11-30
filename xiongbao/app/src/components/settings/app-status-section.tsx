@@ -107,7 +107,7 @@ function StatusRows({ bots, named }: { bots: AgentProfile[]; named: boolean }) {
 /** 一句读不到的话，和它在诊断详情里的原因（没有原因为空）。 */
 type Failure = { text: string; diagnostics: string[] };
 
-type AppStatus = {
+export type AppStatus = {
   waiting: boolean;
   rows: AppStatusRow[];
   /** 读不到插件页、你的连接、员工持有哪些应用时各一句。 */
@@ -115,15 +115,18 @@ type AppStatus = {
 };
 
 /** 原因词里「有权时」的那个权：团队版管理员；个人版只有那一个人，按有权算。 */
-function mayAct(audience: { isAdmin: boolean; edition: "team" | "personal" }) {
+export function mayAct(audience: {
+  isAdmin: boolean;
+  edition: "team" | "personal";
+}) {
   return audience.isAdmin || audience.edition === "personal";
 }
 
 /**
- * 拼一页的应用状态：你的连接、插件页（工具是读还是改、给了谁）、每位员工持有的应用和 readiness；员工持有团队
+ * 拼一页的应用状态（发送区的状态行也用它拼收件员工的那几行）：你的连接、插件页（工具是读还是改、给了谁）、每位员工持有的应用和 readiness；员工持有团队
  * 账号的应用时，再读它用团队账号的记录。都读一次，不轮询。
  */
-function useAppStatus(bots: AgentProfile[]): AppStatus {
+export function useAppStatus(bots: AgentProfile[]): AppStatus {
   const audience = useSettingsAudience();
   const connections = useQuery(connectionsQueryOptions());
   const page = useQuery(pluginsPageQueryOptions());
@@ -310,7 +313,7 @@ function EntryLine({
  * 「读不到」和读不到的是什么连成一句（「读不到它用团队账号的情况」）：原因写成宾语（见 `lib/connections/app-status`），
  * 一行里只出现一次「读不到」。出错的原话在诊断详情里。
  */
-function unreadableText(line: StatusLine): string {
+export function unreadableText(line: StatusLine): string {
   return `${line.text}${line.detail ?? ""}`;
 }
 

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BotApprovalRules } from "@/components/approvals/bot-rules";
 import { AccessSections } from "@/components/bot-profile/access";
 import { BotSubpage } from "@/components/bot-profile/bot-subpage";
+import { ReturnToConversation } from "@/components/channels/composer/return-to-conversation";
 import { BotResponsibilities } from "@/components/responsibilities/responsibilities";
 import { BotAppStatus } from "@/components/settings/app-status-section";
 import { ProactiveResearchSettings } from "@/components/suggestions/proactive-panel";
@@ -34,6 +35,8 @@ function AccessPage() {
     >
       {(agent) => (
         <>
+          {/* 从发送区点「申请管理员授权」过来时，顶部给「回到原来的对话」（§5.7.3）。 */}
+          <ReturnToConversation />
           <AccessSections agent={agent} />
           {/* 每个应用这位员工现在能不能用、卡在哪（spec §5.5、S04），和连接与技能话题页同一套行。 */}
           <BotAppStatus agent={agent} />

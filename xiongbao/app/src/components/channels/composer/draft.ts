@@ -227,3 +227,141 @@ export function applyCommandChips(
     actions,
   };
 }
+
+/*
+ * 去连接、去申请授权之前记下的返回点和那时输入框里的草稿（settings consolidation §5.7.3）。
+ *
+ * 发送区状态行里的「去连接」「申请管理员授权」「去员工设置改」都会离开对话页，输入框跟着卸载。点之前先记一个
+ * 返回点（`saveReturnPoint`），输入框卸载时看到返回点是自己这段对话的，就把没发出的字和已经传好的附件存下来
+ * （`stashDraft`）；回到这段对话时输入框从存的草稿里接着写（`readStashedDraft`），并把返回点和草稿一起清掉。
+ * 连接页和应用页顶部读返回点，画「回到原来的对话」。
+ *
+ * 存在本标签页的 sessionStorage 里：去连接时可能要跳到应用方的授权页再回来，整页重新加载，内存里的东西会丢。
+ * 存储读写可能抛错（隐私窗口、禁用了站点数据），那时退回到本页内存，同一次加载里照样能用。附件只存已经传好
+ * 的（有服务器行的），还在上传的存不下来。
+ */
+
+export type ReturnPoint = { channelId: string };
+
+export type StashedDraft = {
+  segments: Segment[];
+  attachments: Attachment[];
+};
+
+const RETURN_POINT_KEY = "xiongbao:composer:return-point";
+const DRAFT_KEY_PREFIX = "xiongbao:composer:draft:";
+/** 返回点和草稿留这么久；过了还没回来，就不再提醒。 */
+const KEEP_MS = 60 * 60 * 1000;
+
+/** 存储不可用时的退路，只活在这次页面加载里。 */
+const memory = new Map<string, string>();
+
+function storage(): Storage | null {
+  try {
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function writeItem(key: string, value: string): void {
+  memory.set(key, value);
+  try {
+    storage()?.setItem(key, value);
+  } catch {
+    // 只留在内存里。
+  }
+}
+
+function readItem(key: string): string | null {
+  try {
+    const stored = storage()?.getItem(key);
+    if (stored != null) return stored;
+  } catch {
+    // 读内存里的。
+  }
+  return memory.get(key) ?? null;
+}
+
+function removeItem(key: string): void {
+  memory.delete(key);
+  try {
+    storage()?.removeItem(key);
+  } catch {
+    // 内存里的已经删了。
+  }
+}
+
+/** 读一条带时间的记录；坏的、过期的当没有，并顺手删掉。 */
+function readFresh<T>(key: string): T | null {
+  const raw = readItem(key);
+  if (raw === null) return null;
+  try {
+    const parsed = JSON.parse(raw) as { savedAt?: unknown; value?: T };
+    if (
+      typeof parsed.savedAt === "number" &&
+      Date.now() - parsed.savedAt <= KEEP_MS &&
+      parsed.value !== undefined
+    )
+      return parsed.value;
+  } catch {
+    // 坏记录，删掉。
+  }
+  removeItem(key);
+  return null;
+}
+
+function writeFresh(key: string, value: unknown): void {
+  writeItem(key, JSON.stringify({ savedAt: Date.now(), value }));
+}
+
+/** 离开对话页去连接、去申请授权之前调：记下要回到哪段对话。 */
+export function saveReturnPoint(channelId: string): void {
+  writeFresh(RETURN_POINT_KEY, { channelId } satisfies ReturnPoint);
+}
+
+/** 看一眼返回点，不清掉。连接页和应用页画「回到原来的对话」用。 */
+export function peekReturnPoint(): ReturnPoint | null {
+  const point = readFresh<ReturnPoint>(RETURN_POINT_KEY);
+  return point && typeof point.channelId === "string" && point.channelId
+    ? { channelId: point.channelId }
+    : null;
+}
+
+/** 取走返回点：回到了那段对话，或者点了「回到原来的对话」。 */
+export function takeReturnPoint(): ReturnPoint | null {
+  const point = peekReturnPoint();
+  removeItem(RETURN_POINT_KEY);
+  return point;
+}
+
+/**
+ * 存下一段对话没发出的草稿。没有字也没有附件就不存（并清掉旧的）。还在上传的附件存不下来，只存传好的。
+ */
+export function stashDraft(channelId: string, draft: StashedDraft): void {
+  const attachments = draft.attachments.filter(
+    (attachment) => attachment.status !== "uploading",
+  );
+  if (isSegmentsEmpty(draft.segments) && attachments.length === 0) {
+    removeItem(DRAFT_KEY_PREFIX + channelId);
+    return;
+  }
+  writeFresh(DRAFT_KEY_PREFIX + channelId, {
+    segments: draft.segments,
+    attachments,
+  } satisfies StashedDraft);
+}
+
+/** 读这段对话存下的草稿，不清掉（React 可能把初始化跑两遍）。清掉用 `clearStashedDraft`。 */
+export function readStashedDraft(channelId: string): StashedDraft | null {
+  const draft = readFresh<StashedDraft>(DRAFT_KEY_PREFIX + channelId);
+  if (!draft || !Array.isArray(draft.segments)) return null;
+  return {
+    segments: draft.segments,
+    attachments: Array.isArray(draft.attachments) ? draft.attachments : [],
+  };
+}
+
+export function clearStashedDraft(channelId: string): void {
+  removeItem(DRAFT_KEY_PREFIX + channelId);
+}

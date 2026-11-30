@@ -12,6 +12,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { useMarkOpenChannelRead } from "@/lib/channels/mark-read";
 import { channelQueryOptions } from "@/lib/channels/queries";
+import { useScrollToCard } from "@/lib/channels/scroll-to-card";
 import {
   PREVIEW_PANEL_WIDTH,
   PreviewTargetContext,
@@ -35,13 +36,17 @@ export const Route = createFileRoute("/_authed/_app/group/$channelId")({
   /*
    * `?settings=1` opens the group's settings; the card's 「设置」 links here. `?sidebar=1` is the default
    * skin's full-screen conversation sidebar on a phone. `?preview=` is the file preview in the detail pane
-   * (a bad value reads as none). Nothing else is kept.
+   * (a bad value reads as none). `?card=` is a task whose delivery card to scroll to (the workbench's
+   * 可验收, `useScrollToCard`). Nothing else is kept.
    */
   validateSearch: (
     search: Record<string, unknown>,
-  ): { settings?: 1; sidebar?: 1; preview?: string } => ({
+  ): { settings?: 1; sidebar?: 1; preview?: string; card?: string } => ({
     ...(typeof search.preview === "string" && search.preview !== ""
       ? { preview: search.preview }
+      : {}),
+    ...(typeof search.card === "string" && search.card !== ""
+      ? { card: search.card }
       : {}),
     ...(search.settings === 1 || search.settings === "1"
       ? { settings: 1 as const }
@@ -56,7 +61,8 @@ function RouteComponent() {
   const { channelId } = Route.useParams();
   const channel = useQuery(channelQueryOptions(channelId));
   const group = useQuery(groupQueryOptions(channelId));
-  const { settings } = Route.useSearch();
+  const { settings, card: focusCard } = Route.useSearch();
+  useScrollToCard(focusCard);
   const navigate = Route.useNavigate();
   // 群聊的详情栏只放文件预览这一种内容。
   const preview = useRoutePreviewTarget();

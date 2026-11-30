@@ -1,11 +1,17 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import type { Attachment } from "@copilotkit/react-core/v2";
 import { chip, type Segment, text } from "prompt-area/helpers";
 import {
   applyCommandChips,
   type CommandOption,
   canSendDraft,
+  clearStashedDraft,
   enforceSingleAgent,
+  peekReturnPoint,
+  readStashedDraft,
+  saveReturnPoint,
+  stashDraft,
+  takeReturnPoint,
   toDraft,
 } from "./draft";
 
@@ -210,5 +216,58 @@ describe("applyCommandChips", () => {
   test("keeps a chip for a command that is no longer registered", () => {
     const { segments } = applyCommandChips([command("search", "search")], []);
     expect(toDraft(segments).commandIds).toEqual(["search"]);
+  });
+});
+
+describe("回到原来的对话", () => {
+  afterEach(() => {
+    takeReturnPoint();
+    clearStashedDraft("c1");
+    clearStashedDraft("c2");
+  });
+
+  test("记下返回点后能看到，取走以后就没有了", () => {
+    expect(peekReturnPoint()).toBeNull();
+    saveReturnPoint("c1");
+    expect(peekReturnPoint()).toEqual({ channelId: "c1" });
+    expect(peekReturnPoint()).toEqual({ channelId: "c1" });
+    expect(takeReturnPoint()).toEqual({ channelId: "c1" });
+    expect(takeReturnPoint()).toBeNull();
+  });
+
+  test("再记一次就换成新的那段对话", () => {
+    saveReturnPoint("c1");
+    saveReturnPoint("c2");
+    expect(takeReturnPoint()).toEqual({ channelId: "c2" });
+  });
+
+  test("草稿的字和传好的附件按对话存下，读不清掉，清掉以后读不到", () => {
+    const ready = attachment("ready");
+    stashDraft("c1", {
+      segments: [agent("a1", "阿审"), text(" 整理这份附件")],
+      attachments: [ready, attachment("uploading")],
+    });
+    const first = readStashedDraft("c1");
+    expect(first?.segments).toEqual([
+      agent("a1", "阿审"),
+      text(" 整理这份附件"),
+    ]);
+    // 还在上传的附件存不下来，只存传好的。
+    expect(first?.attachments).toEqual([ready]);
+    expect(readStashedDraft("c1")).toEqual(first);
+    expect(readStashedDraft("c2")).toBeNull();
+    clearStashedDraft("c1");
+    expect(readStashedDraft("c1")).toBeNull();
+  });
+
+  test("没有字也没有附件时不存，并清掉旧的", () => {
+    stashDraft("c1", { segments: [text("旧的")], attachments: [] });
+    stashDraft("c1", { segments: [], attachments: [attachment("uploading")] });
+    expect(readStashedDraft("c1")).toBeNull();
+  });
+
+  test("只有附件也存", () => {
+    stashDraft("c1", { segments: [], attachments: [attachment("ready")] });
+    expect(readStashedDraft("c1")?.attachments).toHaveLength(1);
   });
 });

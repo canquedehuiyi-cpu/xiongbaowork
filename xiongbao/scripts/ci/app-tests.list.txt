@@ -228,6 +228,7 @@ tests/composer-queue-attachments.test.tsx
 tests/composer-rejected-files-gap.test.tsx
 tests/composer-rejected-files.test.tsx
 tests/composer-send-failure.test.tsx
+tests/composer-status-line.test.tsx
 tests/composer-unnamed-mime.test.tsx
 tests/composer-upload-group.test.tsx
 tests/composing-enter.test.tsx
@@ -267,6 +268,7 @@ tests/conversation-intro.test.tsx
 tests/conversation-notify-prompt.test.tsx
 tests/conversation-sidebar-group.test.tsx
 tests/conversation-sidebar.test.tsx
+tests/conversation-status-words.test.tsx
 tests/conversation-workspace.test.tsx
 tests/create-agent-avatar.test.tsx
 tests/create-agent-dialog.test.tsx
@@ -470,6 +472,7 @@ tests/run-notice-settings.test.tsx
 tests/running-step-shimmer.test.tsx
 tests/save-bot-retired.test.tsx
 tests/screen-connection.test.ts
+tests/scroll-to-card.test.tsx
 tests/search-text.test.ts
 tests/self-host-banner.test.tsx
 tests/send-glide.test.ts

@@ -1,4 +1,4 @@
-import { IconCheck, IconShieldCheck } from "@tabler/icons-react";
+import { IconCheck, IconLoader2, IconShieldCheck } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { offersStandingRule } from "@xiongbao/shared/standing-rule";
 import { approvalPhrase } from "@xiongbao/shared/tool-name";
@@ -14,8 +14,10 @@ import {
 import { DecisionCard } from "@/components/decisions/decision-card";
 import type { Tone } from "@/components/gallery/frame";
 import {
+  APPROVED_RUNNING_MS,
   type ApprovalDecision,
   approvalInboxOptions,
+  carryingOnFrom,
   decideApproval,
 } from "@/lib/approvals";
 import { noteWatched } from "@/lib/computers/activity";
@@ -249,7 +251,18 @@ export function InlineApproval({
            * 被拒的不画：工具行本身已经写着没做成（「你拒绝了这一步」），再来一行「已拒绝」是重复。
            */}
           {request?.decision && request.decision !== "deny" ? (
-            <ApprovalOutcome decision={request.decision} title={title} />
+            <ApprovalOutcome
+              decision={request.decision}
+              /*
+               * 批准了、服务器还在接着做（审批还没记为 completed，见 `carryingOnFrom`）：这一行先说「已批准，
+               * 正在执行」（spec §5.7.5），续跑结束再说决定本身。「我自己做了」不是批准，照旧。
+               */
+              running={
+                request.decision !== "handled" &&
+                carryingOnFrom(request, Date.now(), APPROVED_RUNNING_MS)
+              }
+              title={title}
+            />
           ) : null}
           {fallback}
         </>
@@ -267,24 +280,35 @@ export function InlineApproval({
  */
 function ApprovalOutcome({
   decision,
+  running,
   title,
 }: {
   decision: Exclude<ApprovalDecision, "deny">;
+  /** 批准以后服务器还在接着做这一轮。 */
+  running: boolean;
   title: string;
 }) {
   const words = CHOICE_WORDS[decision];
   if (!words) return null;
+  const said = running ? "已批准，正在执行" : words.done;
   return (
     <div
       className="inline-flex min-w-0 max-w-full items-center gap-[7px] self-start rounded-[10px] border border-border bg-card px-[10px] py-[5px] text-muted-foreground text-sm"
       data-approval-outcome={decision}
     >
-      <IconCheck
-        aria-hidden
-        className="size-[14px] shrink-0 text-emerald-600 dark:text-emerald-400"
-      />
+      {running ? (
+        <IconLoader2
+          aria-hidden
+          className="size-[14px] shrink-0 animate-spin motion-reduce:animate-none"
+        />
+      ) : (
+        <IconCheck
+          aria-hidden
+          className="size-[14px] shrink-0 text-emerald-600 dark:text-emerald-400"
+        />
+      )}
       <span className="min-w-0 truncate">
-        {title ? `${words.done}：${title}` : words.done}
+        {title ? `${said}：${title}` : said}
       </span>
     </div>
   );
