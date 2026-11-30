@@ -667,9 +667,16 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
       link: taskLink(task, true),
       count: 1,
     })),
+    /*
+     * 一轮失败时卡仍是 `running`（服务器只记 `lastError`），这时不写「正在做」：会话里同一件活写的是受阻。也不写
+     * 「受阻」：人开了新一轮以后，`lastError` 要到那一轮结束才清掉，「上一轮出错了」在两种情况下都是真话。
+     * 数字照样计入。
+     */
     running: running?.map((task) => ({
       key: task.id,
-      text: `${doing(task)} 正在做「${task.title}」`,
+      text: task.lastError?.trim()
+        ? `${doing(task)} 手上的「${task.title}」上一轮出错了`
+        : `${doing(task)} 正在做「${task.title}」`,
       link: taskLink(task, false),
       count: 1,
     })),

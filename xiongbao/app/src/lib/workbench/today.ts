@@ -27,6 +27,11 @@ export type TodayTask = {
   open?: { kind: string; id: string } | null;
   /** 老服务端只给这个：任务所在的单聊。 */
   channelRef?: string | null;
+  /**
+   * 上一轮失败时记下的一句话（看板同一列 `lastError`）；下一轮成功才清掉，所以新一轮在跑时它可能还在。
+   * 一轮失败服务器不改卡的状态，卡仍是 `running`。老服务端不带。
+   */
+  lastError?: string | null;
 };
 
 /** 算「做完了」的任务状态。 */

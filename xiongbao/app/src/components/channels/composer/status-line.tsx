@@ -43,7 +43,8 @@ import { saveReturnPoint } from "./draft";
  * - 外部员工：看它跑在云电脑上还是招聘人配对的电脑上（只有招聘人读得到 `runtime`，外部员工也只有招聘人看得到）。
  * - 内置员工：看这一段对话的侧栏「环境」（`GET /api/threads/:threadId/sidebar` 的 `environment`）。电脑上的
  *   动作落在哪台机器，是部署的运行方式定的（`TENANT_RUNTIME=device` 时落在配对的电脑上，项目也只在这时才有），
- *   侧栏按运行时同一个判断（`machinesOf`）给出 `kind` 和电脑名。读不到侧栏时按云端工作区说。
+ *   侧栏按运行时同一个判断（`machinesOf`）给出 `kind` 和电脑名。侧栏还在读、或者读不到时，调用方不画这一段
+ *   （见 `ComposerStatusLine`）：设备部署下回落成云端就写错了地方。
  * - 按地址接入的员工：和建员工对话框同一个说法，「连接的电脑」。
  *
  * 读得到电脑名就写上，电脑不在线也写明。
@@ -147,6 +148,13 @@ export function ComposerStatusLine({
     refetchInterval: false,
   });
   const environment = sidebar.data?.environment ?? null;
+  /*
+   * 内置员工在哪儿执行只能从侧栏读到。还在读、或者读不到又没有之前读到的那份时，不写执行环境：先说云端再改成
+   * 电脑会闪，读不到时说云端更是写错（设备部署下东西其实落在配对的电脑上）。外部员工和按地址接入的员工不看侧栏。
+   */
+  const placeUnknown =
+    sidebar.isLoading ||
+    (!agent.external && agent.builtIn && sidebar.isError && !sidebar.data);
   const apps = useQuery(botAppsQueryOptions(agent.id));
   const status = useAppStatus([agent]);
   const [open, setOpen] = useState<string | null>(null);
@@ -234,8 +242,7 @@ export function ComposerStatusLine({
           发给<span className="text-foreground">{agent.name}</span>
         </span>
         <span aria-hidden>·</span>
-        {/* 侧栏还在读时先不写，免得先说云端、再改成电脑。 */}
-        {sidebar.isLoading ? null : (
+        {placeUnknown ? null : (
           <span data-slot="composer-place">
             {executionPlaceOf(agent, environment)}
           </span>

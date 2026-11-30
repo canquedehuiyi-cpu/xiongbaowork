@@ -631,6 +631,42 @@ describe("工作台首页", () => {
     ).toBeTruthy();
   });
 
+  test("上一轮出错的活仍计入正在运行，清单写「上一轮出错了」，不写「正在做」", async () => {
+    // 一轮失败时服务器不改卡的状态，卡仍是 running，只记 lastError；下一轮成功才清掉。
+    answers.set("GET /api/tasks", {
+      tasks: [
+        card({
+          id: "failed-round",
+          title: "整理门店报表",
+          status: "running",
+          lastError: "模型服务暂时不可用",
+          open: { kind: "channel", id: "c-report" },
+        }),
+        card({
+          id: "still-going",
+          title: "核对库存",
+          status: "running",
+          lastError: null,
+          open: { kind: "channel", id: "c-stock" },
+        }),
+      ],
+    });
+    const { view } = renderHome();
+    const stats = within(await view.findByRole("region", { name: "今日数据" }));
+    // 数字不变：两件都算。
+    fireEvent.click(await stats.findByRole("button", { name: "正在运行 2" }));
+    const running = within(stats.getByRole("region", { name: "正在运行" }));
+    const failed = running.getByRole("link", {
+      name: "代码熊 手上的「整理门店报表」上一轮出错了",
+    });
+    expect(failed.getAttribute("href")).toBe("/channel/c-report");
+    expect(running.queryByText(/正在做「整理门店报表」/)).toBeNull();
+    expect(running.queryByText(/受阻/)).toBeNull();
+    expect(
+      running.getByRole("link", { name: "代码熊 正在做「核对库存」" }),
+    ).toBeTruthy();
+  });
+
   test("处理后数字和清单一起变：和待审批页、侧栏读的是同一批查询", async () => {
     const { view } = renderHome();
     await waitFor(() => expect(stat(view, "等你处理")).toBe("3"));

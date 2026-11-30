@@ -219,8 +219,8 @@ function seededClient(input: {
   readiness?: AgentReadiness;
   apps?: AppAccess[];
   connected?: string[];
-  /** 对话 t1 侧栏的「环境」；不给就不放，侧栏读取走 404。 */
-  environment?: SidebarEnvironment;
+  /** 对话 t1 侧栏的「环境」；不给就是云端，给 null 就不放，侧栏读取走 404（读不到侧栏）。 */
+  environment?: SidebarEnvironment | null;
   /** 你的模型库；不给就不放，读取走 404。 */
   library?: {
     models: { id: string; label: string | null; modelName: string }[];
@@ -256,9 +256,11 @@ function seededClient(input: {
     skills: [],
     botsMayCallBack: true,
   } as never);
-  if (input.environment)
+  const environment =
+    input.environment === undefined ? onCloud : input.environment;
+  if (environment)
     client.setQueryData(sidebarQueryOptions({ threadId: "t1" }).queryKey, {
-      environment: input.environment,
+      environment,
     } as never);
   if (input.library)
     client.setQueryData(modelLibraryQueryOptions().queryKey, {
@@ -268,6 +270,8 @@ function seededClient(input: {
     } as never);
   return client;
 }
+
+const onCloud: SidebarEnvironment = { kind: "cloud", model: null };
 
 const onLaptop: SidebarEnvironment = {
   kind: "device",
@@ -394,6 +398,52 @@ describe("发送区状态行", () => {
     const place = await view.findByText("已配对电脑：演示笔记本");
     expect(place.getAttribute("data-slot")).toBe("composer-place");
     expect(view.queryByText("员工云端工作区")).toBeNull();
+  });
+
+  test("侧栏读不到时，不写执行环境", async () => {
+    // 设备部署下东西落在配对的电脑上，读不到侧栏时回落成「员工云端工作区」就写错了地方：这一段干脆不画。
+    const client = seededClient({ environment: null });
+    const { view } = statusOnly(client);
+    await waitFor(() =>
+      expect(
+        client.getQueryState(sidebarQueryOptions({ threadId: "t1" }).queryKey)
+          ?.status,
+      ).toBe("error"),
+    );
+    const status = view.container.querySelector(
+      "[data-slot=composer-status]",
+    ) as HTMLElement;
+    expect(status.textContent).toContain("发给测试员工");
+    expect(
+      view.container.querySelector("[data-slot=composer-place]"),
+    ).toBeNull();
+    expect(view.queryByText("员工云端工作区")).toBeNull();
+    expect(view.queryByText(/已配对电脑/)).toBeNull();
+    // 其余照常：链接和状态点都在。
+    expect(
+      within(status).getByRole("link", { name: "去员工设置改" }),
+    ).toBeTruthy();
+    expect(
+      within(status).getByRole("button", { name: /^模型：/ }),
+    ).toBeTruthy();
+  });
+
+  test("侧栏之前读到过、这次重读出错时，照之前读到的写", async () => {
+    const client = seededClient({ environment: onLaptop });
+    const { view } = statusOnly(client);
+    await view.findByText("已配对电脑：演示笔记本");
+    await act(async () => {
+      await client
+        .refetchQueries({
+          queryKey: sidebarQueryOptions({ threadId: "t1" }).queryKey,
+        })
+        .catch(() => undefined);
+    });
+    expect(
+      client.getQueryState(sidebarQueryOptions({ threadId: "t1" }).queryKey)
+        ?.status,
+    ).toBe("error");
+    expect(view.getByText("已配对电脑：演示笔记本")).toBeTruthy();
   });
 
   test("按地址接入的员工写「连接的电脑」", async () => {

@@ -264,13 +264,16 @@ export const approvalRequestOptions = (id: string) =>
 const CARRYING_ON = new Set(["approved", "denied", "consumed"]);
 
 /**
- * How long after the decision a request still counts as the server carrying on.
+ * How long after the decision a request still counts as the conversation's run: the hold that keeps
+ * "Thinking" and Stop up and parks new messages behind the turn. Ten minutes.
  *
- * The server stops a turn it carries on at five minutes (`TURN_LIMITS.turnTimeoutMs` in
- * toolkit/limits.ts), and this allows twice that, as the routine sweep does for a run. A request
- * still not `completed` after it is one the resume loop is retrying or giving up on, not a turn this
- * conversation is in, and counting it would leave "Thinking" and Stop up, and messages parked behind
- * them, for good.
+ * This is not the length of the turn that carries on. That turn runs on the work-turn clock
+ * (`TURN_LIMITS.workTurnTimeoutMs`, 25 minutes), and the approval's result line keeps saying it is
+ * running for that long (`APPROVED_RUNNING_MS` below). The hold is kept shorter on purpose: a request
+ * still not `completed` after ten minutes is usually one the resume loop is retrying or giving up on,
+ * and holding the conversation that long would park the person's messages behind a turn that may
+ * never start. A carry-on turn that does start marks the request `completed` when it ends, either
+ * way, so the result line comes back on its own.
  */
 const CARRY_ON_MS = 2 * 5 * 60_000;
 
