@@ -5,7 +5,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { versionless } from "./artifact-words";
+import { type ArtifactEntry, versionless } from "./artifact-words";
+import { ALLOWLIST_FIELDS, decodeList, WORD_LIST_FIELDS } from "./encoded";
 import { type AllowEntry, CATEGORIES, PRODUCT_DIR, REPO } from "./scan";
 
 export type ArtifactEntryKey = string; // `word` or `prefix:<prefix>`
@@ -99,8 +100,9 @@ const show = (ref: string, path: string): string | undefined => {
 
 const ALLOWLIST = "app/tests/brand-leak-allowlist.json";
 const WORDS_DIR = "app/tests/brand-artifacts";
+// Both sides decoded (encoded.ts), so a base stored before the encoding compares with a head stored after it.
 const wordKeys = (text: string): ArtifactEntryKey[] =>
-  (JSON.parse(text) as { word?: string; prefix?: string }[]).map((e) =>
+  decodeList<ArtifactEntry>(JSON.parse(text), WORD_LIST_FIELDS).map((e) =>
     e.word !== undefined ? versionless(e.word) : `prefix:${e.prefix}`,
   );
 
@@ -112,7 +114,7 @@ export function baseAllowlist(
   text: string | undefined,
 ): AllowEntry[] | undefined {
   if (text === undefined) return undefined;
-  const list = JSON.parse(text) as AllowEntry[];
+  const list = decodeList<AllowEntry>(JSON.parse(text), ALLOWLIST_FIELDS);
   return list.every((entry) => CATEGORIES.includes(entry.category))
     ? list
     : undefined;
@@ -133,7 +135,7 @@ export function loadRatchetInput(base: string): RatchetInput {
   }
   return {
     base: baseAllowlist(show(base, ALLOWLIST)),
-    head: JSON.parse(read(ALLOWLIST)),
+    head: decodeList<AllowEntry>(JSON.parse(read(ALLOWLIST)), ALLOWLIST_FIELDS),
     baseWords,
     headWords,
   };

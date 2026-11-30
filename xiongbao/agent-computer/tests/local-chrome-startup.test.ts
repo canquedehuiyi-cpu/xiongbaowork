@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { OLD_ENV_PREFIX } from "../../scripts/brand/guard/words";
 import {
   localChromeConfiguration,
   requireAvailablePort,
@@ -100,32 +99,6 @@ describe("starting the local computer", () => {
     expect(code).toBe(1);
     expect(stdout).toBe("");
     expect(stderr).toContain("COMPUTER_TOKEN is required");
-  });
-
-  // The data directory's setting under its name before v0.2.16 (the old prefix): refused, not ignored.
-  test("a data directory named under the old setting refuses to start", async () => {
-    const child = Bun.spawn(
-      [
-        process.execPath,
-        "--no-env-file",
-        join(import.meta.dir, "../../scripts/start-local-chrome-computer.ts"),
-      ],
-      {
-        env: {
-          COMPUTER_TOKEN: "test-token",
-          [`${OLD_ENV_PREFIX}LOCAL_COMPUTER_DIR`]: "relative",
-        },
-        stdout: "pipe",
-        stderr: "pipe",
-      },
-    );
-    const [code, stderr] = await Promise.all([
-      child.exited,
-      new Response(child.stderr).text(),
-    ]);
-    expect(code).toBe(1);
-    expect(stderr).toContain(`${OLD_ENV_PREFIX}LOCAL_COMPUTER_DIR`);
-    expect(stderr).toContain("XIONGBAO_LOCAL_COMPUTER_DIR");
   });
 
   test("missing Chrome and Edge fails clearly without launching a bundled browser", async () => {

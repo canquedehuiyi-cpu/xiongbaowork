@@ -29,6 +29,7 @@ import {
   segmentWords,
   wordsIn,
 } from "./guard/artifact-words";
+import { decodeList, WORD_LIST_FIELDS } from "./guard/encoded";
 import { PRODUCT_DIR } from "./guard/scan";
 
 export const KINDS = [
@@ -235,6 +236,14 @@ export function summaryOf(
   return `${lines.join("\n")}\n\n`;
 }
 
+/** A word list as stored (ROT13-encoded, guard/encoded.ts), decoded. */
+export function readWordList(path: string): ArtifactEntry[] {
+  return decodeList<ArtifactEntry>(
+    JSON.parse(readFileSync(path, "utf8")),
+    WORD_LIST_FIELDS,
+  );
+}
+
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
   return i < 0 ? undefined : process.argv[i + 1];
@@ -250,9 +259,7 @@ if (import.meta.main) {
     );
     process.exit(2);
   }
-  const allow: ArtifactEntry[] = JSON.parse(
-    readFileSync(resolve(listPath), "utf8"),
-  );
+  const allow = readWordList(resolve(listPath));
   const target = resolve(input);
   let scan: Scan;
   if (kind === "web")

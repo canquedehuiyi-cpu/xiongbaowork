@@ -1,3 +1,5 @@
+import { LEGACY_SYSTEM_MARKER_PREFIX } from "./legacy-names";
+
 /**
  * Whether a configuration row's `actor` is XiongBao itself, for a change nobody made.
  *
@@ -24,5 +26,8 @@ export const SYSTEM_MARKER_PREFIX = "xiongbao:";
  * long as they are kept.
  */
 export function isSystemMarker(actor: string): boolean {
-  return actor.startsWith(SYSTEM_MARKER_PREFIX) || actor.startsWith("openbot:");
+  return (
+    actor.startsWith(SYSTEM_MARKER_PREFIX) ||
+    actor.startsWith(LEGACY_SYSTEM_MARKER_PREFIX)
+  );
 }

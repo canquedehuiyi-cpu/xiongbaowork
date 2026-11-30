@@ -1,4 +1,5 @@
 import { Composio } from "@composio/core";
+import { LEGACY_COMPOSIO_CONFIG_SUFFIX } from "@xiongbao/shared/legacy-names";
 import { englishName } from "../brand";
 import { appsPageZh, askAdminToZh, itsAppPage } from "../edition";
 import { displayName } from "./app-names";
@@ -2407,12 +2408,11 @@ export type ComposioVendor = {
  * again would create the second config this provenance exists to prevent. Renaming `englishName`
  * later would orphan configs made under the earlier non-legacy suffix: only this one is remembered.
  *
- * The configs live in the deployment's Composio project, which no migration here can reach, so this stays past the
- * v0.2.17 clean-up (the rename's protect list keeps it until the move to the new repository, R5). Before it goes, an
- * operator renames every config still ending in it to the current suffix in Composio's dashboard; only then can
- * this constant and the tests that spell it be deleted.
+ * The configs live in the deployment's Composio project, which no migration here can reach, so this stays (its
+ * spelling is in shared/legacy-names.ts). Before it goes, an operator renames every config still ending in it to the
+ * current suffix in Composio's dashboard; only then can this constant and the tests that use it be deleted.
  */
-const LEGACY_CONFIG_SUFFIX = "(OpenBot)";
+const LEGACY_CONFIG_SUFFIX = LEGACY_COMPOSIO_CONFIG_SUFFIX;
 
 /** What new configs are named with: read per call so a package's English name takes effect. */
 function configSuffix(): string {

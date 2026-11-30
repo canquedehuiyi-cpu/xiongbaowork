@@ -4,7 +4,6 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { refuseOldSettingNames } from "@xiongbao/shared/env-name";
 import { listenPort } from "@xiongbao/shared/listen-port";
 import { appListenHosts, isLoopbackHost } from "@xiongbao/shared/this-machine";
 import { defineConfig, loadEnv, type Plugin } from "vite";
@@ -78,15 +77,10 @@ if (!apiPort.ok) {
   throw new Error(apiPort.reason.replace(/^PORT /, "SERVER_PORT "));
 }
 
-/**
- * Whether the deployment names an address beyond this machine, read the way the server reads it. This
- * process never runs the server's entry, so a `.env` that still sets a setting only under its name
- * before v0.2.16 is refused here, as the server refuses it, rather than read as unset.
- */
+/** Whether the deployment names an address beyond this machine, read the way the server reads it. */
 export function answersBeyondThisMachine(
   environment: Record<string, string | undefined>,
 ): boolean {
-  refuseOldSettingNames(environment);
   return appListenHosts(environment)[0] === "::";
 }
 

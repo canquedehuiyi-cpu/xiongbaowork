@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { envName, refuseOldSettingNames } from "@xiongbao/shared/env-name";
+import { envName } from "@xiongbao/shared/env-name";
 import { listenPort } from "@xiongbao/shared/listen-port";
 import {
   addressesBeyondThisMachine,
@@ -1869,12 +1869,6 @@ function serverPort(environment: Environment): number {
 export function loadConfig(
   environment: Environment = process.env,
 ): DeploymentConfig {
-  /*
-   * Scripts call this without the server's entry, which is where settings still under the names before
-   * v0.2.16 are otherwise refused (`shared/refuse-old-settings.ts`): refused here too, rather than read
-   * as if they were not set.
-   */
-  refuseOldSettingNames(environment);
   const google = oauthClient(environment, "GOOGLE");
   const auth = authConfig(environment, google);
   const organizationAuthValue = optional(

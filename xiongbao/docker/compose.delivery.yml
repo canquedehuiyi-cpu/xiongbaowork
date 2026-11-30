@@ -1,6 +1,6 @@
 # Run from xiongbao/: docker compose --project-name xiongbao-local
 # --env-file .env.delivery -f docker/compose.delivery.yml up -d
-# .env.delivery 里的设置只认 XIONGBAO_ 开头的名字；还写着 v0.2.16 之前旧名的文件，容器启动时会点名拒绝。
+# .env.delivery 里的设置只认 XIONGBAO_ 开头的名字，别的前缀不读。
 services:
   app:
     image: ${XIONGBAO_IMAGE:-xiongbao-digital-employee:local}

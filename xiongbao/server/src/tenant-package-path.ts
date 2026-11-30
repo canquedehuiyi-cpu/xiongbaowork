@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
-
-const LEGACY_DIRECTORY = "qoderwake";
+import { LEGACY_TENANT_PACKAGE_DIRECTORY as LEGACY_DIRECTORY } from "../../shared/legacy-names";
 
 /**
  * The package directory was renamed to examples/xiongbao. An explicit TENANT_PACKAGE_DIR written

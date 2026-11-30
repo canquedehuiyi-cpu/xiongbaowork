@@ -1,5 +1,3 @@
-// Must stay the first import: it refuses settings still under their names before v0.2.16 before any module reads config.
-import "../../shared/refuse-old-settings";
 import { serve } from "bun";
 import { Hono } from "hono";
 import { authorised } from "./authorisation";

@@ -26,6 +26,7 @@ tests/activity-page-name.test.tsx
 tests/activity-person-words.test.tsx
 tests/activity-report-reads-once.test.tsx
 tests/add-app-starts-sign-in.test.tsx
+tests/address-settings.test.ts
 tests/admin-brokered-row-provider.test.tsx
 tests/admin-install-listing.test.tsx
 tests/admin-plugin-crew-grant.test.tsx
@@ -52,6 +53,7 @@ tests/approval-card-distinction.test.tsx
 tests/approval-card-internals.test.tsx
 tests/approval-carry-on-running.test.tsx
 tests/approval-decided-via.test.tsx
+tests/approval-media-legacy-ref.test.ts
 tests/approval-member-settings.test.tsx
 tests/approval-over-computer-sheet.test.tsx
 tests/approval-placeholder-replay.test.ts
@@ -384,7 +386,6 @@ tests/new-group-at-menu.test.tsx
 tests/new-id.test.ts
 tests/notify-prompt.test.tsx
 tests/off-screen-tool-calls.test.tsx
-tests/old-setting-names.test.ts
 tests/onboarding-computer-copy.test.tsx
 tests/onboarding-frame.test.tsx
 tests/onboarding-name-step.test.tsx

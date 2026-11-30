@@ -3,15 +3,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { OLD_NAME } from "./words";
+import { ALLOWLIST_FIELDS, decodeList } from "./encoded";
+import { LIBRARY_LOWER, OLD_NAME } from "./words";
 
 /*
  * The brand guard, one rule: an old name (words.ts) anywhere in the source fails, comments, tests,
  * docs, scripts and CI included. The only lines let through are
  *
- *   - a third-party package specifier (`@copilotkit/react-core/v2` in an import, a mock, a config), and
+ *   - a third-party package specifier (`@<library>/react-core/v2` in an import, a mock, a config), and
  *     every line of an import or re-export statement from such a package: a name the library exports
- *     stands there only to be renamed with `as` (`useCopilotKit as useChatRuntime`);
+ *     stands there only to be renamed with `as` (`use<Library> as useChatRuntime`);
  *   - a line holding an entry of brand-leak-allowlist.json, matched by file path and exact text:
  *     `dependency` (what the library itself defines and no import can rename: a wire field or protocol
  *     string, an environment variable it reads, a property of an object it returns, a CSS class it draws), `licence` (the MIT
@@ -19,6 +20,10 @@ import { OLD_NAME } from "./words";
  *     into data or registered in a system this release cannot rewrite, kept by an explicit ruling).
  *
  * An entry that stops matching fails too, so the list only shrinks.
+ *
+ * Nothing is exempt by path: the guard's own code, its word list (words.ts) and its lists (the allowlist,
+ * the artifact word lists) are read like every other file. They hold the old names ROT13-encoded
+ * (encoded.ts), and a test that needs one builds it from words.ts.
  */
 
 // xiongbao/ (this file lives in xiongbao/scripts/brand/guard/).
@@ -76,10 +81,12 @@ export const escapeRegExp = (s: string) =>
 
 /**
  * A third-party package specifier: what a dependency declaration and an import of it spell, and the
- * directory bun installs that package version into (`@copilotkit+react-core@1.70.1`).
+ * directory bun installs that package version into (`@<library>+react-core@1.70.1`).
  */
-export const PACKAGE_SPECIFIER =
-  /@copilotkit(?:\/[\w./-]*|\+[\w.-]+@[\w.+-]*)/gi;
+export const PACKAGE_SPECIFIER = new RegExp(
+  String.raw`@${LIBRARY_LOWER}(?:\/[\w./-]*|\+[\w.-]+@[\w.+-]*)`,
+  "gi",
+);
 
 /** Where the licence paragraph's text lives: THIRD-PARTY-NOTICES.md is generated from it at build time. */
 export const LICENCE_FILE = "shared/licence-paragraph.ts";
@@ -92,20 +99,6 @@ export type AllowEntry = {
   category: Category;
   reason: string;
 };
-
-/*
- * The guard's own dictionary and the fixtures that prove it finds those words: they have to spell them.
- * The allowlist and the artifact word lists are themselves lists of what may still be said.
- */
-export const GUARD_SELF = [
-  "scripts/brand/guard/words.ts",
-  "scripts/brand/guard/scan.ts",
-  "app/tests/brand-leak.test.ts",
-];
-const isGuardSelf = (file: string) =>
-  GUARD_SELF.includes(file) ||
-  file === "app/tests/brand-leak-allowlist.json" ||
-  file.startsWith("app/tests/brand-artifacts/");
 
 // Every path this module reports is also a key in the allowlist, written with "/". A Windows checkout,
 // where `relative()` returns `app\src\…`, would otherwise match none of them.
@@ -147,7 +140,6 @@ export function scannedFiles(repo = REPO): string[] {
   ];
   return files.filter((path) => {
     if (path === "bun.lock" || path.endsWith("/bun.lock")) return false;
-    if (isGuardSelf(path)) return false;
     const full = join(repo, path);
     return existsSync(full) && statSync(full).isFile();
   });
@@ -190,7 +182,7 @@ const CLOSING = new RegExp(
 /** Only code has import statements; a document's example of one is text. */
 const CODE_FILE = /\.(?:ts|tsx|js|mjs|cjs|jsx)$/;
 /** The library's own modules, by the start of the specifier. */
-const LIBRARY_MODULE = /^@copilotkit\//;
+const LIBRARY_MODULE = new RegExp(`^@${LIBRARY_LOWER}/`);
 
 /** Whether each line starts inside a template literal (backticks counted outside quotes and regex classes). */
 function templateStarts(lines: string[]): boolean[] {
@@ -210,7 +202,7 @@ function templateStarts(lines: string[]): boolean[] {
 }
 
 /**
- * The lines of every import or re-export statement whose module is the library's (`… from "@copilotkit/…"`),
+ * The lines of every import or re-export statement whose module is the library's (`… from "@<library>/…"`),
  * one line or many. A name the library exports may stand there, to be given this code's own name with
  * `as`; anywhere else in the file only that own name is written. Only a whole statement counts: a line
  * that holds anything besides the statement, a line inside a template literal, a statement whose module
@@ -279,8 +271,11 @@ function textOf(file: string): string {
 }
 
 export const ALLOWLIST_FILE = join(REPO, "app/tests/brand-leak-allowlist.json");
+/** The allowlist as stored (ROT13-encoded, encoded.ts), decoded. */
+export const parseAllowlist = (text: string): AllowEntry[] =>
+  decodeList<AllowEntry>(JSON.parse(text), ALLOWLIST_FIELDS);
 export const readAllowlist = (): AllowEntry[] =>
-  JSON.parse(readFileSync(ALLOWLIST_FILE, "utf8"));
+  parseAllowlist(readFileSync(ALLOWLIST_FILE, "utf8"));
 
 export function scanTree(allow: AllowEntry[] = readAllowlist()): ScanResult {
   return scanSources(

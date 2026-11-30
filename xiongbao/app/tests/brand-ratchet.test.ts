@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
 import {
+  ALLOWLIST_FIELDS,
+  encodeList,
+} from "../../scripts/brand/guard/encoded";
+import {
   baseAllowlist,
   baseRef,
   loadRatchetInput,
@@ -70,6 +74,14 @@ test("a base from before the single rule is no baseline", () => {
   expect(
     ratchetProblems(input({ base: undefined, head: [entry(), entry()] })),
   ).toEqual([]);
+});
+
+test("a base stored before the lists were encoded reads as the same entries", () => {
+  const plain = JSON.stringify([entry()]);
+  const encoded = JSON.stringify(encodeList([entry()], ALLOWLIST_FIELDS));
+  expect(encoded.includes(OLD_PRODUCT_LOWER)).toBe(false);
+  expect(baseAllowlist(encoded)).toEqual([entry()]);
+  expect(baseAllowlist(plain)).toEqual(baseAllowlist(encoded));
 });
 
 test("a word list that grows is reported", () => {

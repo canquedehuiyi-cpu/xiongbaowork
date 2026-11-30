@@ -18,6 +18,7 @@
  * answers the model with the message.
  */
 import { createHash } from "node:crypto";
+import { LEGACY_PRIVATE_SHARE_TOOL_REF as LEGACY_REF } from "@xiongbao/shared/legacy-names";
 import { HeadlessToolSuspension } from "@xiongbao/toolkit/headless-tools";
 import {
   type ApprovalContinuation,
@@ -34,8 +35,7 @@ export const PRIVATE_SHARE_TOOL_REF = "xiongbao/share_private_information";
  * 规则匹配只认新引用；审批记录里的引用在动作摘要里（摘要覆盖它），记录不能改写，迁移不改，所以执行审批记录
  * 里的动作时仍要认它（approvals/execute.ts）。
  */
-export const LEGACY_PRIVATE_SHARE_TOOL_REF =
-  "openbot/share_private_information";
+export const LEGACY_PRIVATE_SHARE_TOOL_REF = LEGACY_REF;
 export const PRIVATE_SHARE_EFFECT = "share_private";
 const ONCE_WINDOW_MS = 30 * 60_000;
 
