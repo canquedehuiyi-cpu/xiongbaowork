@@ -277,6 +277,7 @@ const headline = (input: Partial<Parameters<typeof headlineCounts>[0]>) =>
   headlineCounts({
     inbox: inbox([]),
     attention: [],
+    tasks: [],
     deliveries: [],
     running: [],
     ...input,
@@ -295,6 +296,37 @@ describe("headlineCounts", () => {
       ],
     });
     expect(result.waiting).toBe(5);
+  });
+
+  test("交活中途员工提问时，首页等你处理计入，且不与审批重复", () => {
+    // 「你的任务」t1 的对话（线程 th1）里：员工问了一个问题，还有一条系统审批。attention 不数这两样（服务端
+    // `inListedTask`），任务变成 needs_input。收件箱里那条审批的线程是 th1。
+    // 任务 t3 的对话（th3）里只有员工的一个提问。另有一条不在任务里的系统审批（线程 th-other），和一件不在
+    // 等你的任务。
+    const box = inbox(["pending", "pending"]);
+    const [inTask, outside] = box.requests;
+    if (!inTask || !outside) throw new Error("两条审批");
+    inTask.action.threadId = "th1";
+    outside.action.threadId = "th-other";
+    const result = headline({
+      inbox: box,
+      attention: [{ approvals: 1, questions: 0 }],
+      tasks: [
+        { status: "needs_input", threadId: "th1" },
+        { status: "working", threadId: "th2" },
+        { status: "needs_input", threadId: "th3" },
+      ],
+    });
+    // 任务两件 + 任务外的审批一条 = 3；任务里的审批和提问都算在那件任务上，不再单算（单算是 4，不补任务是 2）。
+    expect(result.waiting).toBe(3);
+  });
+
+  test("在等你的任务对话没了（线程是 null）时照样算一件，收件箱的审批照常算", () => {
+    const result = headline({
+      inbox: inbox(["pending"]),
+      tasks: [{ status: "needs_input", threadId: null }],
+    });
+    expect(result.waiting).toBe(2);
   });
 
   test("可验收只数等你验收的交付，正在运行数给它的任务", () => {
@@ -320,6 +352,7 @@ describe("headlineCounts", () => {
     expect(headline({ attention: undefined }).waiting).toBeNull();
     expect(headline({ deliveries: undefined }).toAccept).toBeNull();
     expect(headline({ running: undefined }).running).toBeNull();
+    expect(headline({ tasks: undefined }).waiting).toBeNull();
     // 别的格子不受牵连。
     expect(headline({ inbox: undefined }).toAccept).toBe(0);
   });

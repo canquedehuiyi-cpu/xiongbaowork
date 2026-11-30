@@ -121,11 +121,40 @@ export function todayStats(input: {
   };
 }
 
-/** 审批收件箱里还在等你决定的系统审批。 */
+/** 「你的任务」（`/api/bot-tasks`）里这里用得到的几项。 */
+export type WaitingTaskSource = {
+  status: string;
+  /** 任务那段对话的线程；对话没了是 null。 */
+  threadId: string | null;
+};
+
+/** 「你的任务」里在等你的状态（服务端 `tasks/state.ts`：对话里有待批的动作、员工的提问或确认卡）。 */
+export const TASK_NEEDS_INPUT = "needs_input";
+
+/** 「你的任务」里在等你的那几件。 */
+export function waitingTasks<T extends WaitingTaskSource>(
+  tasks: readonly T[],
+): T[] {
+  return tasks.filter((task) => task.status === TASK_NEEDS_INPUT);
+}
+
+/**
+ * 审批收件箱里还在等你决定的系统审批。给了 `tasks` 时，去掉落在一件在等你的任务对话里的：那件任务按一件算
+ * （见 `headlineCounts`），里面的审批不再单算。
+ */
 export function waitingApprovals(
   inbox: ApprovalInboxData,
+  tasks: readonly WaitingTaskSource[] = [],
 ): ApprovalInboxData["requests"] {
-  return inbox.requests.filter((request) => request.status === "pending");
+  const inTasks = new Set(
+    waitingTasks(tasks)
+      .map((task) => task.threadId)
+      .filter((thread): thread is string => Boolean(thread)),
+  );
+  return inbox.requests.filter(
+    (request) =>
+      request.status === "pending" && !inTasks.has(request.action.threadId),
+  );
 }
 
 export type HeadlineCounts = {
@@ -137,25 +166,34 @@ export type HeadlineCounts = {
 /**
  * 工作台前三格（spec §5.7.4、A10），哪个来源读不到那一格就是 null，页面画「—」：
  *
- * - 等你处理 = 系统审批（审批收件箱里还在等的）+ 员工提问（`/api/bots/attention` 每位员工的 `questions`）。
- *   员工画的确认卡只在 `questions` 里（Task 13），不进系统审批，所以只算一次。`attention` 的 `approvals`
- *   和收件箱数的是同一批系统审批，不再加。收件箱的 `questions` 和 `attention` 的提问是同一批，也不再加。
- *   两个来源缺一个就是 null。
+ * - 等你处理 = 系统审批 + 员工提问 + 在等你的任务，同一件事只算一次：
+ *   - 员工提问是 `/api/bots/attention` 每位员工的 `questions`。员工画的确认卡只在 `questions` 里（Task 13），
+ *     不进系统审批。`attention` 的 `approvals` 和收件箱是同一批系统审批，收件箱的 `questions` 和这里的员工
+ *     提问是同一批，都不再加。
+ *   - `attention` 不数「你的任务」对话里的提问、确认卡和审批（服务端 `inListedTask`），它们让那件任务变成
+ *     `needs_input`。这样的任务一件算一件，和服务端「一件任务等一个审批是一件事，不是两件」同一个规矩：
+ *     收件箱里线程落在这些任务里的系统审批不再单算（`waitingApprovals(inbox, tasks)`），里面的提问 attention
+ *     本来就没数。
+ *   - 系统审批是收件箱里还在等的、不在上面这些任务里的。
+ *   三个来源缺一个就是 null。
  * - 可验收 = 员工交了成果、等你验收的任务（`awaiting_review`）。
  * - 正在运行 = 正在做的任务，调用方已经挑好。
  */
 export function headlineCounts(input: {
   inbox: ApprovalInboxData | undefined;
   attention: readonly { approvals: number; questions: number }[] | undefined;
+  /** 「你的任务」（`/api/bot-tasks`）。 */
+  tasks: readonly WaitingTaskSource[] | undefined;
   deliveries: readonly { status: string }[] | undefined;
   running: readonly unknown[] | undefined;
 }): HeadlineCounts {
-  const { inbox, attention, deliveries, running } = input;
+  const { inbox, attention, tasks, deliveries, running } = input;
   return {
     waiting:
-      inbox && attention
-        ? waitingApprovals(inbox).length +
-          attention.reduce((sum, bot) => sum + bot.questions, 0)
+      inbox && attention && tasks
+        ? waitingApprovals(inbox, tasks).length +
+          attention.reduce((sum, bot) => sum + bot.questions, 0) +
+          waitingTasks(tasks).length
         : null,
     toAccept: deliveries
       ? deliveries.filter((task) => task.status === TO_ACCEPT_STATUS).length

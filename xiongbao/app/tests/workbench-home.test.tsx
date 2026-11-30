@@ -148,7 +148,17 @@ const SEND_MAIL = {
 /** 等你的：一个问题，一个待批的动作；已经批过的不算。 */
 const INBOX = {
   enabled: true,
-  questions: [{ id: "q1", botId: "a1", question: "用哪个模板？", why: null }],
+  questions: [
+    {
+      id: "q1",
+      botId: "a1",
+      threadId: "th-q1",
+      channelId: "c-q1",
+      question: "用哪个模板？",
+      why: null,
+      createdAt: at(14, 9).toISOString(),
+    },
+  ],
   requests: [
     {
       id: "r1",
@@ -268,6 +278,7 @@ beforeEach(() => {
     ["GET /api/tasks", { tasks: TASKS }],
     ["GET /api/approvals", INBOX],
     ["GET /api/bots/attention", ATTENTION],
+    ["GET /api/bot-tasks", { tasks: [] }],
     ["GET /api/agents/autonomous/all", { autonomous: OVERVIEW }],
     ["GET /api/automations", { automations: AUTOMATIONS }],
     ["GET /api/capabilities", { localEvaluation: false, edition: "team" }],
@@ -422,20 +433,150 @@ describe("工作台首页", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const panel = within(stats.getByRole("region", { name: "等你处理" }));
     const links = panel.getAllByRole("link");
-    // 一条审批一行，员工提问按员工一行；只有提问有数的员工才列。
+    // 员工提问按员工一行（只有提问有数的员工才列），系统审批一条一行排在后面。
     expect(links.map((link) => link.textContent)).toEqual([
-      "小熊会计 等你批准：send（Gmail）",
       "代码熊 有 2 个问题等你回答",
+      "小熊会计 等你批准：send（Gmail）",
     ]);
-    expect(links[0]?.getAttribute("href")).toBe("/approvals?focus=r1");
-    // 提问去员工在等你的那段对话。
-    expect(links[1]?.getAttribute("href")).toBe("/channel/c-a1");
-    fireEvent.click(links[0] as HTMLElement);
+    // 提问去真有提问的那段对话（收件箱给的），不是 attention 的 waitingIn（c-a1）。
+    expect(links[0]?.getAttribute("href")).toBe("/channel/c-q1");
+    expect(links[1]?.getAttribute("href")).toBe("/approvals?focus=r1");
+    fireEvent.click(links[1] as HTMLElement);
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/approvals"),
     );
     expect(router.state.location.search).toEqual({ focus: "r1" });
     expect(await view.findByText("待审批页内容")).toBeTruthy();
+  });
+
+  test("交活中途员工提问时，首页等你处理计入，且不与审批重复", async () => {
+    // 「你的任务」里两件在等你：bt1 的对话（线程 th-a2）里员工问了一个问题，那条系统审批 r1 也在这段对话里；
+    // bt3 的对话里只有员工的一个提问。attention 不数任务对话里的提问（服务端 `inListedTask`），这两件任务
+    // 变成 needs_input。
+    answers.set("GET /api/bot-tasks", {
+      tasks: [
+        {
+          id: "bt1",
+          agentId: "a2",
+          channelId: "c-task",
+          threadId: "th-a2",
+          title: "整理报销单",
+          status: "needs_input",
+        },
+        {
+          id: "bt2",
+          agentId: "a3",
+          channelId: "c-other",
+          threadId: "th-other",
+          title: "还在做的",
+          status: "working",
+        },
+        {
+          id: "bt3",
+          agentId: "a1",
+          channelId: "c-ask",
+          threadId: "th-ask",
+          title: "查一下竞品",
+          status: "needs_input",
+        },
+      ],
+    });
+    const { view } = renderHome();
+    // 两件任务 + 代码熊的两个提问 = 4。r1 在 bt1 里，不再单算（单算是 5）；不补任务里的提问是 3。
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("4"));
+    const stats = within(view.getByRole("region", { name: "今日数据" }));
+    fireEvent.click(stats.getByRole("button", { name: "等你处理 4" }));
+    const links = within(
+      stats.getByRole("region", { name: "等你处理" }),
+    ).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "小熊会计 的任务「整理报销单」在等你处理",
+      "代码熊 的任务「查一下竞品」在等你处理",
+      "代码熊 有 2 个问题等你回答",
+    ]);
+    // 任务一行去那件任务的对话：审批、提问和确认卡都在那里。
+    expect(links[0]?.getAttribute("href")).toBe("/channel/c-task");
+  });
+
+  test("「你的任务」读不到时等你处理画「—」（不知道哪些提问被算在任务上）", async () => {
+    failing.add("GET /api/bot-tasks");
+    const { view } = renderHome();
+    await waitFor(() => expect(stat(view, "等你处理")).toContain("读不到"), {
+      timeout: 4000,
+    });
+  });
+
+  test("只有确认卡的员工：收件箱里没有它的提问，去它的「动态」页", async () => {
+    answers.set("GET /api/bots/attention", {
+      ...ATTENTION,
+      bots: [
+        ...ATTENTION.bots,
+        {
+          ...ATTENTION.bots[0],
+          agentId: "a3",
+          name: "熊宝小管家",
+          questions: 1,
+        },
+      ],
+    });
+    const { view } = renderHome();
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("4"));
+    const stats = within(view.getByRole("region", { name: "今日数据" }));
+    fireEvent.click(stats.getByRole("button", { name: "等你处理 4" }));
+    const panel = within(stats.getByRole("region", { name: "等你处理" }));
+    expect(
+      panel
+        .getByRole("link", { name: "熊宝小管家 有 1 个问题等你回答" })
+        .getAttribute("href"),
+    ).toBe("/bots/a3/activity");
+  });
+
+  test("列不下时「还有 N 件」按件数算：员工提问一行可能是好几件", async () => {
+    answers.set("GET /api/approvals", {
+      ...INBOX,
+      requests: [],
+      questions: [],
+    });
+    answers.set("GET /api/bots/attention", {
+      ...ATTENTION,
+      bots: Array.from({ length: 12 }, (_, index) => ({
+        ...ATTENTION.bots[0],
+        agentId: `bot-${index}`,
+        name: `员工 ${index}`,
+        questions: 2,
+      })),
+    });
+    const { view } = renderHome();
+    await waitFor(() => expect(stat(view, "等你处理")).toBe("24"));
+    const stats = within(view.getByRole("region", { name: "今日数据" }));
+    fireEvent.click(stats.getByRole("button", { name: "等你处理 24" }));
+    const links = within(
+      stats.getByRole("region", { name: "等你处理" }),
+    ).getAllByRole("link");
+    // 列了 10 行，共 20 件；还剩 4 件（两行）。
+    expect(links).toHaveLength(11);
+    expect(links.at(-1)?.textContent).toBe("还有 4 件");
+    expect(links.at(-1)?.getAttribute("href")).toBe("/approvals");
+  });
+
+  test("收起时按钮的 aria-controls 不指向不存在的清单，展开时指向它", async () => {
+    const { view } = renderHome();
+    const stats = within(await view.findByRole("region", { name: "今日数据" }));
+    const toggle = await stats.findByRole("button", { name: "等你处理 3" });
+    expect(toggle.hasAttribute("aria-controls")).toBe(false);
+    fireEvent.click(toggle);
+    const controls = toggle.getAttribute("aria-controls") ?? "";
+    expect(document.getElementById(controls)?.getAttribute("aria-label")).toBe(
+      "等你处理",
+    );
+    fireEvent.click(toggle);
+    expect(toggle.hasAttribute("aria-controls")).toBe(false);
+    // 其他两格收起时也一样。
+    for (const name of ["可验收 1", "正在运行 1"]) {
+      expect(
+        stats.getByRole("button", { name }).hasAttribute("aria-controls"),
+      ).toBe(false);
+    }
   });
 
   test("可验收的一件去它的对话并滚到交付卡，正在运行的一件去它的对话", async () => {

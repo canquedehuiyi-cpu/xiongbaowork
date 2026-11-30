@@ -40,6 +40,7 @@ import {
 } from "@/lib/bot-lifecycle/queries";
 import { offeredIn, useNavigationEdition } from "@/lib/navigation";
 import { shows, useSettingsAudience } from "@/lib/settings/audience";
+import { type BotTask, taskListQueryOptions } from "@/lib/tasks/queries";
 import { cn } from "@/lib/utils";
 import { workbenchTasksQueryOptions } from "@/lib/workbench/queries";
 import {
@@ -53,6 +54,7 @@ import {
   todayFeed,
   todayStats,
   waitingApprovals,
+  waitingTasks,
 } from "@/lib/workbench/today";
 import { TONE } from "./employee-card";
 
@@ -135,7 +137,8 @@ function Stat({
       <dd className="m-0 font-bold text-[24px] tabular-nums leading-tight">
         {interactive ? (
           <button
-            aria-controls={toggle.controls}
+            // 清单只在展开时画，收起时不指向不存在的元素。
+            aria-controls={toggle.expanded ? toggle.controls : undefined}
             aria-expanded={toggle.expanded}
             aria-labelledby={`${labelId} ${valueId}`}
             className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-inherit outline-none after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
@@ -159,8 +162,15 @@ function Stat({
   );
 }
 
-/** 前三格点开后列出的一件：一句话，点了去哪。 */
-type HeadlineRow = { key: string; text: string; link: LinkProps };
+/**
+ * 前三格点开后列出的一行：一句话，点了去哪，代表几件（员工提问按员工一行，一行可能是好几个提问）。
+ */
+type HeadlineRow = {
+  key: string;
+  text: string;
+  link: LinkProps;
+  count: number;
+};
 
 type HeadlineKey = "waiting" | "toAccept" | "running";
 
@@ -171,10 +181,13 @@ const HEADLINES: Record<HeadlineKey, { label: string; empty: string }> = {
   running: { label: "正在运行", empty: "现在没有正在做的任务。" },
 };
 
-/** 点开后最多列几件；更多的去对应的页面看。 */
+/** 点开后最多列几行；更多的去对应的页面看。 */
 const HEADLINE_ROWS = FEED_LIMIT;
 
-/** 列不下时最后一行去哪：等你处理去待审批，另外两格去任务看板（复查和筛选在那里）。 */
+/**
+ * 列不下时最后一行去哪：等你处理去待审批（审批排在清单最后，列不下的多半是它们），另外两格去任务看板（复查和
+ * 筛选在那里）。
+ */
 const HEADLINE_MORE: Record<HeadlineKey, LinkProps> = {
   waiting: { to: "/approvals" },
   toAccept: { to: "/tasks" },
@@ -209,36 +222,79 @@ function taskLink(task: TodayTask, card: boolean): LinkProps {
 }
 
 /**
- * 等你处理的各件：系统审批一条一行，去 `/approvals?focus=<id>`（待审批页标出那一条并滚过去）；员工提问按员工
- * 一行，去它在等你的那段对话（`waitingIn`，提问卡贴在输入框上方、确认卡在对话末尾），说不出是哪段时去员工页。
- * 行数加起来和格子里的数一样。
+ * 员工提问那一行去哪：这位员工最新的一个、不在「你的任务」对话里（attention 不数那里的）的员工提问所在的对话（收件箱给每个提问的
+ * 对话，提问贴在那里的输入框上方）。只剩员工确认卡时收件箱里没有它们，也没有别处说卡在哪段对话，就去这位
+ * 员工的「动态」页，那里每张在等你的卡各一行、各链到自己的对话。不用 attention 的 `waitingIn`：它是这位
+ * 员工最新一件等你的事，可能是别处的审批或交接。
+ */
+function questionLink(
+  bot: BotAttention,
+  inbox: ApprovalInboxData,
+  tasks: readonly BotTask[],
+): LinkProps {
+  const taskThreads = new Set(tasks.map((task) => task.threadId));
+  const taskChannels = new Set(tasks.map((task) => task.channelId));
+  const asked = inbox.questions
+    .filter(
+      (question) =>
+        (question.conversationBotId ?? question.botId) === bot.agentId &&
+        question.channelId !== undefined &&
+        !taskChannels.has(question.channelId) &&
+        !taskThreads.has(question.threadId),
+    )
+    .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  return asked?.channelId
+    ? { to: "/channel/$channelId", params: { channelId: asked.channelId } }
+    : { to: "/bots/$agentId/activity", params: { agentId: bot.agentId } };
+}
+
+/**
+ * 等你处理的各件，口径同 `headlineCounts`，件数加起来和格子里的数一样（`count`）：
+ * - 在等你的任务（「你的任务」里 `needs_input` 的）一件一行，去那件任务的对话：里面的审批、提问和确认卡都在
+ *   那段对话里画着（审批在对话里就地批，提问贴在输入框上方，确认卡在末尾）。
+ * - 员工提问按员工一行，去 `questionLink`。
+ * - 系统审批一条一行，去 `/approvals?focus=<id>`（待审批页标出那一条并滚过去）。排在最后：列不下时「还有 N 件」
+ *   也去待审批。
  */
 function waitingRows(
   inbox: ApprovalInboxData,
   attention: readonly BotAttention[],
+  tasks: readonly BotTask[],
   nameOf: (agentId: string, fallback?: string) => string,
 ): HeadlineRow[] {
-  const approvals = waitingApprovals(inbox)
-    .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    .map(
-      (request): HeadlineRow => ({
-        key: `approval:${request.id}`,
-        text: `${nameOf(request.action.botId)} 等你批准：${approvalPhrase(request.action)}`,
-        link: { to: "/approvals", search: { focus: request.id } },
-      }),
-    );
+  const waiting = waitingTasks(tasks);
+  const taskRows = waiting.map(
+    (task): HeadlineRow => ({
+      key: `task:${task.id}`,
+      text: `${nameOf(task.agentId)} 的任务「${task.title}」在等你处理`,
+      link: {
+        to: "/channel/$channelId",
+        params: { channelId: task.channelId },
+      },
+      count: 1,
+    }),
+  );
   const questions = attention
     .filter((bot) => bot.questions > 0)
     .map(
       (bot): HeadlineRow => ({
         key: `questions:${bot.agentId}`,
         text: `${nameOf(bot.agentId, bot.name)} 有 ${bot.questions} 个问题等你回答`,
-        link: bot.waitingIn
-          ? { to: "/channel/$channelId", params: { channelId: bot.waitingIn } }
-          : { to: "/bots/$agentId", params: { agentId: bot.agentId } },
+        link: questionLink(bot, inbox, tasks),
+        count: bot.questions,
       }),
     );
-  return [...approvals, ...questions];
+  const approvals = waitingApprovals(inbox, tasks)
+    .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map(
+      (request): HeadlineRow => ({
+        key: `approval:${request.id}`,
+        text: `${nameOf(request.action.botId)} 等你批准：${approvalPhrase(request.action)}`,
+        link: { to: "/approvals", search: { focus: request.id } },
+        count: 1,
+      }),
+    );
+  return [...taskRows, ...questions, ...approvals];
 }
 
 /** 点开的那一格下面的清单。 */
@@ -253,7 +309,10 @@ function HeadlinePanel({
 }) {
   const { label, empty } = HEADLINES[which];
   const shown = rows.slice(0, HEADLINE_ROWS);
-  const more = rows.length - shown.length;
+  // 按件数算，不按行数：员工提问一行可能是好几件。
+  const count = (list: readonly HeadlineRow[]) =>
+    list.reduce((sum, row) => sum + row.count, 0);
+  const more = count(rows) - count(shown);
   return (
     <section
       aria-label={label}
@@ -523,6 +582,8 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
   const agents = useQuery(agentListQueryOptions());
   const inbox = useQuery(approvalInboxOptions());
   const attention = useQuery(botAttentionQueryOptions());
+  /** 「你的任务」：它们对话里等你的事 attention 不数，算在任务上（`headlineCounts`）。 */
+  const botTasks = useQuery(taskListQueryOptions());
   const overview = useQuery(autonomousOverviewQueryOptions(true));
   const automations = useQuery(automationListQueryOptions());
   const teamAdminTiles = useShowsTeamAdminTiles();
@@ -579,6 +640,7 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
   const headline = headlineCounts({
     inbox: inbox.data,
     attention: attention.data,
+    tasks: botTasks.data,
     deliveries: toAccept,
     running,
   });
@@ -596,18 +658,20 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
     task.executorAgentId ? nameOf(task.executorAgentId) : "员工";
   const rows: Record<HeadlineKey, HeadlineRow[] | undefined> = {
     waiting:
-      inbox.data && attention.data
-        ? waitingRows(inbox.data, attention.data, nameOf)
+      inbox.data && attention.data && botTasks.data
+        ? waitingRows(inbox.data, attention.data, botTasks.data, nameOf)
         : undefined,
     toAccept: toAccept?.map((task) => ({
       key: task.id,
       text: `${doing(task)} 交了「${task.title}」，等你验收`,
       link: taskLink(task, true),
+      count: 1,
     })),
     running: running?.map((task) => ({
       key: task.id,
       text: `${doing(task)} 正在做「${task.title}」`,
       link: taskLink(task, false),
+      count: 1,
     })),
   };
   const openRows = expanded ? rows[expanded] : undefined;
@@ -642,7 +706,11 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
               <Stat
                 label={HEADLINES.waiting.label}
                 toggle={toggleOf("waiting")}
-                value={readingFrom(headline.waiting, [inbox, attention])}
+                value={readingFrom(headline.waiting, [
+                  inbox,
+                  attention,
+                  botTasks,
+                ])}
               />
               <Stat
                 label={HEADLINES.toAccept.label}
