@@ -40,7 +40,7 @@ export const COMPLETED_STATUSES: readonly string[] = [
   "done",
 ];
 
-/** 员工交了成果、等你验收的状态（交付闭环的「已交成果 · 等你验收」）。 */
+/** 员工交了成果、等你验收的状态（交付闭环的「已提交 · 待验收」）。 */
 export const TO_ACCEPT_STATUS = "awaiting_review";
 
 /** 员工正在做的状态。 */

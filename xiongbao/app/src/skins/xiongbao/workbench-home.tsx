@@ -177,7 +177,7 @@ type HeadlineKey = "waiting" | "toAccept" | "running";
 /** 前三格的名字，和点开后一件都没有时说的话。 */
 const HEADLINES: Record<HeadlineKey, { label: string; empty: string }> = {
   waiting: { label: "等你处理", empty: "现在没有等你处理的事。" },
-  toAccept: { label: "可验收", empty: "现在没有等你验收的成果。" },
+  toAccept: { label: "可验收", empty: "现在没有待验收的成果。" },
   running: { label: "正在运行", empty: "现在没有正在做的任务。" },
 };
 
@@ -663,7 +663,7 @@ export function WorkbenchHome({ now: fixedNow }: { now?: Date } = {}) {
         : undefined,
     toAccept: toAccept?.map((task) => ({
       key: task.id,
-      text: `${doing(task)} 交了「${task.title}」，等你验收`,
+      text: `${doing(task)} 已提交「${task.title}」，待验收`,
       link: taskLink(task, true),
       count: 1,
     })),

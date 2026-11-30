@@ -1410,7 +1410,7 @@ describe("交付待验收：推送和微信两路", () => {
     expect(merged).not.toBeNull();
     expect(told).toEqual([`${who.userId}:${taskId}`]);
     await sweep(who);
-    expect(sentTo(who).some((t) => t.includes("等你验收"))).toBe(true);
+    expect(sentTo(who).some((t) => t.includes("，待验收。"))).toBe(true);
     expect(pushedTo(who).length).toBe(1);
 
     // 没交成（不是这一轮）：不通知。

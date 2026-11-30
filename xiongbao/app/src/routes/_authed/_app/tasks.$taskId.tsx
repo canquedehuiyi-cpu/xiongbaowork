@@ -597,7 +597,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
       reached: Boolean(task.acceptedAt) || handedIn,
     },
     {
-      label: "已交成果",
+      label: "已提交",
       sub: handedIn
         ? clockText(lastOf(history, "delivered") ?? task.updatedAt, now, zone)
         : "—",
