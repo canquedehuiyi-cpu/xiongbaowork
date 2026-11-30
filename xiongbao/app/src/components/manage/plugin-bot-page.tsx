@@ -243,9 +243,9 @@ export function PluginBotPage({
    */
   if (!server) {
     return (
-      <PageShell backButton={paths.pluginsBack()} title="插件">
+      <PageShell backButton={paths.pluginsBack()} title="应用">
         <p className="mt-12 text-destructive text-sm" role="alert">
-          读不到插件。
+          读不到这个应用。请刷新页面。
         </p>
       </PageShell>
     );

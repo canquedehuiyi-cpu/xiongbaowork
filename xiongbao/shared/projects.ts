@@ -104,9 +104,9 @@ export function gitUrlProblem(value: unknown): string | null {
     }
     if (!parsed.hostname || parsed.hostname.startsWith("-"))
       return "仓库地址缺少主机名。";
-    if (parsed.password) return "仓库地址里不能带密码或令牌。";
+    if (parsed.password) return "仓库地址里不能带密码或密钥。";
     if (lower === "https" && parsed.username) {
-      return "仓库地址里不能带用户名或令牌。私有仓库请在设备上配置凭据。";
+      return "仓库地址里不能带用户名或密钥。私有仓库请在设备上配置 SSH 密钥或 Git 登录信息。";
     }
     // An SSH user name is a name and nothing else: no encoded colon (a password), no leading `-`.
     if (

@@ -272,7 +272,7 @@ function renderScreen(queryClient: QueryClient) {
 test("a failed plugin read reports the failure instead of claiming the app is not enabled", async () => {
   const view = renderScreen(failingQueryClient());
 
-  expect(await view.findByText("读不到插件。")).toBeTruthy();
+  expect(await view.findByText("读不到这个应用。请刷新页面。")).toBeTruthy();
 
   // The whole point: an app that may be enabled, with grants on it right now, must never be
   // reported as absent on the evidence of a request that never came back.
@@ -283,7 +283,7 @@ test("a failed plugin read reports the failure instead of claiming the app is no
 test("a failed plugin read draws no switches, so nothing reads as a Bot holding nothing", async () => {
   const view = renderScreen(failingQueryClient());
 
-  await view.findByText("读不到插件。");
+  await view.findByText("读不到这个应用。请刷新页面。");
 
   expect(view.container.querySelectorAll('[role="switch"]').length).toBe(0);
   expect(view.queryByText("打开所有只读动作")).toBeNull();
@@ -304,7 +304,7 @@ test("an answer that genuinely lacks the app still says the app is not enabled",
   expect(
     await view.findByText("这个部署没有启用叫这个名字的应用。"),
   ).toBeTruthy();
-  expect(view.queryByText("读不到插件。")).toBeNull();
+  expect(view.queryByText("读不到这个应用。请刷新页面。")).toBeNull();
 });
 
 test("a failed REFETCH keeps the grant list it already had, not the error", async () => {
@@ -323,7 +323,7 @@ test("a failed REFETCH keeps the grant list it already had, not the error", asyn
   await waitForFailedRefetch(queryClient);
 
   expect(await view.findByText("list_channels")).toBeTruthy();
-  expect(view.queryByText("读不到插件。")).toBeNull();
+  expect(view.queryByText("读不到这个应用。请刷新页面。")).toBeNull();
   expect(view.queryByText("这个部署没有启用叫这个名字的应用。")).toBeNull();
 });
 

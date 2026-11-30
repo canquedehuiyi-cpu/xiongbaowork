@@ -80,6 +80,7 @@ import {
   updateAgentMutationOptions,
 } from "@/lib/agents/mutations";
 import { type AgentProfile, agentQueryOptions } from "@/lib/agents/queries";
+import { shortName } from "@/lib/brand";
 import { isComposing } from "@/lib/composing";
 import {
   modelChoiceName,
@@ -396,7 +397,9 @@ function GeneralSection({
           <Item variant="muted">
             <ItemContent>
               <ItemTitle>系统自带</ItemTitle>
-              <ItemDescription>随部署一起提供，不属于某个人。</ItemDescription>
+              <ItemDescription>
+                {shortName()}自带的员工，不属于某个人。
+              </ItemDescription>
             </ItemContent>
           </Item>
         ) : null}
@@ -608,7 +611,7 @@ function VisibilityItem({
         <ItemDescription>
           {value === "private"
             ? "只有你能看到它、和它开频道。"
-            : "部署里的每个人都能找到并使用它。"}
+            : "所有人都能找到并使用它。"}
         </ItemDescription>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -774,7 +777,7 @@ function ConnectionSection({
   if (!profile.endpoint || profile.builtIn) {
     return (
       <p className="text-sm text-muted-foreground">
-        运行在这个部署自带的员工上。不需要连接、也不需要认证：它调用工具用的是部署自己的密钥。
+        在{shortName()}里运行，不需要连接，也不需要你做任何设置。
       </p>
     );
   }

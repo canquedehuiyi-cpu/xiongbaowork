@@ -130,7 +130,7 @@ function RouteComponent() {
     return (
       <PageShell backButton={back} title={toolName}>
         <p className="mt-12 text-destructive text-sm" role="alert">
-          读不到插件。
+          读不到这个应用。请刷新页面。
         </p>
       </PageShell>
     );

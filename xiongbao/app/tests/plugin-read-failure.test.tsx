@@ -264,7 +264,7 @@ test("a tool's admin page says the plugin list failed, not that the connector is
   );
   await waitForFailedRead(client);
 
-  expect(await view.findByText("读不到插件。")).toBeTruthy();
+  expect(await view.findByText("读不到这个应用。请刷新页面。")).toBeTruthy();
   expect(view.queryByText("这个部署没有启用那个连接器。")).toBeNull();
   expect(view.queryByText("这个连接器没有提供叫这个名字的工具。")).toBeNull();
 });
@@ -278,7 +278,7 @@ test("a list that genuinely lacks the connector still says it is not enabled, on
   await waitForFailedRead(client);
 
   expect(await view.findByText("这个部署没有启用那个连接器。")).toBeTruthy();
-  expect(view.queryByText("读不到插件。")).toBeNull();
+  expect(view.queryByText("读不到这个应用。请刷新页面。")).toBeNull();
 });
 
 test("a connected account's page says the plugin list failed, not that it is not a service to connect", async () => {
