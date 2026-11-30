@@ -137,8 +137,8 @@ export function StarterPrompts({
   onPick,
 }: {
   plan: StarterPlan;
-  /** 输入框里已经有字：填草稿会把它们换掉。 */
-  replaces: boolean;
+  /** 输入框里此刻有没有字（有字时填草稿会把它们换掉）；点示例时才问。 */
+  replaces: () => boolean;
   disabled?: boolean;
   onPick: (draft: Segment[]) => void;
 }) {
@@ -179,14 +179,14 @@ function Starters({
   onPick,
 }: {
   starters: { starter: Starter; bot: Recipient }[];
-  replaces: boolean;
+  replaces: () => boolean;
   disabled: boolean;
   onPick: (draft: Segment[]) => void;
 }) {
   // 等人确认替换的那张草稿；选「保留」或关掉对话框就丢掉它，输入框不动。
   const [asking, setAsking] = useState<Segment[] | null>(null);
   const pick = (draft: Segment[]) => {
-    if (replaces) setAsking(draft);
+    if (replaces()) setAsking(draft);
     else onPick(draft);
   };
   return (

@@ -7,7 +7,7 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import type { Segment } from "prompt-area/helpers";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { AgentCard } from "@/components/agents/agent-card";
 import { summonAnchor } from "@/components/bots/summon-card";
@@ -118,8 +118,15 @@ function RouteComponent() {
   // The draft an example under the box filled in (§5.7.1): in the box, addressed to the Bot it
   // recommends, and not sent. A failed start coming back replaces it, as it replaces anything else.
   const [picked, setPicked] = useState<Segment[] | null>(null);
-  // Whether the box has words in it: an example then asks before it replaces them.
-  const [boxEmpty, setBoxEmpty] = useState(true);
+  /*
+   * Whether the box has words in it: an example then asks before it replaces them. A ref, read when
+   * an example is clicked: as state, the re-render on the first keystroke moved the caret, and the
+   * first character of a Chinese sentence landed after the rest of it.
+   */
+  const boxEmpty = useRef(true);
+  const noteBoxEmpty = useCallback((empty: boolean) => {
+    boxEmpty.current = empty;
+  }, []);
   const starterPlan = useStarterPlan(roster);
   const [error, setError] = useState<string | null>(restored?.error ?? null);
   /*
@@ -262,7 +269,7 @@ function RouteComponent() {
             // The box reads its words once, when it mounts; a start that fails while this page is
             // open, or an example picked under it, is a new box with them in it.
             key={restores}
-            onEmptyChange={setBoxEmpty}
+            onEmptyChange={noteBoxEmpty}
             {...(restored
               ? { initialValue: restored.text }
               : picked
@@ -319,7 +326,7 @@ function RouteComponent() {
           <StarterPrompts
             disabled={pending}
             plan={starterPlan}
-            replaces={!boxEmpty}
+            replaces={() => !boxEmpty.current}
             onPick={(draft) => {
               setRestored(null);
               setError(null);
