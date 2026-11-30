@@ -240,17 +240,14 @@ function RouteComponent() {
           }}
         >
           {/*
-           * The starter tour sends on a click; the examples under the box only fill it. Both on one
-           * screen would offer two lists that look alike and do opposite things, so the tour shows
-           * only once it is settled that there are no examples, and never before (no list that
-           * vanishes when the examples arrive).
+           * The starter tour (a first-run list that sends on a click) and the examples under the box
+           * (which only fill it) can be on screen together for somebody new. The tour stays as it was:
+           * it is how a first conversation claims the tour, and holding it back until the examples
+           * have been read would hide it from exactly the people it is for. The examples say under
+           * their own caption that they only fill the box.
            */}
           <StarterSuggestions
-            agentId={
-              starterPlan.kind === "waiting" || starterPlan.kind === "starters"
-                ? undefined
-                : fallback?.id
-            }
+            agentId={fallback?.id}
             disabled={pending}
             onSelect={async (message) => {
               if (!fallback) return;

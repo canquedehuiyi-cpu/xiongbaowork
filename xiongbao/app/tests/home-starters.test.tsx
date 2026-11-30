@@ -463,25 +463,31 @@ test("输入框是空的：点示例直接填，不问", async () => {
   expect(view.queryByRole("dialog")).toBeNull();
 });
 
-describe("和入门引导不同屏", () => {
+describe("和入门引导", () => {
   // 入门引导只对这位员工、且本人还没领过时出现（`starter-tour/starter-suggestions.tsx`）。
   const TOUR_AGENTS = [agent("picked-harness", "小助手"), ...AGENTS];
 
-  test("画示例时不画入门引导", async () => {
+  test("入门引导不等示例读完：readiness 还在读时它已经在", async () => {
+    serve({ verdicts: {}, holdReadiness: true, preferences: {} });
+    const { view } = renderHome(TOUR_AGENTS);
+    expect(
+      await view.findByRole("region", { name: "入门任务" }, SLOW),
+    ).toBeTruthy();
+    expect(view.queryByRole("region", { name: "示例" })).toBeNull();
+  });
+
+  test("画示例时入门引导照旧在；示例写明只填不发", async () => {
     serve({
       verdicts: { ...ALL_DISPATCHABLE, "picked-harness": "ready" },
       preferences: {},
     });
     const { view } = renderHome(TOUR_AGENTS);
-    expect(labels(await starters(view))).toEqual([
-      "整理这份附件",
-      "在工作区生成清单",
-    ]);
-    // 入门引导一挂上就读偏好；示例读完时它一次都没读过，说明从头到尾没挂上，不是还没来得及画。
+    const region = await starters(view);
+    expect(labels(region)).toEqual(["整理这份附件", "在工作区生成清单"]);
+    expect(region.getByText("选一个示例填进输入框，改好再发送。")).toBeTruthy();
     expect(
-      sent.some((request) => request.url === "/api/settings/preferences"),
-    ).toBe(false);
-    expect(view.queryByRole("region", { name: "入门任务" })).toBeNull();
+      await view.findByRole("region", { name: "入门任务" }, SLOW),
+    ).toBeTruthy();
   });
 
   test("没有示例可画时，入门引导照旧", async () => {
