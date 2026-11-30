@@ -101,9 +101,9 @@ const show = (ref: string, path: string): string | undefined => {
 const ALLOWLIST = "app/tests/brand-leak-allowlist.json";
 const WORDS_DIR = "app/tests/brand-artifacts";
 // Both sides decoded (encoded.ts), so a base stored before the encoding compares with a head stored after it.
-const wordKeys = (text: string): ArtifactEntryKey[] =>
-  decodeList<ArtifactEntry>(JSON.parse(text), WORD_LIST_FIELDS).map((e) =>
-    e.word !== undefined ? versionless(e.word) : `prefix:${e.prefix}`,
+const wordKeys = (text: string, base = false): ArtifactEntryKey[] =>
+  decodeList<ArtifactEntry>(JSON.parse(text), WORD_LIST_FIELDS, { base }).map(
+    (e) => (e.word !== undefined ? versionless(e.word) : `prefix:${e.prefix}`),
   );
 
 /**
@@ -114,7 +114,9 @@ export function baseAllowlist(
   text: string | undefined,
 ): AllowEntry[] | undefined {
   if (text === undefined) return undefined;
-  const list = decodeList<AllowEntry>(JSON.parse(text), ALLOWLIST_FIELDS);
+  const list = decodeList<AllowEntry>(JSON.parse(text), ALLOWLIST_FIELDS, {
+    base: true,
+  });
   return list.every((entry) => CATEGORIES.includes(entry.category))
     ? list
     : undefined;
@@ -131,7 +133,7 @@ export function loadRatchetInput(base: string): RatchetInput {
   const baseWords: Record<string, ArtifactEntryKey[]> = {};
   for (const name of Object.keys(headWords)) {
     const text = show(base, `${WORDS_DIR}/${name}`);
-    if (text !== undefined) baseWords[name] = wordKeys(text);
+    if (text !== undefined) baseWords[name] = wordKeys(text, true);
   }
   return {
     base: baseAllowlist(show(base, ALLOWLIST)),

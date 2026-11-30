@@ -6,7 +6,7 @@
       "file": "shared/licence-paragraph.ts",
       "text": "Pbclevtug (p) 2026 PbcvybgXvg",
       "category": "licence",
-      "reason": "产品最初所基于代码的 MIT 版权行：许可证要求它随代码一起分发，THIRD-PARTY-NOTICES.md 以它开头"
+      "reason": "MIT 许可证要求随代码一起分发的版权行，THIRD-PARTY-NOTICES.md 以它开头"
     },
     {
       "file": "app/src/components/channels/channel-chat.tsx",

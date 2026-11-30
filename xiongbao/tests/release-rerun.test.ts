@@ -289,6 +289,12 @@ describe("rerunning a half-published release", () => {
   );
 });
 
+/*
+ * The fixture is a bundle in the shape GitHub's attestation writes (Sigstore bundle v0.3, a DSSE envelope over
+ * an in-toto statement), made for these tests: its certificate, signature and transparency-log fields are
+ * placeholders. Nothing here verifies a signature: `adoptPublishedProvenance` compares the attested subjects of
+ * two bundles and nothing else, so the subjects are the part these cases exercise.
+ */
 describe("the provenance bundle on a rerun", () => {
   const real = readFileSync(join(fixtures, "provenance.sigstore.json"), "utf8");
   function bundle(

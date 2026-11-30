@@ -1,9 +1,7 @@
 /*
- * The MIT notice of the code this product was first built from. The licence asks for its copyright line
- * and permission notice to travel with the code, so THIRD-PARTY-NOTICES.md opens with it
- * (scripts/brand/third-party-notices.ts writes that file at build time) and the About page lists it among
- * the open-source software the product uses. It is the one licence text the brand guard lets name the
- * holder, and only here (scripts/brand/guard/scan.ts, LICENCE_FILE).
+ * The MIT notice THIRD-PARTY-NOTICES.md opens with (scripts/brand/third-party-notices.ts writes that file at
+ * build time); the About page lists it among the open-source software the product uses. It is the one
+ * licence text the brand guard lets name the holder, and only here (scripts/brand/guard/scan.ts, LICENCE_FILE).
  */
 export const LICENCE_PARAGRAPH = `MIT License
 

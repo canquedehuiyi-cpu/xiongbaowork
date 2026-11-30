@@ -29,3 +29,29 @@ describe("envName", () => {
     expect(message).not.toContain(OLD_ENV_PREFIX);
   });
 });
+
+describe("a setting under the retired prefix", () => {
+  const snapshot = (overrides: Record<string, string> = {}) =>
+    JSON.parse(JSON.stringify(loadConfig({ ...environment, ...overrides })));
+
+  test("is not read: the configuration is the one with the setting unset", () => {
+    expect(
+      snapshot({ XIONGBAO_BROKER_PROVIDER: "composio" }).brokerProvider,
+    ).toBe("composio");
+    const old = snapshot({
+      [`${OLD_ENV_PREFIX}BROKER_PROVIDER`]: "composio",
+      [`${OLD_ENV_PREFIX}MAX_PARALLEL_CARDS`]: "7",
+    });
+    expect(old.brokerProvider).toBeUndefined();
+    expect(old).toEqual(snapshot());
+  });
+
+  test("is not checked either: a value the new name would refuse starts nothing and stops nothing", () => {
+    expect(() =>
+      loadConfig({
+        ...environment,
+        [`${OLD_ENV_PREFIX}BROKER_PROVIDER`]: "not-a-provider",
+      }),
+    ).not.toThrow();
+  });
+});

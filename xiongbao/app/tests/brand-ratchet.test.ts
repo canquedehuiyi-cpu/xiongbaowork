@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   ALLOWLIST_FIELDS,
+  decodeList,
   encodeList,
+  WORD_LIST_FIELDS,
 } from "../../scripts/brand/guard/encoded";
 import {
   baseAllowlist,
@@ -10,8 +15,12 @@ import {
   type RatchetInput,
   ratchetProblems,
 } from "../../scripts/brand/guard/ratchet";
-import type { AllowEntry } from "../../scripts/brand/guard/scan";
+import {
+  type AllowEntry,
+  parseAllowlist,
+} from "../../scripts/brand/guard/scan";
 import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
+import { readWordList } from "../../scripts/brand/scan-artifact";
 
 const entry = (over: Partial<AllowEntry> = {}): AllowEntry => ({
   file: "server/src/a.ts",
@@ -82,6 +91,39 @@ test("a base stored before the lists were encoded reads as the same entries", ()
   expect(encoded.includes(OLD_PRODUCT_LOWER)).toBe(false);
   expect(baseAllowlist(encoded)).toEqual([entry()]);
   expect(baseAllowlist(plain)).toEqual(baseAllowlist(encoded));
+});
+
+test("a list in the tree is read only in its encoded form: a bare array is refused", () => {
+  const plain = [entry()];
+  expect(() => decodeList(plain, ALLOWLIST_FIELDS)).toThrow("bare array");
+  expect(() => parseAllowlist(JSON.stringify(plain))).toThrow("bare array");
+  const directory = mkdtempSync(join(tmpdir(), "brand-word-list-"));
+  try {
+    const path = join(directory, "web.json");
+    writeFileSync(
+      path,
+      JSON.stringify([
+        { word: OLD_PRODUCT_LOWER, category: "kept", note: "x" },
+      ]),
+    );
+    expect(() => readWordList(path)).toThrow("bare array");
+    writeFileSync(
+      path,
+      JSON.stringify(
+        encodeList(
+          [{ word: OLD_PRODUCT_LOWER, category: "kept", note: "x" }],
+          WORD_LIST_FIELDS,
+        ),
+      ),
+    );
+    expect(readWordList(path)).toEqual([
+      { word: OLD_PRODUCT_LOWER, category: "kept", note: "x" },
+    ]);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+  // Only the ratchet's reading of a base commit takes the bare form.
+  expect(decodeList(plain, ALLOWLIST_FIELDS, { base: true })).toEqual(plain);
 });
 
 test("a word list that grows is reported", () => {

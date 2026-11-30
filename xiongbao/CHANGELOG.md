@@ -8,7 +8,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
-- **env 文件里旧前缀的设置不再点名拒绝，改为不读。** v0.2.17 遇到还写着 v0.2.16 之前旧前缀、又没有对应 `XIONGBAO_` 新名的设置，容器和各进程会在启动时点名拒绝；这一版去掉了这道检查，这类设置直接不读，等于没设置。从 v0.2.16 或 v0.2.17 升级上来的部署不受影响：v0.2.16 的升级单已经把配置名改成了新名。
+- **env 文件里旧前缀的设置不再点名拒绝，改为不读。** v0.2.17 遇到还写着 v0.2.16 之前旧前缀、又没有对应 `XIONGBAO_` 新名的设置，容器和各进程会在启动时点名拒绝；这一版去掉了这道检查，这类设置直接不读，等于没设置，启动时也不再提示。已经在 v0.2.17 上正常运行的部署不受影响（v0.2.17 会拒绝只写旧名的设置，能跑说明已经没有）。**从 v0.2.16 直接升级的，必须先按升级单把旧前缀的配置名全部改成 `XIONGBAO_` 开头**，否则对应的设置会被静默忽略；升级前按部署手册 6.4 查一遍 env 文件和 `docker inspect` 列出的名字。
 
 ## 0.2.17
 
@@ -40,7 +40,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## 0.2.16
 
-这一版把系统里剩下的上游旧名字统一换成熊宝自己的名字（数据库、配置名、凭据格式、对话历史里系统写的名字、发布记录），并删掉了熊宝用不上的浏览器录制扩展与云端学习。是过渡版：旧名在这一版仍然被认，到 v0.2.17 才删。
+这一版把系统里剩下的旧名字统一换成熊宝自己的名字（数据库、配置名、凭据格式、对话历史里系统写的名字、发布记录），并删掉了熊宝用不上的浏览器录制扩展与云端学习。是过渡版：旧名在这一版仍然被认，到 v0.2.17 才删。
 
 **从 v0.2.15 升级先看这几条**（逐条说明在下面各项里；交付容器的完整步骤见部署手册 6.4）：
 
@@ -539,7 +539,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   （审批卡片上会显示这些内容，方便你批准前查看）。
   升级须知：要跑迁移 0202；不需要改配置；使用桌面操作需要同时升级设备端。
 
-- **产品改名熊宝数字员工（XiongBao Work），客户看到的地方不再出现上游名字；只设旧名的部署不用改配置。**
+- **产品改名熊宝数字员工（XiongBao Work），客户看到的地方不再出现旧名字；只设旧名的部署不用改配置。**
   网页底部的推广条默认关（显式设 `XIONGBAO_SELF_HOST_BANNER=true` 且租户包配了 `support_url` 才出现）；单用户模式的
   演示账号邮箱改为 `admin@xiongbao.local`，旧库里的旧演示账号邮箱启动时自动改写。环境变量有了 `XIONGBAO_*` 新名，
   旧前缀的配置名照用，两个都设时用新名并在启动日志提示一次，京东云的 `.env.delivery` 一字不用改；直接调 `loadConfig`
@@ -609,7 +609,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   拒绝会忘掉第二个账号的行，卡片也不带它，按「重新连接」连的是本人名下的账号；那个账号若早就持有全部权限，就直接答
   「已连接」，丢掉的第二个账号只能用「再连一个账号」换一个新的 id 找回。现在行留着，卡片带上它，「重新连接」为同一个
   账号请求同意；不是本人这个应用上的账号仍答 404，什么都不请求。那个账号若是默认账号，默认交给厂商说还连着的账号（本人
-  名下的优先），之后不点名的调用跑在它上面（与上游一致）；一个都确认不了时（都失效，或厂商答不上）默认不动，不会换到
+  名下的优先），之后不点名的调用跑在它上面；一个都确认不了时（都失效，或厂商答不上）默认不动，不会换到
   另一个同样失效、只是留着的账号。点名失效的账号仍得到能连回它的卡片；连回来之后要在账号页上自己再设回默认。卡片带的
   行若已经被账号页的同步删掉，「重新连接」答 404，句子会说改用应用页面上的「再连一个账号」。没有迁移，不需要改配置。
 
@@ -685,7 +685,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   会连接到 Intelligence，并放进你自己的学习空间，由它分析出技能；以前运行时对这个连接一律返回 503，录制哪里都去不了。
   只有录制会送出去，对话线程仍留在本地。没有接入 Intelligence 时行为不变。
 
-- **员工可以用登录人自己的身份调用公司在 Microsoft Entra 后面的系统（上游 #931，OBO）。** 管理员按 URL 添加
+- **员工可以用登录人自己的身份调用公司在 Microsoft Entra 后面的系统（OBO）。** 管理员按 URL 添加
   MCP 服务器时带上 `entraScope`（例如 `api://hr-api/.default`），之后每次调用都用 Entra 代表提问人换来的
   token，系统看到的是本人、只能看到本人能看的；例行任务用本人保存的 Microsoft 登录换取。被管理员移除的人立刻
   失效。拿不到 token 时本人会看到一句中文说明（没有 Microsoft 登录、登录过期、管理员没授权等）。需要先配好
@@ -693,13 +693,12 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   （`<资源>=<主机>`）：scope 的资源必须登记过、服务器地址必须在登记的主机上，本产品自己的 API 和 Microsoft
   Graph 等第一方资源一律拒绝；不设置就不能标记任何服务器。设置见 `docs/configuration.md`「Company systems
   behind Microsoft Entra」。**升级须知：** 迁移 0186 给 `mcp_servers` 加一个可空列 `entra_scope`，无回填。
-  `MICROSOFT_OAUTH_ALLOWED_CLIENTS` 里如果写了本产品自己的 client id，现在会在启动时报错，请去掉。与上游
-  不同：已标记的服务器不能直接换地址（要先移除再添加）；别人发布的 Team Bot 用到这类服务器时先弹「使用你自己
+  `MICROSOFT_OAUTH_ALLOWED_CLIENTS` 里如果写了本产品自己的 client id，现在会在启动时报错，请去掉。另外：
+  已标记的服务器不能直接换地址（要先移除再添加）；别人发布的 Team Bot 用到这类服务器时先弹「使用你自己
   的账号」同意卡；check-in 不读这类服务器。换取 token 用的 Microsoft refresh token 是 Better Auth 的登录记录，
-  由 Better Auth 加密（随 `BETTER_AUTH_SECRET`），不在 fork 凭据库里。
+  由 Better Auth 加密（随 `BETTER_AUTH_SECRET`），不在本产品的凭据库里。
 
-- **经连接器提供商连接的应用可以改用一个团队账号，一个人也可以在同一个应用上连接多个账号（上游 #757、
-  #1298）。** 每个这样的应用现在有一个账号模式：
+- **经连接器提供商连接的应用可以改用一个团队账号，一个人也可以在同一个应用上连接多个账号。** 每个这样的应用现在有一个账号模式：
   - 个人账号是默认值，也是升级前的行为：每个人连接自己的账号。团队账号是整个部署共用的一个账号，只有管理员能
     连接、重新检查和断开。
   - 只有管理员能切换，切换前可以先看会撤销多少个账号。切到团队账号时，每个人在这个应用上的个人连接都会在提供
@@ -720,7 +719,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   账号。没有新设置，升级本身不改变任何应用的行为。切换账号模式在「管理 › 应用」的应用页上（切换前显示预览），
   多个账号在「连接」页的应用里管理。
 
-- **应用访问的申请和审批合成一套，每位员工都能在对话里给你看一张应用权限卡片（上游的应用访问审批）。**
+- **应用访问的申请和审批合成一套，每位员工都能在对话里给你看一张应用权限卡片。**
   - 每位员工多了一个只读工具 `show_app_access`。遇到自己用不了的应用时，它在对话里画出一张卡片，写明你能不能
     通过这位员工用这个应用、差的那一步该谁来做：你自己连接或重新连接，请管理员打开或授予，或者等管理员连接、
     批准团队账号。这个工具不打开应用、不授予，也不替你申请；申请要你自己在卡片上按。原有的
@@ -729,18 +728,17 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
     态决定；你自己就能解决的（连接、重新连接、你自己添加的应用）不建申请；每人最多 20 条待处理。
   - 管理员可以在收件箱里批准，也可以在卡片上一按批准，两处是同一个批准。授予类的申请不另选动作时只给只读、非
     破坏性的动作，会写、会发的动作仍逐个授予；打开类的申请只把应用上架，不授予；还缺密钥、OAuth 客户端或实例
-    地址时照实说缺什么，申请保持待处理。应用还没有保存任何工具时，批准会先向应用要一次工具（上游 #1277）。
+    地址时照实说缺什么，申请保持待处理。应用还没有保存任何工具时，批准会先向应用要一次工具。
   - Team Bot 的申请，接口答复里多了一句给管理员的提示：批准将对整个 Team Bot 生效，以及申请人是员工的主人还
     是队友。收件箱（「管理 › 审批」）会显示这句话。
   - 审计里多了 `app_access.requested`、`cancelled`、`approved`、`dismissed`、`refused` 五种事件，原有的记录
     照旧。
-  - 与上游不同：不能申请「请管理员连接团队账号」，团队账号由管理员直接连接。
-  **升级须知：** 迁移 `0187_app_access_upstream`：`app_access_requests` 的 `server_id` 改为可空，加
+  - 不能申请「请管理员连接团队账号」，团队账号由管理员直接连接。
+  **升级须知：** 迁移 0187：`app_access_requests` 的 `server_id` 改为可空，加
   `app_key`、`app_title` 两列和两条约束，去重索引重建。已有的申请原样保留，无回填；行级安全不变。没有新设
   置。
 
-- **员工的主人可以把应用给自己的员工；团队账号要管理员为员工批准共享使用之后才能用（上游的 owner app grants
-  与 shared use）。**
+- **员工的主人可以把应用给自己的员工；团队账号要管理员为员工批准共享使用之后才能用。**
   - 管理员对每个应用决定「主人可授予」。放开之后，员工的主人不经管理员就能把这个应用给自己的员工（新建员工时
     在「它能用的应用」里勾选；已有的员工在员工详情「技能与应用」页，或对话里的应用权限卡片上）。主人只
     能给自己拥有的员工、管理员已经打开的应用，给出的只有只读、非破坏性的动作（内置的例行任务给全部动作）；会
@@ -757,8 +755,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
     只告诉他请员工的主人申请。切换应用的账号模式会结束这个应用的全部批准和待处理申请。
   - 管理员把团队账号应用的「主人可授予」放开之后，主人给应用的同时就设下谁能用：此刻能用这位员工的人，不含外
     部输入，也不覆盖已有的批准。管理员收回这一项、或主人收回应用时，这部分一并撤回。
-  - 与上游不同，三处：升级前已有的应用，「主人可授予」一律是「只有管理员」，要管理员逐个应用放开；升级后新添
-    加的应用按上游的默认值（个人账号应用和内置的例行任务主人可授予，其余只有管理员）。切换账号模式会把这一项
+  - 默认值有三处要注意：升级前已有的应用，「主人可授予」一律是「只有管理员」，要管理员逐个应用放开；升级后新添
+    加的应用按默认值（个人账号应用和内置的例行任务主人可授予，其余只有管理员）。切换账号模式会把这一项
     重置为「只有管理员」，要在新模式下重新放开。管理员逐个动作授予时不会随之记下共享使用批准，一次保存一个应
     用多个动作的批量授权（`POST /api/plugins/for/:agentId/apps/:app/grants`）才会；所以逐个授予之后，团队账
     号仍然要另外批准才能用。
@@ -769,14 +767,14 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   理员的主人自己装的不回填，运行时仍按主人的授予处理），行级安全不变。没有新设置。要管理员做的事：想让主人自
   己给应用，逐个应用放开「主人可授予」。「主人可授予」开关在「管理 › 应用」的应用页上，共享使用的收件箱在「管理 › 审批」。
 
-- **个人版：连上的应用每位员工都能用，对话卡片上一按就能连接（上游的个人版默认与 #1277）。** 只在
+- **个人版：连上的应用每位员工都能用，对话卡片上一按就能连接。** 只在
   `XIONGBAO_EDITION=personal` 时生效；团队版的授予仍由管理员逐个决定，行为不变。
   - 你连上的每个应用，全部工具（会改东西的也在内）自动给每位员工；例行任务一直开着，每位员工都能用，关不掉也
     收不回；每位员工都会你的每个技能（为某位员工关掉的技能一直关着），都参与自动学习，也都可以请你的其他员工
     帮忙。第一次启动时自动打开 Parallel 联网搜索，只打开一次，关掉之后不会再回来。
   - 「每位员工」指内置的普通员工。分身和远端员工不算：它们不会被自动补齐，身上的授予可以单独收回。从普通员工
     身上单独收回一个应用会被拒绝并说明原因；想让所有员工都不用某个应用，把这个应用关掉。
-  - 与上游不同：「改动前先问我」默认打开。给出第一个工具之前，先替还没做过选择的人打开它，写不进去就不授予，
+  - 「改动前先问我」默认打开。给出第一个工具之前，先替还没做过选择的人打开它，写不进去就不授予，
     所以普通的写操作也要你点头。你自己选过的（包括关掉）原样保留，之后也可以在审批页「你的设置」里关掉。
   - 对话卡片上的「连接」：要随你登录才列出工具的应用，这一按只把它打开，接着去登录，登录之后每位员工拿到全部
     工具。
@@ -784,7 +782,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   掉过 Parallel 的，也会被加上一次，不需要就关掉。同一个库从个人版换成团队版时，个人版写下的授予原样生效，启
   动日志会提醒管理员核对。
 
-- **单用户安装（包括个人版）在连接器提供商那边有了自己的名字（上游 #927）。** 以前每台单用户安装的那个人在
+- **单用户安装（包括个人版）在连接器提供商那边有了自己的名字。** 以前每台单用户安装的那个人在
   Composio（Arcade 也一样）那边都叫 `dev-local-user`，几台安装共用一把 `COMPOSIO_API_KEY` 时，一台连接的 Gmail 会被另一台列出
   和使用，一台断开就把两台的账号都结束了。现在每台安装第一次启动时得到自己的名字（`dev-local-user:` 加一段随
   机串），记在库里，重启和多副本都不变。只换提供商那边的名字：对话、记忆和其他数据仍在原来的人名下。需要登录
@@ -797,7 +795,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   照样能用它们：如果这把 key 只有这一台安装在用，请到 Composio（或 Arcade）后台删掉用户 id 为
   `dev-local-user` 的连接账号。详见 `docs/configuration.md`。
 
-- **Arcade 可以作为第二家连接器提供商（上游的 Arcade 连接器）。** 设置 `ARCADE_API_KEY` 之后，应用可以改经
+- **Arcade 可以作为第二家连接器提供商。** 设置 `ARCADE_API_KEY` 之后，应用可以改经
   Arcade 连接。同一时间只有一家是活动的；只配了 `COMPOSIO_API_KEY` 的部署行为不变。
   - 两个 key 都配了，就要用 `XIONGBAO_BROKER_PROVIDER`（`composio` 或 `arcade`）指明用哪家，否则拒绝启动；指
     明了却没有那家的 key、或写了别的值，也拒绝启动。另一家还持有连接时不能换：启动会被拒绝，要先让原来那家保
@@ -838,7 +836,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   空列 `vendor_name`，`composio_connections` 加 `provider`（默认 `composio`），`brokered_accounts` 的提供商
   约束放宽到 `arcade`；都无回填，已有的连接都记为 Composio。新设置 `ARCADE_API_KEY`、
   `XIONGBAO_BROKER_PROVIDER`，都不设时没有变化；用 Arcade 时还需要 `XIONGBAO_PUBLIC_URL`（没有时用
-  `BETTER_AUTH_URL`），验证地址由它得出。怎么设置、要在 Arcade 后台做什么、和上游有哪些不同，见
+  `BETTER_AUTH_URL`），验证地址由它得出。怎么设置、要在 Arcade 后台做什么，见
   `docs/plugins/arcade.md`。
 
 - **The whole web app is redrawn in 熊宝's black, white and red** (docs/design/ios-studio). A near-black
@@ -898,8 +896,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   Enter、Ctrl/Cmd+Enter 同样要问。付款类按名字和按钮交给你做：payout、transfer、pay invoice、下单、工资
   发放、升降级付费套餐，Pay、Buy now、Place your order、定价页上的 Subscribe；退款也算动钱。另一方面，新闻
   通稿（Business Wire）不再被当成电汇，留空的字段不再触发安全规则，地址查询串里的 `access_token=` 之类
-  不再让普通页面变成凭据页，Bot 在输入框里打的字按输入框和页面判定、不按内容判定。From upstream #904、
-  #930、#998、#1015、#1109、#1175。
+  不再让普通页面变成凭据页，Bot 在输入框里打的字按输入框和页面判定、不按内容判定。
 - **Automatic Learning is back, as an option.** Set `INTELLIGENCE_API_KEY` (and, for a
   self-hosted Intelligence service, `INTELLIGENCE_API_URL` and the library's licence token) and
   **Admin → 自动学习** chooses a default learning container and which coworkers take part; each run
@@ -919,8 +916,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   Composio app whose tools an older build stored is listed again in the background, without holding
   up the start. One that cannot be reached keeps its stored actions and is retried with backoff,
   said once in the log; once the backoff has reached its longest step (5 minutes), three more
-  failures there make this process stop trying it until the next start or Refresh tools. From
-  upstream #1185.
+  failures there make this process stop trying it until the next start or Refresh tools.
 - **The product's own apps' saved tools are brought up to date at every start.** Routines, Google Drive
   and 百度网盘 list tools that are this code, but a deployment kept the list the build that added
   the app saved until an admin pressed Refresh tools. Each start now compares every such app's saved
@@ -929,24 +925,24 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   Connecting the first account to a per-person OAuth app (Figma, Notion and the like) now lists its
   tools as that person when the app holds none, instead of leaving it "Connected" with no tools.
   That listing never registers a new OAuth client: a vendor answering `invalid_client` is recorded
-  in the app's last error. From upstream #1130 and #1073.
+  in the app's last error.
 - **A replica that cannot read a connector's OAuth client no longer registers a new one over it.**
   A vault fault or a wrong `KEY_ENCRYPTION_KEY` used to read as "no client", so Connect on a
   self-registering connector (Notion and the like) registered again and replaced the one client
   every replica shares, breaking everybody's connection to it. Now only a missing or revoked client
   is "none"; a read or decryption fault stops Connect with a 503 「暂时无法连接 …」, writes
   `mcp.oauth_client_read_failed` (who and which server, never the fault), and logs the fault's name
-  only. From upstream #922. Before turning on `VAULT_REQUIRE_AAD`, run
+  only. Before turning on `VAULT_REQUIRE_AAD`, run
   `bun scripts/reseal-credentials.ts` (in `server/`) and wait for `remaining=0`: a client still in a
   v1 envelope is now a read fault, so Connect answers 503 instead of registering a new client over
   it.
 - **Long tool link fields and vendor refusals are cut between characters.** A cut at 400 that landed
   inside an emoji left half of it behind; it now drops the half. The credential is still taken out
-  before anything is cut. From upstream #919.
+  before anything is cut.
 - **A Composio Gmail send's approval names its recipients.** `GMAIL_SEND_EMAIL` and
   `GMAIL_REPLY_TO_THREAD` address people as `recipient_email` and `extra_recipients`, which were not
   read, so an "always allow" for one email covered every later email to anybody. The audience is now
-  the recipients. From upstream #943.
+  the recipients.
 
 ## 0.2.5
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   checkStories,
@@ -214,11 +214,19 @@ describe("checkStories", () => {
   });
 });
 
-describe("仓库里的真表", () => {
-  const markdown = readFileSync(
-    resolve(import.meta.dir, "../../../docs/acceptance/STORIES.md"),
-    "utf8",
+// 验收表不随每一份仓库发布：没有它的检出（例如只带代码与设计文档的那一份）里，这一组跳过，并说明原因。
+const STORIES_FILE = resolve(
+  import.meta.dir,
+  "../../../docs/acceptance/STORIES.md",
+);
+const storiesPresent = existsSync(STORIES_FILE);
+if (!storiesPresent)
+  console.warn(
+    `跳过「仓库里的真表」：${STORIES_FILE} 不在这份检出里，验收表没有随它发布，没有可核对的行。`,
   );
+
+describe.skipIf(!storiesPresent)("仓库里的真表", () => {
+  const markdown = storiesPresent ? readFileSync(STORIES_FILE, "utf8") : "";
 
   // 这条是守卫本身的意义所在：文档说「都核过」，就得有一条能重跑的命令把它变成能红的东西。
   test("77 行的证据全部存在、全部落到某个 CI 作业上、且钉住同一个提交", () => {

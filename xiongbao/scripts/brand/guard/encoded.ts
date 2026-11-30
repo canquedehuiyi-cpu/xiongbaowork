@@ -36,14 +36,22 @@ function mapFields<T extends Record<string, unknown>>(
 }
 
 /**
- * The entries of a list as parsed JSON, decoded. A bare array is a list from before the encoding: what a
- * base commit holds when the ratchet compares against one, read as it was written.
+ * The entries of a list as parsed JSON, decoded. Only the encoded form is read: a bare array is refused,
+ * so a list in the tree cannot go back to spelling its words. `{ base: true }` reads a bare array as it was
+ * written, for the one reader that needs it: the ratchet, comparing against a base commit whose lists
+ * predate the encoding.
  */
 export function decodeList<T extends Record<string, unknown>>(
   parsed: unknown,
   fields: readonly string[],
+  { base = false }: { base?: boolean } = {},
 ): T[] {
-  if (Array.isArray(parsed)) return parsed as T[];
+  if (Array.isArray(parsed)) {
+    if (base) return parsed as T[];
+    throw new Error(
+      `a bare array is not a ${ENCODING}-encoded list: store it as { "encoding": "${ENCODING}", "entries": [...] } (bun scripts/brand/guard/encoded.ts <text>)`,
+    );
+  }
   const list = parsed as Partial<EncodedList> | null;
   if (list?.encoding !== ENCODING || !Array.isArray(list.entries))
     throw new Error(
