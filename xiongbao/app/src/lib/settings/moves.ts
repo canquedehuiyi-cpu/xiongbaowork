@@ -20,7 +20,10 @@ export type SettingsMove = {
   search?: "all" | readonly string[];
   /** 只在满足时转（U41：带 focus） */
   only?: (search: Record<string, unknown>) => boolean;
-  /** §3.2 外部依赖的地址 */
+  /**
+   * §3.2 外部依赖的地址：服务器发来的（配额报错、部署清单、动作推演）和厂商记着的授权回跳。这些旧地址
+   * 永远会再来，行不能删。`tests/settings-moves.test.tsx` 从服务器源码里读出它发的每个页面地址，逐个核对。
+   */
   kept?: true;
 };
 
@@ -61,6 +64,7 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/admin/approvals",
     to: "/settings/approvals",
     hash: "team-approvals",
+    kept: true,
   },
   {
     id: "U43",
@@ -76,6 +80,7 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     id: "U45",
     from: "/admin/boundaries",
     to: "/settings/approvals/boundaries",
+    kept: true,
   },
   // 具体的 /new 排在参数的 /$index 前面。
   {
@@ -166,6 +171,7 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/admin/plugins",
     to: "/settings/connections/apps",
     hash: "team-apps",
+    kept: true,
   },
   /*
    * 应用页、工具页、员工页与目录页（Task 22）：都搬到连接子页下面。应用页与管理员插件页合成一页，管理员
@@ -394,6 +400,7 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/admin/permissions",
     to: "/settings/team",
     hash: "permissions",
+    kept: true,
   },
   {
     id: "U56",

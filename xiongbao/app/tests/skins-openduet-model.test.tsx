@@ -62,7 +62,7 @@ describe("which tab a path is", () => {
       "/bots/b-1",
       "/bots/b-1/responsibilities",
       "/routines",
-      "/capabilities/skills",
+      "/capabilities/knowledge",
       "/capabilities/memory",
       "/connections",
       "/channel/c-1/extra",
@@ -103,7 +103,7 @@ describe("how wide the column is", () => {
       "/bots/b-1",
       "/bots/b-1/setup",
       "/routines",
-      "/capabilities/skills",
+      "/capabilities/knowledge",
       "/connections",
     ])
       expect(columnFor(path)).toBe("page");

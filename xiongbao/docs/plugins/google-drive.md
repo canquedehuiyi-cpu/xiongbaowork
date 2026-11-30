@@ -15,8 +15,8 @@ Setting it up takes two people, and neither can do the other's half:
 
 | Who               | Does                                                    | Where                                    |
 | ----------------- | ------------------------------------------------------- | ---------------------------------------- |
-| An administrator  | Registers the OAuth client and enables the connector    | Google Cloud console, then `/admin/plugins/google-drive` |
-| Each person       | Consents with their own Google account                  | `/connections/google-drive`              |
+| An administrator  | Registers the OAuth client and enables the connector    | Google Cloud console, then `/settings/connections/apps/google-drive` |
+| Each person       | Consents with their own Google account                  | `/settings/connections/apps/google-drive`              |
 
 There is deliberately no endpoint for an administrator to connect an account on somebody's behalf.
 
@@ -57,7 +57,7 @@ Keep the client ID and client secret for the next step.
 
 ### 4. Enable the connector in XiongBao Work
 
-At `/admin/plugins/google-drive`:
+At `/settings/connections/apps/google-drive`:
 
 1. Turn on **Enable for this deployment**.
 2. Open **OAuth client** and paste the client ID and secret. The secret is encrypted with
@@ -83,7 +83,7 @@ audit row.
 
 ## What each person does
 
-At `/connections`, Google Drive appears once an administrator has enabled it. Open it
+At `/settings/connections/apps`, Google Drive appears once an administrator has enabled it. Open it
 and press **Connect**. That leaves XiongBao Work for Google's own consent screen — the arrow on the button
 says so — and returns to the same page, which then reads **Connected** with the scope Google actually
 granted.
@@ -116,7 +116,7 @@ event type is the answer to "whose problem is this":
 
 A Bot that appears to have no access and leaves **no rows at all** never called the tool, which is a
 grant problem rather than a connection problem: check that the tool is granted to *that* Bot at
-`/admin/plugins/google-drive`. Enabling the connector and connecting your account both being done
+`/settings/connections/apps/google-drive`. Enabling the connector and connecting your account both being done
 still leaves each tool ungranted.
 
 ### `redirect_uri_mismatch` on the consent screen
@@ -132,7 +132,7 @@ Google client can have the URI registered on the wrong one.
 ### "Google Drive refused this request (401)."
 
 Google will not accept the token at all. Reconnecting the account at
-`/connections/google-drive` is the usual fix. If it persists, the scopes granted do
+`/settings/connections/apps/google-drive` is the usual fix. If it persists, the scopes granted do
 not cover this connector — check what the **Access** section reports as granted against the
 `drive.readonly` scope this connector asks for.
 
@@ -158,7 +158,7 @@ than about the account.
 ### "You have not connected your Google Drive account."
 
 The Bot was asked to read as somebody with no connection stored. Connect at
-`/connections/google-drive`. There is no fallback to a deployment-wide credential —
+`/settings/connections/apps/google-drive`. There is no fallback to a deployment-wide credential —
 by design, since a fallback would answer with somebody else's access.
 
 ### The connection worked and stopped about an hour later

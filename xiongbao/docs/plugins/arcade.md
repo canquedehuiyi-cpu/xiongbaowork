@@ -28,15 +28,15 @@ Setting it up takes three hands, and none of them can do another's:
 | Whoever deploys  | Sets `ARCADE_API_KEY`                                        | The deployment's environment. There is no screen for it                          |
 | Whoever deploys  | Sets `XIONGBAO_BROKER_PROVIDER`, only where both keys are set | The deployment's environment                                                     |
 | Whoever deploys  | Registers an OAuth app per provider, and sets the verifier   | Arcade's dashboard, below                                                        |
-| An administrator | Enables an app and grants its actions to a Bot               | `/admin/plugins/composio`, then the app's own page, `/admin/plugins/arcade-<Toolkit>` |
-| Each person      | Connects their own account to that app                       | `/connections`                                                                   |
+| An administrator | Enables an app and grants its actions to a Bot               | `/settings/connections/apps/browse/composio`, then the app's own page, `/settings/connections/apps/arcade-<Toolkit>` |
+| Each person      | Connects their own account to that app                       | `/settings/connections/apps`                                                                   |
 
 The key is an environment variable and nothing else, as Composio's is. No administrator can turn
 Arcade on from a page. The Helm chart has a value for Composio's key (`secrets.composioApiKey`) and
 none for Arcade's.
 
-There is one directory page, `/admin/plugins/composio` (浏览应用), which lists whichever broker
-is active, Arcade's toolkits included. People connect on 连接, `/connections`; the
+There is one directory page, `/settings/connections/apps/browse/composio` (浏览应用), which lists whichever broker
+is active, Arcade's toolkits included. People connect on 连接, `/settings/connections/apps`; the
 old `/settings/connected-accounts` address redirects there, so a consent begun before the move still
 comes back. An enabled Arcade app is the row
 `arcade-<Toolkit>` at `arcade://<Toolkit>`, with the toolkit's capitals kept: Arcade's names are
@@ -152,7 +152,7 @@ verifier, and that has to be this deployment's verify route:**
 
 The origin is this API's public origin, `XIONGBAO_PUBLIC_URL`, which defaults to `BETTER_AUTH_URL`.
 It is the API's origin, not the browser app's, where the two differ. A browser that arrives there is
-sent on to the app's page under 连接 (`/connections`), or to the list with a reason beside it if the consent
+sent on to the app's page under 连接 (`/settings/connections/apps`), or to the list with a reason beside it if the consent
 was refused.
 
 Before every Connect, the deployment reads the project's setting through Arcade's admin API
@@ -249,7 +249,7 @@ cancelled while its return is being processed, after Arcade has confirmed. Then:
   recorded: an `mcp.cancelled_grant_left_live` audit entry, and the person is told
   (`cancelled-left-live`).
 
-A refused return lands on `/connections?authorized=<reason>`. The reasons it answers are
+A refused return lands on `/settings/connections/apps?authorized=<reason>`. The reasons it answers are
 `no-broker`, `missing-handle`, `no-attempt`, `cancelled`, `not-permitted`, `vendor-unavailable`,
 `not-your-authorization`, `authorization-failed`, `not-finished`, `name-changed`,
 `cancelled-left-live` and `not-recorded`. The page shows each as a

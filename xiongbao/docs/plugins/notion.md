@@ -11,8 +11,8 @@ Setting it up takes two people, and neither can do the other's half:
 
 | Who               | Does                                       | Where                        |
 | ----------------- | ------------------------------------------- | ----------------------------- |
-| An administrator  | Enables the connector                       | `/admin/plugins/notion`        |
-| Each person       | Consents with their own Notion account      | `/connections` |
+| An administrator  | Enables the connector                       | `/settings/connections/apps/notion`        |
+| Each person       | Consents with their own Notion account      | `/settings/connections/apps` |
 
 There is deliberately no endpoint for an administrator to connect an account on somebody's behalf.
 
@@ -20,7 +20,7 @@ There is deliberately no endpoint for an administrator to connect an account on 
 
 ### 1. Enable the connector in XiongBao Work
 
-At `/admin/plugins/notion`, turn on **Enable for this deployment**. There is no client to register
+At `/settings/connections/apps/notion`, turn on **Enable for this deployment**. There is no client to register
 and no secret to paste: this deployment introduces itself to Notion on first connect, over RFC 7591
 dynamic client registration. The prerequisite is a public URL the redirect URI can be derived from —
 `XIONGBAO_PUBLIC_URL` if it is set, or the auth base URL it falls back to otherwise — nothing needs to
@@ -62,7 +62,7 @@ audit row.
 
 ## What each person does
 
-At `/connections`, Notion appears once an administrator has enabled it. Open it and
+At `/settings/connections/apps`, Notion appears once an administrator has enabled it. Open it and
 press **Connect**. That leaves XiongBao Work for Notion's own consent screen — the arrow on the button says
 so — where the pages and databases to share are chosen, and returns to the same page, which then
 reads **Connected**.

@@ -14,6 +14,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { authKeys } from "@/lib/auth/queries";
 import { parseSearchText, searchText } from "@/lib/search-text";
@@ -1141,6 +1143,43 @@ test("服务器与旧链接里的学习、登录、密钥地址换成连接与�
   const kept = SETTINGS_MOVES.filter((row) => row.kept).map((row) => row.id);
   expect(kept).toContain("U19");
   expect(kept).toContain("U21");
+});
+
+/*
+ * §3.2：服务器发来的页面地址（配额报错的 `upgradeUrl`、部署清单的 `path`、动作推演的 `page`）旧地址照发，前端
+ * 按这张表换。它们是外部依赖，对应的行都要标 `kept`（终审 #61-M4：U11、U42、U45、U55 原来漏标）。地址从服务器
+ * 源码里读，服务器以后多发一个，这里自动多核对一个。
+ */
+test("服务器发来的每个旧页面地址都有一行，而且标了 kept", () => {
+  const SERVER = join(import.meta.dir, "../../server/src");
+  const sent = new Set(
+    ["quota/limits.ts", "setup/checklist.ts", "what-if-check.ts"].flatMap(
+      (file) =>
+        [
+          ...readFileSync(join(SERVER, file), "utf8").matchAll(
+            /\b(?:upgradeUrl|path|page):\s*"(\/[^"]*)"/g,
+          ),
+        ].map((match) => match[1] ?? ""),
+    ),
+  );
+  // 量具自检：五个动作推演地址、四个清单地址和配额地址都读到了。
+  for (const known of [
+    "/plans",
+    "/admin/computers",
+    "/settings/computer",
+    "/admin/credentials",
+    "/settings/credentials",
+    "/admin/permissions",
+    "/admin/plugins",
+    "/admin/boundaries",
+    "/admin/approvals",
+  ])
+    expect(sent.has(known)).toBe(true);
+  const unkept = [...sent].filter(
+    (address) =>
+      !SETTINGS_MOVES.some((row) => row.from === address && row.kept),
+  );
+  expect(unkept).toEqual([]);
 });
 
 test(

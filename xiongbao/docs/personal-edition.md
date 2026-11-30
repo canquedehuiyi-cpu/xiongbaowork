@@ -124,7 +124,7 @@ The menu is **Bots**, **Connections** and **Settings**. There is no Admin and no
 **Connections** is every way a Bot signs in to something, because adding an app and connecting your
 account are the same decision when one person makes both:
 
-- `/connections` is one searchable grid of the apps that connect in one press, plus your GitHub
+- `/settings/connections/apps` is one searchable grid of the apps that connect in one press, plus your GitHub
   account, connected ones first. **Connect** adds the app and goes straight to signing in; **Add**,
   for an app with no account (a free search provider), turns it on. Apps that need a key or an OAuth
   client typed first wait behind **Show apps that need setup**, and a search finds them too. With a
@@ -135,7 +135,7 @@ account are the same decision when one person makes both:
   making changes** in Settings → Approvals to be asked about every change. See
   [Approvals](approvals.md). An app can't be taken from one Bot; turning it off takes it from all of
   them. See `server/src/plugins/personal-defaults.ts`.
-- A connected tile opens `/connections/<app>`: its tools, your account, and turning it off.
+- A connected tile opens `/settings/connections/apps/<app>`: its tools, your account, and turning it off.
 - **Sign-ins and keys**, below the grid, links to saved website logins and API keys, which live under
   Settings.
 - **Routines is always on**, here as in the team edition: every Bot has all of its tools, and it

@@ -146,7 +146,7 @@ function renderFrame(path: string, user: SignedIn = member) {
   const router = createRouter({
     routeTree: root.addChildren([
       page("/", "首页内容"),
-      page("/capabilities/skills", "技能页内容"),
+      page("/capabilities/knowledge", "知识库页内容"),
       page("/bots", "人才市场页内容"),
       page("/contacts", "组织架构页内容"),
       page("/channel/$channelId", "对话页内容"),
@@ -191,7 +191,7 @@ describe("WorkbenchFrame", () => {
     expect(pressed(view)).toEqual(["消息"]);
   });
 
-  test("在 /capabilities/skills 时亮「工作台」", async () => {
+  test("在 /capabilities/knowledge 时亮「工作台」", async () => {
     // 「能力」只在团队版，版本读到之前不画（A04）：先把团队版放进缓存。
     queryClient.setQueryData(deploymentKeys.capabilities(), {
       generativeUi: false,
@@ -199,8 +199,8 @@ describe("WorkbenchFrame", () => {
       localEvaluation: false,
       edition: "team",
     });
-    const { view } = renderFrame("/capabilities/skills");
-    await view.findByText("技能页内容");
+    const { view } = renderFrame("/capabilities/knowledge");
+    await view.findByText("知识库页内容");
     expect(pressed(view)).toEqual(["工作台"]);
     const list = within(view.getByRole("complementary", { name: "列表栏" }));
     expect(list.getByRole("heading", { name: "工作台" })).toBeTruthy();
