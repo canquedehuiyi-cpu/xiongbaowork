@@ -14,11 +14,17 @@ const KEY_NAME =
   "(?:[A-Za-z0-9]+[_-])*(?:token|secret|passw(?:or)?d|pwd|cookie|authorization|credentials?|api[_-]?key|apikey|key)s?";
 
 /**
- * 驼峰写的键名：小写开头，以这些词（首字母大写）结尾（`sessionToken`、`clientSecret`、`xApiKey`）。
+ * 驼峰写的键名：前面是修饰词（首字母大小写都行），以凭据类的词（首字母大写）结尾：`sessionToken`、
+ * `SessionToken`、`clientSecret`、`SecretAccessKey`；`apiKey`、`secretKey` 本身就是一个凭据类的词。
+ *
+ * 只认单数、只认凭据类的结尾，比下划线那条窄：
+ * - 不带复数：`inputTokens=812`、`maxTokens: 4096` 是用量和上限，不是令牌，遮掉了诊断就没用了。
+ * - `Key` 只认 `ApiKey`、`SecretKey`、`AccessKey`、`PrivateKey`：`objectKey`、`queryKey`、`sortKey` 是普通字段。
+ *
  * 不能并进上面那条：那条不分大小写，分不出 `sessionToken` 和 `sessiontoken`，后者是一个词，不是键名。
  */
 const CAMEL_KEY_NAME =
-  "[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?(?:Token|Secret|Passw(?:or)?d|Pwd|Cookie|Authorization|Credentials?|ApiKey|Key)s?";
+  "(?:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?)??(?:Token|Secret|Passw(?:or)?d|Pwd|Cookie|Authorization|Credential|(?:[Aa]pi|[Ss]ecret|[Aa]ccess|[Pp]rivate)Key)";
 
 /**
  * 分隔符 + 值。值在引号里时整段遮掉（含空格），不在引号里遮到空白或标点为止。值是「Bearer xxx」时交给前一条

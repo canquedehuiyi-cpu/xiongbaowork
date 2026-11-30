@@ -1152,14 +1152,23 @@ test("服务器与旧链接里的学习、登录、密钥地址换成连接与�
  */
 test("服务器发来的每个旧页面地址都有一行，而且标了 kept", () => {
   const SERVER = join(import.meta.dir, "../../server/src");
+  /*
+   * 每份文件只认它发页面地址用的那个字段名，并且不收 `/api/` 开头的地址（审查 M4）：`path:` 是很常见的字段名，
+   * 一刀切会把以后写进这几份文件的接口路径也当成页面地址，误报要求加 kept 行。真误报时先看那个地址是不是
+   * 页面地址，再决定是加行还是在这里收紧。
+   */
+  const FIELD: Record<string, string> = {
+    "quota/limits.ts": "upgradeUrl",
+    "setup/checklist.ts": "path",
+    "what-if-check.ts": "page",
+  };
   const sent = new Set(
-    ["quota/limits.ts", "setup/checklist.ts", "what-if-check.ts"].flatMap(
-      (file) =>
-        [
-          ...readFileSync(join(SERVER, file), "utf8").matchAll(
-            /\b(?:upgradeUrl|path|page):\s*"(\/[^"]*)"/g,
-          ),
-        ].map((match) => match[1] ?? ""),
+    Object.entries(FIELD).flatMap(([file, field]) =>
+      [
+        ...readFileSync(join(SERVER, file), "utf8").matchAll(
+          new RegExp(`\\b${field}:\\s*"(\\/(?!api\\/)[^"]*)"`, "g"),
+        ),
+      ].map((match) => match[1] ?? ""),
     ),
   );
   // 量具自检：五个动作推演地址、四个清单地址和配额地址都读到了。

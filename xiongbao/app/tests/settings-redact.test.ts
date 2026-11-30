@@ -30,6 +30,12 @@ describe("原样保留", () => {
     // 驼峰写的名字后面没有 `=`、`:` 和值，就只是名字（工具名、字段名），不遮。
     "工具：getSessionToken、refreshAccessToken",
     "primaryKeyId=42",
+    // 驼峰规则只认凭据类的单数结尾：用量、上限和普通字段带着值也原样留着（审查 M1）。
+    "usage inputTokens=812 outputTokens=96",
+    "maxTokens: 4096",
+    "objectKey=reports/q3.pdf",
+    "queryKey: plugins",
+    "sortKey: createdAt",
   ]) {
     test(kept, () => {
       expect(redactDiagnostic(kept)).toBe(kept);
@@ -79,6 +85,11 @@ describe("遮掉", () => {
     ['{"accessToken":"zz99yy88"}', "zz99yy88", '{"accessToken":"***"}'],
     ["clientSecret: hunter2", "hunter2", "clientSecret: ***"],
     ["xApiKey=998877aa", "998877aa", "xApiKey=***"],
+    ["apiKey=k9p8q7", "k9p8q7", "apiKey=***"],
+    ["secretKey: s3cr3t", "s3cr3t", "secretKey: ***"],
+    // 大写开头的键名（审查 M2：AWS、Go、C# 的 JSON 常这样写）。
+    ["SessionToken=Ab12Cd34Ef", "Ab12Cd34Ef", "SessionToken=***"],
+    ['{"SecretAccessKey": "hunter2"}', "hunter2", '{"SecretAccessKey": "***"}'],
     // 超过 32 位的纯十六进制按令牌遮（终审 #50：原来 33–39 位也留着，和注释说的不一样）。
     [
       "签名 0123456789abcdef0123456789abcdef0123 不对",
