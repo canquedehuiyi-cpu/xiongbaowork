@@ -792,6 +792,7 @@ tests/shared-use-arcade-urls.integration.test.ts
 tests/shared-use-hardening.integration.test.ts
 tests/shared-use-routes.integration.test.ts
 tests/shared-use-store.integration.test.ts
+tests/shared-use-unconfigured.test.ts
 tests/shared-use.test.ts
 tests/shipped-bot-instructions.test.ts
 tests/single-user-identity-store.integration.test.ts

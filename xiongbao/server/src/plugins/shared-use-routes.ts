@@ -266,3 +266,29 @@ export function mountSharedUseRoutes(options: {
     return context.json(outcome.done);
   });
 }
+
+/**
+ * 没配连接应用服务（Composio、Arcade 都没有）时的共享使用读路由：没有 broker 就没有 Shared 应用，也就没有
+ * 团队账号可以申请或批准，所以两条读都回答空记录。原来这时路由不挂，读的人拿到 Hono 的纯文本 404，前端只能
+ * 写「读不到」（终审 #53）。
+ *
+ * - 收件箱和配好时一样只给持有能力的管理员，别人得到同一句拒绝。
+ * - 一位员工的记录回答给任何登录的人：没有存储就查不了员工的主人，而空记录不透露任何东西。
+ *
+ * 写路由（申请、批准、驳回、撤销）不挂：没有存储，写不下，也无从申请。
+ */
+export function mountEmptySharedUseReads(options: {
+  routes: Hono<{ Variables: AppVariables }>;
+  capable: MiddlewareHandler<{ Variables: AppVariables }>;
+  decisionRefusal: (context: { var: AppVariables }) => string | null;
+}) {
+  const { routes, capable, decisionRefusal } = options;
+  routes.get("/shared-use", capable, (context) => {
+    const refusal = decisionRefusal(context);
+    if (refusal) return context.json({ error: refusal }, 403);
+    return context.json({ requests: [] });
+  });
+  routes.get("/shared-use/bot/:botId", capable, (context) =>
+    context.json({ apps: [], pending: [] }),
+  );
+}
