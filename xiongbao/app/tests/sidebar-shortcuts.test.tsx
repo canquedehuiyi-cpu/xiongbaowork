@@ -334,6 +334,8 @@ function renderRoute(
   const router = createRouter({
     routeTree: rootRoute.addChildren([page]),
     history: createMemoryHistory({ initialEntries: [path] }),
+    // 团队 Bot 页的守卫读版本（个人版送去 /bots），要路由上下文里的 queryClient。
+    context: { queryClient },
   });
   const view = render(
     <QueryClientProvider client={queryClient}>

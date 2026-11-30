@@ -25,7 +25,7 @@ import { WorkbenchHome } from "@/skins/xiongbao/workbench-home";
 import { settleReactWork } from "./settle-react-work";
 
 /*
- * 工作台首页（聊天工作台 Task 10）：问候、今日四个数、今日动态、应用格子、仅管理员的「管理」区。API 是个
+ * 工作台首页（聊天工作台 Task 10）：问候、今日四个数、今日动态、应用格子（团队版管理员多三张管理磁贴）。API 是个
  * 假的，按产品接口的形状回答；页面和路由都是真的。时间都用本地时间的构造函数写。
  */
 
@@ -293,7 +293,8 @@ const ADMIN: readonly (readonly [string, string])[] = [
   // A16：改名员工与模型，落到团队的模型一节。
   ["员工与模型", "/settings/models#team-models"],
   ["审计记录", "/settings/approvals/audit"],
-  ["平台设置", "/admin/platform"],
+  // A18：改名平台管理（三个名字合一），落到 设置 › 团队管理 › 平台管理（U59）。
+  ["平台管理", "/settings/team/platform"],
 ];
 
 describe("工作台首页", () => {
@@ -469,28 +470,45 @@ describe("工作台首页", () => {
     expect(requests).not.toContain("GET /api/browser");
   });
 
-  test("成员看不到「管理」区", async () => {
+  test("成员看不到管理磁贴", async () => {
     const { view } = renderHome(member);
     await view.findByRole("region", { name: "应用" });
     await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
     await settleReactWork();
-    expect(view.queryByRole("region", { name: "管理" })).toBeNull();
     for (const [label] of ADMIN) {
       expect(view.queryByText(label)).toBeNull();
     }
   });
 
-  test("管理员（团队版）看得到「管理」区：模型与套餐、审计记录、平台设置", async () => {
+  test("首页管理磁贴：员工与模型、审计记录、平台管理，指新地址", async () => {
     const { view } = renderHome(admin);
-    const section = within(await view.findByRole("region", { name: "管理" }));
-    for (const [label, href] of ADMIN) {
-      expect(
-        section.getByRole("link", { name: label }).getAttribute("href"),
-      ).toBe(href);
+    // 管理区标题删了（§8）：三张磁贴排在应用格子的最后，写着「仅管理员」。
+    const apps = within(await view.findByRole("region", { name: "应用" }));
+    await apps.findByRole("link", { name: "员工与模型" });
+    const links = apps.getAllByRole("link");
+    expect(
+      links
+        .slice(-ADMIN.length)
+        .map((link) => [
+          link.querySelector("span:not([aria-hidden])")?.textContent ?? "",
+          link.getAttribute("href") ?? "",
+        ]),
+    ).toEqual(ADMIN.map(([label, href]) => [label, href]));
+    for (const link of links.slice(-ADMIN.length)) {
+      const detail = document.getElementById(
+        link.getAttribute("aria-describedby") ?? "",
+      );
+      expect(detail?.textContent).toBe("仅管理员");
+    }
+    // 没有「管理」标题或区，也没有退役的磁贴名。
+    expect(view.queryByRole("region", { name: "管理" })).toBeNull();
+    expect(view.queryByRole("heading", { name: "管理" })).toBeNull();
+    for (const old of ["模型与套餐", "平台设置"]) {
+      expect(view.queryByText(old)).toBeNull();
     }
   });
 
-  test("个人版没有人管理别人，管理员也看不到「管理」区", async () => {
+  test("个人版没有人管理别人，管理员也看不到管理磁贴", async () => {
     answers.set("GET /api/capabilities", {
       localEvaluation: false,
       edition: "personal",
@@ -499,19 +517,39 @@ describe("工作台首页", () => {
     await view.findByRole("region", { name: "应用" });
     await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
     await settleReactWork();
-    expect(view.queryByRole("region", { name: "管理" })).toBeNull();
     for (const [label] of ADMIN) {
       expect(view.queryByText(label)).toBeNull();
     }
   });
 
-  test("读不到版本时不画「管理」区（不先当成团队版）", async () => {
-    answers.delete("GET /api/capabilities");
+  test("版本还没读到时不画管理磁贴（不先当成团队版，免得个人版的管理员看见它一闪）", async () => {
+    const answer = globalThis.fetch;
+    globalThis.fetch = Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit) =>
+        new URL(String(input), "http://localhost/").pathname ===
+        "/api/capabilities"
+          ? new Promise<Response>(() => {})
+          : answer(input, init),
+      { preconnect: originalFetch.preconnect },
+    );
     const { view } = renderHome(admin);
     await view.findByRole("region", { name: "应用" });
     await settleReactWork();
-    expect(view.queryByRole("region", { name: "管理" })).toBeNull();
+    for (const [label] of ADMIN) {
+      expect(view.queryByText(label)).toBeNull();
+    }
   });
+
+  test("版本读不到时按团队版（与设置受众同一判断）：管理员看得到管理磁贴", async () => {
+    answers.delete("GET /api/capabilities");
+    const { view } = renderHome(admin);
+    const apps = within(await view.findByRole("region", { name: "应用" }));
+    expect(
+      (
+        await apps.findByRole("link", { name: "平台管理" }, { timeout: 5000 })
+      ).getAttribute("href"),
+    ).toBe("/settings/team/platform");
+  }, 10000);
 
   test("今日完成和今日动态只算本人的员工做完的、没归档的，和「在岗员工」对得上", async () => {
     answers.set("GET /api/tasks", {

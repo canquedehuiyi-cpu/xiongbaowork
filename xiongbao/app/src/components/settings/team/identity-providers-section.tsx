@@ -1,14 +1,9 @@
-import { IconBuildingBank, IconTrash } from "@tabler/icons-react";
+import { IconBuildingBank, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  PageEmpty,
-  PageRows,
-  PageSection,
-  PageShell,
-} from "@/components/layout/page-shell";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import { StaggerItem } from "@/components/layout/stagger";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,10 +33,6 @@ import {
 import { identityProviderListQueryOptions } from "@/lib/identity-providers/queries";
 import { queryClient } from "@/query-client";
 
-export const Route = createFileRoute("/_authed/admin/identity-providers")({
-  component: IdentityProvidersPage,
-});
-
 const EMPTY = {
   protocol: "saml" as "saml" | "oidc",
   providerId: "",
@@ -53,7 +44,12 @@ const EMPTY = {
   clientSecret: "",
 };
 
-function IdentityProvidersPage() {
+/**
+ * 团队管理 › 身份提供方（spec §5.3.7 `#identity-providers`，N43）：已登记的列表和添加对话框，原样从管理 ›
+ * 身份提供方一页搬来内联。添加按钮在节的标题行右侧，带 `identityProviders`；移除是删除，不算设置，不带键。
+ * 「强制 SSO」在同页的登录一节（`SignInSection`），不在这里画第二份。
+ */
+export function IdentityProvidersSection() {
   const providers = useQuery(identityProviderListQueryOptions());
   const register = useMutation(
     registerIdentityProviderMutationOptions(queryClient),
@@ -98,77 +94,71 @@ function IdentityProvidersPage() {
   }
 
   return (
-    <PageShell
+    <SettingsSection
       action={
-        <Button onClick={() => setOpen(true)} size="lg">
+        <Button
+          data-setting-key="identityProviders"
+          onClick={() => setOpen(true)}
+          size="sm"
+          variant="outline"
+        >
+          <IconPlus />
           添加身份提供方
         </Button>
       }
-      description="公司自己的身份提供方，走 SAML 或 OpenID Connect。用户输入邮箱后，按域名决定把他们送到哪一个。"
+      description="公司自己的身份提供方，走 SAML 或 OpenID Connect。用户输入邮箱后，按域名决定把他们送到哪一个。Google、Microsoft 和 Okta 在环境变量里配置，不会出现在这里。"
+      id="identity-providers"
       title="身份提供方"
     >
-      <PageSection
-        description="Google、Microsoft 和 Okta 在环境变量里配置，不会出现在这里。"
-        title="已登记"
-      >
-        {failure ? (
-          <p className="mt-4 text-destructive text-sm" role="alert">
-            {failure.message}
-          </p>
-        ) : null}
-        {providers.isPending ? null : providers.error ? (
-          <p className="mt-4 text-destructive text-sm" role="alert">
-            读不到身份提供方。
-          </p>
-        ) : providers.data?.length === 0 ? (
-          <PageEmpty
-            action={
-              <Button onClick={() => setOpen(true)} size="sm" variant="outline">
-                添加身份提供方
-              </Button>
-            }
-            icon={IconBuildingBank}
-            title="还没有登记任何身份提供方"
-          >
-            用身份团队提供的元数据添加一个。
-          </PageEmpty>
-        ) : (
-          <PageRows>
-            {providers.data?.map((provider, index) => (
-              <StaggerItem index={index} key={provider.providerId}>
-                <Item size="sm">
-                  <ItemMedia variant="icon">
-                    <IconBuildingBank />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>{provider.providerId}</ItemTitle>
-                    <ItemDescription>
-                      {provider.protocol.toUpperCase()} · {provider.domain} ·{" "}
-                      {provider.issuer}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <Button
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate(provider.providerId)}
-                      size="sm"
-                      variant="destructive"
-                    >
-                      <IconTrash />
-                      移除
-                    </Button>
-                  </ItemActions>
-                </Item>
-                {index !== (providers.data?.length ?? 0) - 1 && <Separator />}
-              </StaggerItem>
-            ))}
-          </PageRows>
-        )}
-      </PageSection>
-      {/*
-       * Upstream draws its Sign-in section (require SSO) here. This deployment keeps that switch on
-       * the Enterprise controls page (/admin/enterprise), so it is not drawn twice.
-       */}
+      {failure ? (
+        <p className="mt-4 text-destructive text-sm" role="alert">
+          {failure.message}
+        </p>
+      ) : null}
+      {providers.isPending ? null : providers.error ? (
+        <p className="mt-4 text-destructive text-sm" role="alert">
+          读不到身份提供方。
+        </p>
+      ) : providers.data?.length === 0 ? (
+        <PageEmpty icon={IconBuildingBank} title="还没有登记任何身份提供方">
+          用身份团队提供的元数据添加一个。
+        </PageEmpty>
+      ) : (
+        <PageRows>
+          {providers.data?.map((provider, index) => (
+            <StaggerItem index={index} key={provider.providerId}>
+              <Item size="sm">
+                <ItemMedia variant="icon">
+                  <IconBuildingBank />
+                </ItemMedia>
+                {/* 同平台管理的租户行：内容列有下限，放不下时「移除」换到下一行。 */}
+                <ItemContent className="min-w-32">
+                  <ItemTitle className="line-clamp-none w-auto [overflow-wrap:anywhere]">
+                    {provider.providerId}
+                  </ItemTitle>
+                  {/* 签发方是一整串网址：完整显示、可在任意处换行，能选中复制，不截成省略号。 */}
+                  <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
+                    {provider.protocol.toUpperCase()} · {provider.domain} ·{" "}
+                    {provider.issuer}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(provider.providerId)}
+                    size="sm"
+                    variant="destructive"
+                  >
+                    <IconTrash />
+                    移除
+                  </Button>
+                </ItemActions>
+              </Item>
+              {index !== (providers.data?.length ?? 0) - 1 && <Separator />}
+            </StaggerItem>
+          ))}
+        </PageRows>
+      )}
 
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent>
@@ -325,6 +315,6 @@ function IdentityProvidersPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </PageShell>
+    </SettingsSection>
   );
 }

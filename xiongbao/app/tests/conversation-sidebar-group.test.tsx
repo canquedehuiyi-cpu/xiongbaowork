@@ -544,7 +544,7 @@ test("enterprise policy refusal shows the server's reason and turns 压缩 off",
     {
       status: 503,
       body: { reason: "refused" },
-      shown: "企业管控不允许这位员工现在调用模型。",
+      shown: "团队设置不允许这位员工现在调用模型。",
     },
   ]) {
     answers.set("/api/threads/t1/sidebar", direct());

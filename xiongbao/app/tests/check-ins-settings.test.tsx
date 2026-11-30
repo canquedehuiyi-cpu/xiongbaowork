@@ -16,23 +16,36 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { CheckInsSection } from "@/components/settings/check-ins";
+import { CHECK_INS_ON, CheckInsSection } from "@/components/settings/check-ins";
 import { ProactiveResearchSettings } from "@/components/suggestions/proactive-panel";
 import { authKeys } from "@/lib/auth/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import { queryClient } from "@/query-client";
+import {
+  type AudienceName,
+  OfflineWebSocket,
+  renderAt,
+} from "./settings-audience-kit";
 import { settleReactWork } from "./settle-react-work";
 
 /*
  * The person's own switch for every Bot's check-ins, in Settings, Notifications, and what it says
  * when an admin turned check-ins off for them. Each Bot's own check-ins (on its Memory page, or on
  * What it can do in the personal edition) say the same, since none of them runs while either is off.
+ *
+ * 文件末尾经真实路由树打开整页 `/settings/notifications`（spec §5.3.6）：页标题「主动与通知」（C01），
+ * `#check-ins` 多一行「各位员工的巡检」去 `/autonomous`（C05），团队版管理员在页尾多「团队的主动巡检」。
  */
 
-beforeAll(() => GlobalRegistrator.register());
+const originalWebSocket = globalThis.WebSocket;
+beforeAll(() => {
+  GlobalRegistrator.register({ url: "http://localhost/" });
+  globalThis.WebSocket = OfflineWebSocket as unknown as typeof WebSocket;
+});
 afterEach(cleanup);
 afterAll(async () => {
   await settleReactWork();
+  globalThis.WebSocket = originalWebSocket;
   GlobalRegistrator.unregister();
 });
 
@@ -121,9 +134,7 @@ test("turning check-ins off for all Bots saves it and says so", async () => {
     name: "为你的所有员工开启主动巡检",
   });
   expect(toggle.getAttribute("aria-checked")).toBe("true");
-  expect(
-    view.getByText("已开启。每位员工自己的巡检设置在它的「记忆」页。"),
-  ).toBeTruthy();
+  expect(view.getByText(CHECK_INS_ON)).toBeTruthy();
   fireEvent.click(toggle);
   await waitFor(() =>
     expect(writes).toEqual([
@@ -139,7 +150,7 @@ test("turning check-ins off for all Bots saves it and says so", async () => {
   expect(toggle.getAttribute("aria-checked")).toBe("false");
 });
 
-test("in the personal edition, each Bot's own check-ins are on its What it can do page", async () => {
+test("the personal edition says the same sentence, naming no page it does not have", async () => {
   serving();
   // No memory there, so no Memory page: see `offersMemory`.
   queryClient.setQueryData(deploymentKeys.capabilities(), {
@@ -150,9 +161,11 @@ test("in the personal edition, each Bot's own check-ins are on its What it can d
   });
   const view = await draw(<CheckInsSection />);
   expect(
-    await view.findByText("已开启。每位员工自己的巡检设置在它的「能力」页。"),
+    await view.findByText(
+      "已开启。每位员工的巡检还可以在它自己的页面上单独设置。",
+    ),
   ).toBeTruthy();
-  expect(view.queryByText(/「记忆」页/)).toBeNull();
+  expect(view.queryByText(/「记忆」|「能力」/)).toBeNull();
 });
 
 test("turned off by an admin, the switch says who and can't be turned back on", async () => {
@@ -173,8 +186,9 @@ test("a Bot's own check-ins say they are off for all your Bots, and won't run no
   const view = await draw(<ProactiveResearchSettings agentId="expenses" />);
   expect(await view.findByText(/你已为所有员工关掉了主动巡检/)).toBeTruthy();
   expect(view.getByText("每小时 · 已为所有员工关闭")).toBeTruthy();
-  // 开关在设置的「通知」页：这句话要链过去（待接入，见 proactive-panel.tsx 的 M4 注释）。
-  expect(view.getByRole("link", { name: "通知" })).toBeTruthy();
+  // 开关在设置的「主动与通知」页（C01 改名）：这句话链过去，链接文字跟着页名。
+  const link = view.getByRole("link", { name: "主动与通知" });
+  expect(link.getAttribute("href")).toBe("/settings/notifications#check-ins");
 });
 
 test("a Bot's own check-ins say an admin turned them off", async () => {
@@ -184,3 +198,67 @@ test("a Bot's own check-ins say an admin turned them off", async () => {
   expect(await view.findByText("管理员为你关掉了主动巡检。")).toBeTruthy();
   expect(view.getByText("每小时 · 管理员已关闭")).toBeTruthy();
 });
+
+/* ---------- 整页：主动与通知（Task 26，C01、C05、C12） ---------- */
+
+const PAGE_MS = 60000;
+
+test(
+  "页标题主动与通知，#check-ins 里有一行「各位员工的巡检」去 /autonomous",
+  async () => {
+    // 上面 beforeEach 预置的当前用户只为单独画节用；整页按受众经 `/api/me` 读出来。
+    queryClient.clear();
+    for (const audience of ["team-member", "personal"] as const) {
+      const { container } = await renderAt("/settings/notifications", audience);
+      expect(container.querySelector("h1")?.textContent).toBe("主动与通知");
+      const section = container.querySelector<HTMLElement>("section#check-ins");
+      expect(section?.querySelector("h2")?.textContent).toBe("主动巡检");
+      const row = [...(section?.querySelectorAll("a") ?? [])].find((link) =>
+        link.textContent?.includes("各位员工的巡检"),
+      );
+      expect(`${audience} ${row?.getAttribute("href")}`).toBe(
+        `${audience} /autonomous`,
+      );
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  PAGE_MS * 2,
+);
+
+test(
+  "团队的主动巡检只有团队版管理员有，排在页尾；别人不读企业设置",
+  async () => {
+    const cases: [AudienceName, boolean][] = [
+      ["team-admin", true],
+      ["team-member", false],
+      ["personal", false],
+    ];
+    queryClient.clear();
+    for (const [audience, shown] of cases) {
+      const seen: string[] = [];
+      const { container } = await renderAt(
+        "/settings/notifications",
+        audience,
+        {
+          seen,
+        },
+      );
+      const ids = [...container.querySelectorAll("section[id]")].map(
+        (node) => node.id,
+      );
+      expect(`${audience} ${ids.at(-1)}`).toBe(
+        `${audience} ${shown ? "team-check-ins" : "check-ins"}`,
+      );
+      expect(`${audience} ${ids.includes("team-check-ins")}`).toBe(
+        `${audience} ${shown}`,
+      );
+      expect(`${audience} ${seen.includes("GET /api/admin/enterprise")}`).toBe(
+        `${audience} ${shown}`,
+      );
+      cleanup();
+      queryClient.clear();
+    }
+  },
+  PAGE_MS * 3,
+);

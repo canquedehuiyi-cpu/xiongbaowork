@@ -375,6 +375,46 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     from: "/settings/credentials/new",
     to: "/settings/connections/keys/new",
   },
+  // 管理 › 主动巡检并进 主动与通知 › 团队的主动巡检（Task 26）；组织层的开关只留在权限里。
+  {
+    id: "U53",
+    from: "/admin/proactive",
+    to: "/settings/notifications",
+    hash: "team-check-ins",
+  },
+  /*
+   * 团队管理（Task 27）：管理后台的成员、权限、身份提供方、平台几页和企业管控都并进 设置 › 团队管理。管理概览
+   * 本身（U18）也去团队管理；成员和个人版到了那里再被守卫送回 /settings。U55 也是动作推演
+   * （server/src/what-if-check.ts）发来的地址。企业管控拆散了，落在它原来的第一节「登录」（U57）。
+   */
+  { id: "U18", from: "/admin", to: "/settings/team" },
+  { id: "U54", from: "/admin/people", to: "/settings/team/people" },
+  {
+    id: "U55",
+    from: "/admin/permissions",
+    to: "/settings/team",
+    hash: "permissions",
+  },
+  {
+    id: "U56",
+    from: "/admin/permissions/describe",
+    to: "/settings/team/permissions/describe",
+  },
+  {
+    id: "U57",
+    from: "/admin/enterprise",
+    to: "/settings/team",
+    hash: "sign-in",
+  },
+  {
+    id: "U58",
+    from: "/admin/identity-providers",
+    to: "/settings/team",
+    hash: "identity-providers",
+  },
+  { id: "U59", from: "/admin/platform", to: "/settings/team/platform" },
+  // 平台管理更早的地址（M5b 之前），原来由 `LEGACY_PAGES` 转到 /admin/platform。
+  { id: "U60", from: "/platform", to: "/settings/team/platform" },
 ];
 
 type Params = { named: Record<string, string>; rest: string | null };

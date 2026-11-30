@@ -13,7 +13,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, render, waitFor, within } from "@testing-library/react";
 import type { UserPreferences } from "@xiongbao/shared/user-preferences";
 import { authKeys } from "@/lib/auth/queries";
 import { userPreferencesQueryOptions } from "@/lib/settings/message-list";
@@ -179,16 +179,26 @@ test(
 );
 
 test(
-  "管理员打开 /admin/people 仍在工作台外壳里，亮「工作台」",
+  "管理员打开 /admin/people 落到 设置 › 团队管理 › 成员（U54），仍在工作台外壳里，亮「我」和团队管理",
   async () => {
     const { view, router } = renderApp("/admin/people", admin, "xiongbao");
     await view.findByRole("navigation", { name: "入口" }, LOAD);
-    expect(router.state.location.pathname).toBe("/admin/people");
-    expect(pressedRails(view)).toEqual(["工作台"]);
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe("/settings/team/people"),
+      LOAD,
+    );
+    expect(pressedRails(view)).toEqual(["我"]);
     const main = view.getByRole("main");
+    const settingsNav = within(main).getByRole("navigation", {
+      name: "设置导航",
+    });
     expect(
-      within(main).getByRole("navigation", { name: "管理导航" }),
-    ).toBeTruthy();
+      within(settingsNav)
+        .getAllByRole("link")
+        .find((link) => link.getAttribute("href") === "/settings/team")
+        ?.getAttribute("data-status"),
+    ).toBe("active");
   },
   TEST_MS,
 );

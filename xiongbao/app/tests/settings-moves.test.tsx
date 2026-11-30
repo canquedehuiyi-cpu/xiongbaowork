@@ -320,25 +320,27 @@ test(
 );
 
 test(
-  "表里没有的 /admin/<未知> 对管理员也走 notFound，不画空页",
+  "§7 表外的 /admin/whatever 送 /settings/team，不是空页",
   async () => {
-    queryClient.setQueryData(authKeys.currentUser(), {
-      ...member,
-      role: "admin",
-    });
-    const router = createRouter({
-      routeTree,
-      context: { queryClient },
-      history: createMemoryHistory({ initialEntries: ["/admin/no-such-page"] }),
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router as never} />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"), LOAD);
+    // 管理后台解散（Task 28，§5.10）：表外的 /admin 地址不再走 notFound 回首页，落到团队管理；
+    // 成员和个人版到那里再被团队管理的守卫送回 /settings。
+    const admin = await renderAt("/admin/whatever", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/team");
+    expect(admin.container.querySelector("h1")?.textContent).toBe("团队管理");
+    cleanup();
+    queryClient.clear();
+    const nested = await renderAt("/admin/no/such/page?x=1", "team-admin");
+    expect(nested.finalHref()).toBe("/settings/team");
+    cleanup();
+    queryClient.clear();
+    const member = await renderAt("/admin/whatever", "team-member");
+    expect(member.finalHref()).toBe("/settings");
+    cleanup();
+    queryClient.clear();
+    const personal = await renderAt("/admin/whatever", "personal");
+    expect(personal.finalHref()).toBe("/settings");
   },
-  TEST_MS,
+  TEST_MS * 4,
 );
 
 /* -------------------- U51、U52：电脑页并进电脑与设备（Task 6） -------------------- */
@@ -1225,3 +1227,133 @@ describe("密钥子页和添加密钥：团队版管理员和个人版进得去�
     TEST_MS,
   );
 });
+
+/* ---------- U53：管理 › 主动巡检并进主动与通知（Task 26） ---------- */
+
+test("U53 /admin/proactive 去 /settings/notifications#team-check-ins，查询参数不丢", () => {
+  expect(resolveMove("/admin/proactive", {})).toBe(
+    "/settings/notifications#team-check-ins",
+  );
+  expect(movedHref("/admin/proactive")).toBe(
+    "/settings/notifications#team-check-ins",
+  );
+});
+
+test(
+  "U53 管理员从 /admin/proactive 落到团队的主动巡检；成员落到主动与通知，没有这一节",
+  async () => {
+    const admin = await renderAt("/admin/proactive", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/notifications#team-check-ins");
+    expect(admin.container.querySelector("h1")?.textContent).toBe("主动与通知");
+    expect(
+      admin.container.querySelector("section#team-check-ins h2")?.textContent,
+    ).toBe("团队的主动巡检");
+    cleanup();
+    queryClient.clear();
+    const member = await renderAt("/admin/proactive", "team-member");
+    expect(member.finalHref()).toBe("/settings/notifications#team-check-ins");
+    expect(member.container.querySelector("section#team-check-ins")).toBeNull();
+  },
+  TEST_MS * 2,
+);
+
+/* ---------- U18、U54–U60：管理后台的成员、权限、企业管控、身份提供方、平台并进团队管理（Task 27） ---------- */
+
+test("U18、U54–U60 的去向（纯函数）；动作推演发来的 /admin/permissions 换成权限一节", () => {
+  expect(resolveMove("/admin", {})).toBe("/settings/team");
+  expect(resolveMove("/admin/people", {})).toBe("/settings/team/people");
+  expect(resolveMove("/admin/permissions", {})).toBe(
+    "/settings/team#permissions",
+  );
+  expect(resolveMove("/admin/permissions/describe", {})).toBe(
+    "/settings/team/permissions/describe",
+  );
+  expect(resolveMove("/admin/enterprise", {})).toBe("/settings/team#sign-in");
+  expect(resolveMove("/admin/identity-providers", {})).toBe(
+    "/settings/team#identity-providers",
+  );
+  expect(resolveMove("/admin/platform", {})).toBe("/settings/team/platform");
+  expect(resolveMove("/platform", {})).toBe("/settings/team/platform");
+  expect(movedHref("/admin/permissions")).toBe("/settings/team#permissions");
+});
+
+test(
+  "U57 /admin/enterprise 去 /settings/team#sign-in",
+  async () => {
+    const { container, finalHref } = await renderAt(
+      "/admin/enterprise",
+      "team-admin",
+    );
+    expect(finalHref()).toBe("/settings/team#sign-in");
+    expect(container.querySelector("h1")?.textContent).toBe("团队管理");
+    expect(container.querySelector("section#sign-in h2")?.textContent).toBe(
+      "登录",
+    );
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "U60 /platform 去 /settings/team/platform，标题平台管理",
+  async () => {
+    const { container, finalHref } = await renderAt("/platform", "team-admin");
+    expect(finalHref()).toBe("/settings/team/platform");
+    expect(container.querySelector("h1")?.textContent).toBe("平台管理");
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "成员打开 /admin/people：U54 → /settings/team/people → /settings",
+  async () => {
+    const member = await renderAt("/admin/people", "team-member");
+    expect(member.finalHref()).toBe("/settings");
+  },
+  TEST_MS * 2,
+);
+
+/* ---------------- U18：管理后台解散，/admin 本身落到团队管理（Task 28） ---------------- */
+
+test(
+  "U18 /admin 管理员去 /settings/team；成员再被送回 /settings",
+  async () => {
+    const admin = await renderAt("/admin", "team-admin");
+    expect(admin.finalHref()).toBe("/settings/team");
+    expect(admin.container.querySelector("h1")?.textContent).toBe("团队管理");
+    cleanup();
+    queryClient.clear();
+    const member = await renderAt("/admin", "team-member");
+    expect(member.finalHref()).toBe("/settings");
+    expect(member.container.querySelector("h1")?.textContent).toBe(
+      "账户与外观",
+    );
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "个人版打开 /admin/people：U54 → /settings/team/people → /settings（与今天结果一样）",
+  async () => {
+    const personal = await renderAt("/admin/people", "personal");
+    expect(personal.finalHref()).toBe("/settings");
+    cleanup();
+    queryClient.clear();
+    const root = await renderAt("/admin", "personal");
+    expect(root.finalHref()).toBe("/settings");
+  },
+  TEST_MS * 2,
+);
+
+test(
+  "动作推演和部署清单的 /admin 地址照旧接得住，查询参数不丢",
+  async () => {
+    // 3.2：管理员路由不再自己判断版本和角色，只问旧地址表；表里的行照旧转，列出的参数照旧带着。
+    const whatIf = await renderAt("/admin/what-if?action=a1", "team-admin");
+    expect(whatIf.finalHref()).toBe("/settings/approvals/what-if?action=a1");
+    cleanup();
+    queryClient.clear();
+    const audit = await renderAt("/admin/audit?bot=b1", "team-admin");
+    expect(audit.finalHref()).toBe("/settings/approvals/audit?bot=b1");
+  },
+  TEST_MS * 2,
+);

@@ -45,6 +45,8 @@ import { appConfig } from "@/lib/generated/application-config";
 import {
   isNavigationLink,
   type NavigationLink,
+  offeredIn,
+  useNavigationEdition,
   useNavigationItems,
 } from "@/lib/navigation";
 import { useMessageListEmphasis } from "@/lib/settings/message-list";
@@ -219,7 +221,8 @@ const navRowClassName =
 /**
  * 熊宝 v0.2.7 侧栏「更多」里的两个直达入口，#452 去掉后找回：团队 Bot（同事发布的员工、你共享出去的员工）和
  * 待审批页（管理员还能在那里处理访问申请和团队账号使用申请）。只画在熊宝自己的侧栏里，不进 `lib/navigation.ts`：
- * 那份清单是各皮肤共用的上游清单，皮肤照旧从员工页和设置里到达同样的内容。
+ * 那份清单是各皮肤共用的上游清单，皮肤照旧从员工页和设置里到达同样的内容。团队 Bot 只在团队版（A07）：
+ * 个人版 `teamBots` 固定关，`/team-bots` 送去 `/bots`。
  */
 export type SidebarOnlyLink = {
   id: "team-bots" | "approvals";
@@ -227,6 +230,8 @@ export type SidebarOnlyLink = {
   to: "/team-bots" | "/approvals";
   icon: NavigationLink["icon"];
   owns?: readonly string[];
+  /** 同 `NavigationItem.teamOnly`。 */
+  teamOnly?: true;
 };
 
 export const MORE_SIDEBAR_ONLY: readonly SidebarOnlyLink[] = [
@@ -235,9 +240,16 @@ export const MORE_SIDEBAR_ONLY: readonly SidebarOnlyLink[] = [
     label: "团队 Bot",
     to: "/team-bots",
     icon: IconUsersGroup,
+    teamOnly: true,
   },
   { id: "approvals", label: "待审批", to: "/approvals", icon: IconChecks },
 ];
+
+/** `MORE_SIDEBAR_ONLY` 里这个部署的版本给的那几项（版本还在读时只在团队版的项先不画）。 */
+export function useMoreSidebarOnly(): readonly SidebarOnlyLink[] {
+  const edition = useNavigationEdition();
+  return MORE_SIDEBAR_ONLY.filter((item) => offeredIn(item, edition));
+}
 
 /** Whether `pathname` is the entry's page, under it, or one it owns; `navigationOwns` for both kinds. */
 function owns(item: NavigationLink | SidebarOnlyLink, pathname: string) {
@@ -401,6 +413,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const navigation = useNavigationItems().filter(isNavigationLink);
   const primary = navigation.filter((item) => item.section === "primary");
   const more = navigation.filter((item) => item.section === "more");
+  const sidebarOnly = useMoreSidebarOnly();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -410,7 +423,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
    */
   const work = primary.filter((item) => WORK_IDS.includes(item.id));
   const resources = primary.filter((item) => !WORK_IDS.includes(item.id));
-  const moreLinks = [...more, ...MORE_SIDEBAR_ONLY];
+  const moreLinks = [...more, ...sidebarOnly];
   const inMore = moreLinks.some((item) => owns(item, pathname));
   const [moreOpen, setMoreOpen] = useState(() => readMoreOpen() || inMore);
   useEffect(() => {

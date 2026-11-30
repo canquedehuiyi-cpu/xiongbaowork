@@ -8,12 +8,10 @@ import {
   IconPlug,
   IconRoute,
   IconSettings,
-  IconShieldLock,
   IconUserCircle,
   IconUsers,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 /**
@@ -27,7 +25,8 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
  * group them its own way.
  *
  * 熊宝版（M5b，用户拍板）按上游的页面结构排：员工、任务看板、自主工作、@Waker、能力、连接；
- * 「更多」里是组团流程；账户菜单是我的分身、套餐与用量、设置、管理（仅管理员）。
+ * 「更多」里是组团流程；账户菜单是我的分身、套餐与用量、设置。管理后台解散了（Task 28，§5.10）：团队管理在
+ * 设置侧栏里，团队版管理员看得到，导航里不再有「管理」一项。「能力」只在团队版（A04）：个人版没有能力页。
  *
  * 不在这份清单里的一项：
  * - 我的分身：地址是这个人自己的分身员工（`/bots/avatar-<tenant>`，id 读自 `GET /api/me/avatar/sources`），
@@ -52,7 +51,6 @@ export type NavigationItem = {
     | "connections"
     | "pipelines"
     | "plans"
-    | "admin"
     | "settings";
   label: string;
   to:
@@ -64,14 +62,13 @@ export type NavigationItem = {
     | "/settings/connections/apps"
     | "/pipelines"
     | "/settings/plans"
-    | "/admin"
     | "/settings";
   icon: Icon;
   section: "primary" | "more" | "account";
   /** 这一项归入口栏的哪一个入口。 */
   rail: Rail;
-  /** Admin routes are guarded on the server; the entry is hidden from people who cannot open them. */
-  adminOnly?: boolean;
+  /** 只在团队版的一项（§5.3 的 ▲）：个人版不画，版本还在读时也先不画（见 `offeredIn`）。 */
+  teamOnly?: true;
   /**
    * 不在 `to` 下面、却归这一项管的页面，打开它们时这一项仍然亮着：定时任务和长期职责归自主工作，
    * WakerFlow 详情归能力。旧地址（`/wakers`、`/resources` 等）都重定向到新地址，不用列。
@@ -133,6 +130,8 @@ export const NAVIGATION: readonly NavigationItem[] = [
     section: "primary",
     rail: "work",
     owns: ["/wakerflows"],
+    // A04：个人版没有能力页（能力外壳在个人版不画页签），入口也不给。
+    teamOnly: true,
   },
   {
     id: "connections",
@@ -167,15 +166,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     section: "account",
     rail: "me",
   },
-  {
-    id: "admin",
-    label: "管理",
-    to: "/admin",
-    icon: IconShieldLock,
-    section: "account",
-    rail: "work",
-    adminOnly: true,
-  },
 ];
 
 /**
@@ -194,18 +184,25 @@ export const AVATAR_MENU_ITEM = {
   section: NavigationItem["section"];
 };
 
+/** 部署的版本；`null` 是还在读。 */
+export type NavigationEdition = "team" | "personal" | null;
+
 /**
- * The destinations this person may open, in order. The personal edition has no Admin, since nobody
- * there administers anybody else.
+ * 一个入口在这个版本上给不给：只在团队版的项只给团队版。版本还在读（`null`）时先不给，个人版就不会看见它
+ * 一闪又消失（§10.2「不闪」）；读不到版本按团队版，由 `useNavigationEdition` 读成 `team`。
  */
+export function offeredIn(
+  item: { teamOnly?: true },
+  edition: NavigationEdition,
+): boolean {
+  return !item.teamOnly || edition === "team";
+}
+
+/** The destinations this deployment offers, in order. 管理员和成员是同一份（管理员的入口都在设置里）。 */
 export function navigationFor(
-  role: string | undefined,
-  edition: "team" | "personal" = "team",
+  edition: NavigationEdition = "team",
 ): readonly NavigationItem[] {
-  if (edition === "personal") {
-    return NAVIGATION.filter((item) => item.id !== "admin");
-  }
-  return NAVIGATION.filter((item) => !item.adminOnly || role === "admin");
+  return NAVIGATION.filter((item) => offeredIn(item, edition));
 }
 
 /**
@@ -237,7 +234,6 @@ const RAIL_PREFIXES: readonly (readonly [string, Rail])[] = [
   ["/pipelines", "work"],
   ["/team-bots", "work"],
   ["/approvals", "work"],
-  ["/admin", "work"],
   ["/workbench", "work"],
   ["/settings", "me"],
   ["/me", "me"],
@@ -253,9 +249,14 @@ export function railForPath(pathname: string): Rail {
   return hit ? hit[1] : "msg";
 }
 
-/** `navigationFor` the signed-in person, on this deployment's edition. */
+/** 这个部署的版本：读到前是 `null`，读不到按团队版（`lib/edition-guard.ts` 的 `editionOf` 同一条）。 */
+export function useNavigationEdition(): NavigationEdition {
+  const capabilities = useQuery(deploymentCapabilitiesQueryOptions());
+  if (capabilities.isPending) return null;
+  return capabilities.data?.edition ?? "team";
+}
+
+/** `navigationFor` this deployment's edition. */
 export function useNavigationItems(): readonly NavigationItem[] {
-  const { data: user } = useQuery(currentUserQueryOptions());
-  const { data: capabilities } = useQuery(deploymentCapabilitiesQueryOptions());
-  return navigationFor(user?.role, capabilities?.edition ?? "team");
+  return navigationFor(useNavigationEdition());
 }

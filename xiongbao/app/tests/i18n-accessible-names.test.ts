@@ -74,6 +74,9 @@ describe("可访问名里没有英文", () => {
    * 「未接线」这条豁免是有条件的：这一簇文件必须真的没有**簇外**的引用方。它们之间互相 import
    * 是允许的（同一簇里的分区互相引用），但只要有簇外的文件引到，就红——逼着先
    * 翻中文，否则豁免会变成永久的英文洞。
+   *
+   * 最后一簇（上游英文版的登录分区 `admin/controls/sign-in-section.tsx`，X05）在 Task 27 随团队管理 › 登录
+   * 删掉了，清单里眼下没有 unwired 条目；这条测试留着，往后再有人记一条 unwired 豁免时照样管住它。
    */
   test("unwired 豁免的那一簇，没有簇外的引用方", () => {
     const unwired = new Set(
@@ -81,7 +84,6 @@ describe("可访问名里没有英文", () => {
         (e) => e.file,
       ),
     );
-    expect(unwired.size).toBeGreaterThan(0);
     const wired: string[] = [];
     for (const file of unwired) {
       const base = file

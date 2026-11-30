@@ -47,8 +47,9 @@ test("pages that left the sidebar send people to where their contents went", () 
     "/knowledge": "/capabilities/knowledge",
     "/role-templates": "/capabilities/roles",
     "/plans": "/settings/plans",
-    "/platform": "/admin/platform",
   });
+  // /platform 由旧地址表转到 设置 › 团队管理 › 平台管理（U60），不在这张表里。
+  expect(Object.keys(LEGACY_PAGES)).not.toContain("/platform");
 });
 
 test("/wakers carries its filters, the groups tab and the create dialog to /bots", () => {
@@ -176,6 +177,19 @@ test("the searchable tabs keep the search; the others take nothing", () => {
   });
   expect(legacyResourcesTarget({ tab: "connectors" })).toEqual({
     to: "/settings/connections/apps",
+    replace: true,
+  });
+});
+
+test("/resources?tab=models 去 /settings/models#model-library；tab=components 去界面组件", () => {
+  // U62：模型库搬去 员工与模型 › 模型库，组件搬去 员工与模型 › 界面组件；搜索词不带过去（两处都没有搜索）。
+  expect(legacyResourcesTarget({ tab: "models", q: "gpt" })).toEqual({
+    to: "/settings/models",
+    hash: "model-library",
+    replace: true,
+  });
+  expect(legacyResourcesTarget({ tab: "components", q: "卡片" })).toEqual({
+    to: "/settings/models/components",
     replace: true,
   });
 });

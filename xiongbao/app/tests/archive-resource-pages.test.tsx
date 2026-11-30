@@ -145,7 +145,6 @@ const responses: Record<string, () => unknown> = {
     ],
   }),
   "/api/proactive/suggestions": () => ({ suggestions: [] }),
-  "/api/proactive/settings": () => ({ settings: [] }),
   "/api/channels": () => ({ channels: [], nextCursor: null }),
 };
 
@@ -314,7 +313,6 @@ test("only the open tab mounts and reads", async () => {
       "/api/memory",
       "/api/memory/sources",
       "/api/proactive/suggestions",
-      "/api/proactive/settings",
     ],
   } as const;
   const ready: Record<keyof typeof families, string> = {
@@ -333,6 +331,8 @@ test("only the open tab mounts and reads", async () => {
     await view.findAllByText(ready[tab]);
     await settleReactWork();
     for (const path of families[tab]) expect(requested).toContain(path);
+    // P11：全员的主动巡检列表拿掉了，哪个页签都不读巡检设置。
+    expect(requested).not.toContain("/api/proactive/settings");
     for (const [other, paths] of Object.entries(families)) {
       if (other === tab) continue;
       for (const path of paths) expect(requested).not.toContain(path);

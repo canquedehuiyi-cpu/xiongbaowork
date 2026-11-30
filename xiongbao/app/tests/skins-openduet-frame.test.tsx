@@ -435,10 +435,11 @@ describe("the frame reaches every XiongBao surface", () => {
       "/settings/connections/apps",
       "/pipelines",
       "/settings/plans",
-      "/admin",
       "/settings",
     ])
       expect(links).toContain(place);
+    // 管理后台解散（Task 28）：导航清单里不再有「管理」一项，团队管理在设置侧栏里。
+    expect(links).not.toContain("/settings/team");
   });
 
   /*
@@ -458,10 +459,9 @@ describe("the frame reaches every XiongBao surface", () => {
         link.textContent?.replace(/\d+$/, "").trim(),
       );
       const settings = within(menu).getByRole("link", { name: "设置" });
-      // 设置 is drawn on its own link after the group, so it is compared last; 熊宝's list puts it
-      // before 管理 for the account menu.
+      // 设置 is drawn on its own link after the group, so it is compared last.
       expect([...drawn, settings.textContent?.trim()]).toEqual([
-        ...navigationFor(role)
+        ...navigationFor()
           .filter((item) => item.id !== "settings")
           .map((item) => item.label),
         "设置",
@@ -470,7 +470,7 @@ describe("the frame reaches every XiongBao surface", () => {
     }
   });
 
-  test("Settings, which holds the skin picker, is on every tab without opening anything; Admin only for administrators", async () => {
+  test("Settings, which holds the skin picker, is on every tab without opening anything", async () => {
     api("user");
     const view = renderApp("/");
     const settings = await view.findByRole("link", { name: "你的设置" });
@@ -478,7 +478,7 @@ describe("the frame reaches every XiongBao surface", () => {
     await openMenu(view);
     const links = hrefs();
     expect(links.filter((href) => href === "/settings").length).toBe(2);
-    expect(links).not.toContain("/admin");
+    expect(links).not.toContain("/settings/team");
   });
 
   /*

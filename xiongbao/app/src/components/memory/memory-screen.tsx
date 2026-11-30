@@ -8,10 +8,7 @@ import {
   TabHeader,
   TabSearch,
 } from "@/components/resources/resource-kit";
-import {
-  ProactiveResearchSettings,
-  SuggestionsInbox,
-} from "@/components/suggestions/proactive-panel";
+import { SuggestionsInbox } from "@/components/suggestions/proactive-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,6 +44,9 @@ async function refresh() {
  * so the tab holds all of it. The sources come first, because they are what the tab is named for and
  * what the summary showed; the search filters them by name. Each section keeps its own loading and
  * failure: the sources list fails as the tab's alert with a retry, the rest say so in place.
+ *
+ * 全员的主动巡检列表不在这里（spec P11）：每位员工的巡检在它自己的页上，全员的在 自主工作，设置 › 主动与通知
+ * 的「各位员工的巡检」链过去。
  */
 export function MemoryScreen({
   query,
@@ -128,7 +128,6 @@ export function MemoryScreen({
           )}
         </section>
         <SuggestionsInbox />
-        <ProactiveResearchSettings />
       </div>
     </>
   );

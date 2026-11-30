@@ -211,7 +211,7 @@ test("the one person on a local install gets the page", async () => {
   expect(await view.findByRole("heading", { name: "部署设置" })).toBeTruthy();
 });
 
-test("部署设置 is no longer a sidebar item: it is reached from 账户与外观", async () => {
+test("部署设置 is no longer a sidebar item: it is reached from 团队管理 or 账户与外观", async () => {
   const view = sidebar();
 
   await view.findByRole("link", { name: /^账户与外观/ });
@@ -232,12 +232,12 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
 });
 
 /**
- * The sidebar's 账户与外观 link (the to-do count hangs there until setup moves to 团队管理), once its name reads `text`, the count's words included. The count's
+ * The sidebar link the to-do count hangs on, once its name reads `text`, the count's words included:
+ * 团队管理 for a team admin, 账户与外观 for the one person on a local install (§5.2). The count's
  * words are a span of their own, which the test DOM (no layout) names with a space before it.
  */
 const setupLink = (view: ReturnType<typeof render>, text: string) => {
-  const [, count] = text.split("，");
-  const title = "账户与外观";
+  const [title, count] = text.split("，");
   return waitFor(() =>
     view.getByRole("link", { name: new RegExp(`^${title}\\s*，${count}$`) }),
   );
@@ -256,7 +256,7 @@ test("an admin's sidebar counts beside Setup the rows they can fix", async () =>
   };
   const view = sidebar();
 
-  const link = await setupLink(view, "账户与外观，2 项待设置");
+  const link = await setupLink(view, "团队管理，2 项待设置");
   const badge = link.querySelector('[aria-hidden="true"]');
   expect(badge?.textContent).toBe("2");
   // Said once, in the link's name: the number on its own is hidden.
@@ -267,20 +267,35 @@ test("one row to fix is counted as one", async () => {
   checklist = { audience: "admin", rows: [row("model")] };
   const view = sidebar();
 
+  expect(await setupLink(view, "团队管理，1 项待设置")).toBeTruthy();
+  // 账户与外观 carries no count for a team admin: setup is under 团队管理 for them.
+  expect(
+    view
+      .getByRole("link", { name: "账户与外观" })
+      .querySelector("[aria-hidden]"),
+  ).toBe(null);
+});
+
+test("the one person on a local install sees the count on 账户与外观", async () => {
+  role = "user";
+  localEvaluation = true;
+  checklist = { audience: "admin", rows: [row("model")] };
+  const view = sidebar();
+
   expect(await setupLink(view, "账户与外观，1 项待设置")).toBeTruthy();
 });
 
-test("an admin with nothing to fix sees 账户与外观 without a count", async () => {
+test("an admin with nothing to fix sees 团队管理 without a count", async () => {
   checklist = {
     audience: "admin",
     rows: [row("model", { status: "ready", ready: true })],
   };
   const view = sidebar();
 
-  await view.findByRole("link", { name: /^账户与外观/ });
+  await view.findByRole("link", { name: /^团队管理/ });
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-  const link = view.getByRole("link", { name: /^账户与外观/ });
-  expect(link.textContent).toBe("账户与外观");
+  const link = view.getByRole("link", { name: /^团队管理/ });
+  expect(link.textContent).toBe("团队管理");
   expect(link.querySelector('[aria-hidden="true"]')).toBe(null);
 });
 

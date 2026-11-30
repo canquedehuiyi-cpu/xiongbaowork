@@ -18,17 +18,32 @@ import {
   type CapabilityTranslation,
   translateCapabilityChanges,
 } from "@/lib/capability-changes/translate";
-import { enterpriseOverviewQueryOptions } from "@/lib/enterprise/queries";
+import { guardSubpage } from "@/lib/settings/audience";
+import { CAPABILITY_NAMES } from "@/lib/settings/capability-names";
 import { queryClient } from "@/query-client";
 
-export const Route = createFileRoute("/_authed/admin/permissions_/describe")({
+/**
+ * 团队管理 › 权限 › 用一句话描述（N42，原 `/admin/permissions/describe`，U56 转来）。从权限一节的一行进来；
+ * 返回、取消和保存后都回到那一节。只有团队版管理员进得去，别人送回团队管理。
+ */
+export const Route = createFileRoute(
+  "/_authed/settings/team/permissions/describe",
+)({
+  beforeLoad: guardSubpage("team-admin", "/settings/team"),
   component: DescribePermissionsPage,
 });
 
-const BACK = {
-  label: "权限",
-  linkProps: { to: "/admin/permissions" as const },
-};
+const BACK_TO = { to: "/settings/team" as const, hash: "permissions" };
+
+const BACK = { label: "团队管理", linkProps: BACK_TO };
+
+/** 改动行上每个开关的名字：§5.8 的中文名，同权限一节（不用服务器的英文 `title`）。 */
+const TITLES: Partial<Record<string, string>> = Object.fromEntries(
+  Object.entries(CAPABILITY_NAMES).map(([capability, name]) => [
+    capability,
+    name.title,
+  ]),
+);
 
 /** What came back for one description, kept beside the words it came from. */
 type WrittenChanges = CapabilityTranslation & { text: string };
@@ -47,7 +62,6 @@ const same = (a: readonly CapabilityChange[], b: readonly CapabilityChange[]) =>
 function DescribePermissionsPage() {
   const navigate = Route.useNavigate();
   const save = useMutation(saveCapabilityChangesMutationOptions(queryClient));
-  const overview = useQuery(enterpriseOverviewQueryOptions());
   const [written, setWritten] = useState<WrittenChanges | null>(null);
   const [changes, setChanges] = useState<CapabilityChange[]>([]);
 
@@ -62,12 +76,6 @@ function DescribePermissionsPage() {
     preview.data && !preview.isPlaceholderData ? preview.data : null;
   const ready = Boolean(current?.check.ok) && changes.length > 0;
   const edited = written !== null && !same(changes, written.changes);
-  const titles = Object.fromEntries(
-    (overview.data?.capabilities ?? []).map((capability) => [
-      capability.capability,
-      capability.title,
-    ]),
-  );
 
   const saveChanges = () => {
     if (!ready) return;
@@ -78,7 +86,7 @@ function DescribePermissionsPage() {
           ? { authoring: { source: "english" as const, text: written.text } }
           : {}),
       },
-      { onSuccess: () => void navigate({ to: "/admin/permissions" }) },
+      { onSuccess: () => void navigate(BACK_TO) },
     );
   };
 
@@ -99,7 +107,7 @@ function DescribePermissionsPage() {
           footer={
             <>
               <Button
-                render={(props) => <Link {...props} to="/admin/permissions" />}
+                render={(props) => <Link {...props} {...BACK_TO} />}
                 variant="outline"
               >
                 取消
@@ -154,7 +162,7 @@ function DescribePermissionsPage() {
                 problems={
                   current && !current.check.ok ? current.check.problems : []
                 }
-                titles={titles}
+                titles={TITLES}
               />
             ) : null}
             {current &&

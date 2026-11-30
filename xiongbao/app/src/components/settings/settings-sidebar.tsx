@@ -38,7 +38,9 @@ export type SettingsTopic = {
 };
 
 /*
- * 七个话题照设计稿 §5.2。未完成的话题暂时仍指旧页（§9）：团队管理 → /admin；搬完一个话题就把它的地址改到新页。
+ * 七个话题照设计稿 §5.2。部署设置（`/settings/setup`）和它的待办数归谁看受众（§5.1.4、§5.2）：团队版管理员
+ * 归团队管理（入口是团队管理的部署设置一节），个人版和本机评估的成员归账户与外观（入口在关于一节）。
+ * 下面写的是后一种，`settingsTopics` 按受众挪给团队管理。
  */
 const TOPICS: SettingsTopic[] = [
   {
@@ -46,10 +48,6 @@ const TOPICS: SettingsTopic[] = [
     title: "账户与外观",
     icon: IconSettings,
     linkOptions: { to: "/settings" },
-    /*
-     * 部署设置过渡期归账户与外观，所有能打开它的人一样（团队版管理员也是），待办数也挂在这里：
-     * 团队管理现在指向 /admin，那一页没有部署设置的入口。任务 27 把它挪到团队管理（设计稿 §5.3.1）。
-     */
     owns: ["/settings/plans", "/settings/about", "/settings/setup"],
     setupBadge: true,
   },
@@ -87,14 +85,32 @@ const TOPICS: SettingsTopic[] = [
     id: "team",
     title: "团队管理",
     icon: IconUsersGroup,
-    linkOptions: { to: "/admin" },
-    owns: ["/settings/team"],
+    linkOptions: { to: "/settings/team" },
     audience: { who: "team-admin", edition: "team" },
   },
 ];
 
+const SETUP = "/settings/setup";
+
 export function settingsTopics(audience: SettingsAudience): SettingsTopic[] {
-  return TOPICS.filter((t) => !t.audience || shows(t.audience, audience));
+  const topics = TOPICS.filter(
+    (t) => !t.audience || shows(t.audience, audience),
+  );
+  // 看得见团队管理的人（团队版管理员），部署设置和它的待办数跟团队管理走。
+  if (!topics.some((t) => t.id === "team")) return topics;
+  return topics.map((topic) => {
+    if (topic.id === "account") {
+      return {
+        ...topic,
+        owns: topic.owns?.filter((prefix) => prefix !== SETUP),
+        setupBadge: false,
+      };
+    }
+    if (topic.id === "team") {
+      return { ...topic, owns: [SETUP], setupBadge: true };
+    }
+    return topic;
+  });
 }
 
 const within = (pathname: string, prefix: string) =>

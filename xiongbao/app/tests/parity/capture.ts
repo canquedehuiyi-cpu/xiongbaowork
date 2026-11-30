@@ -113,9 +113,12 @@ export const ROUTES: RouteSpec[] = [
   { path: "/settings/approvals/boundaries" },
   { path: "/settings/connected-accounts" },
   { path: "/admin", slug: "admin" },
-  { path: "/admin/people" },
-  { path: "/admin/enterprise" },
-  { path: "/admin/identity-providers" },
+  // 团队管理和它的子页（Task 27：原 /admin/people、/admin/enterprise 的登录、/admin/identity-providers、
+  // /admin/permissions、/admin/platform）。
+  { path: "/settings/team" },
+  { path: "/settings/team/people" },
+  { path: "/settings/team/platform" },
+  { path: "/settings/team/permissions/describe" },
 ];
 
 /** The page clock is pinned here so relative times ("3 小时前") read the same in every capture. */

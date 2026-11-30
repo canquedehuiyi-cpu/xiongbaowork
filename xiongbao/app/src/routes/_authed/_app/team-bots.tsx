@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { teamOnly } from "@/lib/edition-guard";
 import {
   assignTeamBotMutationOptions,
   clearTeamBotConsentsMutationOptions,
@@ -33,8 +34,11 @@ import { cn } from "@/lib/utils";
  *
  * 熊宝 v0.2.7 的团队 Bot 页，侧栏「更多」里直达。#452 曾把它改成跳到员工页（那里「共享给你的」一节和每位
  * 员工的「共享」分页照旧都在）；用户要回这个入口，所以页面恢复了。
+ *
+ * 只在团队版：个人版 `teamBots` 固定关，打开这里送去员工页（U63、R08）。
  */
 export const Route = createFileRoute("/_authed/_app/team-bots")({
+  beforeLoad: teamOnly("/bots"),
   component: TeamBotsPage,
 });
 

@@ -24,7 +24,7 @@ import { seedTeamAdmin } from "./team-admin-client";
 import { vendoredMarkFor } from "./vendored-marks";
 
 /*
- * 团队的模型（员工与模型 › `#team-models`，原 管理 › 模型提供方，U34）和 管理 › 权限。The server is
+ * 团队的模型（员工与模型 › `#team-models`，原 管理 › 模型提供方，U34）和 团队管理 › 权限（原 管理 › 权限，U55）。The server is
  * faked at the fetch boundary with the shapes `GET /api/admin/enterprise` and
  * `GET /api/model-catalogue/available` answer with, and the writes are the enterprise routes' own.
  * Marks resolve as the app resolves them, from the files vendored in `shared/marks`. The section is
@@ -36,7 +36,9 @@ mock.module("@/lib/marks", () => ({ markFor: vendoredMarkFor }));
 const { allowedSummary, TeamModelsSection } = await import(
   "@/components/admin/controls/model-sections"
 );
-const { PermissionsPage } = await import("@/routes/_authed/admin/permissions");
+const { CapabilitiesSection } = await import(
+  "@/components/admin/controls/capabilities-section"
+);
 
 /** 员工与模型页上团队的模型那一节，单独画。 */
 function ProvidersPage() {
@@ -308,9 +310,10 @@ test("unticking the default says it stays offered, and what Only allowed models 
   );
 });
 
-test("Permissions holds the organization's switches", async () => {
-  const view = await draw(PermissionsPage);
-  fireEvent.click(await view.findByRole("switch", { name: "Use Bots" }));
+test("团队管理 › 权限 holds the organization's switches, named in Chinese", async () => {
+  const view = await draw(CapabilitiesSection);
+  fireEvent.click(await view.findByRole("switch", { name: "使用员工" }));
+  expect(view.queryByText("Use Bots")).toBeNull();
   await waitFor(() =>
     expect(writes).toContainEqual({
       path: "/api/admin/enterprise/capabilities",

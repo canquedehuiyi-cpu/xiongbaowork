@@ -22,6 +22,7 @@ import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { authKeys } from "@/lib/auth/queries";
 import type { ChannelSummary } from "@/lib/channels/queries";
+import { deploymentKeys } from "@/lib/deployment/queries";
 import { queryClient } from "@/query-client";
 import { SKINS } from "@/skins/registry";
 import { clearSkin } from "@/skins/store";
@@ -191,6 +192,13 @@ describe("WorkbenchFrame", () => {
   });
 
   test("在 /capabilities/skills 时亮「工作台」", async () => {
+    // 「能力」只在团队版，版本读到之前不画（A04）：先把团队版放进缓存。
+    queryClient.setQueryData(deploymentKeys.capabilities(), {
+      generativeUi: false,
+      selfHostBanner: false,
+      localEvaluation: false,
+      edition: "team",
+    });
     const { view } = renderFrame("/capabilities/skills");
     await view.findByText("技能页内容");
     expect(pressed(view)).toEqual(["工作台"]);
@@ -286,14 +294,15 @@ describe("WorkbenchFrame", () => {
     expect(list.queryByText("管理")).toBeNull();
   });
 
-  test("管理员的工作台列表栏里有管理", async () => {
+  test("管理员的工作台列表栏里也没有管理（管理后台解散，A09）", async () => {
     const { view, user } = renderFrame("/", admin);
     await view.findByText("首页内容");
     await user.click(rail(view).getByRole("button", { name: "工作台" }));
     const list = within(view.getByRole("complementary", { name: "列表栏" }));
-    expect(
-      (await list.findByRole("link", { name: "管理" })).getAttribute("href"),
-    ).toBe("/admin");
+    expect(await list.findByRole("link", { name: "组团流程" })).toBeTruthy();
+    await settleReactWork();
+    expect(list.queryByRole("link", { name: "管理" })).toBeNull();
+    expect(list.queryByText("管理")).toBeNull();
   });
 
   test("点「我」落到 /me，列表栏是取代账户菜单的那份菜单", async () => {

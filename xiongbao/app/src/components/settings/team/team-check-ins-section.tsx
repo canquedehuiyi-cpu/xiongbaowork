@@ -10,15 +10,14 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import {
-  PageEmpty,
-  PageRows,
-  PageSection,
-  PageShell,
-} from "@/components/layout/page-shell";
+  SettingsPart,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,11 +47,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
-import {
-  setCapabilityMutationOptions,
-  setEnterpriseSettingMutationOptions,
-} from "@/lib/enterprise/mutations";
+import { setEnterpriseSettingMutationOptions } from "@/lib/enterprise/mutations";
 import {
   type BotCheckInMetrics,
   type CheckInMetrics,
@@ -63,9 +58,7 @@ import {
 } from "@/lib/enterprise/queries";
 import { queryClient } from "@/query-client";
 
-export const Route = createFileRoute("/_authed/admin/proactive")({
-  component: CheckInsPage,
-});
+const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
 
 type Days = CheckInMetrics["days"];
 
@@ -74,7 +67,7 @@ const PERIODS: Record<Days, string> = {
   30: "最近 30 天",
 };
 
-/** Why check-ins were skipped, in the order the page lists them. */
+/** Why check-ins were skipped, in the order the dialog lists them. */
 const SKIPPED_BECAUSE: Record<CheckInSkipReason, string> = {
   off_admin: "被管理员关闭",
   off_person: "被本人关闭",
@@ -98,18 +91,33 @@ const skipped = (bot: BotCheckInMetrics) =>
   Object.values(bot.runs.skipped).reduce((sum, count) => sum + count, 0);
 
 /**
- * Admin, Check-ins: the switch and the daily limit, then how each Bot's check-ins went.
+ * 主动与通知里团队版管理员的「团队的主动巡检」（spec §5.3.6 `#team-check-ins`，N34–N36）：原来的 管理 ›
+ * 主动巡检。
  *
- * The switch is the same "Check-ins" capability Permissions lists, at the organization's
- * scope; roles and groups are set there. The numbers are counts only: the server sends no titles
- * and no people, because what a check-in raised came from somebody's own apps.
+ * 组织层的开关 `capability.proactive` 只留在 团队管理 › 权限（§5.4：12 个能力共用按角色和用户组例外设置的
+ * 对话框），这里那一行只读「已开 / 已关」，链到权限去改。每日上限开对话框。动态只有数字：服务器不发标题也不
+ * 发人名，因为巡检提出的事来自某个人自己的应用。
  */
-export function CheckInsPage() {
+export function TeamCheckInsSection() {
+  return (
+    <SettingsSection
+      audience={TEAM_ADMIN}
+      description="员工会查看大家连接的应用，有需要处理的事就告诉本人，最多每小时一次。没经过同意，员工不会动手。"
+      id="team-check-ins"
+      title="团队的主动巡检"
+    >
+      <TeamCheckInsParts />
+    </SettingsSection>
+  );
+}
+
+/** 只在节画出来以后才读：成员和个人版不碰企业设置和巡检动态。 */
+function TeamCheckInsParts() {
   const overview = useQuery(enterpriseOverviewQueryOptions());
   const [days, setDays] = useState<Days>(7);
   /*
    * The previous window's numbers stay up while the other loads, so switching between 7 and 30 days
-   * changes the figures in place instead of emptying the section.
+   * changes the figures in place instead of emptying the part.
    */
   const metrics = useQuery({
     ...checkInMetricsQueryOptions(days),
@@ -117,10 +125,7 @@ export function CheckInsPage() {
   });
 
   return (
-    <PageShell
-      description="员工会查看大家连接的应用，有需要处理的事就告诉本人，最多每小时一次。没经过同意，员工不会动手。"
-      title="主动巡检"
-    >
+    <>
       {overview.isPending ? null : overview.error ? (
         <p className="mt-4 text-destructive text-sm" role="alert">
           读不到主动巡检设置。请刷新页面。
@@ -129,12 +134,11 @@ export function CheckInsPage() {
         <CheckInSettings data={overview.data} />
       )}
       <Activity days={days} metrics={metrics} onDays={setDays} />
-    </PageShell>
+    </>
   );
 }
 
 function CheckInSettings({ data }: { data: EnterpriseOverview }) {
-  const setCapability = useMutation(setCapabilityMutationOptions(queryClient));
   const setSetting = useMutation(
     setEnterpriseSettingMutationOptions(queryClient),
   );
@@ -149,22 +153,9 @@ function CheckInSettings({ data }: { data: EnterpriseOverview }) {
     ? Object.keys(capability.roles).length +
       Object.keys(capability.groups).length
     : 0;
-  const saving = setCapability.isPending || setSetting.isPending;
-  const failure = setCapability.error ?? setSetting.error;
 
   return (
-    <PageSection
-      description={
-        <>
-          这些设置对所有人生效。要按角色或用户组调整谁能用主动巡检，请到
-          <Link className="underline" to="/admin/permissions">
-            权限
-          </Link>
-          页面。
-        </>
-      }
-      title="设置"
-    >
+    <>
       <PageRows>
         <Item size="sm">
           <ItemMedia variant="icon">
@@ -172,34 +163,35 @@ function CheckInSettings({ data }: { data: EnterpriseOverview }) {
           </ItemMedia>
           <ItemContent>
             <ItemTitle>主动巡检</ItemTitle>
-            <ItemDescription>
-              {on
-                ? "员工为所有人做主动巡检。"
-                : "已关闭。员工不会为任何人做主动巡检。"}
+            <ItemDescription className="line-clamp-none">
               {overrides > 0
-                ? `有 ${number(overrides)} 条按角色或用户组的例外设置，对部分人另有规定。`
-                : ""}
+                ? `有 ${number(overrides)} 条按角色或用户组的例外设置。`
+                : null}
+              <Link
+                className="underline underline-offset-4"
+                hash="permissions"
+                to="/settings/team"
+              >
+                在 团队管理 › 权限 里改
+              </Link>
             </ItemDescription>
           </ItemContent>
           <ItemActions>
-            <Switch
-              aria-label="主动巡检"
-              checked={on}
-              disabled={saving}
-              onCheckedChange={(checked) =>
-                setCapability.mutate({
-                  scopeKind: "organization",
-                  scopeId: "",
-                  capability: "proactive",
-                  allowed: checked,
-                })
-              }
-            />
+            <span className="text-muted-foreground text-sm">
+              {on ? "已开" : "已关"}
+            </span>
           </ItemActions>
         </Item>
         <Separator />
         <Item
-          render={<button onClick={() => setLimitOpen(true)} type="button" />}
+          render={
+            <button
+              data-setting-key="enterprise.proactiveDailyRuns"
+              disabled={setSetting.isPending}
+              onClick={() => setLimitOpen(true)}
+              type="button"
+            />
+          }
           size="sm"
         >
           <ItemMedia variant="icon">
@@ -216,9 +208,9 @@ function CheckInSettings({ data }: { data: EnterpriseOverview }) {
           </ItemActions>
         </Item>
       </PageRows>
-      {failure ? (
+      {setSetting.error ? (
         <p className="mt-4 text-destructive text-sm" role="alert">
-          {failure.message}
+          {setSetting.error.message}
         </p>
       ) : null}
       <DailyLimitDialog
@@ -233,7 +225,7 @@ function CheckInSettings({ data }: { data: EnterpriseOverview }) {
         open={limitOpen}
         saving={setSetting.isPending}
       />
-    </PageSection>
+    </>
   );
 }
 
@@ -250,7 +242,7 @@ function Activity({
   const bot = metrics.data?.bots.find((row) => row.agentId === openedBotId);
 
   return (
-    <PageSection
+    <SettingsPart
       action={
         <Select
           onValueChange={(value) => onDays(Number(value) === 30 ? 30 : 7)}
@@ -322,7 +314,7 @@ function Activity({
           onClose={() => setOpenedBotId(undefined)}
         />
       ) : null}
-    </PageSection>
+    </SettingsPart>
   );
 }
 
@@ -350,17 +342,14 @@ function BotRow({
             `${number(bot.peopleOn)} 人`,
             `巡检 ${number(ran(bot))} 次`,
             `${number(bot.items.raised)} 项`,
+            bot.acceptance === null
+              ? "还没有反馈"
+              : `已开始 ${percent(bot.acceptance)}`,
           ].join(" · ")}
         </ItemDescription>
       </ItemContent>
+      {/* 采纳率写在描述里而不是右侧：窄屏上右侧再放一个值，员工名会被挤成一字一行。 */}
       <ItemActions>
-        {bot.acceptance === null ? (
-          <span className="text-muted-foreground text-sm">还没有反馈</span>
-        ) : (
-          <span className="text-sm tabular-nums">
-            已开始 {percent(bot.acceptance)}
-          </span>
-        )}
         <IconChevronRight className="size-4 text-muted-foreground" />
       </ItemActions>
     </Item>

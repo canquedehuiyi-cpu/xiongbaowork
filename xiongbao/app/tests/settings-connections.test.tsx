@@ -681,10 +681,14 @@ test(
 /* ------------------------------ 企业管控 ------------------------------ */
 
 test(
-  "企业管控不再有 MCP 服务器",
+  "企业管控已拆散（U57 转到团队管理），那里没有 MCP 服务器",
   async () => {
-    const { container } = await renderAt("/admin/enterprise", "team-admin");
-    expect(h1(container)).toBe("企业管控");
+    const { container, finalHref } = await renderAt(
+      "/admin/enterprise",
+      "team-admin",
+    );
+    expect(finalHref()).toBe("/settings/team#sign-in");
+    expect(h1(container)).toBe("团队管理");
     expect(container.textContent).not.toContain("MCP 服务器");
     expect(container.textContent).not.toContain("只用已批准的服务器");
   },

@@ -270,7 +270,7 @@ export function enterpriseOverviewQueryOptions() {
     queryFn: async (): Promise<EnterpriseOverview> =>
       (
         await client("/api/admin/enterprise", {
-          fallback: "读不到企业管控设置",
+          fallback: "读不到团队设置。",
         })
       ).json(),
   });

@@ -257,14 +257,26 @@ describe("「我」页面", () => {
     ]);
   });
 
-  test("团队管理员的菜单在最后多一行「管理」（Task 28 删）", async () => {
+  test("团队管理员的菜单和成员一样，最后一行是「设置」，没有「管理」", async () => {
     const { view } = renderPage(admin);
-    await view.findByRole("link", { name: "管理" });
+    await view.findByRole("link", { name: "我的分身" });
+    await view.findByRole("link", { name: "设置" });
+    await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
+    await settleReactWork();
     const menu = view.getByText("个人资料").closest("ul")?.parentElement;
     const names = within(menu as HTMLElement)
       .getAllByRole("link")
-      .map((link) => link.querySelector("span")?.textContent);
-    expect(names.slice(-2)).toEqual(["设置", "管理"]);
+      .map((link) => link.querySelector("span")?.textContent)
+      .filter((name) => name !== "熊大");
+    expect(names).toEqual([
+      "个人资料",
+      "我的分身",
+      "电脑与设备",
+      "主动与通知",
+      "套餐与用量",
+      "外观",
+      "设置",
+    ]);
   });
 
   test("个人资料、外观链到设置页的锚点", async () => {
@@ -360,29 +372,25 @@ describe("「我」页面", () => {
     expect(view.queryByRole("button", { name: "退出登录" })).toBeNull();
   });
 
-  test("成员不显示「管理」", async () => {
-    const { view } = renderPage(member);
-    await view.findByRole("link", { name: "设置" });
-    await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
-    await settleReactWork();
-    expect(view.queryByRole("link", { name: "管理" })).toBeNull();
-    expect(view.queryByText("管理")).toBeNull();
-  });
-
-  test("管理员额外显示「管理」，链到 /admin", async () => {
-    const { view } = renderPage(admin);
-    const link = await view.findByRole("link", { name: "管理" });
-    expect(link.getAttribute("href")).toBe("/admin");
-  });
-
-  test("个人版没有人管理别人，管理员也不显示「管理」", async () => {
-    answers.set("GET /api/capabilities", {
-      localEvaluation: false,
-      edition: "personal",
-    });
-    const { view } = renderPage(admin);
-    await view.findByRole("button", { name: "退出登录" });
-    expect(view.queryByRole("link", { name: "管理" })).toBeNull();
+  test("成员、团队版管理员、个人版都不显示「管理」", async () => {
+    for (const [user, edition] of [
+      [member, "team"],
+      [admin, "team"],
+      [admin, "personal"],
+    ] as const) {
+      answers.set("GET /api/capabilities", {
+        localEvaluation: false,
+        edition,
+      });
+      const { view } = renderPage(user);
+      await view.findByRole("link", { name: "设置" });
+      await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
+      await settleReactWork();
+      expect(view.queryByRole("link", { name: "管理" })).toBeNull();
+      expect(view.queryByText("管理")).toBeNull();
+      cleanup();
+      queryClient.clear();
+    }
   });
 
   test("只从 `--wb-*` 令牌取色，不写死白色", () => {
@@ -537,4 +545,57 @@ describe("路由 /me", () => {
     ).toBeTruthy();
     expect(view.queryByRole("navigation", { name: "入口" })).toBeNull();
   });
+});
+
+describe("管理后台解散（Task 28）", () => {
+  test("工作台列表、我 菜单、经典账户菜单都没有「管理」", async () => {
+    // 工作台列表栏（A09）：管理员也没有「管理」标题和行。
+    const work = renderFrame("/", admin);
+    await work.view.findByText("首页内容");
+    await work.user.click(
+      within(work.view.getByRole("navigation", { name: "入口" })).getByRole(
+        "button",
+        { name: "工作台" },
+      ),
+    );
+    const list = within(
+      work.view.getByRole("complementary", { name: "列表栏" }),
+    );
+    await list.findByRole("link", { name: "任务看板" });
+    await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
+    await settleReactWork();
+    expect(list.getByRole("link", { name: "组团流程" })).toBeTruthy();
+    expect(list.queryByRole("link", { name: "管理" })).toBeNull();
+    expect(list.queryByText("管理")).toBeNull();
+    cleanup();
+    queryClient.clear();
+
+    // 「我」菜单（A27）：列表栏里的那一份。
+    const me = renderFrame("/me", admin);
+    const meList = within(
+      await me.view.findByRole("complementary", { name: "列表栏" }),
+    );
+    await meList.findByRole("link", { name: "设置" });
+    await waitFor(() => expect(requests).toContain("GET /api/capabilities"));
+    await settleReactWork();
+    expect(meList.queryByRole("link", { name: "管理" })).toBeNull();
+    expect(meList.queryByText("管理")).toBeNull();
+    cleanup();
+    queryClient.clear();
+
+    // 经典皮肤的账户菜单（A32）：套餐与用量、设置之后直接是主题。
+    const classic = renderApp("/me", admin, "classic");
+    const user = userEvent.setup({ document });
+    await user.click(
+      await classic.view.findByRole("button", { name: "账户：熊大" }, LOAD),
+    );
+    const menu = within(await classic.view.findByRole("menu", {}, LOAD));
+    await menu.findByRole("menuitem", { name: "设置" });
+    const items = menu
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent?.trim() ?? "");
+    expect(items).toContain("设置");
+    expect(items).not.toContain("管理");
+    expect(menu.queryByRole("menuitem", { name: "管理" })).toBeNull();
+  }, 30000);
 });

@@ -37,7 +37,9 @@ let role: "user" | "admin" = "user";
 let permissions: EmployeePermissions;
 const sent: { path: string; method: string; body: unknown }[] = [];
 
-const base = (over: Partial<EmployeePermissions> = {}): EmployeePermissions => ({
+const base = (
+  over: Partial<EmployeePermissions> = {},
+): EmployeePermissions => ({
   botId: "desk",
   editable: true,
   ownedByAnother: false,
@@ -93,7 +95,9 @@ beforeEach(() => {
           skills: [],
         });
       if (url === "/api/me")
-        return Response.json({ user: { id: "me", email: "me@example.test", role } });
+        return Response.json({
+          user: { id: "me", email: "me@example.test", role },
+        });
       return new Response(null, { status: 404 });
     },
     { preconnect: originalFetch.preconnect },
@@ -113,7 +117,9 @@ function draw() {
   });
   return render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
@@ -188,7 +194,9 @@ test("the permissions page lists 启用本机应用", async () => {
 test("each tool is 直接 / 询问 / 禁用, and a choice writes the matching rule", async () => {
   const view = draw();
   await view.findByRole("radiogroup", { name: "「运行命令」的权限" });
-  expect(choice(view, "运行命令", "禁用").getAttribute("aria-checked")).toBe("true");
+  expect(choice(view, "运行命令", "禁用").getAttribute("aria-checked")).toBe(
+    "true",
+  );
   fireEvent.click(choice(view, "点击网页", "询问"));
   await waitFor(() =>
     expect(sent).toContainEqual({
@@ -238,7 +246,9 @@ test("somebody else using the Bot sees the owner's settings labelled and read-on
 
 test("the floors: a default path is switched off, never deleted; an added path can be deleted", async () => {
   const view = draw();
-  const envSwitch = await view.findByRole("switch", { name: "启用默认路径 .env*" });
+  const envSwitch = await view.findByRole("switch", {
+    name: "启用默认路径 .env*",
+  });
   fireEvent.click(envSwitch);
   await waitFor(() =>
     expect(sent).toContainEqual({
@@ -278,12 +288,14 @@ test("with the team switch on, the Bot's dangerous-command switch is on and cann
   expect(view.getByText(/团队已强制开启危险命令审批/)).toBeTruthy();
 });
 
-test("an administrator gets the enterprise-mode link to the existing controls page (D1)", async () => {
+test("an administrator gets a link to the team's permissions in 设置 › 团队管理 (D1, S06)", async () => {
   role = "admin";
   try {
     const view = draw();
-    const link = await view.findByText("企业模式：前往企业管控");
-    expect(link.closest("a")?.getAttribute("href")).toBe("/admin/enterprise");
+    const link = await view.findByText("团队权限在 设置 › 团队管理");
+    expect(link.closest("a")?.getAttribute("href")).toBe(
+      "/settings/team#permissions",
+    );
   } finally {
     role = "user";
   }
@@ -316,5 +328,7 @@ test("the browser hides a tool the Bot's permissions disable (D4)", () => {
   expect(toolIsDisabled(disabled, "host/run_command")).toBeTrue();
   // A deny narrowed to one target is decided by the server per call, not hidden.
   expect(toolIsDisabled(disabled, "computer_click")).toBeFalse();
-  expect(toolIsDisabled(disabledToolRefs(undefined), "computer_run_command")).toBeFalse();
+  expect(
+    toolIsDisabled(disabledToolRefs(undefined), "computer_run_command"),
+  ).toBeFalse();
 });

@@ -58,7 +58,7 @@ describe("模型状态", () => {
     expect(to("remote_offline")).toBe("/settings/devices");
     expect(to("device_offline")).toBe("/settings/devices");
     expect(to("plan_locked")).toBe("/settings/plans");
-    expect(to("capability_off")).toBe("/admin/permissions");
+    expect(to("capability_off")).toBe("/settings/team");
     expect(to("no_model")).toBe("/bots/$agentId/setup");
   });
 
@@ -228,12 +228,13 @@ test("readiness 查询不轮询，且有 staleTime", () => {
   expect(options.queryKey).toContain("bot-1");
 });
 
-test("capability_off 按版本取地址", () => {
-  const to = (edition: "team" | "personal") =>
+test("capability_off 按版本取地址：团队版落到团队管理的权限一节", () => {
+  const next = (edition: "team" | "personal") =>
     modelStatusLine(blockedBy("capability_off"), { ...ctx(true), edition }).next
-      ?.to?.to;
-  expect(to("team")).toBe("/admin/permissions");
-  expect(to("personal")).toBe("/settings");
+      ?.to;
+  expect(next("team")?.to).toBe("/settings/team");
+  expect(next("team")?.hash).toBe("permissions");
+  expect(next("personal")?.to).toBe("/settings");
 });
 
 test("sourceLabel：随对话选的带上部署默认的名字", () => {

@@ -484,8 +484,8 @@ describe("OpenDots frame", () => {
     ]) {
       expect(links).toContain(href);
     }
-    // Admin is offered only to the people the server lets in.
-    expect(links).not.toContain("/admin");
+    // 管理后台解散（Task 28）：导航里没有「管理」，团队管理在设置侧栏里。
+    expect(links).not.toContain("/settings/team");
     expect(view.getByRole("button", { name: "退出登录" })).toBeTruthy();
   });
 
@@ -548,7 +548,7 @@ describe("OpenDots frame", () => {
       actor = signedIn;
       const { view } = draw("/");
       // Routines is OpenDots' own rail button, to its own screen, so the list's entry is left out.
-      const expected = navigationFor(signedIn.role)
+      const expected = navigationFor()
         .filter(isNavigationLink)
         .filter((item) => item.id !== "routines");
       const rail = await view.findByRole("navigation", {
@@ -557,13 +557,6 @@ describe("OpenDots frame", () => {
       await waitFor(() =>
         expect(within(rail).queryByRole("link", { name: "设置" })).toBeTruthy(),
       );
-      if (signedIn.role === "admin") {
-        await waitFor(() =>
-          expect(
-            within(rail).queryByRole("link", { name: "管理" }),
-          ).toBeTruthy(),
-        );
-      }
       // Every destination XiongBao's sidebar offers this person, under its own label, and no others.
       for (const item of expected) {
         expect(
@@ -586,10 +579,15 @@ describe("OpenDots frame", () => {
     },
   );
 
-  test("an administrator also reaches Admin", async () => {
+  test("管理后台解散（Task 28）：管理员的导航里也没有「管理」", async () => {
     actor = admin;
     const { view } = draw("/");
-    await waitFor(() => expect(hrefs(view.container)).toContain("/admin"));
+    const rail = await view.findByRole("navigation", { name: "工作区导航" });
+    await waitFor(() =>
+      expect(within(rail).queryByRole("link", { name: "设置" })).toBeTruthy(),
+    );
+    expect(within(rail).queryByRole("link", { name: "管理" })).toBeNull();
+    expect(hrefs(view.container)).not.toContain("/settings/team");
   });
 
   test.each([

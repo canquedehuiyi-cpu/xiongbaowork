@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { readFileSync } from "node:fs";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -105,8 +106,83 @@ const POLICY = {
   updatedBy: null,
   updatedAt: "2026-11-07T04:21:42.051Z",
 };
+/**
+ * 服务器给的 12 个能力开关，标题和描述照 `server/src/admin/capabilities.ts` 的英文原样（团队管理 › 权限
+ * 不显示它们，按能力 id 取中文名，见 `lib/settings/capability-names.ts`）。
+ */
+export const SERVER_CAPABILITIES = [
+  [
+    "useBots",
+    "Use Bots",
+    "Talk to Bots and let them run work in this person's name.",
+  ],
+  [
+    "cloudBrowser",
+    "Cloud browser use",
+    "Bots may drive the browser on their cloud computer.",
+  ],
+  [
+    "cloudNetwork",
+    "Cloud network access",
+    "Bot computers may reach the internet, within the network policy.",
+  ],
+  [
+    "cloudComputer",
+    "Cloud computer use",
+    "Bots may run commands and read and write files on their computer.",
+  ],
+  [
+    "localComputer",
+    "Local computer access",
+    "Bots may use folders and commands on this person's own machine.",
+  ],
+  [
+    "customRules",
+    "Custom rules",
+    "People may save their own always-allow and ask-first rules.",
+  ],
+  [
+    "passwordManager",
+    "Password manager",
+    "People may save logins and hand sign-ins to a Bot's browser.",
+  ],
+  [
+    "slackTeams",
+    "Add Bots to Slack and Teams",
+    "People may connect a Bot to a Slack or Teams conversation.",
+  ],
+  [
+    "teamBots",
+    "Team Bots",
+    "People may publish a Bot for the whole team to use.",
+  ],
+  [
+    "ownerApps",
+    "Give apps to their own Bots",
+    "People may let Bots they own use apps they connected themselves.",
+  ],
+  [
+    "isolatedComputers",
+    "Isolated Bots",
+    "People may give a Bot a computer of its own instead of sharing theirs.",
+  ],
+  [
+    "proactive",
+    "Check-ins",
+    "Bots check people's apps in the background and tell them when something needs them.",
+  ],
+].map(([capability, title, description]) => ({
+  capability,
+  title,
+  description,
+  default: true,
+  organization: null,
+  roles: {},
+  groups: {},
+}));
+
 const ENTERPRISE = {
-  capabilities: [],
+  capabilities: SERVER_CAPABILITIES,
   settings: {
     ssoRequired: false,
     actionRecording: false,
@@ -273,7 +349,76 @@ export function stubFetchFor(
 }
 
 /**
+ * `routeTree.gen.ts` 给每个文件路由定下的接线（`id`、`path`），按路由单例本身索引。生成文件里每条都写成
+ * `import { Route as XImport } from './routes/…'` 和 `const X = XImport.update({ id: '…', path: '…', … } as any)`。
+ * 树上的 `children` 已经被 `_addFileChildren` 摊成数组，变量名不在了，所以按 import 的文件拿回同一个单例来对。
+ */
+type Wiring = { id: string; path: string | undefined };
+let generatedWiring: Promise<Map<object, Wiring>> | undefined;
+
+async function readWiring(): Promise<Map<object, Wiring>> {
+  const source = readFileSync(
+    new URL("../src/routeTree.gen.ts", import.meta.url),
+    "utf8",
+  );
+  const files = new Map<string, string>();
+  for (const [, name, file] of source.matchAll(
+    /import \{ Route as (\w+)Import \} from '\.\/routes\/([^']+)'/g,
+  )) {
+    if (name && file) files.set(name, file);
+  }
+  const wiring = new Map<object, Wiring>();
+  for (const [, name, body] of source.matchAll(
+    /const (\w+) =\s*\1Import\.update\(\{([^}]*)\}/g,
+  )) {
+    const file = name ? files.get(name) : undefined;
+    const id = /\bid: '([^']*)'/.exec(body ?? "")?.[1];
+    if (!file || id === undefined) continue;
+    const { Route } = (await import(`@/routes/${file}`)) as { Route: object };
+    wiring.set(Route, { id, path: /\bpath: '([^']*)'/.exec(body ?? "")?.[1] });
+  }
+  return wiring;
+}
+
+type WiredRoute = {
+  options: Record<string, unknown>;
+  children?: readonly WiredRoute[];
+};
+
+/**
+ * 把真路由树的接线恢复成生成文件写的样子。
+ *
+ * 为什么要有：路由是模块里的单例，不少测试文件用 `Route.update({ id, path, getParentRoute })` 把真路由挂到自己搭的
+ * 小根上（`update` 是原地 `Object.assign`），用完没还原。bun 一个分片一个进程，后面的文件再拿 `routeTree` 建路由器时，
+ * 那条路由的父路由是别人的小根，`init` 算出来的 id 对不上，加载时 `route.id` 读到 undefined，页面一直不画
+ * （Task 29 修复轮：分片 5 里 `settings-setup.test.tsx` 改过 `/settings/setup`，门控矩阵的子页用例卡在那一页）。
+ * 每次渲染前按生成文件重新套一遍 id、path、父路由，`createRouter` 再据此重新 `init`，谁先跑都一样。
+ * 树上某条路由在生成文件里查不到接线（生成文件的写法变了）时直接报错，不悄悄放过。
+ */
+async function rewireGeneratedTree(): Promise<void> {
+  generatedWiring ??= readWiring();
+  const wiring = await generatedWiring;
+  const walk = (parent: WiredRoute) => {
+    for (const child of parent.children ?? []) {
+      const wired = wiring.get(child);
+      if (!wired) {
+        throw new Error(
+          `routeTree.gen.ts 里找不到 ${String(child.options.id)} 的接线（生成文件的写法变了？），renderAt 没法把它恢复原样`,
+        );
+      }
+      child.options.id = wired.id;
+      if (wired.path === undefined) delete child.options.path;
+      else child.options.path = wired.path;
+      child.options.getParentRoute = () => parent;
+      walk(child);
+    }
+  };
+  walk(routeTree as unknown as WiredRoute);
+}
+
+/**
  * 按受众走一遍真实路由树（同 `workbench-frame-routes.test.tsx`），等重定向和读取都结束再返回。
+ * 渲染前先 `rewireGeneratedTree()`：同一进程里别的测试文件改过的路由接线不会带进来。
  * 不预置当前用户：`/api/me` 经 fetch 桩回答，所以受众的角色是真的读出来的。
  */
 export async function renderAt(
@@ -282,6 +427,7 @@ export async function renderAt(
   options: StubOptions = {},
 ): Promise<{ container: HTMLElement; finalHref: () => string }> {
   stubFetchFor(audience, options);
+  await rewireGeneratedTree();
   const router = createRouter({
     routeTree,
     context: { queryClient },
@@ -334,6 +480,8 @@ const TEAM_ADMIN_ONLY_PREFIXES = [
   "capability.",
   "approvals.team.",
   "network.policy.",
+  // 团队管理 › 身份提供方（Task 27）：添加身份提供方的按钮，整页只有团队版管理员进得去。
+  "identityProviders",
 ];
 
 export function keyVisibleFor(key: string, audience: AudienceName): boolean {

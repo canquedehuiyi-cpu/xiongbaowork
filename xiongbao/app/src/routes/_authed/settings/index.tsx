@@ -156,7 +156,9 @@ function RouteComponent() {
               <IconChevronRight className="size-4 text-muted-foreground" />
             </ItemActions>
           </Item>
-          {audience.maySetUp ? (
+          {/* 团队版管理员的部署设置入口在团队管理（§5.3.1、§5.3.7），这里只给个人版和本机评估的成员。 */}
+          {audience.maySetUp &&
+          !(audience.edition === "team" && audience.isAdmin) ? (
             <>
               <Separator />
               <SetupRow />
@@ -194,10 +196,7 @@ function PlanRow() {
   );
 }
 
-/**
- * 部署设置的入口。过渡期：所有 `maySetUp` 的人都显示，团队管理员也有；Task 27 按 §5.3.1 收窄，
- * 团队管理员的入口改放团队管理页。
- */
+/** 部署设置的入口：个人版和本机评估的成员（§5.3.1）。团队版管理员的在团队管理的部署设置一节。 */
 function SetupRow() {
   const toFix = useSetupToFix();
   return (
