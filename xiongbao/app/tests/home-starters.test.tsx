@@ -71,7 +71,7 @@ afterAll(async () => {
   GlobalRegistrator.unregister();
 });
 
-function agent(id: string, name: string) {
+function agent(id: string, name: string, mine = true) {
   return {
     id,
     name,
@@ -81,7 +81,7 @@ function agent(id: string, name: string) {
     visibility: "private",
     hidden: false,
     pinned: false,
-    mine: true,
+    mine,
     summonKind: null,
     summoned: true,
   };
@@ -218,6 +218,11 @@ function renderHome(agents: unknown[] = AGENTS) {
       path: "/bots",
       component: () => null,
     }),
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/bots/$agentId/setup",
+      component: () => null,
+    }),
   ]);
   const router = createRouter({
     routeTree,
@@ -310,6 +315,95 @@ test("没有可派发员工：不显示示例，显示「先给员工选一个�
   expect(link.getAttribute("href")).toBe("/settings/models#model-status");
   expect(view.queryByRole("region", { name: "示例" })).toBeNull();
   expect(view.queryByText("整理这份附件")).toBeNull();
+});
+
+describe("一位都派不了活：「先选模型」只算本人的员工（终审 #21）", () => {
+  const SHARED_NOTE =
+    "共享给你的员工现在都派不了活，要等它们的主人先选好模型。";
+  const OTHERS = [
+    agent("bot-shared", "同事的员工", false),
+    agent("bot-team", "团队员工", false),
+  ];
+  const ALL_BLOCKED = {
+    "bot-shared": "blocked",
+    "bot-team": "remote",
+    "bot-blocked": "blocked",
+    "bot-untested": "blocked",
+  } as const;
+
+  test("只有别人的员工卡住：不画链接，只说一句", async () => {
+    serve({ verdicts: ALL_BLOCKED });
+    const { view } = renderHome(OTHERS);
+    expect(await view.findByText(SHARED_NOTE, undefined, SLOW)).toBeTruthy();
+    expect(view.queryByRole("link", { name: /选一个能用的模型/ })).toBeNull();
+    expect(view.queryByRole("region", { name: "示例" })).toBeNull();
+  });
+
+  test("只有一位自己的员工卡住：链接写它的名字，直达它的设置", async () => {
+    serve({ verdicts: ALL_BLOCKED });
+    const { view, router } = renderHome([agent("bot-blocked", "没模型的员工")]);
+    const link = await view.findByRole(
+      "link",
+      { name: "先给没模型的员工选一个能用的模型" },
+      SLOW,
+    );
+    expect(link.getAttribute("href")).toBe("/bots/bot-blocked/setup");
+    expect(view.queryByText(SHARED_NOTE)).toBeNull();
+    await userEvent.click(link);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/bots/bot-blocked/setup"),
+    );
+  });
+
+  test("几位自己的员工卡住：去「员工能不能跑」", async () => {
+    serve({ verdicts: ALL_BLOCKED });
+    const { view } = renderHome([
+      agent("bot-blocked", "没模型的员工"),
+      agent("bot-untested", "小周"),
+    ]);
+    const link = await view.findByRole("link", { name: ASK_MODEL }, SLOW);
+    expect(link.getAttribute("href")).toBe("/settings/models#model-status");
+  });
+
+  test("自己的和别人的都卡住：只按自己的算", async () => {
+    serve({ verdicts: ALL_BLOCKED });
+    const one = renderHome([...OTHERS, agent("bot-blocked", "没模型的员工")]);
+    expect(
+      (
+        await one.view.findByRole(
+          "link",
+          { name: "先给没模型的员工选一个能用的模型" },
+          SLOW,
+        )
+      ).getAttribute("href"),
+    ).toBe("/bots/bot-blocked/setup");
+    expect(one.view.queryByText(SHARED_NOTE)).toBeNull();
+    cleanup();
+
+    const several = renderHome([
+      agent("bot-blocked", "没模型的员工"),
+      ...OTHERS,
+      agent("bot-untested", "小周"),
+    ]);
+    expect(
+      (
+        await several.view.findByRole("link", { name: ASK_MODEL }, SLOW)
+      ).getAttribute("href"),
+    ).toBe("/settings/models#model-status");
+  });
+
+  test("别人的员工能派活：照常画示例，交给它", async () => {
+    serve({ verdicts: { ...ALL_BLOCKED, "bot-shared": "ready" } });
+    const { view } = renderHome([
+      agent("bot-blocked", "没模型的员工"),
+      ...OTHERS,
+    ]);
+    const region = await starters(view);
+    expect(
+      region.getByRole("button", { name: /整理这份附件/ }).textContent,
+    ).toContain("同事的员工");
+    expect(view.queryByRole("link", { name: /选一个能用的模型/ })).toBeNull();
+  });
 });
 
 test("readiness 还在读时，示例和「先选模型」都不画", async () => {

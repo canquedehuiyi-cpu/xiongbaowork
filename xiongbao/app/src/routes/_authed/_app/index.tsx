@@ -127,7 +127,10 @@ function RouteComponent() {
   const noteBoxEmpty = useCallback((empty: boolean) => {
     boxEmpty.current = empty;
   }, []);
-  const starterPlan = useStarterPlan(roster);
+  // 一位都派不了活时，「先选模型」只算本人的员工：别人的员工本人改不了它的模型（终审 #21）。
+  const starterPlan = useStarterPlan(roster, (agentId) =>
+    Boolean(agents?.some((agent) => agent.id === agentId && agent.mine)),
+  );
   const [error, setError] = useState<string | null>(restored?.error ?? null);
   /*
    * Whether the person has typed in the box since it was last filled. A start that fails while they

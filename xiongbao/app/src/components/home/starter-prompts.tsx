@@ -58,14 +58,21 @@ export type StarterPlan =
   | { kind: "waiting" }
   /** 没有员工，或一张走得通的示例都没有。 */
   | { kind: "none" }
-  | { kind: "no-bot" }
+  /**
+   * 一位可派发的员工都没有。`fixable` 是其中本人的员工（`mine`），只有它们本人能去选模型；同事共享的、团队
+   * 分配的员工卡住了，本人改不了。
+   */
+  | { kind: "no-bot"; fixable: Recipient[] }
   | { kind: "starters"; starters: { starter: Starter; bot: Recipient }[] };
 
 /**
  * 读每位员工的 readiness、本人的连接，网盘已连接时再读可派发员工拿到的应用；都读完才给答案。读不到的员工按
- * 不可派发算，读不到连接按没连网盘算。
+ * 不可派发算，读不到连接按没连网盘算。`isMine` 说哪位是本人建的：一位都派不了活时，只有这些能去改模型。
  */
-export function useStarterPlan(agents: readonly AgentOption[]): StarterPlan {
+export function useStarterPlan(
+  agents: readonly AgentOption[],
+  isMine: (agentId: string) => boolean,
+): StarterPlan {
   const readiness = useQueries({
     queries: agents.map((agent) => agentReadinessQueryOptions(agent.id)),
   });
@@ -97,7 +104,13 @@ export function useStarterPlan(agents: readonly AgentOption[]): StarterPlan {
     (netdiskConnected && apps.some((query) => query.isPending))
   )
     return { kind: "waiting" };
-  if (dispatchable.length === 0) return { kind: "no-bot" };
+  if (dispatchable.length === 0)
+    return {
+      kind: "no-bot",
+      fixable: agents
+        .filter((agent) => isMine(agent.id))
+        .map(({ id, name }) => ({ id, name })),
+    };
 
   const bots = dispatchable.map(({ agent, readiness }, index) => ({
     id: agent.id,
@@ -127,8 +140,7 @@ export function useStarterPlan(agents: readonly AgentOption[]): StarterPlan {
 
 /**
  * 首页起点（settings consolidation §5.7.1、T03）：「开始新对话」下面的示例，只画当前走得通的。点一张只把草稿
- * 交给 `onPick` 填进输入框，不发送；输入框里已经有字时先问要不要替换。没有可派发的员工时只画一行，去给员工
- * 选模型。
+ * 交给 `onPick` 填进输入框，不发送；输入框里已经有字时先问要不要替换。没有可派发的员工时只画一行（`NoBot`）。
  */
 export function StarterPrompts({
   plan,
@@ -151,15 +163,7 @@ export function StarterPrompts({
      */
     <div className="mt-5 w-full max-w-2xl md:min-h-[86px]">
       {plan.kind === "no-bot" ? (
-        <p className="text-center text-[13px]">
-          <Link
-            className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            hash="model-status"
-            to="/settings/models"
-          >
-            先给员工选一个能用的模型
-          </Link>
-        </p>
+        <NoBot fixable={plan.fixable} />
       ) : plan.kind === "starters" ? (
         <Starters
           disabled={disabled}
@@ -169,6 +173,39 @@ export function StarterPrompts({
         />
       ) : null}
     </div>
+  );
+}
+
+const NO_BOT_LINK =
+  "text-muted-foreground underline underline-offset-4 hover:text-foreground";
+
+/**
+ * 一位可派发的员工都没有：链到本人能改模型的地方（终审 #21）。只有一位本人的员工时直达它的设置（模型在那一
+ * 页）；几位时去「员工能不能跑」，那里一位一行、只列本人的员工。卡住的全是别人的员工时，点进哪里都改不了，
+ * 只说一句。
+ */
+function NoBot({ fixable }: { fixable: readonly Recipient[] }) {
+  const [only] = fixable;
+  return (
+    <p className="text-center text-[13px]">
+      {fixable.length > 1 ? (
+        <Link className={NO_BOT_LINK} hash="model-status" to="/settings/models">
+          先给员工选一个能用的模型
+        </Link>
+      ) : only ? (
+        <Link
+          className={NO_BOT_LINK}
+          params={{ agentId: only.id }}
+          to="/bots/$agentId/setup"
+        >
+          先给{only.name}选一个能用的模型
+        </Link>
+      ) : (
+        <span className="text-muted-foreground">
+          共享给你的员工现在都派不了活，要等它们的主人先选好模型。
+        </span>
+      )}
+    </p>
   );
 }
 
