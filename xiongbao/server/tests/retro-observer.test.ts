@@ -349,7 +349,7 @@ describe("a card handed in is a piece of work done", () => {
     });
   });
 
-  test("runErrorKindOf tells the kinds apart by the headless constants and has nothing without an error", () => {
+  test("runErrorKindOf reads the stop through shared/run-stop (a wrapped stop still counts, a timeout is other) and has nothing without an error", () => {
     const err = (message: string) =>
       [{ type: EventType.RUN_ERROR, message }] as unknown as BaseEvent[];
     expect(runErrorKindOf(err(RUN_ENDED_EARLY))).toBe("ended_early");

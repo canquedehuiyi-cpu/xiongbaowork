@@ -6,6 +6,10 @@ import {
   NOT_RUN_WHILE_WAITING,
 } from "@xiongbao/shared/approval-outcomes";
 import {
+  routineTimeoutMessage,
+  runStopReasonOf,
+} from "@xiongbao/shared/run-stop";
+import {
   HeadlessToolSuspension,
   XIONGBAO_WAITING_METADATA,
 } from "@xiongbao/toolkit/headless-tools";
@@ -709,7 +713,17 @@ describe("the lock is released on every exit path", () => {
       abortGraceMs: 50,
     });
 
-    await expect(run()).rejects.toThrow("was stopped after");
+    // The sentence comes from shared/run-stop, so the card history reads it as a stop (5 ms rounds to 0 s).
+    const error = await run().then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(routineTimeoutMessage(0));
+    expect(runStopReasonOf((error as Error).message)).toEqual({
+      reason: "timeout",
+      seconds: 0,
+    });
 
     expect(calls.cleaned).toEqual([
       { threadId: THREAD_ID, runId: calls.acquired[0]?.runId ?? "" },

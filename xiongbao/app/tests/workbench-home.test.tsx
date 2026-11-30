@@ -25,6 +25,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import {
+  routineTimeoutMessage,
+  SEGMENT_LIMIT_MESSAGE,
+} from "@xiongbao/shared/run-stop";
 import { authKeys } from "@/lib/auth/queries";
 import { queryClient } from "@/query-client";
 import { WorkbenchHome } from "@/skins/xiongbao/workbench-home";
@@ -665,6 +669,57 @@ describe("工作台首页", () => {
     expect(
       running.getByRole("link", { name: "代码熊 正在做「核对库存」" }),
     ).toBeTruthy();
+  });
+
+  test("上一轮被停下的活写「上一轮被停下了：<原因>」，真出错的照旧写「上一轮出错了」", async () => {
+    answers.set("GET /api/tasks", {
+      tasks: [
+        card({
+          id: "stopped-round",
+          title: "整理门店报表",
+          status: "running",
+          lastError: SEGMENT_LIMIT_MESSAGE,
+          open: { kind: "channel", id: "c-report" },
+        }),
+        card({
+          id: "timed-out",
+          title: "汇总周报",
+          status: "running",
+          lastError: routineTimeoutMessage(1500),
+          open: { kind: "channel", id: "c-weekly" },
+        }),
+        card({
+          id: "broken-round",
+          title: "核对库存",
+          status: "running",
+          lastError: "ECONNRESET",
+          open: { kind: "channel", id: "c-stock" },
+        }),
+      ],
+    });
+    const { view } = renderHome();
+    const stats = within(await view.findByRole("region", { name: "今日数据" }));
+    fireEvent.click(await stats.findByRole("button", { name: "正在运行 3" }));
+    const running = within(stats.getByRole("region", { name: "正在运行" }));
+    expect(
+      running
+        .getByRole("link", {
+          name: "代码熊 手上的「整理门店报表」上一轮被停下了：步数到顶",
+        })
+        .getAttribute("href"),
+    ).toBe("/channel/c-report");
+    expect(
+      running.getByRole("link", {
+        name: "代码熊 手上的「汇总周报」上一轮被停下了：超时 1500 秒",
+      }),
+    ).toBeTruthy();
+    expect(
+      running.getByRole("link", {
+        name: "代码熊 手上的「核对库存」上一轮出错了",
+      }),
+    ).toBeTruthy();
+    expect(running.queryByText(/「整理门店报表」上一轮出错了/)).toBeNull();
+    expect(running.queryByText(/「汇总周报」上一轮出错了/)).toBeNull();
   });
 
   test("处理后数字和清单一起变：和待审批页、侧栏读的是同一批查询", async () => {

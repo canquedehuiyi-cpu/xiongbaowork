@@ -16,6 +16,11 @@ describe("plainFailure", () => {
     expect(plainFailure("The routine's turn was stopped after 300s.")).toBe(
       "the run took longer than 5 minutes",
     );
+    // Read by the whole sentence (shared/run-stop): another error that happens to say "stopped after
+    // 30s" is not a timeout.
+    expect(
+      plainFailure("upstream stream stopped after 30s of inactivity"),
+    ).toBe("something went wrong during the run");
     expect(plainFailure("The turn finished without saying anything.")).toBe(
       "the run ended without a reply",
     );

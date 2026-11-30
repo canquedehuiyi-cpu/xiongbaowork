@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  isBareRunStop,
   RUN_ENDED_EARLY,
+  routineTimeoutMessage,
   runStopReasonOf,
   runStopText,
   SEGMENT_LIMIT_MESSAGE,
@@ -44,4 +46,34 @@ test("说法", () => {
   expect(runStopText({ reason: "timeout" })).toBe("超时");
   expect(runStopText({ reason: "ended_early" })).toBe("提前结束");
   expect(runStopText({ reason: "segment_limit" })).toBe("步数到顶");
+});
+
+test("超时按整句认：碰巧带「stopped after Ns」的别的错误不算停下", () => {
+  expect(routineTimeoutMessage(1500)).toBe(
+    "The routine's turn was stopped after 1500s.",
+  );
+  expect(runStopReasonOf(routineTimeoutMessage(42))).toEqual({
+    reason: "timeout",
+    seconds: 42,
+  });
+  expect(
+    runStopReasonOf("upstream stream stopped after 30s of inactivity"),
+  ).toBeNull();
+  expect(runStopReasonOf("stopped after 300s")).toBeNull();
+  expect(
+    runStopReasonOf("The routine's turn was stopped after 5seconds."),
+  ).toBeNull();
+});
+
+test("只有停下那一句才算「光是停下」，包了前缀或夹在别的话里都不算", () => {
+  expect(isBareRunStop(RUN_ENDED_EARLY)).toBe(true);
+  expect(isBareRunStop(` ${SEGMENT_LIMIT_MESSAGE}\n`)).toBe(true);
+  expect(isBareRunStop(routineTimeoutMessage(1500))).toBe(true);
+  expect(
+    isBareRunStop(`The subagent did not finish: ${routineTimeoutMessage(90)}`),
+  ).toBe(false);
+  expect(isBareRunStop(`${SEGMENT_LIMIT_MESSAGE} (proxy said 502)`)).toBe(
+    false,
+  );
+  expect(isBareRunStop("ECONNRESET")).toBe(false);
 });

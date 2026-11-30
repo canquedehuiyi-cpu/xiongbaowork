@@ -26,8 +26,21 @@ export const SEGMENT_LIMIT_MESSAGE =
 /** 提前结束、步数到顶、超时。 */
 export type RunStopReason = "ended_early" | "segment_limit" | "timeout";
 
-/** 例行任务、子代理到时被停下时的错误：「The routine's turn was stopped after 1500s.」。 */
-const TIMEOUT = /stopped after (\d+)s/;
+/**
+ * 一轮到时被停下时的错误原文（例行任务、子代理、看板卡的一轮都是这一句）。`toolkit/src/run-turn.ts` 用它写，
+ * 这里按同一句认，格式只有这一处。
+ */
+export function routineTimeoutMessage(seconds: number): string {
+  return `The routine's turn was stopped after ${seconds}s.`;
+}
+
+/**
+ * 认超时按整句锚定（{@link routineTimeoutMessage}），不只认「stopped after Ns」：第三方错误里碰巧有
+ * 「stream stopped after 30s of inactivity」这种话时，不会被当成超时。前面允许再包一层前缀。
+ */
+const TIMEOUT = /The routine's turn was stopped after (\d+)s\./;
+/** 整个错误就是那一句超时，前后没有别的字。 */
+const BARE_TIMEOUT = /^The routine's turn was stopped after \d+s\.$/;
 
 /**
  * 一轮的错误文字是不是「被停下」，是哪一种。错误外面可以再包一层前缀（如子代理的
@@ -56,4 +69,17 @@ export function runStopText(stop: {
     case "timeout":
       return stop.seconds === undefined ? "超时" : `超时 ${stop.seconds} 秒`;
   }
+}
+
+/**
+ * 错误是不是只有停下的那一句，前后没有别的字。不是时（包了前缀，或者夹在别的话里），界面认作停下的同时，
+ * 把原文折叠在「技术细节」里：万一认错了，人还看得到原文。
+ */
+export function isBareRunStop(error: string): boolean {
+  const text = error.trim();
+  return (
+    text === RUN_ENDED_EARLY ||
+    text === SEGMENT_LIMIT_MESSAGE ||
+    BARE_TIMEOUT.test(text)
+  );
 }
