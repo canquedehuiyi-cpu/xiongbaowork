@@ -18,6 +18,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { SettingsNav } from "@/components/settings/settings-sidebar";
+import { type SetupRow, setupRowsToFix } from "@/lib/setup/queries";
 import { queryClient } from "@/query-client";
 import type { RouterContext } from "@/router-context";
 import { Route as SetupRoute } from "@/routes/_authed/settings/setup";
@@ -308,4 +309,26 @@ test("the sidebar never counts setup for a member", async () => {
   // Nor is the checklist asked for: there is nothing in it a member could fix.
   expect(requested).not.toContain("/api/setup");
   expect(view.container.textContent).not.toContain("项待设置");
+});
+
+/*
+ * 侧栏徽标（`useSetupToFix`）和 团队管理 › 部署设置 那一行的摘要原来各写一遍过滤（终审 #31），现在用同一个
+ * `setupRowsToFix`：要设置、也说了怎么改的才算。
+ */
+test("待设置的计数只算要设置、也说了怎么改的那几项", () => {
+  const model = CHECKLIST.rows[0] as SetupRow;
+  const row = (status: SetupRow["status"], fix: SetupRow["fix"]): SetupRow => ({
+    ...model,
+    status,
+    fix,
+  });
+  expect(
+    setupRowsToFix([
+      row("needs_setup", model.fix),
+      row("needs_setup", null),
+      row("ready", model.fix),
+      row("not_checked", model.fix),
+    ]),
+  ).toBe(1);
+  expect(setupRowsToFix([])).toBe(0);
 });

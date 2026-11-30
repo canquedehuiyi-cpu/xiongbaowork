@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as manage from "@/lib/manage-paths";
-import { managePaths, personalAppsAddress } from "@/lib/manage-paths";
+import { managePaths } from "@/lib/manage-paths";
 
 /** The address a link goes to: its route with the params put in. */
 function href(link: {
@@ -132,21 +132,10 @@ describe("where the pages a person manages live", () => {
     expect(href(personal.providers())).toBe("/settings/models#model-library");
   });
 
-  test("personalAppsAddress：个人版旧的应用地址换成连接下面的同一页（U16）", () => {
-    expect(personalAppsAddress("/arcade/")).toBe(
-      "/settings/connections/apps/browse/arcade",
-    );
-    // 空的余下部分是连接列表本身，不再先去旧的 /connections 再转一跳（Task 21 审查 Minor 1）。
-    expect(personalAppsAddress("")).toBe("/settings/connections/apps");
-    expect(personalAppsAddress("/")).toBe("/settings/connections/apps");
-    expect(personalAppsAddress("notion/tools/search")).toBe(
-      "/settings/connections/apps/notion/tools/search",
-    );
-  });
-
-  test("managePaths 两个版本都没有 /admin 地址；personalAdminRedirect 删了", () => {
-    // 旧的 /admin 地址只由 SETTINGS_MOVES 接（§7）；这里不再有第二张表。
+  test("managePaths 两个版本都没有 /admin 地址；personalAdminRedirect、personalAppsAddress 删了", () => {
+    // 旧的 /admin 地址只由 SETTINGS_MOVES 接（§7）；这里不再有第二张表。个人版旧的应用地址（U16）也一样。
     expect("personalAdminRedirect" in manage).toBe(false);
+    expect("personalAppsAddress" in manage).toBe(false);
     expect("MOVED" in manage).toBe(false);
     for (const edition of ["team", "personal"] as const) {
       const paths = managePaths(edition);

@@ -80,7 +80,16 @@ export function mayOpenSetup(
 }
 
 /**
- * How many checklist rows an admin can act on: needing setup and saying how. Onboarding leaves the
+ * How many of these rows an admin can act on: needing setup and saying how. One count for the
+ * sidebar badge ({@link useSetupToFix}) and 团队管理 › 部署设置's summary, so the two never disagree.
+ */
+export function setupRowsToFix(rows: readonly SetupRow[]): number {
+  return rows.filter((row) => row.status === "needs_setup" && row.fix !== null)
+    .length;
+}
+
+/**
+ * How many checklist rows an admin can act on ({@link setupRowsToFix}). Onboarding leaves the
  * checklist out, so this is where somebody learns something waits on them. Zero, and the checklist
  * is never asked for, when the person cannot open setup: they could not fix any of it.
  */
@@ -91,9 +100,5 @@ export function useSetupToFix(): number {
     ...setupChecklistQueryOptions(),
     enabled: mayOpenSetup(user, capabilities),
   }).data;
-  return checklist?.audience === "admin"
-    ? checklist.rows.filter(
-        (row) => row.status === "needs_setup" && row.fix !== null,
-      ).length
-    : 0;
+  return checklist?.audience === "admin" ? setupRowsToFix(checklist.rows) : 0;
 }

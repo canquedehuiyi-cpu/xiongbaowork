@@ -42,7 +42,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { takesUnattendedWork } from "@/lib/agents/external";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { conversationLabel } from "@/lib/channels/label";
 import { channelListQueryOptions } from "@/lib/channels/queries";
@@ -179,20 +178,19 @@ function useCheckInsBlocked(): string | null {
  * when it runs next, since none will run whatever the row's own switch says.
  */
 export function ProactiveResearchSettings({
-  agentId: fixedBot,
+  agentId,
 }: {
   /** Only this Bot's check-ins, and a new one is this Bot's without asking. */
-  agentId?: string;
-} = {}) {
+  agentId: string;
+}) {
   const settings = useQuery(proactiveSettingsQueryOptions());
   const bots = useQuery(agentListQueryOptions());
   const blocked = useCheckInsBlocked();
   const [adding, setAdding] = useState(false);
   const shown = (settings.data ?? []).filter(
-    (setting) => fixedBot === undefined || setting.agentId === fixedBot,
+    (setting) => setting.agentId === agentId,
   );
-  const canAdd =
-    settings.isSuccess && (fixedBot === undefined || shown.length === 0);
+  const canAdd = settings.isSuccess && shown.length === 0;
   return (
     <PageSection
       action={
@@ -259,7 +257,7 @@ export function ProactiveResearchSettings({
       )}
       {adding ? (
         <TurnOnResearchDialog
-          fixedBot={fixedBot}
+          agentId={agentId}
           onClose={() => setAdding(false)}
         />
       ) : null}
@@ -268,30 +266,18 @@ export function ProactiveResearchSettings({
 }
 
 /**
- * Which Bot, which conversation it checks from, how often, and what to look for. Only Bots without
- * check-ins, and only the person's own conversations with the Bot: a task's conversation holds one
- * piece of work, and is no place for check-ins to reach them.
+ * Which conversation this Bot checks from, how often, and what to look for. Only the person's own
+ * conversations with the Bot: a task's conversation holds one piece of work, and is no place for
+ * check-ins to reach them. Always opened from one Bot's own page, so there is no Bot to pick.
  */
 function TurnOnResearchDialog({
-  fixedBot,
+  agentId,
   onClose,
 }: {
-  fixedBot?: string;
+  agentId: string;
   onClose: () => void;
 }) {
-  const settings = useQuery(proactiveSettingsQueryOptions());
-  const allBots = useQuery(agentListQueryOptions());
-  const bots = {
-    // 外部员工这一步不接主动巡检（外部员工规格「不做」），不列它。
-    data: allBots.data?.filter(
-      (bot) =>
-        takesUnattendedWork(bot) &&
-        !settings.data?.some((setting) => setting.agentId === bot.id),
-    ),
-  };
   const channels = useInfiniteQuery(channelListQueryOptions());
-  const [pickedBot, setAgentId] = useState("");
-  const agentId = fixedBot ?? pickedBot;
   const [channelId, setChannelId] = useState("");
   const [focus, setFocus] = useState("");
   // Hourly, the most often a Bot checks and the default for a new Bot.
@@ -325,34 +311,6 @@ function TurnOnResearchDialog({
             }}
           >
             <FieldGroup>
-              {fixedBot === undefined ? (
-                <Field>
-                  <FieldLabel htmlFor={`${id}-bot`}>员工</FieldLabel>
-                  <Select
-                    items={bots.data?.map((bot) => ({
-                      value: bot.id,
-                      label: bot.name,
-                    }))}
-                    onValueChange={(value) => {
-                      setAgentId(value ?? "");
-                      setChannelId("");
-                    }}
-                    required
-                    value={agentId || null}
-                  >
-                    <SelectTrigger className="w-full" id={`${id}-bot`}>
-                      <SelectValue placeholder="选一位员工" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {bots.data?.map((bot) => (
-                        <SelectItem key={bot.id} value={bot.id}>
-                          {bot.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              ) : null}
               <Field>
                 <FieldLabel htmlFor={`${id}-channel`}>对话</FieldLabel>
                 <Select

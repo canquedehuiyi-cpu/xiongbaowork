@@ -253,7 +253,7 @@ export const SETTINGS_MOVES: readonly SettingsMove[] = [
     to: "/settings/connections/apps/$key/bots/$agentId",
   },
   /*
-   * 个人版的 `/settings/plugins/*`（应用并进连接之前的地址），去向同 `personalAppsAddress`：目录页排在 `$key`
+   * 个人版的 `/settings/plugins/*`（应用并进连接之前的地址）去连接下面的同一页，目录页去 `browse`，排在 `$key`
    * 前面。逐种写出来而不是一条 `/$`，免得多出来的段落到一个不存在的页。
    */
   {

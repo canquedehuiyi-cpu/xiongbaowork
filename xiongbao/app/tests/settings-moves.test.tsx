@@ -841,7 +841,7 @@ test(
   TEST_MS,
 );
 
-test("U16 个人版的 /settings/plugins/* 去连接下面的同一页（personalAppsAddress 的去向）", () => {
+test("U16 个人版的 /settings/plugins/* 去连接下面的同一页，目录页去 browse", () => {
   expect(resolveMove("/settings/plugins", {})).toBe(
     "/settings/connections/apps",
   );
