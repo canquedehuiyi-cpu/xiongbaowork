@@ -29,6 +29,7 @@ import {
   clockText,
   deliveryLaneOf,
   dueText,
+  type EventLine,
   type EvidenceRow,
   eventLine,
   eventsInOrder,
@@ -520,6 +521,33 @@ function WatchSteps({
   );
 }
 
+/**
+ * 卡片历史的一行字：`warn` 是琥珀色加粗的那一截（出错、被挡回），说不成人话的原文折叠在「技术细节」下，
+ * 失败交接全文折叠在「失败交接」下。被停下的一轮只有 `text`，照常的颜色。
+ */
+export function EventLineText({ line }: { line: EventLine }) {
+  return (
+    <span className="text-(--wb-fg2) [overflow-wrap:anywhere]">
+      {line.text}
+      {line.warn ? (
+        <b className="font-semibold text-(--wb-amber)">{line.warn}</b>
+      ) : null}
+      {line.rest ?? ""}
+      {line.technical ? <TechnicalError raw={line.technical} /> : null}
+      {line.handoff ? (
+        <details className="text-(--wb-muted) leading-[1.5]">
+          <summary className="cursor-pointer outline-none hover:text-(--wb-fg2) focus-visible:text-(--wb-fg)">
+            失败交接
+          </summary>
+          <p className="m-0 mt-1 whitespace-pre-wrap text-(--wb-fg2) text-[12px]">
+            {line.handoff}
+          </p>
+        </details>
+      ) : null}
+    </span>
+  );
+}
+
 const lastOf = (events: TaskEvent[], kind: string) =>
   events.findLast((event) => event.kind === kind)?.createdAt ?? null;
 
@@ -900,28 +928,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
                 <time className="text-(--wb-muted)" dateTime={event.createdAt}>
                   {clockText(event.createdAt, now, zone)}
                 </time>
-                <span className="text-(--wb-fg2) [overflow-wrap:anywhere]">
-                  {line.text}
-                  {line.warn ? (
-                    <b className="font-semibold text-(--wb-amber)">
-                      {line.warn}
-                    </b>
-                  ) : null}
-                  {line.rest ?? ""}
-                  {line.technical ? (
-                    <TechnicalError raw={line.technical} />
-                  ) : null}
-                  {line.handoff ? (
-                    <details className="text-(--wb-muted) leading-[1.5]">
-                      <summary className="cursor-pointer outline-none hover:text-(--wb-fg2) focus-visible:text-(--wb-fg)">
-                        失败交接
-                      </summary>
-                      <p className="m-0 mt-1 whitespace-pre-wrap text-(--wb-fg2) text-[12px]">
-                        {line.handoff}
-                      </p>
-                    </details>
-                  ) : null}
-                </span>
+                <EventLineText line={line} />
               </li>
             ))}
           </ol>

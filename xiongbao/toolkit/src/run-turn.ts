@@ -58,6 +58,7 @@ import { EventType } from "@ag-ui/client";
 import { NOT_RUN_WHILE_WAITING } from "@xiongbao/shared/approval-outcomes";
 import { NOT_SHOWN } from "@xiongbao/shared/component-markers";
 import { frameFiring } from "@xiongbao/shared/routine-firing";
+import { routineTimeoutMessage } from "@xiongbao/shared/run-stop";
 import { waitingIn } from "@xiongbao/shared/waiting";
 import type { Observable } from "rxjs";
 import type { ApprovalContinuation } from "./continuation";
@@ -728,9 +729,7 @@ async function conclude(
       throw outcome.error;
     case "timedOut":
       await stopped;
-      throw new Error(
-        `The routine's turn was stopped after ${Math.round(turnTimeoutMs / 1000)}s.`,
-      );
+      throw new Error(routineTimeoutMessage(Math.round(turnTimeoutMs / 1000)));
     case "suspended":
       throw outcome.suspension;
     case "interrupted":

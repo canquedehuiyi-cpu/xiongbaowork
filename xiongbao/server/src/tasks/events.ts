@@ -1,3 +1,4 @@
+import { runStopReasonOf, runStopText } from "@xiongbao/shared/run-stop";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
@@ -132,7 +133,13 @@ export function taskEventSentence(
       // Closed by the server rather than failed: handed to another coworker, or replaced by a later round.
       if (detail.reason === "reassigned") return "换人接手，原来那一轮停下了";
       if (detail.reason === "superseded") return "这一轮被后来的一轮接替了";
-      return withReason("这一轮出错了", text("error"));
+      {
+        // Stopped rather than broken (ended early, out of steps, out of time): say so, and why.
+        const error = text("error");
+        const stop = error ? runStopReasonOf(error) : null;
+        if (stop) return `这一轮被停下了：${runStopText(stop)}`;
+        return withReason("这一轮出错了", error);
+      }
     case "failure_handoff":
       // What the next round is told about the failed one; the card shows it whole, folded.
       return withReason("留了失败交接", text("stoppedAt"));
