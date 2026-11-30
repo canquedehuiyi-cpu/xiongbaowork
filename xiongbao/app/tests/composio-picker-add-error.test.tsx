@@ -198,7 +198,7 @@ test("an add that fails while a second one is pressed still says what went wrong
   const view = renderPicker();
 
   // Both rows, in the order the screen sorts them: Gmail then Slack.
-  // `directory-…`：两个目录页（Composio、Arcade）合成上游共用的那一页以后，测试 id 只说是目录页（Task 22）。
+  // `directory-…`：两个目录页（Composio、Arcade）合成共用的那一页以后，测试 id 只说是目录页（Task 22）。
   const slackRow = await view.findByTestId("directory-slack");
   const gmailRow = await view.findByTestId("directory-gmail");
 

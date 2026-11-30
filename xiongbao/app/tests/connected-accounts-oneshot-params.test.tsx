@@ -23,7 +23,7 @@ import { Route } from "@/routes/_authed/settings/connections/apps/index";
  * account could not be connected about an attempt they have since finished. `?linked=` was stripped
  * and `?connected=` was not.
  *
- * M5b 起熊宝的已连接账号页和上游一样在 /connections（/settings/connected-accounts 留作重定向）；
+ * M5b 起熊宝的已连接账号页在 /connections（/settings/connected-accounts 留作重定向）；
  * Arcade 回程验证（X5）的 `?authorized=<原因>` 也落在这里，同样读一次就从地址里去掉。
  *
  * THE NOTICE STILL HAS TO BE DRAWN, which is the other half of the claim and the reason the strip

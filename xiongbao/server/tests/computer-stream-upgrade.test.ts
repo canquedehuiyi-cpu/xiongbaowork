@@ -170,7 +170,7 @@ test("nobody signed in is asked to sign in", async () => {
 
 // M3: "the owner's active recording rides along on the socket" and "a step of the owner's recording
 // that arrives on the socket is saved in the owner's frame" are gone with server/src/demonstrations
-// (upstream #868, replaced by the Recorder): the socket now carries only where to connect inward.
+// (replaced by the Recorder): the socket now carries only where to connect inward.
 
 /*
  * F2 stage 2: a coworker whose computer is a tenant's own machine. Its screen is relayed from the

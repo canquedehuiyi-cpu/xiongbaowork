@@ -4,16 +4,16 @@ import { brokeredProvenance as isBrokeredProvenance } from "./access";
 import { type Decides, type SchemeKind, schemeKind } from "./broker";
 
 /**
- * 一次 broker 调用进的是谁的账号，只在这里判定（上游 `shared-accounts.ts`，按 fork 改写）。
+ * 一次 broker 调用进的是谁的账号，只在这里判定（`shared-accounts.ts`）。
  *
  * 调用前的闸门、传输、审计行、连接页都问这里，所以「这个人是对照哪个账号检查的」和「调用实际进了哪个
  * 账号」不会是两个碰巧一致的答案。
  *
- * 与上游的差异：
+ * 要点：
  * - 「是不是 broker 应用」与 `access.ts` 的 `brokeredProvenance` 同一个回答（Composio 或 Arcade，X5）。
- * - fork 没有单用户部署的 `brokered_identities`（上游 0074），所以一个人的 vendor id 永远就是他自己的
+ * - 本产品没有单用户部署的 `brokered_identities`，所以一个人的 vendor id 永远就是他自己的
  *   用户 id；`personAccount` 仍保留 `filedUnder` 参数，以便以后并入时不改调用方。
- * - 部署团队账号的连接状态记在应用自己的 `mcp_servers` 行上（`shared_*` 列，迁移 0180），而不是上游
+ * - 部署团队账号的连接状态记在应用自己的 `mcp_servers` 行上（`shared_*` 列，迁移 0180），而不是
  *   `brokered_connections` 的 `holder = deployment` 行；见 `db/schema/plugins.ts`。
  */
 
@@ -35,11 +35,11 @@ export function brokeredProvenance(provenance: string): boolean {
 
 /**
  * 一个人的账号。`userId` 与 `vendorUserId` 是两个概念（这里是谁的账号 / vendor 把它记在哪个名字下），
- * 对一个人来说它们故意是同一个值：Composio 的 `user_id` 是调用方自己选的字符串，fork 里每一条现存连接都是
+ * 对一个人来说它们故意是同一个值：Composio 的 `user_id` 是调用方自己选的字符串，本产品里每一条现存连接都是
  * 用本人的用户 id 建的。不要在这里推导出别的 vendor id，否则每一条现有连接都会读成「没有连接」。
  *
- * `filedUnder` 是唯一的例外，而且只读不推：上游单用户部署的那个人在 vendor 处的名字记在
- * `brokered_identities` 里。fork 没有这张表，调用方传 `null`。
+ * `filedUnder` 是唯一的例外，而且只读不推：单用户部署的那个人在 vendor 处的名字可以记在
+ * `brokered_identities` 里。本产品没有这张表，调用方传 `null`。
  */
 export function personAccount(
   userId: string,
@@ -98,7 +98,7 @@ export function accountFor(
   if (mode === "personal") return { kind: "person", userId: credentialActorId };
   if (mode === "shared") return { kind: "deployment" };
   /*
-   * 不猜。迁移 0180 给每一行的默认值是 `personal`（fork 之前每个应用都是个人账号），所以只有被显式写成
+   * 不猜。迁移 0180 给每一行的默认值是 `personal`（此前每个应用都是个人账号），所以只有被显式写成
    * 别的值或 NULL 的行会走到这里。猜成 Shared 会把团队账号交给每一个人，猜成 Personal 会把一个本该共享
    * 的应用拆成个人账号——两种都不是谁做过的决定。
    */
@@ -130,13 +130,13 @@ export function mintDeploymentVendorUserId(
 }
 
 /**
- * 一个人自己的 broker id 与他「再连一个账号」时登记的 id 之间的分隔符（上游为 Arcade 准备；Composio
+ * 一个人自己的 broker id 与他「再连一个账号」时登记的 id 之间的分隔符（为 Arcade 准备；Composio
  * 把一个人的所有账号都记在同一个 user id 下，用不到）。
  */
 export const ANOTHER_ACCOUNT_MARK = "~";
 
 /**
- * 一个人在同一个应用上「再连一个账号」时用的 id（上游 `anotherArcadeAccount`）。
+ * 一个人在同一个应用上「再连一个账号」时用的 id（`anotherArcadeAccount`）。
  *
  * Arcade 按「用户 id + 认证提供商」只存一个账号，所以第二个 Gmail 记在这个人自己的另一个 id 下：
  * `<他在厂商那边的名字>~<随机后缀>`。后缀在按下的那一刻由服务端铸出，从不取自请求；它只是让两个账号在

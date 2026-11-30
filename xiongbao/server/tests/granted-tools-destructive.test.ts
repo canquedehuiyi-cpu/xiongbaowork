@@ -84,7 +84,7 @@ test("a Bot holding connected-app tools is told XiongBao asks before their delet
   ).toContain(CONNECTOR_APPROVAL_GUIDANCE);
   expect(CONNECTOR_APPROVAL_GUIDANCE).toContain("memory");
   // Nor is it in the computer guidance, beside commands this rule does not cover.
-  // Upstream made the computer guidance a function of what the Bot holds; every combination is checked.
+  // The computer guidance is a function of what the Bot holds; every combination is checked.
   for (const search of [false, true])
     for (const personal of [false, true])
       expect(computerGuidance({ search, personal })).not.toContain(

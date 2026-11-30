@@ -1,10 +1,10 @@
 /**
- * 以登录人身份访问的自定义 MCP 服务器（上游 #931，Microsoft OBO）：插件存储用到的规则和中文说明。
+ * 以登录人身份访问的自定义 MCP 服务器（Microsoft OBO）：插件存储用到的规则和中文说明。
  *
  * 单独一个模块，让 `store.ts` 只做接线：哪个 scope 生效、什么时候拒绝，以及本人看到的每一句话，都在这里
  * 写一次。token 本身由 `auth/entra.ts` 换取和缓存，这里不碰 token，也不碰登录。
  *
- * fork 比上游多的一条底线：token 的受众和发送地址必须对得上（评审 I-2）。上游允许管理员给任意地址标任意
+ * 一条底线：token 的受众和发送地址必须对得上（评审 I-2）。否则管理员可以给任意地址标任意
  * scope，于是 XiongBao 管理员只要填一个 Microsoft Graph 或 XiongBao 自己 API 的 scope，就能把每个人的委托
  * token 收到自己的服务器上。这里要求：
  * - scope 的资源必须登记在部署设置 `MICROSOFT_OAUTH_OBO_RESOURCES` 里，并写明这个资源的 token 只发往哪个
@@ -16,8 +16,8 @@
  *
  * 存储说明（评审 M-5）：OBO 换来的 access token 只在 `auth/entra.ts` 的进程内存里，不落库。用来换取的
  * Microsoft refresh token 由 Better Auth 存在它的 `account` 表里，用 Better Auth 自己的加密
- * （`encryptOAuthTokens`，密钥随 `BETTER_AUTH_SECRET`），轮换后的新值也按同样方式写回；它**不在** fork 凭据库
- * 的 v2 信封里，也不随 fork 的密钥轮换。没有改成 fork 凭据库，是因为这一行是 Better Auth 的登录记录本身，
+ * （`encryptOAuthTokens`，密钥随 `BETTER_AUTH_SECRET`），轮换后的新值也按同样方式写回；它**不在** 本产品凭据库
+ * 的 v2 信封里，也不随本产品的密钥轮换。没有改成本产品凭据库，是因为这一行是 Better Auth 的登录记录本身，
  * 它自己的登录、账号关联和取 token 流程都直接读写这一列；把它挪走等于替换 Better Auth 的存储层。
  */
 import type { EntraRefusal, EntraTokens } from "../auth/entra-refusal";
@@ -245,7 +245,7 @@ export function scopeBindingRefusal(
 /**
  * Entra 不肯为这个人发 token 时，本人看到的那句话：说清楚是谁、要做什么。
  *
- * 上游原句是英文，这里按 fork 的约定改成中文，意思逐条对应。`refused` 是其余情况，运维日志
+ * 句子按本产品的约定用中文。`refused` 是其余情况，运维日志
  * （`entra-token-refused`）里有错误码，这里不把 Microsoft 的原文转给本人。
  */
 export function entraRefusalSentence(
@@ -333,8 +333,8 @@ export type EntraScopeDecision =
  * 沿用是要紧的那种情况：不认识这个字段的调用方（应用里「按 URL 添加」的请求就不发它）重新添加一个
  * 已标记的服务器，若清掉标记，之后每次调用都会悄悄改走部署的凭据。
  *
- * fork 比上游多两条：
- * - 已标记的服务器不能换地址，换地址时也不能同时标记。fork 对部署凭据已有同样的规矩（凭据只在交给它的
+ * 两条规矩：
+ * - 已标记的服务器不能换地址，换地址时也不能同时标记。部署凭据已有同样的规矩（凭据只在交给它的
  *   地址上用），而这里每次调用带的是本人在那个系统里的 token。这是先读后判；写库时 `store.ts` 再用条件
  *   更新原子地核对一次（评审 M-1），并发的另一个请求改了地址或标记就拒绝。
  * - scope 必须登记、地址必须对得上（{@link scopeBindingRefusal}）。

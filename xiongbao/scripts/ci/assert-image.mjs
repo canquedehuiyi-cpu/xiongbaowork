@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { OLD_PRODUCT } from "../brand/guard/words.ts";
 
-// The upstream self-host banner the page must not carry.
+// The old self-host banner the page must not carry.
 const OLD_BANNER = `Self-host ${OLD_PRODUCT}`;
 
 const [origin, directory] = process.argv.slice(2);

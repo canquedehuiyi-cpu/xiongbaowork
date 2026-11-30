@@ -13,7 +13,7 @@ import type { GrantedTool } from "./tools";
 export const SHOW_APP_ACCESS_REF = `app-access/${SHOW_APP_ACCESS_TOOL}`;
 
 /**
- * 每位员工都持有的「看应用权限」工具（上游 `app-access-tool.ts` 的 `show_app_access`，按 fork 改写，X2）。
+ * 每位员工都持有的「看应用权限」工具（`app-access-tool.ts` 的 `show_app_access`，X2）。
  *
  * 为什么是工具而不是一句话：员工遇到一个自己没有工具的应用，从来不会去调用它，所以没有被拒绝的调用，也就
  * 没有卡片可画。这个调用就是那张卡片：回答带的是拒绝用的同一个标记（`reason: "access"`），对话记录用同一
@@ -22,7 +22,7 @@ export const SHOW_APP_ACCESS_REF = `app-access/${SHOW_APP_ACCESS_TOOL}`;
  * 只读，永远只读：这里不打开、不授予、不建申请。卡片上按「申请」才建，那是人在按，走员工页同一条路由，由
  * 服务端定申请什么。所以这个工具可以给每位员工：模型最多只能给人看一张关于别的应用的、准确的卡片。
  *
- * fork 的 `request_app_access`（替对方直接建申请）照旧保留，两者并存：这个画状态，那个在对话里代为申请。
+ * 本产品的 `request_app_access`（替对方直接建申请）照旧保留，两者并存：这个画状态，那个在对话里代为申请。
  */
 export function showAppAccessTools(options: {
   /** 由 store 自己调用（`this` 是 store）；测试给一个只回答这一个问题的替身。 */

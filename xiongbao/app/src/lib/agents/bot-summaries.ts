@@ -3,7 +3,7 @@ import { shortName } from "@/lib/brand";
  * The current answer each "Settings for this Bot" row states, computed from its query on every
  * render so it updates itself when the page behind it changes something.
  *
- * 熊宝：界面文案是中文。`countLabel` 的签名照上游保留（一个、多个、没有三种说法），中文没有单复数，调用方
+ * 熊宝：界面文案是中文。`countLabel` 的签名保留（一个、多个、没有三种说法），中文没有单复数，调用方
  * 给同一个量词即可，例如 `countLabel(n, "个技能", "个技能", "没有技能")` → 「2 个技能」。
  */
 

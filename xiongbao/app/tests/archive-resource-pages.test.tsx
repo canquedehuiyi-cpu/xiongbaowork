@@ -13,7 +13,7 @@ import { settleReactWork } from "./settle-react-work";
  * 「所有重复的都归档」: the standalone 技能 / 知识库 / 记忆 pages duplicated tabs of 能力与资源, so
  * their full screens live in those tabs and the old URLs are redirects that keep their meaning —
  * `/skills?new=true` still opens the authoring form. M5b 起那些页签是「能力」的子路由（`/capabilities/*`，
- * 照上游），`/resources?tab=` 也成了重定向，所以这里连同它一起测：每个旧地址落在它原来指的页签上。技能页签
+ * ），`/resources?tab=` 也成了重定向，所以这里连同它一起测：每个旧地址落在它原来指的页签上。技能页签
  * 又搬进了 设置 › 连接与技能 › 技能（A53，Task 24），`/skills` 和 `/resources?tab=skills` 落在那一页。
  *
  * The real route files are mounted at their paths under one root; `fetch` is a fake keyed by path

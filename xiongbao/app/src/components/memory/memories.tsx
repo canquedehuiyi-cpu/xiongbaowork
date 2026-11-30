@@ -40,7 +40,7 @@ import {
 import { queryClient } from "@/query-client";
 
 /**
- * 上游的「记住一条事实」对话框与记忆列表（`MemoryList`），中文化后保留以便同步上游。熊宝的能力 › 记忆与信息源
+ * 「记住一条事实」对话框与记忆列表（`MemoryList`），中文化后保留。熊宝的能力 › 记忆与信息源
  * 用的是 `memory-screen.tsx`，那里有同样的「让它记住一条事实」表单和每条记忆的卡片。
  *
  * A fact the person tells their Bots directly. It reaches every one of them.

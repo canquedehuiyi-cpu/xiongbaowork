@@ -31,18 +31,18 @@ import { afterAll, beforeAll, test } from "./support/platform-frame";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 熊宝的审批底线，经真实的闸门、策略和存储：上游 #1394 的同样场景，断言相反。
+ * 熊宝的审批底线，经真实的闸门、策略和存储：发送、删除、分享、发帖、付款不「默认打开」。
  *
- * M5: 为什么和上游不同。上游这份测试叫「默认打开」（OPEN BY DEFAULT）：发送、删除、分享、发帖、付款
- * 先问，但本人可以答「允许一次」「在这段对话里都允许」或「在这里总是允许」，管理员可以替所有人关上某一种。
- * 它推翻了 #998 只给「允许一次 / 拒绝」的做法。用户定了保留熊宝的底线、不收「默认打开」：
+ * M5: 「默认打开」（OPEN BY DEFAULT）的做法是：发送、删除、分享、发帖、付款先问，但本人可以答「允许一次」
+ * 「在这段对话里都允许」或「在这里总是允许」，管理员可以替所有人关上某一种。用户定了保留熊宝的底线、
+ * 不收「默认打开」：
  * - 删除、对外发送、分享、发帖只能「允许一次」：卡片不提供长期允许，「在这段对话里都允许」「总是允许」
  *   的回答被拒绝，存下的允许和团队的允许规则都打不开它，同一段对话里下一次照样先问；
  * - 付款、改凭据、改安全设置交给本人（`hand_off`），连「允许一次」都没有。
  * 管理员仍然可以把一种动作设得更严（每次都问、交给本人）；设回「打开」也只是回到底线。
- * 文件名沿用上游，便于对照。
+ * 文件名说的是这些动作「默认打开」的那种做法，这里断言的是相反的结果。
  *
- * M5: fork 是多租户的：钩子和用例在平台帧里跑（tests/support/platform-frame），每个人的闸门、回答和收件箱
+ * M5: 本产品是多租户的：钩子和用例在平台帧里跑（tests/support/platform-frame），每个人的闸门、回答和收件箱
  * 在本人的帧里，和真正的运行一样；管理员的角色经受限的角色写入者写入，团队设置和团队规则才认得他。
  */
 
@@ -86,7 +86,7 @@ const tool = (
     url: `composio://${server}`,
     effect: "write",
   },
-  // M5: as fork's `callTool` marks an app's tool call (the floors read app tools by where they came from).
+  // M5: as this product's `callTool` marks an app's tool call (the floors read app tools by where they came from).
   subject: { connector: true },
 });
 
@@ -220,7 +220,7 @@ const HANDED_TO_YOU =
 /** The floor on a send: it asks, and offers Allow once and Deny only. */
 const SEND_FLOOR = { behaviour: "ask", source: "outbound_send" } as const;
 
-describe("发送只能允许一次（上游：Allow for this conversation）", () => {
+describe("发送只能允许一次（不是 Allow for this conversation）", () => {
   test("a send asks, offers no standing answer, and refuses Allow for this conversation", async () => {
     const owner = await person();
     const here = thread();
@@ -283,7 +283,7 @@ describe("发送只能允许一次（上游：Allow for this conversation）", (
   });
 });
 
-describe("发送不能「总是允许」（上游：Always allow here, on a send）", () => {
+describe("发送不能「总是允许」（不是 Always allow here, on a send）", () => {
   test("Always allow is refused, nothing is saved, and the next send asks", async () => {
     const owner = await person();
     const first = await gate(owner, thread(), slackSend("Draft is up."));
@@ -328,7 +328,7 @@ describe("发送不能「总是允许」（上游：Always allow here, on a send
   });
 });
 
-describe("管理员只能把一种动作设得更严（上游：an admin closes a kind）", () => {
+describe("管理员只能把一种动作设得更严（an admin closes a kind）", () => {
   test("ask every time is marked on the floor, hand off goes to the person, and open is the floor again", async () => {
     const owner = await person();
     const here = thread();

@@ -28,7 +28,7 @@ function loopback(address: string) {
  * loopback address, and the request must not have been forwarded. Every check that reads this asks
  * from there: Desktop's native server on 127.0.0.1, the host updater on 127.0.0.1, and the image and
  * Kubernetes updaters from inside the server's container. Anyone else gets a 404, so the exact
- * version, commit and a private fork's repository name are not handed to whoever can reach the port.
+ * version, commit and a private this product's repository name are not handed to whoever can reach the port.
  */
 export function createReleaseStatusRoutes(
   env: NodeJS.ProcessEnv = process.env,

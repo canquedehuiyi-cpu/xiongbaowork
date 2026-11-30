@@ -165,8 +165,8 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   "src/agents/routes.ts": { "adminActAsOwner(": 1, "asAdminPlatform(": 3 },
   "src/agents/wake-up.ts": { 'runAsTenant("platform"': 2 },
   // The fourth is the signed-out /api/capabilities count of identity providers (deployment rows).
-  // The second `asAdminPlatform` is the audit trail's CSV export (upstream #751), read as the list is.
-  // M5: the third and fourth are upstream's admin drafting routes (#1381, #1397–#1399), which
+  // The second `asAdminPlatform` is the audit trail's CSV export, read as the list is.
+  // M5: the third and fourth are the earlier admin drafting routes (#1381, #1397–#1399), which
   // replay a draft over everybody's trail (`adminAuditReader`) and approval requests
   // (`adminApprovals`), only for an administrator holding the capability.
   "src/app.ts": {
@@ -174,7 +174,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
     "asAdminPlatform(": 4,
     'runAsTenant("platform"': 4,
   },
-  // M3: the second is upstream's prune of everybody's check-in ledger and pings (housekeeping).
+  // M3: the second is the earlier prune of everybody's check-in ledger and pings (housekeeping).
   "src/audit-retention.ts": {
     'runAsTenant("platform"': 2,
     "set_config('app.tenant_id', 'platform'": 1,
@@ -219,20 +219,20 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // The third is the background translator (migration 0145): it reads and writes only
   // `text_translations`, a deployment-wide cache with no tenant column and no row security, and
   // touches no tenant's rows. The fourth is the boot refresh of XiongBao's own apps' saved tools
-  // (`refreshOwnListings`, upstream #1130): not awaited, it reads every `mcp_servers` row and rewrites
+  // (`refreshOwnListings`): not awaited, it reads every `mcp_servers` row and rewrites
   // the `mcp_tools` of a Routines, Google Drive or 百度网盘 row whose saved list differs from this
   // build's code, each stamped with its own server's tenant. No request reaches it. The fifth is each
-  // round of the broker relist (`relistOutdatedBrokeredApps`, upstream #1185), started only when
+  // round of the broker relist (`relistOutdatedBrokeredApps`), started only when
   // Composio is configured: it re-lists the Composio apps whose `listing_revision` is behind, through
   // the ordinary `refreshTools`, each app's tools stamped with its own row's tenant. No request
   // reaches it either.
-  // Linked accounts (upstream #763): who an outside account is, which person a code was issued to,
+  // Linked accounts: who an outside account is, which person a code was issued to,
   // cancelling an exposed code — each about a sender nobody knows yet — and clearing codes a day
   // dead. Every other write runs as the person the row belongs to.
   "src/identity/store.ts": { 'runAsTenant("platform"': 4 },
   // Learning's container assignment is the deployment's (start, the nudge on read, Admin's check),
   // and the GitHub callback's "is this person still active" reads the deployment's people table.
-  // M3: upstream's wiring adds "who is this" reads, each commented where it is made: the session,
+  // M3: the earlier wiring adds "who is this" reads, each commented where it is made: the session,
   // roles and Entra token of a request not yet framed, a Bot's isolation switch and owner for its
   // computer seat, people's names for the admin computer list, the boot-time model check; and the
   // background translator of `text_translations` (no tenant column). Task 14 removed seven with
@@ -243,7 +243,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // The three `runAsTenant("platform")` are that translator and, from main, the boot refresh of
   // XiongBao's own apps' saved tools (`refreshOwnListings`) and the broker relist rounds
   // (`relistOutdatedBrokeredApps`), described above.
-  // M5: one `asPlatform` is `adminRead`, the reads behind upstream's admin drafting
+  // M5: one `asPlatform` is `adminRead`, the reads behind the earlier admin drafting
   // routes (audit questions, what-if, grant decisions), taken only while the capability is held.
   "src/index.ts": { 'runAsTenant("platform"': 3, "asPlatform(": 10 },
   "src/memory/ingestion.ts": { 'runAsTenant("platform"': 2 },
@@ -264,7 +264,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // Install listings (admin-only), and `removeServer`'s reach over every person's rows tied to one
   // team server (their tokens, brokered connections and grants for it), after `requireServerWriter`
   // has checked the admin capability (P21). The fourth is reachable from a member's request on
-  // purpose: `discoverToolsOnConnect` (upstream #1073), from the OAuth callback once the sealed
+  // purpose: `discoverToolsOnConnect`, from the OAuth callback once the sealed
   // state's person has been checked and their connection recorded. It refuses unless the frame is
   // that person's own, and acts only when the app holds no tools at all. The row is resolved, the
   // person's token exchanged and the vendor asked in the PERSON's frame, so P10 still applies there,
@@ -272,7 +272,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // lands in `lastError`). Only the writes after the listing (the server's `team` tool rows, its
   // status columns and the audit rows) run as `platform`.
   "src/plugins/store.ts": { 'runAsTenant("platform"': 4 },
-  // M3: upstream's engine asks as `platform` what is unoffered, whom to ping, what is stale and
+  // M3: the earlier engine asks as `platform` what is unoffered, whom to ping, what is stale and
   // what is due; each setting then runs in the tenant stamped on its own row.
   "src/proactive/engine.ts": { 'runAsTenant("platform"': 5 },
   // L1: the local learning sweep asks as `platform` which people have had conversations lately and

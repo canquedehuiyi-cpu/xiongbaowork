@@ -22,7 +22,7 @@ import { removePeople, seedPeople } from "./support/people";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 上游 #927 在 fork store 里的样子：单用户安装那个人的每一次厂商调用都以这台安装自己的名字发出，本地的
+ * 单用户安装在 store 里的身份：单用户安装那个人的每一次厂商调用都以这台安装自己的名字发出，本地的
  * 行、授予和审计仍在 `dev-local-user` 名下。
  *
  * 为什么逐条钉住：厂商按发来的用户 id 分开账号，漏掉任何一条路径（确认、调用、探测、逐个列账号、断开），

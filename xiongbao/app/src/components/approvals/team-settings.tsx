@@ -51,7 +51,7 @@ import { HOST_LABELS, LabelSelect, RuleForm, RuleRow } from "./rules";
 /**
  * The kinds of action Bots ask about by name, in the order members meet them.
  *
- * 本部署的审批底线（#398）不随上游 #1394 打开：删除、对外发送、分享、公开发布每次都问，只能「允许
+ * 本部署的审批底线（#398）不打开：删除、对外发送、分享、公开发布每次都问，只能「允许
  * 一次」；付款、改凭据、改安全设置总是交给成员本人（`handedOff`）。管理员的设置只能让它更严
  * （server/src/approvals/policy.ts 的 `closedKind`），所以交给本人的三类没有可选项。
  */
@@ -295,7 +295,7 @@ function TeamApprovalRows() {
           </ItemActions>
         </Item>
         <Separator />
-        {/* fork 的团队开关（SEC1 D10），服务端仍收 `enforceDangerousCommands`；上游这页没有它。 */}
+        {/* 本产品的团队开关（SEC1 D10），服务端仍收 `enforceDangerousCommands`。 */}
         <Item size="sm">
           <ItemMedia variant="icon">
             <IconShieldExclamation />

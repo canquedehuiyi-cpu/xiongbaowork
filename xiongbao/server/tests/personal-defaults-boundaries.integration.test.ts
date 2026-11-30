@@ -44,7 +44,7 @@ import { seedAdministrator } from "./support/admin-request";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 个人版的默认在 fork 自己的功能上停在哪里：
+ * 个人版的默认在 自己的功能上停在哪里：
  *
  * - 分身（`avatar-<人>`）不是普通员工。它的连接器来源只写那个连接器的只读工具，移除来源就收回
  *   （`avatar-sources.ts`）。个人默认若把每个应用的全部工具给它，来源就失去意义，移除的也会在下一次运行时

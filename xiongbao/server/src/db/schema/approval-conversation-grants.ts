@@ -6,7 +6,7 @@ import { users } from "./core";
 import { tenantId } from "./tenant";
 
 /*
- * 「在这段对话里都允许」（上游 #1394，恢复层迁移 0177）。
+ * 「在这段对话里都允许」（恢复层迁移 0177）。
  *
  * 单独成文件，不放进 approvals.ts：那份 schema 被恢复测试按字节冻结
  * （tests/recovery-ap2-parent-schema-reconcile.test.ts、tests/recovery-approval-exact-input-objects.test.ts），

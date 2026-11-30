@@ -101,7 +101,7 @@ export function IdentityConnectionPage({
 }
 
 /**
- * The app of the same name, where one is enabled: a brokered GitHub app, or this fork's catalogue
+ * The app of the same name, where one is enabled: a brokered GitHub app, or this product's catalogue
  * `github` / `slack` app reached as the person asking. It is a separate connection — tools that read
  * (and for a brokered GitHub, change) things as you — and this page is the way to it from the
  * account link.

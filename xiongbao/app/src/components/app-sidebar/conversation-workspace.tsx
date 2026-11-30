@@ -458,7 +458,7 @@ function WorkspaceHeader({
  * employee — its avatar, name and 「管理」 link (its page, `/bots/$agentId`), a 「对话任务 | 自动任务」
  * switch, a count with 「+ 新建」, and the list.
  *
- * 熊宝 v0.2.7 的中间栏，#452 换成上游结构时去掉了，用户要回来。上游的侧栏「会话」列表照旧在：这一栏只是
+ * 熊宝 v0.2.7 的中间栏，#452 换成新结构时去掉了，用户要回来。侧栏的「会话」列表照旧在：这一栏只是
  * 「这位员工」的那一份，再加上它自己在做的自动任务。由 `_app.tsx` 作为外壳的 `secondary` 传进来（设置页传
  * 的是自己的导航，所以那里没有它）；窄屏（< md）不画，手机上从侧栏「员工」进同样的会话。
  *

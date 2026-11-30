@@ -24,7 +24,7 @@ import { settleReactWork } from "./settle-react-work";
 /**
  * The Bots roster: one list of every Bot a person can reach, replacing the Bots, Agents and Team
  * Bots screens. 熊宝（M5b）：中文分区名，名单默认画成员工墙的卡片；这里多数用例画列表（`view: "list"`），
- * 和上游一样一行一位员工。 The harness is this repository's: `GlobalRegistrator` around the file, `cleanup`
+ * 一行一位员工。 The harness is this repository's: `GlobalRegistrator` around the file, `cleanup`
  * after each test, a `QueryClient` per test with `retry: false`, and `fetch` stubbed per test.
  */
 
@@ -81,7 +81,7 @@ function serving(
     if (url === "/api/proactive/suggestions")
       return Response.json({ suggestions: [] });
     if (url === "/api/tasks") return Response.json({ tasks: [] });
-    // 熊宝的任务读取在 `/api/bot-tasks`（上游是 `/api/tasks`，熊宝那里是任务看板）。
+    // 熊宝的任务读取在 `/api/bot-tasks`（`/api/tasks` 是任务看板）。
     if (url === "/api/bot-tasks") return Response.json({ tasks: [] });
     if (url.startsWith("/api/channels"))
       return Response.json({ channels: [], nextCursor: null });

@@ -66,7 +66,7 @@ const pluginStore = createPluginStore({
 /**
  * Routines, added and given to `bots` as boot gives it to every Bot.
  *
- * M3: upstream does this with `ensureAlwaysOnApp` from `plugins/personal-defaults`, which this fork
+ * M3: no `ensureAlwaysOnApp` from `plugins/personal-defaults` here, which this product
  * does not take. The same three steps by hand: add the catalogue app once, list its tools, and
  * grant every one of them to each Bot.
  */

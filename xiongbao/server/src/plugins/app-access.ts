@@ -3,7 +3,7 @@ import type { CatalogueEntry } from "./catalogue";
 import { accountFor, brokeredProvenance } from "./shared-accounts";
 
 /**
- * 一个人能不能通过一位员工用一个应用；不能的话，下一步是什么、归谁（上游 `app-access.ts`，按 fork 改写）。
+ * 一个人能不能通过一位员工用一个应用；不能的话，下一步是什么、归谁（`app-access.ts`）。
  *
  * 为什么是一个答案：每个事实本来各有出处——应用行在 `mcp_servers`，broker 有没有配置是环境里的一个 key，
  * 员工持有什么是 `plugin_grants`，个人连接在 `composio_connections` / `mcp_user_credentials`，Shared 应用
@@ -12,11 +12,11 @@ import { accountFor, brokeredProvenance } from "./shared-accounts";
  *
  * 这里不问 vendor。「已连接」是这个部署最后一次记下的：连接或重新检查写的 `verified` / `probe` 列。
  *
- * 与上游的差异（都写在报告里）：
+ * 要点（都写在报告里）：
  * - 谁的账号用 X1 的 `accountFor`（`shared-accounts.ts`）判定，不另写一份。账号模式没人决定（NULL）的
  *   broker 行，调用会被拒绝，所以这里读作停用（`scheme_unreadable`）而不是猜成个人账号。
  * - broker 应用是 Composio 或 Arcade 的（X5），`AppProvider` 说的是这个应用自己的提供商。
- * - `connect_shared` 不建申请：fork 的申请表只收 enable 与 grant（0153 的 CHECK，fork 测试钉住）。
+ * - `connect_shared` 不建申请：本产品的申请表只收 enable 与 grant（0153 的 CHECK，测试钉住）。
  * - 主人自己给员工应用（`owner_grantable`、`ownerGrants`）属于 X3；X2 里 `mayGiveOwn` 恒为 false，
  *   `ownerGrants` 列也还不存在，所以只给出按账号的默认值。
  */
@@ -42,13 +42,13 @@ export const APP_ACCESS_STATES = [
 
 export type AppAccessState = (typeof APP_ACCESS_STATES)[number];
 
-/** 请管理员做的事。fork 的申请表只收前两种；`connect_shared` 保留在类型里，好让前端的类型对得上。 */
+/** 请管理员做的事。本产品的申请表只收前两种；`connect_shared` 保留在类型里，好让前端的类型对得上。 */
 export type AppAccessRequestKind = "enable" | "grant" | "connect_shared";
 
 /**
  * 每个状态要建哪种申请，下一步归本人的为 null。是一张表而不是分支，新加的状态编译器会再问一次。
  *
- * fork 差异：`shared_not_connected` 为 null（见文件头）。
+ * 差异：`shared_not_connected` 为 null（见文件头）。
  */
 export const REQUEST_KIND_FOR: Record<
   AppAccessState,
@@ -73,7 +73,7 @@ export type AppAccount = "personal" | "shared" | "deployment";
 /** 账号怎么连接：部署自己的 OAuth、broker 的同意页、broker 的密钥表单，或没有可连的。 */
 export type AppConnect = "oauth" | "consent" | "key" | null;
 
-/** 应用从哪来。fork 只有 Composio 一个 broker。 */
+/** 应用从哪来。只有 Composio 一个 broker。 */
 export type AppProvider = "composio" | "arcade" | "catalogue" | "custom";
 
 /** 部署这一侧缺什么，任何人都还用不了；见 {@link unavailableReason}。 */
@@ -84,7 +84,7 @@ export type Unavailable =
   | "oauth_client_missing"
   | "token_missing";
 
-/** 员工页和对话卡片画的一个应用。字段与上游一致，前端直接接。 */
+/** 员工页和对话卡片画的一个应用。字段，前端直接接。 */
 export type AppAccess = {
   /** 应用的键：授予 ref 的前缀（目录键，或没有目录键时是行自己的 id）。申请就按它记。 */
   key: string;
@@ -210,7 +210,7 @@ export function unavailableReason(facts: AppAccessFacts): Unavailable | null {
     if (!facts.composioConfigured) return "composio_unconfigured";
     if (schemeKind(facts.authScheme) === "unreadable")
       return "scheme_unreadable";
-    // fork：账号模式没人决定的行，调用一律被拒（X1 `accountFor` 的 ambiguous），这里不说成可用。
+    // 本产品：账号模式没人决定的行，调用一律被拒（X1 `accountFor` 的 ambiguous），这里不说成可用。
     if (brokeredAnswer(facts).kind === "ambiguous") return "scheme_unreadable";
     return null;
   }

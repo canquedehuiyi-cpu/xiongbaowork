@@ -44,7 +44,7 @@ const PRODUCT = appConfig.brand.productName;
  */
 const STEP_NUMBER = {
   welcome: 1,
-  // 2 was upstream's Book a demo, which this deployment leaves out; the number stays unused.
+  // 2 was the earlier Book a demo, which this deployment leaves out; the number stays unused.
   name: 3,
   sources: 4,
 } as const;
@@ -89,8 +89,8 @@ export const Route = createFileRoute("/_authed/onboarding")({
 
 /*
  * THREE CLICKS AT MOST INTO THE APP, plus this deployment's own step. Welcome, then where the
- * person's 分身 finds their material (story F1, skippable), then the name. Upstream's Book a demo
- * step (an upstream sales calendar for somebody trying the app alone) is left out. Everything else
+ * person's 分身 finds their material (story F1, skippable), then the name. The earlier Book a demo
+ * step (a sales calendar for somebody trying the app alone) is left out. Everything else
  * waits for the app: apps are connected when a Bot needs one, and notifications are offered once
  * the first task has started (`NotifyPrompt`), when what they are for is plain.
  */
@@ -350,7 +350,7 @@ function RouteComponent() {
       primaryDone: finished,
       primaryPending: complete.isPending,
       // A step's own primary decides whether it moves on (it is handed the finish); a step without
-      // one finishes. No step here has its own today; upstream's Book a demo step was one.
+      // one finishes. No step here has its own today; the earlier Book a demo step was one.
       onPrimary: step.onPrimary ? () => step.onPrimary?.(out) : out,
       secondary: step.secondary
         ? { label: step.secondary.label, onClick: out }

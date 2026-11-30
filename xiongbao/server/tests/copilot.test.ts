@@ -411,7 +411,7 @@ describe("registered Copilot agents", () => {
     );
     // 用户 2026-11-20 批准：瘦身默认开，这几段钉瘦身后的原文；关着时的原文见文件末尾的 off 对照。
     expect(sectionOf(prompt, "how_to_work")).toBe(SLIM_HOW_TO_WORK);
-    // M5: this fork's floors, worded for a run without a connected-app tool, then the closed test.
+    // M5: This product's floors, worded for a run without a connected-app tool, then the closed test.
     // 用户 2026-11-21 批准：瘦身默认开，提问段用短写法（网页按钮的批准规则一字不动，后面的「何时才问」压短）。
     expect(sectionOf(prompt, "asking")).toBe(
       slimAskingGuidance({ apps: false, web: true }),
@@ -1272,7 +1272,7 @@ describe("what a Bot is told it holds", () => {
     );
   });
 
-  // M3: the show_app_access card (owner app grants / app access) is not adopted in this fork, so the
+  // M3: the show_app_access card (owner app grants / app access) is not adopted in this product, so the
   // three cases on what a Bot holding the card is told are not here.
 
   test("a Bot not offered the card is still told to name the administrator, as before", () => {
@@ -1314,13 +1314,13 @@ describe("what a Bot is told it holds", () => {
 });
 
 /*
- * M3: upstream's "which apps a Bot is told it can use" and "where each app stands, as the Bot's page
+ * M3: the earlier "which apps a Bot is told it can use" and "where each app stands, as the Bot's page
  * says it" are not carried: they test `builtInAgentConfiguration`'s `apps` argument (`BotApp`,
  * `grantedToolGuidance`), which this tree does not take; see the M3 note on that signature.
  */
-// M5: 留给 X 系列（应用状态 BotApp / account 模式）：上游 "which apps a Bot is told it can use" 和
+// M5: 留给 X 系列（应用状态 BotApp / account 模式）："which apps a Bot is told it can use" 和
 // "where each app stands, as the Bot's page says it" 两组测试依赖 `builtInAgentConfiguration` 的 `apps` 参数和
-// `grantedToolGuidance` 的应用状态参数，fork 的 plugins/tools.ts 还没有（见 copilot.ts 里的 M3 说明）。
+// `grantedToolGuidance` 的应用状态参数，本产品的 plugins/tools.ts 还没有（见 copilot.ts 里的 M3 说明）。
 
 /**
  * Whether the browser leaves searching to a search tool, decided by what this run holds.
@@ -1959,7 +1959,7 @@ describe("when a Bot gives work to subagents", () => {
     expect(prompt.split(SLIM_HOW_TO_WORK)).toHaveLength(2);
     expect(prompt).toStartWith("<identity>\nYou are Risk, Risk & Compliance.");
     // On XiongBao's runner every tool it holds is XiongBao's, so it is told XiongBao asks for all of them,
-    // in this fork's words for its floors (M5).
+    // in this product's words for its floors (M5).
     expect(sectionOf(prompt, "asking")).toBe(
       slimAskingGuidance({ apps: false, web: true }),
     );
@@ -2261,7 +2261,7 @@ describe("a person's standing instructions", () => {
         "handing_over",
         "model_and_date",
       ]);
-      // M5: the asking section in this fork's words for its floors, as before.
+      // M5: the asking section in this product's words for its floors, as before.
       expect(sectionOf(prompt, "asking")).toBe(
         slimAskingGuidance({ apps: false, web: true }),
       );

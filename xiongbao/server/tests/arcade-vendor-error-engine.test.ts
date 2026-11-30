@@ -182,7 +182,7 @@ describe("a refusal from Arcade is an Error this deployment wrote", () => {
       // 2. NOTHING THE VENDOR WROTE, at any depth a reader can reach.
       expect(asLogged(thrown)).not.toContain(BEARER);
       expect(asLogged(thrown)).not.toContain(VENDOR_PROSE);
-      // 自身的每一个可枚举字段，在每一层（fork 的断言形状门禁不收 `Object.keys` 作 replacer）。
+      // 自身的每一个可枚举字段，在每一层（本产品的断言形状门禁不收 `Object.keys` 作 replacer）。
       expect(JSON.stringify({ ...(thrown as object) })).not.toContain(
         "SECRET-BEARER",
       );

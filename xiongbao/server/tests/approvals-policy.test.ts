@@ -326,7 +326,7 @@ describe("built-in safety requirements", () => {
       reason: DESTRUCTIVE_TOOL_REASON,
       behaviour: "ask",
     });
-    // Before any rule: an allow rule, the person's or the team's, doesn't answer it. M3: the fork
+    // Before any rule: an allow rule, the person's or the team's, doesn't answer it. M3: This product
     // files it under its delete floor, which offers "allow once" only.
     expect(
       await decideAction({
@@ -339,7 +339,7 @@ describe("built-in safety requirements", () => {
     // The same tool unmarked is an ordinary change.
     const { destructive: _marked, ...unmarked } = destructive;
     expect(safetyRequirement(unmarked)).toBeUndefined();
-    // M3: upstream never asks about a read here; the fork's delete floor does when the app marks the
+    // M3: the delete floor asks about a read here when the app marks the
     // tool destructive, because its read lists are not complete (`destructiveFloor`). Stricter.
     expect(safetyRequirement({ ...destructive, effect: "read" })?.id).toBe(
       "destructive_tool",
@@ -2727,7 +2727,7 @@ describe("SEC1: disabled tools are not offered to the model (D4)", () => {
 });
 
 /*
- * 删除、归档，以及应用标记为破坏性的工具：一律先问，且只给「允许一次 / 拒绝」（上游 I 包按 fork 的
+ * 删除、归档，以及应用标记为破坏性的工具：一律先问，且只给「允许一次 / 拒绝」（按本产品的
  * 决策顺序重写）。这条底线排在 SEC1 已有的底线之后，任何规则或偏好都不能把它降为 allow。
  */
 describe("destructive tools always ask, once at a time", () => {
@@ -3316,11 +3316,11 @@ describe("outbound sends always ask, once at a time", () => {
 });
 
 /*
- * 上游审批底线补齐（阶段 2b）：对照上游 #904、#930、#998、#1015、#1109、#1175、#1179、#1187，
- * 按 fork 的决策顺序移植。新增的底线都只给「允许一次 / 拒绝」，规则设为「总是允许」也照样问；
+ * 审批底线补齐（阶段 2b），
+ * 按本产品的决策顺序。新增的底线都只给「允许一次 / 拒绝」，规则设为「总是允许」也照样问；
  * 应用工具一侧只认 `subject.connector`。
  */
-describe("upstream floors: app tools", () => {
+describe("floors: app tools", () => {
   const connector = (
     toolRef: string,
     args: unknown = { id: "51" },
@@ -3575,7 +3575,7 @@ describe("upstream floors: app tools", () => {
     expect(
       shopify("SHOPIFY_UPDATE_ORDER", { id: 123, note: "gift wrap" }),
     ).toBeUndefined();
-    // 留空的字段不是发出去的参数（上游 #930）。
+    // 留空的字段不是发出去的参数。
     expect(
       shopify("SHOPIFY_UPDATE_ORDER", {
         id: 123,
@@ -3755,10 +3755,10 @@ describe("upstream floors: app tools", () => {
 });
 
 /*
- * 上游审批底线补齐（阶段 2b），电脑工具一侧：网页上的按钮、键盘发送、输入框。按 fork 现有的电脑
+ * 审批底线补齐（阶段 2b），电脑工具一侧：网页上的按钮、键盘发送、输入框。按现有的电脑
  * 工具审批路径：网关给审批门的 `target`（页面地址、元素）和调用处的 `subject.key`。
  */
-describe("upstream floors: computer tools", () => {
+describe("floors: computer tools", () => {
   const allowAll = {
     personal: [rule("allow", { toolRef: "*" })],
     team: [team("allow", { toolRef: "*" })],
@@ -4031,7 +4031,7 @@ describe("upstream floors: computer tools", () => {
         Response.json({ ok: true })) as unknown as typeof fetch,
     });
     await gateway.key(botSeat("bot"), { id: "owner" }, { key: "Meta+Enter" });
-    // M3: the fork's typing names its field (`ActionTarget`); no snapshot is stored, so the gate
+    // M3: This product's typing names its field (`ActionTarget`); no snapshot is stored, so the gate
     // judges the key alone.
     await gateway.type(
       botSeat("bot"),
@@ -4055,7 +4055,7 @@ describe("upstream floors: computer tools", () => {
  * #398 安全评审的修复（I1–I4、M1、M3、M4、M5）：键盘写法、页面级按键、在按钮上按键、中文按钮和
  * 输入框，以及几处收窄的边界。都在「全部总是允许」之上跑。
  */
-describe("upstream floors: the cases the first port missed", () => {
+describe("floors: the cases the first pass missed", () => {
   const allowAll = {
     personal: [rule("allow", { toolRef: "*" })],
     team: [team("allow", { toolRef: "*" })],
@@ -4385,11 +4385,11 @@ describe("upstream floors: the cases the first port missed", () => {
 });
 
 /*
- * M5（上游 #1394、#1397）：「在这段对话里都允许」、按种类的管理员设置和自动审核指引都收进来，但本部署
- * 的审批底线（#398）不随上游打开：删除、对外发送、分享、公开发布仍只给「允许一次」，付款、改凭据、改
+ * M5：「在这段对话里都允许」、按种类的管理员设置和自动审核指引都收进来，但本部署
+ * 的审批底线（#398）不打开：删除、对外发送、分享、公开发布仍只给「允许一次」，付款、改凭据、改
  * 安全设置仍交给本人，审查认出的安全类别仍交给本人。
  */
-describe("M5: upstream's conversation answers and kinds, under this deployment's floors", () => {
+describe("M5: the earlier conversation answers and kinds, under this deployment's floors", () => {
   const grant = (
     over: Partial<ApprovalConversationGrant> = {},
   ): ApprovalConversationGrant => ({
@@ -4581,7 +4581,7 @@ describe("M5: upstream's conversation answers and kinds, under this deployment's
     ).not.toContain("ADMIN GUIDANCE");
   });
 
-  test("strictestRule takes the owner's rules or, as upstream calls it, the options fourth", () => {
+  test("strictestRule takes the owner's rules or, the options fourth", () => {
     expect(
       strictestRule(candidate(), [], [], { conversation: [grant()] })?.layer,
     ).toBe("conversation");

@@ -48,14 +48,13 @@ import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
  * 管理员在给出一个 Shared 应用的动作、或把应用切到 Shared 的同一步里，定下谁可以经这位员工用团队账号
- * （上游 `shared-brokered-routes.test.ts` 的「granting a shared app's action」与「PUT /servers/:id/account-mode」，
- * 按 fork 接口改写）。
+ * （「granting a shared app's action」与「PUT /servers/:id/account-mode」）。
  *
  * - `POST /grants` 带 `approval`：随授予记下这条批准。读不懂的批准整次拒绝，什么都不写。
  * - `PUT /servers/:id/account-mode` 的预览里有 `bots`：持有这个应用的每位员工和它此刻的开放范围；确认时带
  *   `approvals`（按员工 id），切换成功后为点到的员工记下批准，答复里的 `approved` 说记下了哪几位。
  *
- * fork 留着自己更严的那条线：没带批准，就不记批准，团队账号对这位员工的每一次调用照旧拒绝（上游在没带时
+ * 更严的那条线：没带批准，就不记批准，团队账号对这位员工的每一次调用照旧拒绝（不会在没带时
  * 会按员工此刻的开放范围自动批准）。
  *
  * 批准只由持有管理员能力的请求记，记在员工主人名下（经 `asBotOwner`）；员工的主人自助安装时送来的批准不

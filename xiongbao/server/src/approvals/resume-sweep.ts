@@ -77,7 +77,7 @@ export type ResumablePipeline = {
  * tenant on it; the payload's owner may only agree. A row stamped as nobody's, or naming somebody
  * else, is ended here and never runs. Everything the item does runs in that tenant's frame.
  *
- * The fork's additions, each optional: a crew's step parked on the approval is carried on by the
+ * This product's additions, each optional: a crew's step parked on the approval is carried on by the
  * pipeline (`pipeline`), and an automation firing that stopped for it is settled (`automations`).
  */
 export function createApprovalResumeTick(deps: {

@@ -73,7 +73,7 @@ import {
   type PolicyContext,
   type PolicyDecision,
 } from "./computer/policy";
-// M5: fork 没有采用插件拆分，这两个在 plugins/store.ts。
+// M5: 本产品没有采用插件拆分，这两个在 plugins/store.ts。
 import { appCallPolicyContext, type PluginDecision } from "./plugins/store";
 
 /** Where the deciders read this XiongBao's settings from: the same stores the live path reads. */
@@ -161,8 +161,8 @@ const ORDER: Record<"app" | "computer", WhatIfLayerId[]> = {
 };
 
 /**
- * The kind of action a safety requirement is about. The fork's requirement ids name where the floor came
- * from (`destructive_tool`, `outbound_send`, …); upstream's kinds name the action (`deleting`, `sending`, …).
+ * The kind of action a safety requirement is about. This product's requirement ids name where the floor came
+ * from (`destructive_tool`, `outbound_send`, …); the earlier kinds name the action (`deleting`, `sending`, …).
  */
 function safetyKind(id: string): ActionKind {
   return (
@@ -421,7 +421,7 @@ async function approvalLayers(
    * it to ask every time or to leave it to the person. So this layer is read from what the gate did.
    */
   /*
-   * M5: whether the safety floor settled it. Upstream's open-by-default kinds answer with `safety`;
+   * M5: whether the safety floor settled it. The earlier open-by-default kinds answer with `safety`;
    * in this XiongBao deleting, sending, sharing and posting are a floor that only offers Allow once
    * (the user's decision, #398), and the gate answers with that floor's own source
    * (`outbound_send`, …), whatever a rule or a saved allow says.
@@ -767,7 +767,7 @@ export async function checkAction(
           scope: server,
           args: {},
           ...(facts.destructive ? { destructive: true as const } : {}),
-          // M5: as fork's `callTool` marks it, so the floors that read app tools by where they came
+          // M5: as this product's `callTool` marks it, so the floors that read app tools by where they came
           // from (outbound send, share, publish, delete) see this as the app call it would be.
           subject: { connector: true },
         },

@@ -32,7 +32,7 @@ import { settleReactWork } from "./settle-react-work";
 /*
  * Your connected accounts, under Settings → 已连接的账号.
  *
- * Upstream moved these to a Connections page with a personal edition that turns apps on from the
+ * These moved to a Connections page with a personal edition that turns apps on from the
  * same list. This deployment has no personal edition and keeps the page under Settings, so what is
  * checked here is what the team edition kept: only the apps an admin turned on are listed, as your
  * accounts, and an app's own page is only your account, with nothing to turn the app on or off.

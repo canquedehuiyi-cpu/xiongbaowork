@@ -72,7 +72,7 @@ import {
  * The model is the only fake: `@copilotkit/aimock`, answering the built-in Bot's own requests the
  * way a model would, and recording what it was offered.
  *
- * Fork (G01): the harness runs as `platform`. The catalogue (servers, their tools, the deployment's
+ * G01: the harness runs as `platform`. The catalogue (servers, their tools, the deployment's
  * OAuth client) is `system`'s; the person's Bots, connections, grants and settings are written in
  * their own frame, and what the person does (a chat turn, Run now) runs there too. The sweep frames
  * itself, as it does from its timer.
@@ -101,8 +101,8 @@ const channelOf = (bot: string) => `${bot}-channel`;
 /** Notion: the person's own grant, an MCP server, and the tools as a refresh records them. */
 const NOTION = "notion";
 /*
- * M3: a name on Notion's reviewed read list. Upstream's `notion-digest-<suite>` carried only the
- * vendor's readOnlyHint; in this fork a catalogue entry with a reviewed list is judged by that list
+ * M3: a name on Notion's reviewed read list. The earlier `notion-digest-<suite>` carried only the
+ * vendor's readOnlyHint; in this product a catalogue entry with a reviewed list is judged by that list
  * (integration branch #406), so a vendor read that is not on it is a write in chat and is never a
  * check-in read. The tool is still labelled read below, as a refresh records it.
  */
@@ -453,7 +453,7 @@ const fixtures = (() => {
         }),
       );
 
-      // M3: upstream's Tasks at Arcade is gone here: this fork does not take Arcade.
+      // M3: the earlier Tasks at Arcade is gone here: This product does not take Arcade.
 
       // Web search on the deployment's own key: a reviewed read, and nobody's own account.
       await server({
@@ -584,7 +584,7 @@ const runner: RunnerLike = {
 };
 
 function deployment(pluginStore: ReturnType<typeof pluginStoreFor>) {
-  // M3: as index.ts wires it (`checkInCatalogue`) until the plugins session brings upstream's
+  // M3: as index.ts wires it (`checkInCatalogue`) until the plugins session brings the
   // `ownCredential`, `labelledRead` and `ownConnections`: a server is the person's own where they hold
   // a connection to it, and a tool reads where it is recorded as a read and not destructive.
   const scope = createCheckInScope({
@@ -767,7 +767,7 @@ describe("a check-in reads what the person connected, through the tools that say
       reads: 1,
     });
 
-    // M3: in this fork the vendor's own read label is the recorded `effect` (no separate
+    // M3: in this product the vendor's own read label is the recorded `effect` (no separate
     // `labelledRead`), and chat reads it as the read it says it is, as it did before; what this test
     // is about holds the same way: a check-in reads only a read something vouches for (`checkInRead`).
     const listed = (await plugins.listServers()).find(
@@ -818,10 +818,10 @@ describe("a check-in reads what the person connected, through the tools that say
     );
     expect(asked).toEqual([]);
 
-    // M3: upstream's "reached any other way, the dispatcher refuses a check-in's call there too" is
+    // M3: the earlier "reached any other way, the dispatcher refuses a check-in's call there too" is
     // not kept: the plugin store refuses a check-in's call by the tool's label
-    // (`check_in_not_a_read`), and whose account a server runs on is upstream's `ownCredential`,
-    // which this fork does not have. A check-in is only ever offered the person's own connections
+    // (`check_in_not_a_read`), and whose account a server runs on is the earlier `ownCredential`,
+    // which this product does not have. A check-in is only ever offered the person's own connections
     // (`proactive/scope.ts`), at load, before each call and at the remote callback door.
   });
 
@@ -874,7 +874,7 @@ describe("a check-in reads what the person connected, through the tools that say
   });
 
   // M3: "an Arcade app the person connected is read through its read-only label, and its other
-  // tools are not offered" is upstream's Arcade deployment, which this fork does not take.
+  // tools are not offered" is the earlier Arcade deployment, which this product does not take.
 });
 
 describe("the memory tools' own id", () => {

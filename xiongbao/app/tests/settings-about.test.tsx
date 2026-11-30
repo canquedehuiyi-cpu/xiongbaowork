@@ -49,7 +49,7 @@ function open() {
   return render(<RouterProvider router={router as never} />);
 }
 
-test("关于页写明公司名，不带上游仓库链接，也没有单独的基础代码标题", async () => {
+test("关于页写明公司名，不带外部仓库链接，也没有单独的基础代码标题", async () => {
   const view = open();
   await view.findByText("left-pad");
   expect(view.container.textContent).toContain(

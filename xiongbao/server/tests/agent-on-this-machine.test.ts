@@ -37,7 +37,7 @@ import { testEnvironment } from "./support/environment";
 
 const SETTING = "XIONGBAO_THIS_MACHINE_HOST";
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so the runs here go through it.
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -203,7 +203,7 @@ async function testConnection(
     undefined,
     undefined,
     undefined,
-    // M3: the fork's createAgentRoutes takes a quota service after the managed endpoint.
+    // M3: This product's createAgentRoutes takes a quota service after the managed endpoint.
     undefined,
     config.thisMachineHost
       ? { thisMachineHost: config.thisMachineHost }
@@ -268,7 +268,7 @@ describe("testing an agent on the person's own machine", () => {
       `http://127.0.0.1:${agent.port}/ag-ui`,
     );
     expect(moved.ok).toBe(false);
-    // The fork's sentence for it, in Chinese: an employee's service may not live there.
+    // This product's sentence for it, in Chinese: an employee's service may not live there.
     expect(moved.reason).toContain("这里不能放员工的服务");
     expect(hosts).toEqual([]);
   });
@@ -323,7 +323,7 @@ describe("running a Bot whose agent is on the person's own machine", () => {
       }),
     );
     expect(response.status).toBe(200);
-    // M3: the fork's local runner streams the run back on the response itself, so reading it to
+    // M3: This product's local runner streams the run back on the response itself, so reading it to
     // the end is the run.
     expect(await response.text()).toContain("RUN_FINISHED");
   }

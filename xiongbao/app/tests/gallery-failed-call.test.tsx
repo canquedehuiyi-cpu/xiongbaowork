@@ -275,9 +275,9 @@ test("a failure has the card's frame, not a refusal's", async () => {
 });
 
 /*
- * 以下是 fork 原有的单元用例：直接测 galleryCallFailure 与 FailedCard。
+ * 以下是 原有的单元用例：直接测 galleryCallFailure 与 FailedCard。
  *
- * gallery 调用结束了却没有可画的内容（上游 #1132）：Claude Code 因为参数不是合法 JSON 拒绝了调用，
+ * gallery 调用结束了却没有可画的内容：Claude Code 因为参数不是合法 JSON 拒绝了调用，
  * 结果就是那条错误，卡片却一直「正在等待完整的表格数据…」，重新打开对话也一样。
  * 结束了的失败调用改画成「没能显示」加一句原因。
  */

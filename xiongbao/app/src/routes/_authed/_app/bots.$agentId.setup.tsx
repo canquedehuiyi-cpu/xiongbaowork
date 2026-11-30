@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authed/_app/bots/$agentId/setup")({
 });
 
 /**
- * 员工的「设置」：上游的身份、可见性、独立运行和运行方式（`SetupSections`），熊宝的当前项目，再加上原来的装配页
+ * 员工的「设置」：身份、可见性、独立运行和运行方式（`SetupSections`），熊宝的当前项目，再加上原来的装配页
  * （`/assemble/$agentId` 重定向到这里）：模型、人设、技能、可自助安装的工具、连接器和知识库。
  *
  * 外部员工（外部员工 Task 11）在自己的工作文件夹里干活，没有「当前项目」；「运行方式」写它在哪台电脑上、用的是

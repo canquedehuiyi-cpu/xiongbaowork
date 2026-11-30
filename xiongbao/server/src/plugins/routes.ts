@@ -213,7 +213,7 @@ function brokerRefusal(
  * The broker's name, in whatever case a sentence spells it.
  *
  * A person connects their work apps through 熊宝 and is never told which company sits behind it
- * (upstream #1223). Most of the broker layer's sentences were written for an operator who can open
+ *. Most of the broker layer's sentences were written for an operator who can open
  * that company's dashboard, so they name it. Case-insensitive, so `composio://linear` is caught as
  * well as "Composio"; `COMPOSIO_API_KEY` is left alone by the word boundary (the underscore is part
  * of the word), because that is the setting an admin sets and naming it is how a person knows what
@@ -427,7 +427,7 @@ export function createPluginRoutes(
   const routes = new Hono<{ Variables: AppVariables }>();
   /** broker 应用的 url 说的是哪个应用，按活动提供商的解析器（X5；Composio 时与以前一样）。 */
   /*
-   * 没有接上 broker 时按 store 的提供商读（上游 #1017）：store 是按「这个部署的行属于谁」建的，所以撤掉
+   * 没有接上 broker 时按 store 的提供商读：store 是按「这个部署的行属于谁」建的，所以撤掉
    * key 之后留下的 Arcade 行仍用 Arcade 的解析器读，而不是被当成 Composio 的行读丢。
    */
   const toolkitOf = (url: string) =>
@@ -496,7 +496,7 @@ export function createPluginRoutes(
         ...pageAuth(entry),
         perInstance: entry.host === null,
         /*
-         * 连接之前不用先填任何东西（上游的 `oneStep`）：不需要账号，或 OAuth 客户端由这个部署自己注册。
+         * 连接之前不用先填任何东西（`oneStep`）：不需要账号，或 OAuth 客户端由这个部署自己注册。
          * 个人版的连接页只列这些。按条目自己的认证方式判断，不看 `pageAuth` 归并后的名字：要管理员先
          * 存一份密钥的几种（query、header、address）在页面上都叫 deployment-bearer，没有一种是一步。
          */
@@ -526,17 +526,17 @@ export function createPluginRoutes(
        */
       composioConfigured: Boolean(composio),
       /*
-       * broker 是不是逐个动作授权（上游的 `authorizesPerAction`）。页面按这个字段画逐个动作的授权列表，
+       * broker 是不是逐个动作授权（`authorizesPerAction`）。页面按这个字段画逐个动作的授权列表，
        * 列表背后是 `GET /servers/:id/grants` 和 `POST /servers/:id/authorize`（`./arcade-routes`）。这两条
        * 路由只在接上了 Arcade 的 broker 时有作用，所以按同一个条件答：答 true 而路由不在，会画出一排每按
        * 一次都失败的按钮。Composio 的应用整个连接一次，答 false。
        */
       authorizesPerAction: Boolean(composio?.arcade),
       /*
-       * 这个部署的连接应用由哪一家提供（上游的 `provider`），是个名字，不是密钥，也不是能力。页面上写出
+       * 这个部署的连接应用由哪一家提供（`provider`），是个名字，不是密钥，也不是能力。页面上写出
        * 厂商名字的地方（「浏览 Composio」、密钥是哪一项设置）从一行应用上推不出来，只有它能回答；按是不是
        * 连接应用来筛选的地方不需要它。没有接 broker 时答 store 读写的那一家（撤掉 key 之后留下 Arcade 连接的
-       * 部署仍答 arcade，上游 #1017），一行连接都没有的部署答 composio，和以前画得一样。和下面按地址认应用的
+       * 部署仍答 arcade），一行连接都没有的部署答 composio，和以前画得一样。和下面按地址认应用的
        * 解析器（`toolkitOf`）读的是同一个值，所以页面显示的名字和路由用的解析器不会分开。
        */
       provider: composio?.provider ?? store.brokerProvider ?? "composio",
@@ -708,7 +708,7 @@ export function createPluginRoutes(
     }
     /*
      * Marks the server as reached as the signed-in person through Microsoft, with this scope
-     * (上游 #931). Null puts it back on the deployment's credential; absent leaves it as it is.
+     *. Null puts it back on the deployment's credential; absent leaves it as it is.
      */
     if (
       body.entraScope !== undefined &&
@@ -1009,7 +1009,7 @@ export function createPluginRoutes(
   });
 
   /**
-   * Which brokered apps this deployment holds its own OAuth client for (upstream #950), as a set of
+   * Which brokered apps this deployment holds its own OAuth client for, as a set of
    * app names for `withDeploymentClients`. A vault that cannot be read leaves every such app as it
    * was without one, `unsupported`, rather than failing the directory: nothing is offered that the
    * enable below could not then carry out.
@@ -1035,7 +1035,7 @@ export function createPluginRoutes(
 
   /**
    * The OAuth clients this deployment holds for brokered apps that connect with a server-to-server
-   * grant (upstream #950; Shopify is one). Administrator only. The id and when it was stored come
+   * grant (Shopify is one). Administrator only. The id and when it was stored come
    * back; the secret never does, from this route or any other.
    */
   routes.get("/composio/clients", capable, async (context) => {
@@ -1249,7 +1249,7 @@ export function createPluginRoutes(
     );
     return context.json({
       /*
-       * 三个计数总是在，broker 没说时为 null（上游 `BrokerApp` 的形状）：这个应用有多少动作被分了类
+       * 三个计数总是在，broker 没说时为 null（`BrokerApp` 的形状）：这个应用有多少动作被分了类
        * （读 / 写 / 破坏性）、要多少项权限、多少动作带权限范围。页面据此在启用一个大多数动作没分类的
        * toolkit 之前提醒管理员——没分类的动作在审批里一律按最严的算。Composio 的目录不报这些，答 null。
        */
@@ -1529,16 +1529,16 @@ export function createPluginRoutes(
      */
     /*
      * `?shared=1`：每个 Shared 应用的团队账号也列出来，带 `holder: "deployment"`，本人自己的行带
-     * `holder: "person"`（上游的 `GET /connections` 一直这样列）。
+     * `holder: "person"`（`GET /connections` 一直这样列）。
      *
      * 要带参数才列，因为不带参数的答案一直是「每一行都是我自己的连接」，读它的页面也这样用：多出一行团队
-     * 账号，还没连接的 Shared 应用会被画成这个人已经连上了。照上游读法写的页面带上参数，并用 `holder` 把
+     * 账号，还没连接的 Shared 应用会被画成这个人已经连上了。读法写的页面带上参数，并用 `holder` 把
      * 团队账号的行分出去。
      *
      * 团队账号是哪个账号、谁连接的，只告诉持有能力的管理员（`decisionRefusal`，和处理申请同一个判断，
      * 所以这条路由挂在带能力的入口上）：`displayName` 是厂商给这个账号起的名字，常常就是一个邮箱，小团队
      * 里往往是管理员自己的；`connectedBy` 是连接它的管理员的邮箱。成员和队友两样都拿到 null，仍然知道这个
-     * 应用连没连上。上游对每个登录的人都给这两样。团队账号在厂商那边的身份不在这些行里。
+     * 应用连没连上。每个登录的人都拿到这两样。团队账号在厂商那边的身份不在这些行里。
      *
      * 只认识自己连接的 store（没有账号模式的装配、老的测试替身）没有这个方法，就没有可列的。
      */
@@ -1552,7 +1552,7 @@ export function createPluginRoutes(
           })
         : [],
     ]);
-    // 带参数时本人的行写明 `holder: "person"`（上游每一行都带）；不带参数的答案一个键都不多。
+    // 带参数时本人的行写明 `holder: "person"`；不带参数的答案一个键都不多。
     const own = [...held, ...brokered];
     const connections = [
       ...(withShared
@@ -1575,7 +1575,7 @@ export function createPluginRoutes(
   });
 
   /**
-   * 厂商说「这个人的账号已经允许这个应用要的全部权限」，所以没有同意页面可去（上游的 `adoptHeld`）。
+   * 厂商说「这个人的账号已经允许这个应用要的全部权限」，所以没有同意页面可去（`adoptHeld`）。
    *
    * 只在本人自己按下「连接」时到这里：授权记在他自己在厂商那边的名字下，是他同意过的，直接记下。页面
    * 加载时的确认与重新检查仍然从不新建连接——那两条谁打开页面都会触发，不是谁的决定。
@@ -1716,7 +1716,7 @@ export function createPluginRoutes(
       }
 
       /*
-       * SHARED 应用连的是部署的团队账号（X1，上游 #757）：只有管理员能连，账号身份是应用行上铸好的团队
+       * SHARED 应用连的是部署的团队账号（X1）：只有管理员能连，账号身份是应用行上铸好的团队
        * 身份，不是谁的会话；一个应用只有一个团队账号，已连接就先断开。和下面一样，路由里没有一处从请求读
        * 账号身份。
        */
@@ -1783,7 +1783,7 @@ export function createPluginRoutes(
             userId: context.var.actor.id,
           });
       /*
-       * 「再连一个账号」（上游 #1298）：一个人可以在同一个应用上有两个邮箱，调用按名字指定用哪个（见
+       * 「再连一个账号」：一个人可以在同一个应用上有两个邮箱，调用按名字指定用哪个（见
        * `./brokered-accounts`），所以第二个账号不再由 vendor 替谁选。只在明确要求时（`?another=1`，应用
        * 页面上的「再连一个账号」按钮）、且只对同意屏幕类的应用开放：平常按 Connect 仍按下面的规则拒绝，
        * 输入密钥的应用仍是一人一个账号。
@@ -1796,7 +1796,7 @@ export function createPluginRoutes(
         Boolean(composio.broker.accountsOf);
       /*
        * Arcade 上，在已有的连接上再按「连接」是重新连接：同一个账号再同意一次，权限加在同一条连接上，
-       * 不用先断开（上游 #927）。调用因缺授权被拒时卡片上的「重新连接」走的就是这里。Composio 仍按下面的
+       * 不用先断开。调用因缺授权被拒时卡片上的「重新连接」走的就是这里。Composio 仍按下面的
        * 规则拒绝：那边再连一次会在已连接的行后面挂上第二个账号。
        */
       if (existing && !another && !composio.arcade) {
@@ -1932,7 +1932,7 @@ export function createPluginRoutes(
 
       /*
        * AN APP ON THE DEPLOYMENT'S OWN CLIENT IS NEVER A PERSON'S ACCOUNT, AND IS REFUSED BEFORE THE
-       * FORM IS EVEN ASKED FOR (upstream #950). What a person would type is a store subdomain; what
+       * FORM IS EVEN ASKED FOR. What a person would type is a store subdomain; what
        * Composio would exchange is the client this deployment registered, so their account would
        * be the organization's access under their name, granted by nobody. Only an administrator,
        * who holds that client already, connects it (`adminConnectOnly`). 403, because the person
@@ -1990,14 +1990,14 @@ export function createPluginRoutes(
         }
 
         /*
-         * THE FIRST PRESS, ASKED FOR THE GUIDE, ANSWERS THE FORM A PERSON CAN FOLLOW (upstream
-         * #1297): the same boxes under the same names, labelled and explained in their words, and a
+         * THE FIRST PRESS, ASKED FOR THE GUIDE, ANSWERS THE FORM A PERSON CAN FOLLOW:
+         * the same boxes under the same names, labelled and explained in their words, and a
          * guide saying where the key comes from. The names are untouched, so the second press is
          * checked against `published` exactly as before. The broker's own link is asked for and a
          * failure there costs only the link: the form is what the person came for, and
          * `./key-guides` has the fallback.
          *
-         * ASKED FOR WITH `{ "guide": true }`, which is the fork's one difference from upstream: a
+         * ASKED FOR WITH `{ "guide": true }`, which is the one thing it adds to the plain first press: a
          * first press without it is answered exactly as it always was, the vendor's form verbatim,
          * so a browser that predates the guide reads what it has always read.
          */
@@ -2038,7 +2038,7 @@ export function createPluginRoutes(
         if (published.length === 0) {
           return context.json(
             {
-              // A person reads this (upstream #1223): no connector provider named.
+              // A person reads this: no connector provider named.
               error: `${row.title} 没有要填写的内容，所以没有建立任何连接。${askAdminToZh(`在${appsPageZh()}移除它，再重新添加`)}。`,
             },
             400,
@@ -2117,7 +2117,7 @@ export function createPluginRoutes(
           const optional = published.map((field) => field.name).join(", ");
           return context.json(
             {
-              // A person reads this (upstream #1223): no connector provider named.
+              // A person reads this: no connector provider named.
               error: `${row.title} 没有标出必须填写的项（只有 ${optional}），所以没有建立任何连接。${askAdminToZh(`在${appsPageZh()}移除它，再重新添加`)}。`,
             },
             400,
@@ -2309,7 +2309,7 @@ export function createPluginRoutes(
       if (kind === "unreadable") {
         return context.json(
           {
-            // English, because the route's tests pin "cannot tell how"; no provider named (upstream #1223).
+            // English, because the route's tests pin "cannot tell how"; no provider named.
             error: `${englishName()} cannot tell how ${row.title} connects, so nothing was sent and no account was made. ${askAdminTo(`remove it on the ${appsPage()} page and add it again`)}.`,
           },
           400,
@@ -2796,7 +2796,7 @@ export function createPluginRoutes(
       const refusal = personRefusal(
         error,
         /*
-         * English, because the route's existing tests pin "last answer"; upstream #1223's own
+         * English, because the route's existing tests pin "last answer"; own
          * wording, which names no broker.
          */
         "Couldn't check whether this account is connected. This shows the last answer. Try again, or ask an admin if it keeps happening.",
@@ -2967,7 +2967,7 @@ export function createPluginRoutes(
   });
 
   /**
-   * 断开这个应用还会连带结束哪些应用，给确认框在按下之前显示（上游的
+   * 断开这个应用还会连带结束哪些应用，给确认框在按下之前显示（
    * `GET /servers/:id/connection/siblings`）。答 `{ siblings, unanswered }`：别的应用的名字（排好序），和
    * 同一个身份下问不出认证提供商、因而没法判断的应用个数（只是个数，从不给名字）。只回答，不撤销、不
    * 删行、不写轨迹。
@@ -3038,7 +3038,7 @@ export function createPluginRoutes(
    * one, and spelling out which is which tells anybody probing this endpoint how far they got.
    */
   /*
-   * 一个人在一个 broker 应用上的多个账号（上游 #1298）。账号永远是会话里那个人的：路由里没有一处从请求
+   * 一个人在一个 broker 应用上的多个账号。账号永远是会话里那个人的：路由里没有一处从请求
    * 里读用户 id，所以一个人只能列出、设默认、断开他自己的账号。账号 id 对浏览器不透明，不是 vendor 的 id。
    *
    * GET 每次按 vendor 现在列出的重建（`syncBrokeredAccounts`），所以页面上列出的从来不只是这里的一行记录。
@@ -3184,7 +3184,7 @@ export function createPluginRoutes(
   );
 
   /*
-   * 应用的账号模式（X1，上游 #757）：Personal（每个人自己的账号）⇄ Shared（部署的一个团队账号）。只有
+   * 应用的账号模式（X1）：Personal（每个人自己的账号）⇄ Shared（部署的一个团队账号）。只有
    * 管理员能看预览和切换。切换先在 vendor 处撤销旧模式的每个账号，全部成功才改模式；见
    * `./account-mode`。没有接线（`accountModes` 未给）的部署答 503。
    *
@@ -3197,16 +3197,16 @@ export function createPluginRoutes(
     value === "personal" || value === "shared" ? value : null;
 
   /*
-   * 切到 Shared 时管理员在同一步里定下哪些员工可以用团队账号（上游 `account-mode.ts` 的 `bots` 与
+   * 切到 Shared 时管理员在同一步里定下哪些员工可以用团队账号（`account-mode.ts` 的 `bots` 与
    * `approvals`）。
    *
    * 预览里的 `bots`：持有这个应用的每位有主人的员工，和它此刻的开放范围（`exposureOf`），也就是管理员照单
    * 批准时会记下的那一条。谁持有，经 store 那道跨主人的门读（`botsHolding`，先要管理员能力）；每位员工的
-   * 开放范围在它主人的帧里读（`asBotOwner`）。没有主人的员工不列：fork 的批准记在员工主人名下，它没有
+   * 开放范围在它主人的帧里读（`asBotOwner`）。没有主人的员工不列：本产品的批准记在员工主人名下，它没有
    * 地方记。没有共享使用、或这次请求没有管理员能力时为空。
    *
    * 确认时的 `approvals`（按员工 id）：只为点到的、而且在这份名单里的员工记批准。没点到的员工不记，它对
-   * 团队账号的调用照旧被拒绝，直到有人批准——上游在这里会替没点到的员工按开放范围自动批准，fork 留着
+   * 团队账号的调用照旧被拒绝，直到有人批准——不替没点到的员工按开放范围自动批准，留着
    * 「没有批准就拒绝」这条线，要照单全批的页面把预览里的 `exposure` 原样送回来即可。
    *
    * 顺序：批准写在切换完成之后。切换在应用的排他锁下把模式改成 Shared 并结束旧批准（`setAccountModeColumns`），
@@ -3673,7 +3673,7 @@ export function createPluginRoutes(
       }
 
       /*
-       * 应用提供什么，以刚连接的这个人的身份问（上游 #1073）。
+       * 应用提供什么，以刚连接的这个人的身份问。
        *
        * 只能按个人凭据列出工具的应用，在有人连接之前一个工具也没有，而这是第一个有人连接的时刻。
        * 等它做完再跳转，这样这个人回到的页面已经列出工具，下一次 Bot 运行也拿得到。见
@@ -3819,7 +3819,7 @@ export function createPluginRoutes(
         summary: body.summary ?? "",
         instructions: body.instructions.trim(),
         /*
-         * 只在有别人时才是所有人的（上游 #1273）：个人版只有一个人，设置 › 技能就是管理 › 技能，也带
+         * 只在有别人时才是所有人的：个人版只有一个人，设置 › 技能就是管理 › 技能，也带
          * `global` 保存；存成谁的都不是，员工的「你的技能」里就没有它。个人版里它归这个人，之前存下的在
          * 启动时给他（`ensurePersonalSkillsOwned`）。
          */
@@ -4215,11 +4215,11 @@ export function createPluginRoutes(
     const grantRef = body.ref.trim();
     const grantAgentId = body.agentId.trim();
     /*
-     * 管理员随这次授予送来的共享使用批准（上游 `POST /grants` 的 `approval`）：给出一个 Shared 应用的动作，
+     * 管理员随这次授予送来的共享使用批准（`POST /grants` 的 `approval`）：给出一个 Shared 应用的动作，
      * 同时定下谁可以经这位员工用团队账号。
      *
      * 只有送了才记。没送时和以前一样只写授予，不记批准，团队账号对这位员工的调用照旧被拒绝，直到有人
-     * 批准（上游没送时会按员工此刻的开放范围自动批准；fork 在这条路由上留着更严的那条线）。
+     * 批准（没送时不按员工此刻的开放范围自动批准：这条路由上留着更严的那条线）。
      *
      * 谁送的才算数，在进员工主人的帧之前判断，因为管理员能力是在管理员自己的帧里持有的：要持有能力的
      * 管理员（`decisionRefusal`，和共享使用那几条路由同一个判断）。只看帧不够：会话里还写着 admin、角色
@@ -4385,7 +4385,7 @@ export function createPluginRoutes(
 
   /**
    * Turn several of one app's actions on and off for one Bot as one change: what the Bot's app page
-   * saves once an admin has read a set chosen from their description (upstream #1396).
+   * saves once an admin has read a set chosen from their description.
    *
    * EXACTLY THE CHECKS THE TWO ROUTES ABOVE MAKE, asked of every action before any is written. Each
    * action turned on goes through {@link enablementDecision} as `POST /grants` sends it, and each one
@@ -4394,7 +4394,7 @@ export function createPluginRoutes(
    * approved. Then each is written by the store as the routes write it, with its own row on the trail,
    * and one more row says they were one change, with the sentence it came from.
    *
-   * A SHARED APP'S AUDIENCE IS DECIDED ONCE, as upstream's `POST /grants` decides it for each grant:
+   * A SHARED APP'S AUDIENCE IS DECIDED ONCE, as the earlier `POST /grants` decides it for each grant:
    * every action here is the same app's, and {@link sharedGrantApproval} depends on the app and the
    * Bot alone. An admin's save records the approval it sent, or the Bot's exposure now when none was
    * sent and no admin decided one before; an approval this deployment cannot read refuses the save
@@ -4864,7 +4864,7 @@ export function createPluginRoutes(
   });
 
   /**
-   * 申请访问（迁移 0153，上游 #814 的收件箱部分）。
+   * 申请访问（迁移 0153 的收件箱部分）。
    *
    * 申请由员工在对话里调用 `request_app_access` 提出，行属于申请人的租户。申请人在自己的帧里看、撤回自己的
    * 申请；管理员经 `asAdminPlatform` 列出所有人的 pending 申请，处理结果经 `adminActAsOwner` 写回申请人的帧，
@@ -4974,7 +4974,7 @@ export function createPluginRoutes(
     const refusal = decisionRefusal(context);
     if (refusal) return context.json({ error: refusal }, 403);
     const all = (await pendingForAdmin(context)).appAccess;
-    // 上游的形状（X2）：`?app=` 只看一个应用的，`counts` 让插件列表给每个应用标数字而不用再读一次。
+    // X2 的形状：`?app=` 只看一个应用的，`counts` 让插件列表给每个应用标数字而不用再读一次。
     const byApp: Record<string, number> = {};
     for (const request of all)
       byApp[request.appKey] = (byApp[request.appKey] ?? 0) + 1;
@@ -4997,7 +4997,7 @@ export function createPluginRoutes(
   routes.delete("/access-requests/:id", requireUser, async (context) => {
     const id = context.req.param("id");
     /*
-     * 不是申请 id 的，和不存在的一样答 404（fork 测试钉住的答复），不读库、不写轨迹：URL 参数谁都能随手
+     * 不是申请 id 的，和不存在的一样答 404（测试钉住的答复），不读库、不写轨迹：URL 参数谁都能随手
      * 填，不让它成为往审计里写任意长字符串的入口。
      */
     if (!isUuid(id)) return context.json({ error: NO_SUCH_REQUEST }, 404);
@@ -5058,7 +5058,7 @@ export function createPluginRoutes(
     });
 
   /**
-   * 授予之前没有保存任何工具时，先以按下的人的身份再问一次应用（上游 #1277）。添加时保存的清单可能是空的：
+   * 授予之前没有保存任何工具时，先以按下的人的身份再问一次应用。添加时保存的清单可能是空的：
    * 当时 vendor 没回答，或者它只对登录了的人列工具。所以批准替管理员做应用页上「刷新」会做的事，而不是叫他
    * 去刷新。在按下的人自己的帧里问（批准要持有能力的管理员，刷新 `team` 行要的正是这个）。团队版里这只改
    * 应用的工具行；个人版里刷新经过 `withPersonalDefaults`，列出的全部工具（会改东西的也在内）随即给了每位
@@ -5114,8 +5114,8 @@ export function createPluginRoutes(
   /**
    * 批准一条申请就是做它要的那件事，然后关单（收件箱的批准与卡片上的一按共用，见 `app-access-routes.ts`）。
    *
-   * 先改、后关单（fork 的顺序，fork 测试钉住）：改完发现申请在此期间被撤回或驳回，答一个可区分的 409
-   * （`applied: true`），写明做了什么。上游先把申请「认领」成 approved 再改；fork 保留原顺序，见报告。
+   * 先改、后关单（这里的顺序，测试钉住）：改完发现申请在此期间被撤回或驳回，答一个可区分的 409
+   * （`applied: true`），写明做了什么。不先把申请「认领」成 approved 再改：保留原顺序。
    *
    * - `enable`：应用有行、但缺只有管理员能填的东西（密钥、OAuth 客户端、读不懂的认证方式）时照实拒绝，
    *   申请保持待处理；有行就上架（`addInstallListing`），之后员工的主人按 D08 自己装。还没有行的目录条目

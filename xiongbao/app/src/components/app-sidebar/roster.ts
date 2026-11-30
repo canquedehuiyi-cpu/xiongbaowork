@@ -72,7 +72,7 @@ export function isUnread(
 
 /**
  * 会话行上的时间，像聊天软件那样短：今天的写「14:05」，今年的写「10月6日」，更早的写「2025/10/6」。
- * 按这个浏览器的时区。上游的 `relativeTimeShort` 写的是英文缩写（"5m"、"2d"），熊宝的侧栏不用它。
+ * 按这个浏览器的时区。`relativeTimeShort` 写的是英文缩写（"5m"、"2d"），熊宝的侧栏不用它。
  */
 export function conversationStamp(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);

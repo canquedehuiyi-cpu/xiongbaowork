@@ -139,7 +139,7 @@ describe("the app directory leaves out Composio's own toolkits", () => {
       const response = await it.enable(slug);
       expect(response.status).toBe(400);
       expect(((await response.json()) as { error: string }).error).toBe(
-        // fork 的原句：与上游措辞不同，判定相同（不在目录里就拒绝）。
+        // 本产品的原句：不在目录里就拒绝。
         `${slug} is not an app Composio lists for this deployment.`,
       );
     }

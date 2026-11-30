@@ -14,7 +14,7 @@ describe("the self-host banner", () => {
 describe("the capabilities endpoint", () => {
   const config = loadConfig(testEnvironment());
 
-  // createApp takes its services positionally. Here the banner is the 37th (after this fork's
+  // createApp takes its services positionally. Here the banner is the 37th (after this product's
   // thread reader and quota), followed by the identity store and the GitHub sign-in callback.
   const SELF_HOST_BANNER_ARG = 36;
   function appWith(banner: ReturnType<typeof createSelfHostBanner>) {

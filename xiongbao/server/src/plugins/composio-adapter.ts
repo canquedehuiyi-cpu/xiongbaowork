@@ -740,7 +740,7 @@ const FIELD_SCHEME_ORDER: Record<FieldScheme, number> = {
   BASIC: 2,
   BASIC_WITH_JWT: 3,
   /*
-   * A server-to-server grant last (upstream #950): it is offered only on the deployment's own
+   * A server-to-server grant last: it is offered only on the deployment's own
    * client (see {@link connectionOf}), and an app that also takes a key the person holds is better
    * connected with that key than through a client the operator registered.
    */
@@ -915,7 +915,7 @@ export function connectionOf(row: VendorToolkit): BrokerConnection {
   if (offered.includes("DCR_OAUTH")) return { kind: "self-registering" };
 
   /*
-   * A SERVER-TO-SERVER GRANT IS NEVER CHOSEN HERE (upstream #950). What Composio exchanges for its
+   * A SERVER-TO-SERVER GRANT IS NEVER CHOSEN HERE. What Composio exchanges for its
    * token is the client this deployment registered, held in the vault, and this function reads only
    * the catalogue row. So it is left out of the pick, and an app that publishes it with nothing else
    * this deployment can drive is marked `awaitsClient` below: `withDeploymentClients` turns it into
@@ -2596,7 +2596,7 @@ function copyOf(apps: Promise<BrokerApp[]>): Promise<BrokerApp[]> {
  * opinion about what time it is.
  */
 /**
- * The provider's page for making an app's key, where Composio publishes one (upstream #1297).
+ * The provider's page for making an app's key, where Composio publishes one.
  *
  * Two places can carry it: `auth_hint_url` on the connection mode the app was added with, and
  * `auth_guide_url` on the app. Both are empty for nearly every app, so null is the ordinary answer.
@@ -3305,7 +3305,7 @@ export function buildComposioClient(
 
       /*
        * EXCEPT A SERVER-TO-SERVER GRANT, WHOSE CREDENTIAL IS THE DEPLOYMENT'S AND NOT A PERSON'S
-       * (upstream #950). `S2S_OAUTH2` is a client-credentials grant: Composio exchanges a client id
+       *. `S2S_OAUTH2` is a client-credentials grant: Composio exchanges a client id
        * and secret for the token itself, so the client belongs on the config, and it is the one this
        * deployment holds in its vault (`deployment-clients.ts`), handed in by the caller. Without it
        * a config would be created that Composio accepts and every connect against it fails on, so
@@ -3795,7 +3795,7 @@ export function buildComposioClient(
           vendor.connectedAccounts.link(userId, config.id, {
             callbackUrl: returnUrl,
             /*
-             * 只在这个人明确要「再连一个账号」时才放开（上游 #1298）：账号由调用按名字指定之后，第二个
+             * 只在这个人明确要「再连一个账号」时才放开：账号由调用按名字指定之后，第二个
              * 账号就不再是 vendor 替谁选的了。平常的 Connect 仍不带它，上面那条「一个人一个账号」的规则照旧。
              */
             ...(another === true ? { allowMultiple: true } : {}),
@@ -4741,7 +4741,7 @@ export function buildComposioClient(
             state: {
               authScheme,
               /*
-               * EXCEPT A SERVER-TO-SERVER GRANT, WHICH CARRIES NO STATUS AT ALL (upstream #950).
+               * EXCEPT A SERVER-TO-SERVER GRANT, WHICH CARRIES NO STATUS AT ALL.
                * `ACTIVE` claims the token is already in hand, and for `S2S_OAUTH2` it is not:
                * Composio refuses that request for the missing `access_token`. Left out, Composio
                * exchanges the config's client for the token itself. A value typed under the name
@@ -4769,7 +4769,7 @@ export function buildComposioClient(
         throw new BrokerRefusalError(
           said === null
             ? `Composio did not accept the connection to ${toolkit} and said nothing this deployment can pass on. The failure arrived through this deployment's @composio/core with no sentence of Composio's on it, which is what an outage, a cancelled request and a reply the package could not read all look like from here — and the failure itself was dropped rather than recorded, because on this one call the object carrying it also carries what was typed into the form. Nothing was attached. Composio's own dashboard logs the attempt, and asking again is what settles whether the request ever landed.`
-            : // A person reads this one (upstream #1223): the vendor's own sentence, and no broker named.
+            : // A person reads this one: the vendor's own sentence, and no broker named.
               `${toolkit} 没有接受你填写的内容：${said} 没有连接任何账号。请检查填写的内容后重试。`,
         );
       }
@@ -4881,7 +4881,7 @@ export function buildComposioClient(
    * vendor 调用都经 `accountsFor` 走 `askVendor`，与其余方法一样。
    */
   /*
-   * 每一个有效账号，按 id 与 vendor 为它公布的名字（上游 `composio-client/accounts.ts`）。账号生效后
+   * 每一个有效账号，按 id 与 vendor 为它公布的名字（`composio-client/accounts.ts`）。账号生效后
    * Composio 在 `data` 与 `state.val` 上都填 `displayName`（邮箱或登录名），名字只读这一个字段；旁边的
    * 令牌从不读。没有 id 的账号无法被一次调用指名，被略过。最早的在前，所以一个人最先连接的账号保持为默认。
    */
@@ -4930,7 +4930,7 @@ export function buildComposioClient(
 }
 
 /**
- * 部署实际用的 broker：adapter 的 broker 加上逐个列账号（上游 #1298 的 `accountsOf`）。
+ * 部署实际用的 broker：adapter 的 broker 加上逐个列账号（`accountsOf`）。
  */
 export function brokerWithAccounts(client: {
   broker: ComposioBroker;

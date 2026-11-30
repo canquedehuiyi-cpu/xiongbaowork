@@ -76,7 +76,7 @@ export async function savedToolCall(
  * Moved out of index.ts verbatim. `notify` is taken as a function because delivery is assigned after
  * this is created, and a notice reads it when an approval opens, never when this is built.
  *
- * The fork passes two things of its own: the question store it already built (`questions`, which
+ * This product passes two things of its own: the question store it already built (`questions`, which
  * parks a run's board card while its question waits, spec I3), and `settlement: "database"`, so an
  * approved action is claimed once on its row before it runs (docs/restart-recovery.md).
  */

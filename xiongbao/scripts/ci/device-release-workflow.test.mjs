@@ -1134,8 +1134,8 @@ test("the desktop probe runs on three platforms, fetches the pinned binary and m
 });
 
 // Bun 1.3.14 cannot drive playwright-core on Windows (launch over the pipe and connectOverCDP both
-// time out; Bun 1.4.4 does both), so the device jobs moved to 1.4.4 first. Since upstream v1.0.0
-// (M3) the server image itself runs Bun 1.4 (`oven/bun:1.4.3` in the Dockerfile) and the code needs
+// time out; Bun 1.4.4 does both), so the device jobs moved to 1.4.4 first. Since M3
+// the server image itself runs Bun 1.4 (`oven/bun:1.4.3` in the Dockerfile) and the code needs
 // it, so the server side is tested on 1.4.4 too: one Bun for everything CI runs.
 test("device jobs and the server side both use Bun 1.4.4", () => {
   const bunOf = (doc, name) =>
@@ -1209,7 +1209,7 @@ test("every device bundle fetches and verifies agent-desktop before tauri build"
 });
 
 // The Tauri CLI that builds the device app comes from its own pin (tools/tauri-cli), installed from a
-// frozen lockfile, not from the removed upstream desktop shell's lockfile. Every bundle job installs
+// frozen lockfile, not from the removed desktop shell's lockfile. Every bundle job installs
 // it, then runs that copy.
 test("every device bundle installs the pinned Tauri CLI from tools/tauri-cli and runs that copy", () => {
   const ci = Bun.YAML.parse(readFileSync(join(workflows, "ci.yml"), "utf8"));
@@ -1267,7 +1267,7 @@ test("release notes name macOS 13+ as the floor", () => {
   expect(text).not.toContain("macOS 11+");
 });
 
-// Task 5: the image and the deb are scanned for the upstream's names, before anything else in the job
+// Task 5: the image and the deb are scanned for the old names, before anything else in the job
 // can pass them through (ci.yml; the word lists live in xiongbao/app/tests/brand-artifacts).
 test("image and deb are brand-scanned", () => {
   const ci = Bun.YAML.parse(readFileSync(join(workflows, "ci.yml"), "utf8"));

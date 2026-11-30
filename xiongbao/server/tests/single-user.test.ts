@@ -76,10 +76,10 @@ describe("running with no sign-in", () => {
 });
 
 /*
- * M3: the routes this fork appends in index.ts (the board, quota, devices, models, platform and the
+ * M3: the routes this product appends in index.ts (the board, quota, devices, models, platform and the
  * rest) mounted `createDevRequireUser()` with no access, which is the strictest reading: this machine
  * only. Inside the image that refused every request, because the engine's proxy is the peer of all of
- * them, while upstream's own routes (app.ts) were handed the deployment's access and answered. The
+ * them, while the earlier own routes (app.ts) were handed the deployment's access and answered. The
  * image smoke check caught it as eight 403s. Every single-user guard takes the deployment's access.
  */
 describe("every single-user guard takes the deployment's access", () => {

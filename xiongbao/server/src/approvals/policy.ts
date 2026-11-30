@@ -106,7 +106,7 @@ export function reachesKind(rule: AnyRule, kind: ActionKind | undefined) {
 /**
  * 一条规则是否针对这个动作。
  *
- * 哪个账号（上游 #1298），在这个人在该应用上有多个账号时：为一个账号保存的规则（按「这里始终允许」时
+ * 哪个账号，在这个人在该应用上有多个账号时：为一个账号保存的规则（按「这里始终允许」时
  * 卡片点了它的名）只针对那个账号。不点名账号的个人规则（以及员工主人的规则）对每个账号仍然询问、交给
  * 本人或拒绝，这是更严的方向；但它不再「允许」一次点名了账号的调用，因为它写下时这个人还没有第二个账号
  * 可分，不能被读成对一个它从没见过的邮箱的同意。团队规则是管理员对这个应用的策略，不论调用进哪个账号
@@ -165,7 +165,7 @@ const sameAccount = (
  * tool, target, and the same kind. Exact values, never globs: it was given on one card. The caller
  * passes only the answers of this conversation (`conversationGrants` on the store).
  *
- * And the same account (X1, upstream #1298): an answer given on a card for one of the person's
+ * And the same account (X1): an answer given on a card for one of the person's
  * accounts never covers a call into another, and one given on a call that named no account never
  * covers a call that names one. Compared by the account's stable binding (`accountBindingOf`).
  */
@@ -199,7 +199,7 @@ export type StrictestRuleOptions = {
  * this conversation. For a kind, only an allow saved from that kind's card reaches it
  * (`reachesKind`).
  *
- * The fourth argument is the owner's rules, or, as upstream calls it, the options in their place.
+ * The fourth argument is the owner's rules, or, the options in their place.
  */
 export function strictestRule(
   candidate: ApprovalCandidate,
@@ -294,7 +294,7 @@ export function applicableRules(input: {
   };
 }
 
-/** 按钮上动词前面的确认词：「Yes, delete」「Confirm transfer」（参照上游 `CONFIRMING`）。 */
+/** 按钮上动词前面的确认词：「Yes, delete」「Confirm transfer」（参 `CONFIRMING`）。 */
 const CONFIRMING =
   "(?:(?:yes|ok|okay|confirm|continue and|i want to|permanently)[,\\s]+)?";
 /**
@@ -311,10 +311,10 @@ const CN_AMOUNT =
   "(?:\\s*(?:共|合计|总计|实付|应付)?[:：]?\\s*[¥￥$]?\\s*[\\d.,]+\\s*元?)?";
 
 /**
- * 每种动作在卡片和理由里的说法（上游 `KIND_PHRASES`，给人看，所以是中文）。
+ * 每种动作在卡片和理由里的说法（`KIND_PHRASES`，给人看，所以是中文）。
  *
- * 上游 #1394 把这些动作默认打开，把付款和改账号设置从「交给本人」改成「先问」，把改凭据只在网页上
- * 输入时交给本人。本部署不跟：审批底线（#398）照旧，删除、对外发送、分享、公开发布总是先问且只给
+ * 另一种做法是把这些动作默认打开，把付款和改账号设置从「交给本人」改成「先问」，把改凭据只在网页上
+ * 输入时交给本人。本部署不这样做：审批底线（#398）照旧，删除、对外发送、分享、公开发布总是先问且只给
  * 「允许一次」，付款、改凭据、改安全设置总是交给本人（见 {@link safetyRequirement}）。
  */
 export const KIND_PHRASES: Record<ActionKind, string> = {
@@ -328,7 +328,7 @@ export const KIND_PHRASES: Record<ActionKind, string> = {
 };
 
 /**
- * 内置安全要求的 id（fork 的底线来源）对应的动作种类（上游 `ActionKind`）：管理员的按种类设置、
+ * 内置安全要求的 id（本产品的底线来源）对应的动作种类（`ActionKind`）：管理员的按种类设置、
  * 规则和对话授权按种类认它。
  */
 export const KIND_OF_SAFETY: Record<
@@ -364,10 +364,10 @@ const SAFETY_REQUIREMENTS: readonly {
   /** Matched on every word of the action: its tool, target, arguments and page. */
   pattern: RegExp;
   /**
-   * 页面地址只取来源和路径，去掉查询串和片段再匹配（见 {@link pageWithoutQuery}，参照上游 #1109）。
+   * 页面地址只取来源和路径，去掉查询串和片段再匹配（见 {@link pageWithoutQuery}，参 #1109）。
    */
   pagePathOnly?: true;
-  /** 只匹配应用工具自己的名字（见 {@link actionName}，参照上游 #998、#1015）。 */
+  /** 只匹配应用工具自己的名字（见 {@link actionName}，参 #998、#1015）。 */
   tool?: RegExp;
   /** 只匹配网页上点击的按钮的文字（见 {@link actionName}）。 */
   click?: RegExp;
@@ -387,7 +387,7 @@ const SAFETY_REQUIREMENTS: readonly {
     pattern:
       /pass(word|code|phrase)|passwd|\b2fa\b|two[-_ ]?factor|\bmfa\b|one[-_ ]?time[-_ ]?code|\botp\b|recovery[-_ ]?(code|key|email|phone)|security[-_ ]?question|api[-_ ]?key|access[-_ ]?token|credential|sign[-_ ]?in[-_ ]?method/i,
     /*
-     * 页面是不是凭据页，看它在哪里，不看地址带了什么（上游 #1109）。为一次下载签名的链接、登录后的
+     * 页面是不是凭据页，看它在哪里，不看地址带了什么。为一次下载签名的链接、登录后的
      * 回跳地址，查询串或片段里常带 `X-Amz-Credential=`、`access_token=`、`api_key=`，在这种页面上往
      * 表单里填名字不是改凭据。页面的路径、字段和按钮照样算。
      */
@@ -415,11 +415,11 @@ const SAFETY_REQUIREMENTS: readonly {
     id: "payments",
     reason: "付款、购买或转账，总是由你本人来做。",
     pattern:
-      // 退款也是动钱（上游 #904）。电汇是动钱，新闻通稿（Business Wire、news wire、press wire）不是：
-      // Bot 填资料来源时写上它，不该因此交给本人（上游）。wire transfer 不管前面是什么都算。
+      // 退款也是动钱。电汇是动钱，新闻通稿（Business Wire、news wire、press wire）不是：
+      // Bot 填资料来源时写上它，不该因此交给本人。wire transfer 不管前面是什么都算。
       /payment|refund|\bpay(ing)?\b|pay[-_ ]?now|checkout|purchase|place[-_ ]?order|buy[-_ ]?now|(?<!\b(business|news|press)[-_ ]?)\bwire\b|\bwire[-_ ]?transfer\b|bank[-_ ]?transfer|transfer[-_ ]?(money|funds)|send[-_ ]?money|credit[-_ ]?card|card[-_ ]?number|\bcvv\b|\biban\b|routing[-_ ]?number|billing/i,
     /*
-     * 按应用工具的名字认出的动钱和购买（上游 #998、#1015）：转账、提现、付款单、下单、工资发放、
+     * 按应用工具的名字认出的动钱和购买：转账、提现、付款单、下单、工资发放、
      * 升降级付费套餐。这些在参数里不会出现，只在名字里，所以只看名字：备注里写了 transfer、buy 仍是
      * 普通编辑。
      *
@@ -465,7 +465,7 @@ function flatten(value: unknown, depth = 0): string {
 }
 
 /**
- * 一个值里的词，以及它是否装了东西（参照上游 #930）。
+ * 一个值里的词，以及它是否装了东西（参 #930）。
  *
  * 留空的字段说明不了这个动作：Bot 没填的 `billing_address` 不该让一条订单备注被当成动钱。所以字段
  * 名只在它装了东西时才算。`filled` 和 `text` 分开，是因为深度上限：超过上限的值不再读，它的文字
@@ -514,7 +514,7 @@ function plainlyEmpty(value: unknown): boolean {
 }
 
 /**
- * 目标里页面地址只留来源和路径，去掉查询串和片段（上游 #1109）。没有页面，或地址解析不了，原样
+ * 目标里页面地址只留来源和路径，去掉查询串和片段。没有页面，或地址解析不了，原样
  * 返回：读不懂的地址照旧整段匹配，而不是不匹配。
  *
  * 片段以 `#/` 或 `#!/` 开头时是单页应用的路由，它就是路径，保留下来（片段里自己的查询串照样去掉）：
@@ -599,13 +599,13 @@ export type OnceOnlyFloor = {
 };
 
 /**
- * 内置安全要求对这个动作怎么说（参照上游 `safetyRequirement`，带 `behaviour`）：
+ * 内置安全要求对这个动作怎么说（参 `safetyRequirement`，带 `behaviour`）：
  *  - `hand_off`：改凭据、改安全或分享设置、付款动钱，总是交给本人做；
- *  - `ask`：删除、对外发送、分享、公开发布，总是先问，只给「允许一次 / 拒绝」。`id` 是 fork 的
+ *  - `ask`：删除、对外发送、分享、公开发布，总是先问，只给「允许一次 / 拒绝」。`id` 是本产品的
  *    底线来源（`destructive_tool`、`outbound_send`、`share_access`、`publish_post`）。
- * 都在任何规则、偏好和审查之前；管理员按种类的设置（上游 #1394 的 `actionKinds`）只能让它更严。
- * 交给本人的优先。上游的动作种类由 {@link KIND_OF_SAFETY} 按 `id` 给出（结果里不另带，`id` 的形状
- * 保持 fork 原样）。
+ * 都在任何规则、偏好和审查之前；管理员按种类的设置（`actionKinds`）只能让它更严。
+ * 交给本人的优先。动作种类由 {@link KIND_OF_SAFETY} 按 `id` 给出（结果里不另带，`id` 的形状
+ * 保持 原样）。
  */
 export function safetyRequirement(candidate: ApprovalCandidate):
   | {
@@ -637,7 +637,7 @@ function handOffRequirement(
   )
     return undefined;
   /*
-   * Bot 往字段里输入的内容是内容，不是动作（上游 #836）：CRM 备注里写「采购订单」不是采购。输入框
+   * Bot 往字段里输入的内容是内容，不是动作：CRM 备注里写「采购订单」不是采购。输入框
    * 本身和所在页面说明了动作是什么（「卡号」「…/checkout」「新密码」），它们照样读。只去掉
    * `computer_type` 的 `text`，其它工具的参数照旧全读。
    */
@@ -675,7 +675,7 @@ function handOffRequirement(
 }
 
 /**
- * 「订阅」按钮是不是在买付费套餐（上游 #1015）：按钮文字带价格或套餐，或者它所在的页面讲的是
+ * 「订阅」按钮是不是在买付费套餐：按钮文字带价格或套餐，或者它所在的页面讲的是
  * 套餐、定价、账单。订阅频道或免费简报什么也没买，交给本人反而让 Bot 根本按不了。
  */
 function paysToSubscribe(
@@ -706,7 +706,7 @@ function paysToSubscribe(
 }
 
 /**
- * 这个动作叫什么，和它带了什么无关（参照上游 `actionName`）：应用工具自己的名字，拆成小写单词
+ * 这个动作叫什么，和它带了什么无关（参 `actionName`）：应用工具自己的名字，拆成小写单词
  * （见 {@link toolWords}），只认经插件调用路径来的应用工具（`subject.connector`）；或者网页上点击
  * 的按钮的文字（「Place your order」），来自网关从快照里解析出的元素。其它电脑动作没有名字。
  */
@@ -1491,7 +1491,7 @@ export const SHARE_ACCESS_REASON =
 export const PUBLISH_POST_REASON = "这个操作会公开发布内容，总是先征得你同意。";
 
 /**
- * 没有歧义的删除词：在工具名的任意位置、作为整词出现就按删除处理（参照上游）。资源名在前的命名
+ * 没有歧义的删除词：在工具名的任意位置、作为整词出现就按删除处理（参）。资源名在前的命名
  * 很常见，`posts_delete`、`SHAREPOINT_LIST_ITEM_DELETE` 里删除词前面的是名词。整词匹配，所以
  * `undelete_message`、`list_deleted_items` 不算。
  */
@@ -1499,7 +1499,7 @@ const ALWAYS_DELETING =
   /\b(delete|deletes|trash|destroy|erase|purge|wipe|discard)\b/;
 /**
  * 有歧义的删除词：只在它是工具名的第一个动词时才按删除处理。`remove_collaborator` 收回别人的
- * 访问权限也算（fork 没有单独的分享分类，按删除问一次就够了）；`get_archive_settings` 不算。
+ * 访问权限也算（本产品没有单独的分享分类，按删除问一次就够了）；`get_archive_settings` 不算。
  */
 const FIRST_VERB_DELETING = "remove|removes|archive|archives";
 /**
@@ -1508,7 +1508,7 @@ const FIRST_VERB_DELETING = "remove|removes|archive|archives";
  */
 const OTHER_VERBS =
   "unarchive|unarchives|untrash|undelete|restore|restores|recover|get|gets|list|lists|fetch|fetches|retrieve|search|find|read|reads|count|lookup|export|download|create|creates|add|adds|insert|update|updates|edit|patch|modify|set|mark|unmark|send|sends|post|posts|reply|forward|write|upload|share|invite|schedule|submit|publish|copy|duplicate|rename";
-/** 参照上游 `FIRST_VERB`：按出现顺序，名字里第一个认得的动作词就是这个工具做的事。 */
+/** 参 `FIRST_VERB`：按出现顺序，名字里第一个认得的动作词就是这个工具做的事。 */
 const FIRST_VERB = new RegExp(`\\b(${FIRST_VERB_DELETING}|${OTHER_VERBS})\\b`);
 const DELETING_FIRST_VERB = new RegExp(`^(${FIRST_VERB_DELETING})$`);
 
@@ -1624,28 +1624,28 @@ export function outboundSendFloor(
   candidate: ApprovalCandidate,
 ): { source: "outbound_send"; reason: string } | undefined {
   if (candidate.subject?.connector !== true) return undefined;
-  // 先看 fork 原有的规则，原来问的照旧问；上游另外认出的发送（见 {@link sendsLikeUpstream}）追加在后。
+  // 先看原有的规则，原来问的照旧问；按名字另外认出的发送（见 {@link sendsByVerb}）追加在后。
   return sendsByName(candidate.toolRef) ||
-    sendsLikeUpstream(candidate) ||
+    sendsByVerb(candidate) ||
     addressesPeople(candidate)
     ? { source: "outbound_send", reason: OUTBOUND_SEND_REASON }
     : undefined;
 }
 
 /*
- * 下面几条移植自上游的「后果严重的动作」（#998、#1015）：发送、分享、公开发布，按动作叫什么判定，
- * 从不看它带了什么。它们只追加：fork 原有的删除类、对外发送规则先判，原来问的照旧问、来源不变；
- * 上游认出而 fork 漏掉的才落到这里。
+ * 下面几条是「后果严重的动作」：发送、分享、公开发布，按动作叫什么判定，
+ * 从不看它带了什么。它们只追加：原有的删除类、对外发送规则先判，原来问的照旧问、来源不变；
+ * 原有规则漏掉的才落到这里。
  */
 
 /**
  * 只作用在消息、评论、帖子上而不发送或发布它的动词：mark comment as spam、add post to bookmarks、
  * like tweet、update comment、cancel scheduled send。名字的第一个动词是这些时，后面的发送、发布词
- * 是它的宾语，不是动作（上游 `NOT_SENDING_VERBS`）。
+ * 是它的宾语，不是动作（`NOT_SENDING_VERBS`）。
  */
 const NOT_SENDING_VERBS =
   "update|updates|edit|patch|modify|set|mark|unmark|approve|restore|resolve|unresolve|hide|unhide|toggle|like|likes|unlike|react|bookmark|unbookmark|pin|unpin|star|unstar|flag|report|moderate|redact|translate|make|cancel|pause|unschedule|undo|unrepost|unretweet|get|list|fetch|retrieve|search|find|read|count|lookup|export|download|remove|removes|delete|archive|archives|unarchive|watch|mute|unmute|subscribe|unsubscribe";
-/** 名字的第一个动词，就是它的动作（上游 `FIRST_VERB`）。 */
+/** 名字的第一个动词，就是它的动作（`FIRST_VERB`）。 */
 const ACTION_FIRST_VERB = new RegExp(
   `\\b(${NOT_SENDING_VERBS}|create|creation|add|adds|post|posts|send|sends|write|submit|publish|schedule|reschedule|reply|forward|leave|share|invite|respond|notify|broadcast)\\b`,
 );
@@ -1659,7 +1659,7 @@ const READ_VERBS =
 
 /**
  * 名字匹配 `pattern`，且匹配到的就是动作：它前面的第一个动词不是只作用在它上面的那种，它不是
- * 表情回应的对象，后面也没有让它成为别的东西的一部分的词（上游 `actsBy`）。
+ * 表情回应的对象，后面也没有让它成为别的东西的一部分的词（`actsBy`）。
  */
 function actsBy(pattern: RegExp): { test(name: string): boolean } {
   const every = new RegExp(pattern.source, "g");
@@ -1679,15 +1679,15 @@ function actsBy(pattern: RegExp): { test(name: string): boolean } {
   };
 }
 
-/** 上游的发送名单（定时发送也算：到点发出去时同样没人问）。 */
+/** 发送名单（定时发送也算：到点发出去时同样没人问）。 */
 const SENDING_TOOL = actsBy(
   /\b(send|sends|reply|replies|forward|respond|notify|broadcast|invite|invites|comment|comments|(create|post|add) (an? )?(chat |channel )?messages?(?! templates?\b)|schedules? (an? |the |single )?((?!with |for |to |of )\w+ )?(messages?|emails?|mails?|campaigns?|dms?|sms|texts?|newsletters?|sends?)|create scheduled (\w+ )?(messages?|emails?|mails?|dms?|sms|texts?))\b/,
 );
-/** 上游的分享名单：分享、共享链接、权限、协作者、访问控制。 */
+/** 分享名单：分享、共享链接、权限、协作者、访问控制。 */
 const SHARING_TOOL =
   /\b(share|shares|sharing|shared link|permission|permissions|collaborators?|acl|grant (access|role))\b/;
 /**
- * 上游的发布名单。post 只在后面跟着要发的东西（post comment、post photo）或作为新建的东西
+ * 发布名单。post 只在后面跟着要发的东西（post comment、post photo）或作为新建的东西
  * （create post）时才算，所以 `STRIPE_POST_V1_PLANS` 这种 HTTP 动词不算。
  */
 const PUBLISHING_TOOL = actsBy(
@@ -1695,10 +1695,10 @@ const PUBLISHING_TOOL = actsBy(
 );
 
 /**
- * 应用工具的名字按上游的规则判。被分类成读的工具，只有名字的第一个动词不是读（get、list……）时
- * 才判：上游对读从不问，fork 的原则是分类名单不完整、按名字的底线不给「读」让路，两者都满足。
+ * 应用工具的名字按这条规则判。被分类成读的工具，只有名字的第一个动词不是读（get、list……）时
+ * 才判：对读一般不问，本产品的原则是分类名单不完整、按名字的底线不给「读」让路，两者都满足。
  */
-function namedLikeUpstream(
+function namedLikeConsequential(
   candidate: ApprovalCandidate,
   rule: { test(name: string): boolean },
 ): boolean {
@@ -1712,11 +1712,11 @@ function namedLikeUpstream(
   return rule.test(name);
 }
 
-/** 上游另外认出的发送。草稿是给本人准备的，没人发它就什么也没发出去。 */
-function sendsLikeUpstream(candidate: ApprovalCandidate): boolean {
+/** 按名字另外认出的发送。草稿是给本人准备的，没人发它就什么也没发出去。 */
+function sendsByVerb(candidate: ApprovalCandidate): boolean {
   const name = toolWords(candidate.toolRef);
   if (/\bdrafts?\b/.test(name) && !/\bsend\b/.test(name)) return false;
-  return namedLikeUpstream(candidate, SENDING_TOOL);
+  return namedLikeConsequential(candidate, SENDING_TOOL);
 }
 
 /** 连接器放收件人的参数名。 */
@@ -1743,10 +1743,10 @@ const SENDING_WORD =
   /\b(send|notify|forward|reply|respond|broadcast|invite|email|mail|sms|dm)\b/;
 
 /**
- * 应用工具的调用写明了要发给谁的邮箱地址（上游 `addressesPeople`）：带受邀人的日历活动会给他们
+ * 应用工具的调用写明了要发给谁的邮箱地址（`addressesPeople`）：带受邀人的日历活动会给他们
  * 发邀请，不管工具叫什么。只看顶层参数，只认地址，所以指向文件夹的 `to` 不算。
  *
- * 比上游多两道排除，都是 fork 现有测试划定的：名字里有读的动作（`list_sent_messages` 按收件人
+ * 两道排除，都是现有测试划定的：名字里有读的动作（`list_sent_messages` 按收件人
  * 筛选）不算；收件人类参数（to、cc、bcc）配上编辑动作（`update_post`）不算。名字里另有发送类动作
  * 时两道排除都不算（`update_and_notify`、`query_and_mail`）。受邀人参数配编辑照样算：改日历活动
  * 加了人，也会发邀请。草稿不算。
@@ -1773,32 +1773,32 @@ function addressesPeople(candidate: ApprovalCandidate): boolean {
 }
 
 /**
- * 分享底线（上游 #998）：应用工具把内容分享给别人，或改变谁能访问（共享链接、权限、协作者、
+ * 分享底线：应用工具把内容分享给别人，或改变谁能访问（共享链接、权限、协作者、
  * 访问控制），总是先问，只给「允许一次 / 拒绝」。只管应用工具（`subject.connector`）。
  */
 export function shareAccessFloor(
   candidate: ApprovalCandidate,
 ): { source: "share_access"; reason: string } | undefined {
-  return namedLikeUpstream(candidate, SHARING_TOOL)
+  return namedLikeConsequential(candidate, SHARING_TOOL)
     ? { source: "share_access", reason: SHARE_ACCESS_REASON }
     : undefined;
 }
 
 /**
- * 公开发布底线（上游 #998、#1015）：应用工具发帖、转发、开直播、发版本，总是先问，只给「允许
+ * 公开发布底线：应用工具发帖、转发、开直播、发版本，总是先问，只给「允许
  * 一次 / 拒绝」。只管应用工具（`subject.connector`）。
  */
 export function publishPostFloor(
   candidate: ApprovalCandidate,
 ): { source: "publish_post"; reason: string } | undefined {
-  return namedLikeUpstream(candidate, PUBLISHING_TOOL)
+  return namedLikeConsequential(candidate, PUBLISHING_TOOL)
     ? { source: "publish_post", reason: PUBLISH_POST_REASON }
     : undefined;
 }
 
 /**
  * 总是先问、只给「允许一次」的底线，按顺序取第一条：删除类、对外发送、分享、公开发布。一个工具
- * 既删除又发送时按删除问；fork 原有两条在前，所以它们原来认出的动作来源不变。
+ * 既删除又发送时按删除问；原有两条在前，所以它们原来认出的动作来源不变。
  */
 export function onceOnlyFloor(
   candidate: ApprovalCandidate,
@@ -1813,7 +1813,7 @@ export function onceOnlyFloor(
 }
 
 /**
- * 网页上的按钮（上游 #998、#1015）：动词在按钮文字的开头才算（「Delete」「Send」「Post」），所以
+ * 网页上的按钮：动词在按钮文字的开头才算（「Delete」「Send」「Post」），所以
  * 叫「Sent」的文件夹、叫「Posts」的标签页、「Shared with me」列表是在浏览，不是在动作。Remove、
  * Comment、Reply 只认整个按钮文字（以及 Add comment 这类整段说法）：「Remove filter」「Reply all
  * settings」不算。
@@ -1855,7 +1855,7 @@ const CLICK_FLOORS: readonly { floor: OnceOnlyFloor; click: RegExp }[] = [
 ];
 
 /**
- * 电脑工具一侧，按 fork 的电脑工具审批路径（网关给的 `target` 和 `subject`）：点了删除、发送、
+ * 电脑工具一侧，按本产品的电脑工具审批路径（网关给的 `target` 和 `subject`）：点了删除、发送、
  * 分享、发布按钮，或者用键盘发送（见 {@link pressesSend}），总是先问，只给「允许一次 / 拒绝」。
  * 不看 effect：点击和按键在网关那里都是改动。
  */
@@ -1879,7 +1879,7 @@ const MESSAGE_FIELD =
 const SEARCH_FIELD = /\bsearch\b|搜索|查找/;
 
 /**
- * 一次按键是不是把页面上写的东西发出去了（上游 #998，按 #398 评审补全）：
+ * 一次按键是不是把页面上写的东西发出去了（按 #398 评审补全）：
  *  - 按键先按 Playwright 的规则规范化（见 {@link pressedKey}）；
  *  - 看不出焦点在哪（没有解析出元素：不带 ref 的页面级按键，或者网关没有这一页的快照）时，Enter
  *    和空格都按发送问：焦点可能正在刚写好的消息框或者一个发送按钮上；
@@ -1919,13 +1919,13 @@ function pressesSend(candidate: ApprovalCandidate): boolean {
  *     工具互不相交（那几条只看 `computer_*`、`host/` 的命令、路径和本机应用），在链里排第几不影响
  *     结果。一个工具既删除又发送时，按删除类底线问。
  *  5. The strictest rule across the team's, the owner's and the person's own, and the person's
- *     "Allow for this conversation" answers in this conversation (`conversationGrant`, upstream
- *     #1394); then the reviewer where it applies, with the admin's guidance (#1397); then the
+ *     "Allow for this conversation" answers in this conversation (`conversationGrant`);
+ *     then the reviewer where it applies, with the admin's guidance (#1397); then the
  *     person's own "ask before making changes" default.
  *
- * 上游 #1394 的按种类设置（`actionKinds`）在第 3 步之后读：管理员把一种动作设成「交给本人」时交给
+ * 按种类设置（`actionKinds`）在第 3 步之后读：管理员把一种动作设成「交给本人」时交给
  * 本人。设成「每次都问」或「打开」不放宽任何底线：删除、对外发送、分享、公开发布照旧只给「允许一次」，
- * 付款、改凭据、改安全设置照旧交给本人。审查认出的安全类别照旧交给本人（上游改成了先问）。
+ * 付款、改凭据、改安全设置照旧交给本人。审查认出的安全类别照旧交给本人。
  */
 export async function decideAction(input: {
   candidate: ApprovalCandidate;
@@ -1963,7 +1963,7 @@ export async function decideAction(input: {
   });
   /*
    * A personal rule and a conversation answer are both the person's own standing answers, so a
-   * workspace that switched personal rules off switches both off (upstream #1394). A conversation
+   * workspace that switched personal rules off switches both off. A conversation
    * answer only ever allows, so it is not one of the rules that tighten.
    */
   // --- desktop control (sub-project 2): a wait is also weighed as the snapshot it reads ---
@@ -2105,7 +2105,7 @@ export async function decideAction(input: {
             : floor.reason,
           ...(decided.ruleId ? { ruleId: decided.ruleId } : {}),
           ...(decided.review ? { review: decided.review } : {}),
-          // 底线的结果不另带上游的 `kind`：它的 `source` 已经说明种类（见 KIND_OF_SAFETY），且 fork 的
+          // 底线的结果不另带`kind`：它的 `source` 已经说明种类（见 KIND_OF_SAFETY），且本产品的
           // 测试按原样比对这一结果。管理员设成「每次都问」时记下 `closed`。
           ...(floor === onceOnly && closed ? { closed: true as const } : {}),
         }
@@ -2329,7 +2329,7 @@ async function decideByRules(
   /*
    * The reviewer's own safety classification, on top of the keyword floor above. It can only add a
    * hand-off: a reviewer that says "none" or cannot be reached leaves the keyword result standing.
-   * 上游 #1394 把它改成了先问（可被按种类保存的允许放行）；本部署保留交给本人，更严。管理员的指引
+   * 本部署保留交给本人，不改成先问（可被按种类保存的允许放行），更严。管理员的指引
    * 只到审查模型，改不了这一步。
    */
   const category = review?.safety;

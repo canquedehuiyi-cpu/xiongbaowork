@@ -69,7 +69,7 @@ export type ActorAgentResolverDependencies = {
     actorId: string,
     initiator?: AuditInitiator,
   ) => LoadToolsForBot;
-  // M3: upstream's `loadAppsForActor` is not taken: the fork's plugins directory has no `BotApp`
+  // M3: the earlier `loadAppsForActor` is not taken: This product's plugins directory has no `BotApp`
   // yet, so `copilot.ts` builds no Bot with its apps. See the note on its plugins imports.
   signRunForActor?: (
     actorId: string,

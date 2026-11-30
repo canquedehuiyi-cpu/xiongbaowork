@@ -24,7 +24,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 服务器行上上游前端读、fork 之前不在行里给的几样：`ownerGrants`、`ownerGrantsChosen`、`skippedTools`、
+ * 服务器行上前端读、此前不在行里给的几样：`ownerGrants`、`ownerGrantsChosen`、`skippedTools`、
  * `sharedVendorConnected`，以及已有的 `entraScope`。每一处返回服务器的地方都经 `listServers`，所以这里读
  * `GET /api/plugins` 的 `servers` 和 store 自己的答案。
  *
@@ -34,7 +34,7 @@ import { bindTestRoleWriter } from "./support/role-writer";
  *   可能是升级时的回填或切换账号模式写回的，列里分不出是谁写的，所以不报成管理员选过。
  * - `sharedVendorConnected` 只在应用是 Shared 且团队账号已连接时为 true；团队身份不随它出去。原有的
  *   `sharedAccount` 留着，其中「哪位管理员连接的」只告诉持有能力的管理员。
- * - `skippedTools` 在 fork 里恒为空数组：没有记录「上一次列出时因名字被略过的动作」的那一列。
+ * - `skippedTools` 在本产品里恒为空数组：没有记录「上一次列出时因名字被略过的动作」的那一列。
  * - `entraScope` 任何能读服务器列表的人都读得到（它是一个资源名，不是凭据）。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -308,7 +308,7 @@ describe("a server row says whether a Shared app's team account is connected", (
     });
   });
 
-  test("the fork's own sharedAccount stays beside it, and the team identity never leaves", async () => {
+  test("its own sharedAccount stays beside it, and the team identity never leaves", async () => {
     const { byId, text } = await rowsFor(ADMIN);
     expect(byId.get(SHARED_ON)?.sharedAccount).toEqual({
       connected: true,
@@ -345,7 +345,7 @@ describe("a server row says whether a Shared app's team account is connected", (
   });
 });
 
-describe("the rest of what upstream's page reads off a server row", () => {
+describe("the rest of what the earlier page reads off a server row", () => {
   test("skippedTools is an empty list on every row, because this deployment records none", async () => {
     const { byId } = await rowsFor(MEMBER);
     expect(

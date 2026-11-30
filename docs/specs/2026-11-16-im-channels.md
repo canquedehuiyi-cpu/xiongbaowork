@@ -25,7 +25,7 @@
 
 ## 现状（摸底）
 
-- 真接上的外部通道只有 Slack、Teams（经 OpenTag）、短信（Twilio）、手机推送（Expo）。国内平台投递层一个都没有；OpenTag 上游只支持 Slack/Teams，借不了它。
+- 真接上的外部通道只有 Slack、Teams（经 OpenTag）、短信（Twilio）、手机推送（Expo）。国内平台投递层一个都没有；OpenTag 只支持 Slack/Teams，借不了它。
 - 投递核心在 `server/src/delivery/`：`router.ts`（notify / notifyAttention / 发件箱清扫）、`store.ts`（绑定、收发件箱）、`types.ts`。`TextTransport` 只能发纯文本；`ChatTransport` 是写死的联合类型，加一个通道约改 12 处（含前端 3 处）。
 - 身份：`delivery_bindings` 唯一键 (transport, realm, identity)，一个聊天账号只绑一个「对话 × 员工」，所以现在没法在聊天里给不同员工派活。关联码 `link <uuid>` 只在私聊兑现。
 - 审批卡只在「OpenTag 正在进行的那一轮」里画；轮次外的审批、逾期、清点推到 Slack/Teams/短信都是纯文本、无按钮、无链接。

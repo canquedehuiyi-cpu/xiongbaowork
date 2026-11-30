@@ -16,12 +16,12 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 每次启动，把 XiongBao 自带应用（工具清单就是本仓库代码的应用）保存的工具刷新到这一版（上游 #1130）。
+ * 每次启动，把 XiongBao 自带应用（工具清单就是本仓库代码的应用）保存的工具刷新到这一版。
  *
  * Routines、Google Drive 和百度网盘的工具就是代码本身，可部署里保存的是添加应用那一版的清单，过去
  * 只有管理员按「刷新工具」才会替换。所以某一版改了工具名或描述，已有部署永远收不到。
  *
- * fork 特有的约束也在这里验证：批量刷新跨所有租户，在平台帧里跑；每台服务器的工具按这台服务器自己
+ * 本产品特有的约束也在这里验证：批量刷新跨所有租户，在平台帧里跑；每台服务器的工具按这台服务器自己
  * 的 tenant 盖戳；按准确的行 id 刷新，不经过「id 或 catalogue_key、team 行优先」的重新查找。
  *
  * 只刷新本套件自己建的行（`refreshOwnListings` 的 `ids` 参数），不碰共享测试库里别人的行。夹具用本

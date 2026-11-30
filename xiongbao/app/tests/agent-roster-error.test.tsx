@@ -45,7 +45,7 @@ import { Route as HomeRoute } from "@/routes/_authed/_app/index";
  * said as a failure, loading is a skeleton, a failed background refetch keeps the cached roster, and
  * hidden and pinned employees stay visible and reachable.
  *
- * M5b：员工管理（`/wakers`）又并进了上游的员工页（`/bots`），`/agents` 现在直接落到 `/bots`。名单画在上游的分区
+ * M5b：员工管理（`/wakers`）又并进了员工页（`/bots`），`/agents` 现在直接落到 `/bots`。名单画在分区
  * 里：置顶的在「已置顶」，隐藏的在折起来的「已隐藏」（点「显示」展开），分区标题和卡片上的标签用同一个词，所以
  * 数标签时只数卡片上的（`[data-pinned]`、`[data-hidden]`）。
  */
@@ -536,7 +536,7 @@ test("a hidden coworker from /agents is on the /bots roster after the listed one
   const view = renderAgents(failingQueryClient());
   await landedOnBots(view);
 
-  // Under its own 已隐藏 section, folded until asked for, as upstream's Hidden is.
+  // Under its own 已隐藏 section, folded until asked for, as the earlier Hidden is.
   expect(await view.findByRole("heading", { name: "已隐藏" })).toBeTruthy();
   expect(view.queryByText("Tucked Agent")).toBeNull();
   await showHidden(view);

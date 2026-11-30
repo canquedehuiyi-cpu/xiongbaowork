@@ -37,7 +37,7 @@ import { settleReactWork } from "./settle-react-work";
  * Story D5 at the screens a person reaches from a coworker's card: its duties, its running tasks,
  * its skill grants and its recent audit trail, each read from the endpoint that already serves it.
  *
- * M5b split the one detail page (`/wakers/$agentId`) into upstream's `/bots/$agentId/*` pages: the
+ * M5b split the one detail page (`/wakers/$agentId`) into the earlier `/bots/$agentId/*` pages: the
  * running tasks and the audit trail are on 动态 (`/activity`), the duties on 长期职责, the routines
  * on 定时任务, the grants on 技能与应用 (`/access`), and the model on the employee's own page.
  *

@@ -41,9 +41,9 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 共享使用批准的存储与闸门（上游 `shared-use-store.integration.test.ts`，按 fork 的租户模型改写）。
+ * 共享使用批准的存储与闸门（`shared-use-store.integration.test.ts`，按本产品的租户模型改写）。
  *
- * 上游的库没有租户，这里每一步都在某个人的帧里做，所以多断言了上游没有的那一半：批准写在员工主人名下，
+ * 这里每一步都在某个人的帧里做，所以多断言了一半：批准写在员工主人名下，
  * 闸门在别人的调用里也按主人名下的批准判（只读），队友的调用不往主人名下写申请，别人租户里伪造的批准
  * 行不起作用，管理员不能在自己的帧里替别人的员工写批准。
  */

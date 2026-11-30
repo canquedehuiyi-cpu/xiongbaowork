@@ -59,11 +59,11 @@ const selectClass =
   "h-[32px] max-w-full rounded-[9px] border border-border bg-background px-[9px] text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60";
 
 /**
- * 员工自己的页面（`/bots/$agentId`，上游 main 的 `BotProfile`）：它的「角色档案」、暂停提示、等你处理的事、
+ * 员工自己的页面（`/bots/$agentId`， `BotProfile`）：它的「角色档案」、暂停提示、等你处理的事、
  * 分身的信息来源（只在你自己的分身上）、「对你」、它正在做的事，再加上调用方给的「这位员工的设置」和「管理」两段。
  *
- * 熊宝在上游之上保留了自己的部分：角色档案卡（状态、模型、个人分身标记，`ProfileCard`）、`BotControls`
- * 的暂停开关（上游叫 Active），以及分身的信息来源。看板上的进行中任务和最近审计在「动态」分页里。
+ * 熊宝自己的部分：角色档案卡（状态、模型、个人分身标记，`ProfileCard`）、`BotControls`
+ * 的暂停开关（Active），以及分身的信息来源。看板上的进行中任务和最近审计在「动态」分页里。
  */
 export function BotProfile({
   agent,
@@ -105,7 +105,7 @@ export function BotProfile({
 
 /**
  * 对你: this person's relationship with one employee — pause, notifications, a new conversation,
- * 重置 (as v0.2.7 had it here; 管理 keeps upstream's row too), and the row to its activity when
+ * 重置 (as v0.2.7 had it here; 管理 keeps the earlier row too), and the row to its activity when
  * nothing is running or lined up (`BotActivityRow`; with something under way, `BotActivityGlance`
  * draws its own section under this one). One section of the employee's own page (/bots/$agentId).
  * Where updates go follows this section (`UpdateRoutingSection`, the same setting as 设置 › 通知).
@@ -115,7 +115,7 @@ export function BotControls({ agent }: { agent: AgentProfile }) {
   const pause = useMutation(setBotPausedMutationOptions(queryClient));
   const notify = useMutation(setBotNotifyMutationOptions(queryClient));
   // The browser's answer, shared with the prompt a conversation offers, so a yes there shows here
-  // (upstream: one reading for the browser and XiongBao Desktop alike).
+  // (one reading for the browser and XiongBao Desktop alike).
   const permission = useNotificationPermission();
   const memory = useOffersMemory();
   const [resetOpen, setResetOpen] = useState(false);

@@ -10,7 +10,7 @@ import {
 } from "../src/lib/storage-compat";
 
 /**
- * Browser storage keys renamed from the upstream name to `xiongbao`. The window in which the old name was
+ * Browser storage keys renamed from an old name to `xiongbao`. The window in which the old name was
  * still read has closed: what is read, written and cleared is the new key alone, and a value a page two
  * releases behind left under the old name is dead data. So the cases below say both halves — what the helper
  * does with its own key, and what a value under the old name no longer gets out of it. Storage itself stays

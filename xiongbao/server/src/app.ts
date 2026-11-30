@@ -669,7 +669,7 @@ export function createApp(
        * the WakerFlow target, so the form never offers a target the store would refuse.
        */
       wakerflowAutomations: coworker?.wakerflowAutomations === true,
-      // Whether to offer help self-hosting XiongBao. A fork running it for its own people turns it off.
+      // Whether to offer help self-hosting XiongBao. A company running it for its own people turns it off.
       // See self-host-banner.ts.
       // Never in the personal edition: one person running it for themselves is not the audience.
       selfHostBanner:
@@ -921,7 +921,7 @@ export function createApp(
   // govern, the admin screen's API, and the SCIM verbs the GET/POST auth handler above does not take.
   app.use("/api/*", createEnterpriseGate(requireUser));
   /*
-   * M5: upstream's admin routes that replay a draft over the trail (#1381, #1398, #1399) read it with
+   * M5: the earlier admin routes that replay a draft over the trail (#1381, #1398, #1399) read it with
    * the reader they are handed. Signed in through `requireAdminUser`, an administrator holds the
    * admin capability (`adminCapability`, G01-E P7) for the request, and `adminAuditReader` then reads
    * the whole deployment's trail as `platform`, as the list below does (`asAdminPlatform`). Anyone
@@ -2152,8 +2152,8 @@ export function createApp(
   if (coworker?.setup)
     app.route("/api/setup", createSetupRoutes(coworker.setup, requireUser));
   /*
-   * Upstream's model catalogue (what a person may pick for a built-in Bot's run) at
-   * `/api/model-catalogue`: `/api/models` is the fork's tenant model library (models/routes.ts),
+   * The earlier model catalogue (what a person may pick for a built-in Bot's run) at
+   * `/api/model-catalogue`: `/api/models` is this product's tenant model library (models/routes.ts),
    * mounted by index.ts, and both answer `GET /`.
    */
   if (coworker?.models)
@@ -2268,8 +2268,8 @@ export function createApp(
       ),
     );
   /*
-   * Upstream's started work (a check-in item a person started runs as a task in a conversation of
-   * its own) at `/api/bot-tasks`: `/api/tasks` is the fork's task board (tasks/routes.ts), mounted
+   * The earlier started work (a check-in item a person started runs as a task in a conversation of
+   * its own) at `/api/bot-tasks`: `/api/tasks` is this product's task board (tasks/routes.ts), mounted
    * by index.ts.
    */
   if (coworker?.tasks)

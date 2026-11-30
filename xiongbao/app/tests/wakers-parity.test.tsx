@@ -35,7 +35,7 @@ import { seedQuietNeedsYou } from "./quiet-needs-you";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * M5b：员工墙并进了上游的员工页（`/bots`），卡片画在上游的分区里（你的员工、共享给你的……），排序在每个分区
+ * M5b：员工墙并进了员工页（`/bots`），卡片画在分区里（你的员工、共享给你的……），排序在每个分区
  * 里面排；下面的断言跟着新地址和分区走。
  *
  * Parity plan F2, 员工管理 (`/management` in the reference, `/bots` here): the header's new
@@ -480,7 +480,7 @@ test("a deep link carries the filters, and 清除筛选 drops them", async () =>
 });
 
 /*
- * M5b：卡片分在上游的分区里，排序在每个分区里面排（你的员工永远在共享给你的前面，见下一条）。这里三位员工都放进
+ * M5b：卡片分在分区里，排序在每个分区里面排（你的员工永远在共享给你的前面，见下一条）。这里三位员工都放进
  * 「共享给你的」一节来比，排序本身的断言和员工墙时一样。
  */
 test("排序 orders each section by name, by last run, or by task count", async () => {
@@ -594,7 +594,7 @@ test("the detail page's back link returns to the same filtered roster", async ()
   ).toBe("评审");
 });
 
-/* M5b：上游名单里新加的东西 ------------------------------------------------------------------------- */
+/* M5b：名单里新加的东西 ------------------------------------------------------------------------- */
 
 test("卡片 / 列表 is one segmented choice written to ?view=list; a row keeps status, environment and counts", async () => {
   seed();

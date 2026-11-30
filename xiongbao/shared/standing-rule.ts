@@ -2,7 +2,7 @@
  * Whether an approval may be answered with a standing answer: "Always allow here", or "Allow for
  * this conversation".
  *
- * Upstream (#1394) opens every kind of action that asks to standing answers by default. THIS
+ * Opening every kind of action that asks to standing answers by default is one design. THIS
  * DEPLOYMENT KEEPS ITS FLOORS (#398): deleting, sending, sharing and posting ask every time with
  * Allow once and Deny only (`ONCE_ONLY_SOURCES` below), and paying or changing account settings is
  * handed to the person (server/src/approvals/policy.ts). An admin can close any other kind further

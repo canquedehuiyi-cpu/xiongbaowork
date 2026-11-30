@@ -404,7 +404,7 @@ describe("what the 分身 is told", () => {
 
   test("no sources is no block, byte for byte the prompt it was before", () => {
     expect(avatarSourcesGuidance([])).toBeNull();
-    // M3: upstream's prompt now also names the Bot and carries its own guidance and the date, so the
+    // M3: the earlier prompt now also names the Bot and carries its own guidance and the date, so the
     // 分身 with no sources is compared with the same 分身 never given a list, byte for byte.
     const prompt = promptOf(
       builtInAgentConfiguration(
@@ -417,7 +417,7 @@ describe("what the 分身 is told", () => {
       promptOf(builtInAgentConfiguration(avatar, model, "synthetic-model-key")),
     );
     expect(prompt).not.toContain(DECLARED);
-    // M5: upstream #1407 puts the prompt in sections, so the role and the provenance guidance
+    // M5: the prompt is in sections, so the role and the provenance guidance
     // are no longer joined back to back: the role section holds the description, and the next
     // thing after it about sources is the provenance section, with no 分身 sources section between.
     expect(prompt).toContain(`<role>\n${avatar.systemPrompt}\n\n`);
@@ -540,7 +540,7 @@ describe("what the 分身 is told", () => {
         undefined,
         undefined,
         undefined,
-        // M3: upstream's recordToolLimitRefusal, holdsTools, pickedModel, botNames and
+        // M3: the earlier recordToolLimitRefusal, holdsTools, pickedModel, botNames and
         // resolveAgentModel now come before the sources loader.
         undefined,
         undefined,
@@ -609,8 +609,8 @@ describe("what the 分身 is told", () => {
         "synthetic-model-key",
       ),
     );
-    // M3: upstream's prompt opens by naming the Bot; the edited text is what follows it.
-    // M5: upstream #1407 puts it at the head of the role section.
+    // M3: the earlier prompt opens by naming the Bot; the edited text is what follows it.
+    // M5: it is at the head of the role section.
     expect(prompt).toContain(`<role>\n${edited}\n\n`);
     expect(prompt).toContain('"label":"周报"');
     await clear(personA);

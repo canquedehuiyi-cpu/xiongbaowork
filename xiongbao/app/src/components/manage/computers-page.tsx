@@ -185,7 +185,7 @@ function ComputerList({ personal }: { personal: boolean }) {
   const titleOf = (computer: ComputerProfile): string => {
     // One person, so a row is one of their Bots.
     if (personal) return computer.botId ? nameFor(computer.botId) : "电脑";
-    // fork 原有：一行没带这个人是谁时写「某个人」，不写出 undefined。
+    // 原有：一行没带这个人是谁时写「某个人」，不写出 undefined。
     const person =
       computer.person?.name ??
       computer.person?.email ??
@@ -676,7 +676,7 @@ function FolderGrantList({
           key={request.operationId}
         >
           {pendingSentence(request, personal)}
-          {/* fork 原有：写出这个请求涉及的文件夹、文件或命令，管理员才知道在等的是哪一件。 */}
+          {/* 原有：写出这个请求涉及的文件夹、文件或命令，管理员才知道在等的是哪一件。 */}
           {request.displayName ? (
             <p className="truncate text-muted-foreground text-xs">
               {request.displayName}

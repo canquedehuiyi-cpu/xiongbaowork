@@ -809,7 +809,7 @@ describe("channel delete audit", () => {
   });
 
   /*
-   * Single-user is the mode `.env.example` ships switched on, so this is the row a fork sees by
+   * Single-user is the mode `.env.example` ships switched on, so this is the row a new deployment sees by
    * default. The other audited surfaces drop the id here, believing `audit_events.actor_user_id`
    * has a foreign key into `users`; it has none, and `initializeDevActorUser` writes that row at
    * start-up regardless. An unattributed row would answer "was this conversation deleted" and not

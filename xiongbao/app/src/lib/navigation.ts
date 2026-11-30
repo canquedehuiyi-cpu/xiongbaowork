@@ -24,7 +24,7 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
  * ones in the sidebar's 「更多」 fold, `account` ones in the menu under the person's name. A skin may
  * group them its own way.
  *
- * 熊宝版（M5b，用户拍板）按上游的页面结构排：员工、任务看板、自主工作、@Waker、能力、连接；
+ * 熊宝版（M5b，用户拍板）按这个页面结构排：员工、任务看板、自主工作、@Waker、能力、连接；
  * 「更多」里是组团流程；账户菜单是我的分身、套餐与用量、设置。管理后台解散了（Task 28，§5.10）：团队管理在
  * 设置侧栏里，团队版管理员看得到，导航里不再有「管理」一项。「能力」只在团队版（A04）：个人版没有能力页。
  *
@@ -37,7 +37,7 @@ export type Rail = "msg" | "contacts" | "work" | "me";
 
 export type NavigationItem = {
   /*
-   * "routines" is upstream's (#1406) Routines entry. This fork does not list it: scheduled work is
+   * "routines" is a Routines entry. This product does not list it: scheduled work is
    * under 自主工作, and `/routines` redirects there. It stays in the type so the skins that filter it
    * out of the list (OpenDots draws Routines as its own screen) still compile.
    */

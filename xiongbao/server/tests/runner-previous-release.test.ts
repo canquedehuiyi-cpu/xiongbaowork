@@ -25,7 +25,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
  * fails here.
  *
  * The rename to XiongBao renamed no name on this socket in either direction (the runner never carried
- * the upstream name; its own settings were renamed, and they stay on the computer), so the server
+ * the old name; its own settings were renamed, and they stay on the computer), so the server
  * needs no second spelling and no check of which runner version it talks to. The second test keeps it
  * that way: a frame the server starts sending that a v0.2.15 runner does not read, or under a name it
  * does not know, fails it.

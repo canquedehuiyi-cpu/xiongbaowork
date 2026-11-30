@@ -95,7 +95,7 @@ export async function seedWhatIf(database: Database): Promise<void> {
   await database
     .insert(users)
     .values([{ ...ADMIN, groups: [] }, { ...SAM }, { ...CASEY }]);
-  // M5: fork 的角色只能经受限的角色写入者写（`setRole`）；调用方先 `bindTestRoleWriter`。
+  // M5: 本产品的角色只能经受限的角色写入者写（`setRole`）；调用方先 `bindTestRoleWriter`。
   await setRole(database, ADMIN.id, "admin");
   for (const bot of [SALES_BOT, RESEARCH_BOT]) {
     await database.insert(agents).values({

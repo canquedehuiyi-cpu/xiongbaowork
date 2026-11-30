@@ -75,7 +75,7 @@ const { coordinationForActor } = wireCoordination({
   config: { handoff: caps } as DeploymentConfig,
   // No approval gate: what is asked of the person is not what this is about. The private-share
   // check is reached only for another person's Bot, and in this edition there is no other person.
-  // The fork also filters out tools the person disabled (SEC1 D4); none are disabled here.
+  // The handoff also filters out tools the person disabled (SEC1 D4); none are disabled here.
   approvalService: {
     gate: undefined,
     store: {},
@@ -169,8 +169,8 @@ describe("handing work between Bots in the personal edition", () => {
   /*
    * M3: "a Bot is offered message_bot naming the person's other Bot, and the call reaches it" and
    * "the picked Bot can ask Personal Assistant in return" are not kept: in the personal edition
-   * upstream lets every Bot reach every other without a grant (plugin-store `botsReachableFrom`,
-   * beside plugins/personal-defaults), which the fork does not adopt (plugins session).
+   * letting every Bot reach every other without a grant (plugin-store `botsReachableFrom`,
+   * beside plugins/personal-defaults), is not adopted here (plugins session).
    */
   test("a deleted Bot is not offered", async () => {
     setEdition("personal");

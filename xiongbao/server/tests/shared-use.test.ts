@@ -1,4 +1,4 @@
-// 上游 server/tests/shared-use.test.ts 原样移植（X3）：共享使用的规则本身，不碰数据库。
+// 共享使用（X3）：共享使用的规则本身，不碰数据库。
 import { describe, expect, test } from "bun:test";
 import {
   admits,

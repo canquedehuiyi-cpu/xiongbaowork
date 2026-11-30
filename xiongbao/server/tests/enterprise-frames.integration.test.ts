@@ -562,7 +562,7 @@ describe("a parked crew run, answered", () => {
   });
 
   test("the approval worker asserts the crew's owner and resumes in that frame", async () => {
-    // M3: upstream moved the approval worker out of index.ts into approvals/resume-sweep.ts.
+    // M3: the approval worker lives in approvals/resume-sweep.ts, not index.ts.
     const source = await Bun.file(
       new URL("../src/approvals/resume-sweep.ts", import.meta.url),
     ).text();

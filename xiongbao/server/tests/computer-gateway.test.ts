@@ -1358,7 +1358,7 @@ describe("the computer gateway", () => {
       ) as { deny: string[] };
       expect(policy.deny).toEqual([SHIPPED_NEVER_SUBMIT]);
 
-      // M4: the Boundaries presets live in app/src/lib/boundaries/rules.ts again, as upstream's do.
+      // M4: the Boundaries presets live in app/src/lib/boundaries/rules.ts again.
       const presets = readFileSync(
         new URL("../../app/src/lib/boundaries/rules.ts", import.meta.url),
         "utf8",

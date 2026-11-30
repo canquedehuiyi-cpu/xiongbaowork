@@ -19,7 +19,7 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 上游 #927（`composio-single-user-identity` / `arcade-single-user-identity` 的要点，按 fork 的表改写）：
+ * 单用户身份：
  * 每台单用户安装在连接应用提供商那边有自己的名字。
  *
  * 为什么要这些断言：每台单用户安装的那个人都是 `dev-local-user`，共用一把 key 时在厂商那边是同一个用户，

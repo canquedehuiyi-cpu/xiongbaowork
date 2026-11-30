@@ -22,10 +22,10 @@ import { isServerWriteRefusal } from "./store";
 import { withVendorDeadline } from "./vendor-deadline";
 
 /**
- * Arcade 的连接路由（X5，上游 `route-groups/connections.ts` 的授权尝试与回程验证，按 fork 改写）。
+ * Arcade 的连接路由（X5，`route-groups/connections.ts` 的授权尝试与回程验证）。
  *
  * Arcade 的连接分三步，每一步都绑定发起人：
- * 1. `POST /servers/:id/connect`（fork 的连接路由在 Arcade 时转到 {@link startArcadeAuthorization}）：
+ * 1. `POST /servers/:id/connect`（本产品的连接路由在 Arcade 时转到 {@link startArcadeAuthorization}）：
  *    先在发起人名下认领一次尝试，再向厂商要授权链接，把厂商的 mint id 写到这次尝试上。没有绑定上
  *    mint id 的尝试永远完成不了。
  * 2. 人在厂商页面同意后，Arcade 把浏览器送到这个部署的用户验证地址 `GET /arcade/verify?flow_id=…`。
@@ -38,19 +38,19 @@ import { withVendorDeadline } from "./vendor-deadline";
  * 链接和厂商的回答从不进响应 body、日志或审计：授权链接是持有即可用的凭证，状态回答里有访问令牌。
  * 失败回到「连接」页（`/connections`），`?authorized=<原因>`，原因只是一个词。
  *
- * 与上游的差异（保底线、缩范围，报告里逐条写明）：
+ * 要点（保底线、缩范围，报告里逐条写明）：
  * - 「已取消」与「不再允许」（应用切成了共享、团队身份换了、没有管理员能力了）在请厂商确认
- *   （`confirmUser`）之前判：不确认，同意在 Arcade 那边就不生效，不留遗留授权。上游是先确认再判。
+ *   （`confirmUser`）之前判：不确认，同意在 Arcade 那边就不生效，不留遗留授权。
  * - 只剩一种遗留授权：回程进行中尝试被取消（竞争），厂商已经确认、记录时认领不到。
  *   团队账号：在厂商那边撤销。团队身份每个应用、每次切换随机铸出，撤销不会连带别的应用；只有厂商答
  *   「撤了」才算撤回，答 false 或抛错都如实留痕（审计 `mcp.cancelled_grant_left_live`）。
- *   个人账号：照上游，撤掉它不连带别的东西时才撤（这个应用原本没有连接，本人在同一认证提供商下也没有
+ *   个人账号：撤掉它不连带别的东西时才撤（这个应用原本没有连接，本人在同一认证提供商下也没有
  *   别的应用）；会连带、判断不了或厂商没确认撤销时只留痕并告诉本人。
  * - 单个动作的授权（`POST /servers/:id/authorize`）与授权清单（`GET /servers/:id/grants`）：与整应用的
- *   「连接」走同一条尝试与回程。团队账号的清单与授权都只给此刻持有管理员能力的人（上游让成员读清单）。
+ *   「连接」走同一条尝试与回程。团队账号的清单与授权都只给此刻持有管理员能力的人。
  */
 
-/** 回到「已连接账号」页时带的原因，只是一个词。与上游的名单一致。 */
+/** 回到「已连接账号」页时带的原因，只是一个词。 */
 export const AUTHORIZATION_REFUSALS = [
   "no-broker",
   "not-supported",
@@ -345,7 +345,7 @@ async function stillPermitted(
  * 团队账号还没有连接：在厂商那边撤销。团队身份是每个应用、每次切换随机铸出的
  * （`mintDeploymentVendorUserId`），它下面只有这一个应用，撤销不会连带别的应用；不撤，它就成了一个
  * 来历不明的授权。团队账号已经连接着：不撤，只留痕（撤销会结束大家正在用的那条连接）。
- * 个人：「再连一个账号」铸出的 id 下只有这一次同意，直接撤；本人名字下的，照上游在不连带别的东西时撤，
+ * 个人：「再连一个账号」铸出的 id 下只有这一次同意，直接撤；本人名字下的，在不连带别的东西时撤，
  * 否则留痕。撤销没有被厂商确认时都落回留痕。
  */
 async function leftoverGrant(
@@ -362,7 +362,7 @@ async function leftoverGrant(
   /*
    * 团队账号原本就连接着（就地重新连接，或在已连接的团队账号上为一个动作授权）：不撤。撤销结束的是团队
    * 身份在这个认证提供商下的整条连接，也就是大家正在用的那一条，而应用行仍会说「已连接」。这次同意只是
-   * 加在它上面的权限，留着不比没有更危险，所以照上游只留痕。读不到应用行时同样不撤。
+   * 加在它上面的权限，留着不比没有更危险，所以只留痕。读不到应用行时同样不撤。
    */
   let teamAlreadyConnected = false;
   if (input.account.holder === "deployment" && input.toolkit) {
@@ -421,7 +421,7 @@ async function leftoverGrant(
   }
   if (input.account.holder === "person" && input.toolkit) {
     /*
-     * 个人账号照上游的规则：能判断「撤掉它不连带任何别的东西」时就撤，判断不了或会连带时如实留痕。
+     * 个人账号的规则：能判断「撤掉它不连带任何别的东西」时就撤，判断不了或会连带时如实留痕。
      * Arcade 按认证提供商存连接，撤掉这次的授权就是结束这个人在同一提供商下的连接。所以：这个应用本来
      * 就有一条连接（这次同意是加在它上面的）不撤；他在同一提供商下还有别的应用、或者有应用问不出提供商
      * 也不撤；都没有时撤掉，而且只有厂商答「撤了」才算撤回。
@@ -486,9 +486,9 @@ async function leftoverGrant(
 }
 
 /**
- * Arcade 的路由：回程验证与取消。挂在 fork 的插件路由上（`/api/plugins`）。
+ * Arcade 的路由：回程验证与取消。挂在本产品的插件路由上（`/api/plugins`）。
  *
- * `signedIn` 是带管理员能力的登录守卫（与 fork 连接路由的 `capable` 相同）：团队账号的完成要写应用行，
+ * `signedIn` 是带管理员能力的登录守卫（与连接路由的 `capable` 相同）：团队账号的完成要写应用行，
  * 那需要管理员能力的帧；普通成员的帧就是他自己的。
  */
 export function mountArcadeRoutes(
@@ -550,7 +550,7 @@ export function mountArcadeRoutes(
       if (!account) return refusedWith("no-attempt");
       const authId = attempt.authId;
       /*
-       * 这次同意是在这个人今天的名字下开始的吗（上游 #927 的 `name-changed`）。单用户安装得到自己的名字
+       * 这次同意是在这个人今天的名字下开始的吗（`name-changed`）。单用户安装得到自己的名字
        * 之前开始、之后才完成的同意记在共享名 `dev-local-user` 下：在厂商那边确认它，完成的是共享名下的
        * 授权；撤销它，结束的是同一把 key 上别的安装正在用的连接。所以在问厂商任何事之前就拒绝，什么也
        * 不确认、不撤销；那边的流程无人确认，自己过期。尝试清掉，本人可以马上在新名字下重新连接。
@@ -706,7 +706,7 @@ export function mountArcadeRoutes(
       }
 
       if (attempt.action !== null) {
-        // 逐个动作授权回来时带上那个动作（上游的 `?action=`），页面据此把刚授权的那一行指给人看。
+        // 逐个动作授权回来时带上那个动作（`?action=`），页面据此把刚授权的那一行指给人看。
         return context.redirect(
           `${connectedAccountsUrlFor(appUrl, { serverId: attempt.serverId })}?action=${encodeURIComponent(attempt.action)}`,
           303,
@@ -809,7 +809,7 @@ export function mountArcadeRoutes(
   }
 
   /**
-   * 这个账号在每个动作上现在的授权状态（上游 `GET /servers/:id/grants`）：已授权、要本人同意、要运维先
+   * 这个账号在每个动作上现在的授权状态（`GET /servers/:id/grants`）：已授权、要本人同意、要运维先
    * 配置、读不出来。只读，问的是厂商；账号来自 {@link accountFor}。
    *
    * 读不到时答一条「读不出来」，从不答「需要同意」：把读不到说成需要同意，会让人去同意一个也许已经给过
@@ -867,7 +867,7 @@ export function mountArcadeRoutes(
   });
 
   /**
-   * 为一个动作发起同意（上游 `POST /servers/:id/authorize`）。与整应用的「连接」是同一条路：先在发起人
+   * 为一个动作发起同意（`POST /servers/:id/authorize`）。与整应用的「连接」是同一条路：先在发起人
    * 名下认领一次尝试，再向厂商要链接，回程由 `/arcade/verify` 核对并记录。区别只在要的是这一个动作需要的
    * 权限——所以能做到「只给读、不给发」，以及动作分属不止一个认证提供商、没法一次连接的应用。
    *
@@ -1024,7 +1024,7 @@ const sameAuthProvider = (left: string | null, right: string): boolean =>
   left !== null && left.toLowerCase() === right.toLowerCase();
 
 /**
- * 断开这个应用还会连带结束哪些应用，只回答、不动任何东西（上游的 `siblingApps`）：这个人持有连接、且和
+ * 断开这个应用还会连带结束哪些应用，只回答、不动任何东西（`siblingApps`）：这个人持有连接、且和
  * 它在同一个认证提供商下的别的应用，排好序，不含它自己。
  *
  * 问不出认证提供商的应用不猜：把一个不会被碰的应用说成会结束，是教人忽略真正要紧的那条提醒。但少说也
@@ -1060,7 +1060,7 @@ export async function arcadeConnectionSiblings(input: {
 
 /**
  * 断开一个 Arcade 应用之后，结束这个人在同一认证提供商下、厂商那边也已经结束了的兄弟应用的本地行
- * （上游 #770 的断开级联）。Arcade 按认证提供商存连接：撤销 Gmail 的 Google 授权也结束了
+ * （断开级联）。Arcade 按认证提供商存连接：撤销 Gmail 的 Google 授权也结束了
  * GoogleCalendar。只结束「提供商相同、厂商也说已经没有连接」的那些；问不到的留着，不猜。
  */
 export async function clearEndedArcadeSiblings(input: {
@@ -1084,7 +1084,7 @@ export async function clearEndedArcadeSiblings(input: {
       if (!same) continue;
       const live = await withVendorDeadline(() =>
         arcade.isConnected({
-          // 这个人在厂商那边的名字（上游 #927）：单用户安装问的是它自己名下的连接，不是共享名下的。
+          // 这个人在厂商那边的名字：单用户安装问的是它自己名下的连接，不是共享名下的。
           account: store.personAccount(userId),
           toolkit: sibling,
         }),

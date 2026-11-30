@@ -11,9 +11,9 @@ import {
  * XiongBao's destinations live in one list (`lib/navigation.ts`) that every skin draws from. 管理后台
  * 解散后（Task 28）管理员和成员看到同一份清单：团队管理在设置侧栏里。
  *
- * 熊宝版（M5b）按上游的页面结构排，用户拍板的清单：主导航 员工、任务看板、自主工作、@Waker、能力、连接；
+ * 熊宝版（M5b）按用户拍板的清单排：主导航 员工、任务看板、自主工作、@Waker、能力、连接；
  * 「更多」组团流程；账户菜单 我的分身、套餐与用量、设置。
- * 上游「侧栏照这份清单画」、个人版的上游 Business 版用例不收。
+ * 「侧栏照这份清单画」、Business 版的用例不收。
  */
 
 test("NAVIGATION 里没有 admin", () => {

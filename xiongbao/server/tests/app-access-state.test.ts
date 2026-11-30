@@ -188,7 +188,7 @@ describe("a catalogue app each person signs in to", () => {
 });
 
 /*
- * fork 差异：申请表（0153）的 CHECK 只收 enable 与 grant，fork 自己的测试钉住了 connect_shared 被拒绝，
+ * 差异：申请表（0153）的 CHECK 只收 enable 与 grant，自己的测试钉住了 connect_shared 被拒绝，
  * 所以「请管理员连接团队账号」在这里不建申请，卡片只说明要等管理员连接。
  */
 test("only the two states an administrator can fix by request file one", () => {
@@ -206,7 +206,7 @@ test("only the two states an administrator can fix by request file one", () => {
   });
 });
 
-describe("fork：X1 的账号模型", () => {
+describe("本产品：X1 的账号模型", () => {
   test("账号模式没人决定（NULL）的 broker 应用和调用一样不猜：读作停用，原因是读不懂怎么连接", () => {
     const facts = composio({ accountMode: null, personal: { usable: true } });
     expect(appAccessState(facts)).toBe("disabled");

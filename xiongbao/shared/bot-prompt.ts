@@ -447,13 +447,13 @@ export const DELIVERY_GUIDANCE = asParagraphs(DELIVERY_GUIDANCE_LINES);
  * its name. Its description carries {@link DESTRUCTIVE_TOOL_NOTE}, and the app-tools bullet names
  * that label.
  *
- * M5: this fork keeps its own wording of XiongBao's cards for a Bot XiongBao runs ({@link approvalGuidance},
- * worded for this fork's approval floors, which no setting turns off), and takes upstream's closed
- * test for everything else ({@link builtInAskingGuidance}). Upstream's {@link ASKING_GUIDANCE} and
- * {@link BROUGHT_BOT_ASKING_GUIDANCE} are kept as upstream wrote them; a brought Bot is told the
+ * M5: This product keeps its own wording of XiongBao's cards for a Bot XiongBao runs ({@link approvalGuidance},
+ * worded for this product's approval floors, which no setting turns off), and takes the earlier closed
+ * test for everything else ({@link builtInAskingGuidance}). The earlier {@link ASKING_GUIDANCE} and
+ * {@link BROUGHT_BOT_ASKING_GUIDANCE} are kept as first written; a brought Bot is told the
  * latter.
  *
- * THE ASK TEST IS CLOSED (upstream #1407). This used to end "ask for their decision yourself only when
+ * THE ASK TEST IS CLOSED. This used to end "ask for their decision yourself only when
  * the choice is theirs to make", and `ask_person` said "prefer this to guessing" on every run. A
  * routine that needed twenty lookups kept stopping to ask its person which issue mattered more, and
  * never delivered. Anthropic measured that a model applies an approval rule as written, so a loose one
@@ -510,9 +510,9 @@ const ASK_TEST_LINES = [
 ];
 
 /*
- * The fork's floor (approvals/policy.ts): deleting, sending, sharing and posting ask every time and
+ * This product's floor (approvals/policy.ts): deleting, sending, sharing and posting ask every time and
  * can only be allowed once; paying, buying and account or security changes are handed to the person.
- * Upstream's "unless they have already allowed that kind of action" is not true here.
+ * The earlier "unless they have already allowed that kind of action" is not true here.
  */
 const XIONGBAO_ASKS =
   "before you delete, archive, send, share or post anything in their apps or on websites, and before " +
@@ -710,7 +710,7 @@ export function workingGuidance(options: {
   untrusted: string;
   /**
    * The asking section, when the caller words it itself. A Bot XiongBao runs here is told
-   * {@link builtInAskingGuidance}, this fork's floors plus the closed test; absent, upstream's.
+   * {@link builtInAskingGuidance}, this product's floors plus the closed test; absent, the earlier one.
    */
   asking?: string;
 }): string[] {
@@ -730,9 +730,9 @@ export function workingGuidance(options: {
 }
 
 /**
- * The asking section for a Bot XiongBao runs: this fork's wording of XiongBao's cards
+ * The asking section for a Bot XiongBao runs: This product's wording of XiongBao's cards
  * ({@link approvalGuidance}, the connected-app bullet only for a run that holds a connected-app tool),
- * then upstream's closed test for every other question.
+ * then the earlier closed test for every other question.
  */
 export function builtInAskingGuidance(holding: { apps: boolean }): string {
   return [approvalGuidance(holding), asParagraphs(ASK_TEST_LINES)].join("\n\n");

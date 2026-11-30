@@ -283,7 +283,7 @@ test("a next check-in is counted on this server's clock, which the sweep decides
     // `now()` before Postgres's own.
     const clock = `clock_ahead_${randomUUID().replaceAll("-", "")}`;
     /*
-     * The fork's suite connects as `xiongbao_app`, which may not create a schema: the database's owner
+     * This product's suite connects as `xiongbao_app`, which may not create a schema: the database's owner
      * (`TEST_DATABASE_ADMIN_URL`, on this same database) makes the stand-in clock and lets the
      * application role use it.
      */
@@ -480,7 +480,7 @@ test("open items stay open across check-ins until the person starts or hides one
     ]);
     /*
      * This Bot's hidden item. The first Bot's "Reply to Sam" is hidden too when the earlier race
-     * between starting and hiding it went to the hide, which is either way in this fork's framed
+     * between starting and hiding it went to the hide, which is either way in this product's framed
      * transactions; it is that race's, not this check-in's, so only this Bot's rows are compared.
      */
     expect(prior.hidden.filter((row) => row.agentId === secondBot)).toEqual([

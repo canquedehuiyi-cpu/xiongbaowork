@@ -210,7 +210,7 @@ describe.skipIf(!helm)("a vanilla install from the model key", () => {
       "postgresql.enabled=false",
       "--set-string",
       "database.url=postgres://xiongbao:secret@db.example.com:5432/xiongbao?sslmode=require",
-      // The fork's role writer (migration 0109) has a URL of its own beside the API's.
+      // This product's role writer (migration 0109) has a URL of its own beside the API's.
       "--set-string",
       "database.roleWriterUrl=postgres://xiongbao_role_writer:secret@db.example.com:5432/xiongbao?sslmode=require",
       // The migrations Job runs as the owner, never as the API's role (validation.yaml refuses the URL alone).

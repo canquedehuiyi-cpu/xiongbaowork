@@ -205,7 +205,7 @@ ARG TARGETARCH
 # checksums s6 publishes with the release (`<name>.sha256`), so a bump changes the version, the
 # three checksums and the three asset ids together.
 #
-# The retries are this fork's longer ones: GitHub's release downloads answered 504 often enough that
+# The retries are longer than the defaults: GitHub's release downloads answered 504 often enough that
 # the image job broke several times in one day, and an outage there has lasted over a minute, so each
 # source keeps retrying for up to five minutes before the next is tried.
 ARG S6_OVERLAY_NOARCH_SHA256=42e038a9a00fc0fef70bf0bc42f625a9c14f8ecdfe77d4ad93281edf717e10c5

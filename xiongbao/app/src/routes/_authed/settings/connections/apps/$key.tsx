@@ -150,7 +150,7 @@ export const Route = createFileRoute("/_authed/settings/connections/apps/$key")(
       /*
        * `?identity=true` opens GitHub's or Slack's account-link page even where this deployment has
        * also enabled the app of the same name（熊宝的目录里有 `github`、`slack` 两个按提问者身份读取的应用，
-       * 与上游只把这两个键当身份关联不同）。The tiles on Connections that link an account carry it.
+       * 不只把这两个键当身份关联）。The tiles on Connections that link an account carry it.
        */
       ...(search.identity === true || search.identity === "true"
         ? { identity: true as const }
@@ -200,7 +200,7 @@ function RouteComponent() {
   }, [connect, navigate]);
   if (key === "github" || key === "slack") {
     /*
-     * TWO THINGS ANSWER TO THESE TWO NAMES HERE. Upstream has only the account link; this fork's
+     * TWO THINGS ANSWER TO THESE TWO NAMES HERE. One is the account link; This product's
      * catalogue also has a `github` and a `slack` app reached as the person asking, and its consent
      * comes back to `/connections/<key>`. So the account link is drawn when asked for by name
      * (`?identity=true`, or the link callback's `?linked=`), or when no app by that name is enabled;
@@ -314,8 +314,8 @@ function AppConnectionPage({
     onSuccess: (start) => {
       /*
        * `{ connected: true }`（X8）：厂商已经持有这个应用要的全部权限，路由在这次按下时就记下了连接，
-       * 没有页面要去。不报错、不跳转，重读插件查询，这一页从记下的那一行画出「已连接」。上游把它当成
-       * 这一半看不懂的回答报错；熊宝照实画已连接。
+       * 没有页面要去。不报错、不跳转，重读插件查询，这一页从记下的那一行画出「已连接」。这一半看不懂的回答
+       * 不报错；熊宝照实画已连接。
        */
       if (start !== null && "connected" in start) {
         void invalidatePlugins(queryClient);
@@ -397,7 +397,7 @@ function AppConnectionPage({
   /* Who is asking only matters to a Shared app's Authorize, so it is not read for anything else. */
   const sharedHere = server?.accountMode === "shared";
   /*
-   * Also read for an app only an administrator connects（fork 的 `adminConnectOnly`）: a member is
+   * Also read for an app only an administrator connects（本产品的 `adminConnectOnly`）: a member is
    * told an administrator has to connect it rather than offered a Connect the server refuses.
    */
   const me = useQuery({

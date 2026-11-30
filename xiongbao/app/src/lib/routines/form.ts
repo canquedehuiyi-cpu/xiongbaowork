@@ -50,7 +50,7 @@ export const NEW_CONVERSATION = "new";
 
 /**
  * 「自动（由系统找对话）」：不指定对话，建的时候不传 `channelId`，由服务端找这个人和这位员工共有的那段对话
- * （有不止一段时服务端会拒绝并说明）。熊宝保留「定时任务不指定对话也能建」（上游 #1406 改成必填，没有收）。
+ * （有不止一段时服务端会拒绝并说明）。熊宝保留「定时任务不指定对话也能建」。
  * Not a channel id either.
  */
 export const AUTO_CONVERSATION = "auto";

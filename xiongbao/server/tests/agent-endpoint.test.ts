@@ -721,7 +721,7 @@ describe("dialling a stored agent endpoint", () => {
     expect(refusals.length).toBe(1);
   });
 
-  // The fork words a redirect refusal in Chinese ("该地址重定向到了 …"), so the cases below match 重定向.
+  // This product words a redirect refusal in Chinese ("该地址重定向到了 …"), so the cases below match 重定向.
   test("a redirect to the exact managed URL is refused", async () => {
     // The exemption covers the address a run is bound to, not a hop. An outside agent must not be
     // able to steer a run into the deployment's own agent by answering with its address.

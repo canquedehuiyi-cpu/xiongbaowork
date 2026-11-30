@@ -46,7 +46,7 @@ import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
  * A company system behind Microsoft Entra, reached as the signed-in person: the plugin-store half
- * (上游 #931 的后半部分，X6 并入). The sign-in half, an app calling XiongBao with a person's token, is
+ * (X6). The sign-in half, an app calling XiongBao with a person's token, is
  * `entra-obo.integration.test.ts`; this file stands up the same stand-in Entra and HR system on its
  * own ports and asks what a server an admin marked with an Entra scope does.
  *
@@ -405,7 +405,7 @@ const storeWith = (tokens?: ReturnType<typeof createEntra>) =>
     policy: () => ({ mode: "enforce", deny: [], allow: ["true"] }),
     /*
      * The HR system's made-up name resolves nowhere, and a server added by URL is dialled through
-     * the outbound guard, which asks where a name points before it sends (fork's SSRF/DNS check).
+     * the outbound guard, which asks where a name points before it sends (this product's SSRF/DNS check).
      * A public address keeps the guard in the path; `fetch` above then answers it on 127.0.0.1.
      */
     outboundLookup: async () => [{ address: "93.184.216.34", family: 4 }],
@@ -1183,7 +1183,7 @@ describe("hardening after re-review", () => {
     );
     expect(response.status).toBe(400);
     // Refused at the address before the scope is even read: a server added by URL is https-only
-    // in this fork. The scope rule says the same again, and the call is checked again below.
+    // in this product. The scope rule says the same again, and the call is checked again below.
     expect(((await response.json()) as { error: string }).error).toBe(
       "An MCP server must be reached over https.",
     );

@@ -2162,7 +2162,7 @@ describe("pairing a package's coworkers with its skills", () => {
 });
 
 /**
- * Upstream's starter and upgrade suites, run whole in the catalogue partition the way the
+ * The earlier starter and upgrade suites, run whole in the catalogue partition the way the
  * blank-endpoint test below is: the package they synchronize lands there, and so do the fixtures
  * standing in for what a deployment already held.
  */
@@ -3594,8 +3594,8 @@ describe("upgrading a deployment set up under a package's former id", () => {
           .insert(channelMemberships)
           .values({ channelId: conversation.id, userId });
       }
-      // An app the person connected. (This tree's connections are Composio's alone: upstream's
-      // `brokered_connections` and its other brokers are not taken.)
+      // An app the person connected. (This tree's connections are Composio's alone:
+      // no `brokered_connections` and no other brokers.)
       await database.insert(composioConnections).values({
         toolkit: `gmail-${suffix}`,
         userId,

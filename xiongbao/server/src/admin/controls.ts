@@ -289,7 +289,7 @@ export function* enterpriseChecks(
      * So an entry approves the app it names directly, or the app its row instantiates, as the
      * database says (`mcpAppOfRow`) — never by taking the spelling apart.
      *
-     * The always-on app is never held back (upstream's `isAlwaysOn` exemption), and here that is
+     * The always-on app is never held back (the earlier `isAlwaysOn` exemption), and here that is
      * `alwaysOnHere`: Routines is always on only on the personal edition. On the team edition it is
      * an app an admin grants and takes away like any other, so the list governs it too.
      */
@@ -658,7 +658,7 @@ async function initializeEnterpriseControls(
       );
 
     /*
-     * Whose network policy a Bot's computer is under (upstream #1398): the lookup `policyForBot`
+     * Whose network policy a Bot's computer is under: the lookup `policyForBot`
      * makes, also used to replay a candidate policy (admin/network-replay.ts).
      *
      * As `platform` (G01): "whose Bot is this" is asked by the 30-second push and by a computer

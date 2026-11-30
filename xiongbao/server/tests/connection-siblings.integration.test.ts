@@ -23,11 +23,10 @@ import { removePeople, seedPeople } from "./support/people";
 
 /**
  * `GET /api/plugins/servers/:id/connection/siblings`：断开这个应用还会连带结束哪些应用，给确认框在按下
- * 之前显示（上游 `arcade-disconnect-route.test.ts` 与 `arcade-siblings.test.ts` 里读的那一半，按 fork 接口
- * 改写）。答 `{ siblings, unanswered }`：别的应用的名字（排好序，不含自己），和同一个身份下问不出认证
+ * 之前显示。答 `{ siblings, unanswered }`：别的应用的名字（排好序，不含自己），和同一个身份下问不出认证
  * 提供商、因而没法判断的应用个数（只是个数，不给名字）。
  *
- * Arcade 按认证提供商存连接：撤销 Gmail 的 Google 授权，GoogleCalendar 也跟着结束。fork 的断开在撤销之后
+ * Arcade 按认证提供商存连接：撤销 Gmail 的 Google 授权，GoogleCalendar 也跟着结束。本产品的断开在撤销之后
  * 按同一条规则收拾兄弟应用的本地行（`clearEndedArcadeSiblings`），这条路由读的是同一套「这个人还持有哪些
  * 应用、它们的认证提供商是不是同一个」，所以预告和真正的级联不会说出两份名单。
  *

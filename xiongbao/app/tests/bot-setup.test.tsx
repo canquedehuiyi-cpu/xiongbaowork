@@ -155,7 +155,7 @@ function serve(
     undefined,
     true,
     MANAGED,
-    // 熊宝的路由在这里多了配额（quota）和管理员代管（adminScope）两个参数，上游这一位是共享使用。
+    // 熊宝的路由在这里多了配额（quota）和管理员代管（adminScope）两个参数，这一位是共享使用。
     undefined,
     undefined,
     // The addresses this deployment runs, as app.ts names them from its configuration.
@@ -223,7 +223,7 @@ test("the personal edition's Setup has no Visibility or Isolated: one person, on
   serve(MANAGED);
   const view = draw("personal");
   expect(await view.findByRole("button", { name: /^名称/ })).toBeTruthy();
-  // 上游这里还有一条 Business 版的营销链接；熊宝不卖上游的 Business 版，不收。
+  // 这里没有 Business 版的营销链接：熊宝不卖 Business 版。
   expect(view.queryByRole("link", { name: /for Business/ })).toBeNull();
   expect(view.queryByText("可见性")).toBeNull();
   expect(view.queryByText("独立运行")).toBeNull();

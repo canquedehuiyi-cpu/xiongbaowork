@@ -760,7 +760,7 @@ describe("the numbers", () => {
           off_person: 0,
           paused: 2,
           capped: 1,
-          // The fork's skip for a tenant out of tasks this month (quota/limits).
+          // This product's skip for a tenant out of tasks this month (quota/limits).
           quota: 0,
           unreachable: 0,
           no_sources: 0,

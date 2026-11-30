@@ -164,7 +164,7 @@ export function connectGithubPending(mutation: {
 export function LinkedAccountSection({
   provider,
 }: {
-  /** Left out, every provider this deployment can link: the fork's settings page draws them together. */
+  /** Left out, every provider this deployment can link: This product's settings page draws them together. */
   provider?: LinkableProvider;
 }) {
   const links = useQuery(linkedAccountsQueryOptions());

@@ -54,7 +54,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
  * 2026-11-13 group-unify, 3.1.1; migration 0207).
  *
  * The heir is the earliest member still in the group whose account is not deactivated, ties by email
- * — the order upstream's `people()` reads, so its "who started this" and the database's `created_by`
+ * — the order the earlier `people()` reads, so its "who started this" and the database's `created_by`
  * agree again. The crew goes with the group, and everything of the crew's: its portrait and video,
  * its flow templates, its runs, the cards those runs filed on the board. The last one out leaves the
  * chat deleted and keeps the crew. A running flow stops a creator leaving, and only postpones a
@@ -199,7 +199,7 @@ async function crew(owner: AgentActor, name: string) {
 
 /**
  * What the groups service is in production (index.ts), minus the turns: no Bot answers here.
- * `beforeUse`, when given, runs as upstream asks whether a Bot may be used: after its checks on the
+ * `beforeUse`, when given, runs as the service asks whether a Bot may be used: after its checks on the
  * caller, before its write, which is where a test holds an addBots.
  */
 function conversations(beforeUse?: () => Promise<void>) {
@@ -1703,7 +1703,7 @@ describe("leaving through the service", () => {
     expect(lines).toEqual([]);
   });
 
-  test("the upstream service on its own still refuses a creator who leaves while others are in", async () => {
+  test("the groups service on its own still refuses a creator who leaves while others are in", async () => {
     const alice = await person("alice");
     const bob = await person("bob");
     const { channelId } = await linkedGroup(alice, [bob]);
@@ -1757,7 +1757,7 @@ describe("leaving through the service", () => {
     expect((await channelRow(opened.channel.id)).waker_group_id).toBe(groupId);
   });
 
-  test("a member who is not the creator leaves the upstream way", async () => {
+  test("a member who is not the creator leaves the plain way", async () => {
     const alice = await person("alice");
     const bob = await person("bob");
     const { channelId, groupId } = await linkedGroup(alice, [bob]);
@@ -1801,7 +1801,7 @@ describe("leaving through the service", () => {
     held.open();
     const added = await adding;
 
-    // Upstream's checks passed while she was the creator; its write, after the leave, finds a
+    // The earlier checks passed while she was the creator; its write, after the leave, finds a
     // conversation she can no longer read.
     expect(added).toBeInstanceOf(GroupNotFoundError);
     expect((await crewRow(groupId))?.tenantId).toBe(bob.id);
@@ -1949,7 +1949,7 @@ describe("leaving through the service", () => {
     const side = sideClient();
     const deleted = gate();
     const commit = gate();
-    // Bob leaves the upstream way (`store.removeMember`, no lock on the channel row), not yet committed.
+    // Bob leaves the plain way (`store.removeMember`, no lock on the channel row), not yet committed.
     const bobLeaving = runAsTenant(bob.id, () =>
       side.client.transaction(async (tx) => {
         await tx.execute(

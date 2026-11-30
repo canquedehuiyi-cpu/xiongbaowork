@@ -236,7 +236,7 @@ describe("server copy a customer can read takes its name from the brand", () => 
       "ARCADE_API_KEY",
       "OPENTAG_SHARED_SECRET",
     ]);
-    // What the browser receives: no link at all, rather than one to the upstream's repository.
+    // What the browser receives: no link at all, rather than one to the earlier repository.
     const sent: Record<string, unknown>[] = JSON.parse(JSON.stringify(bare));
     expect(sent.map((fix) => "docsUrl" in fix)).toEqual([
       false,

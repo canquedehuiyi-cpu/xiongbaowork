@@ -32,12 +32,12 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 共享账号与账号模式（上游 #757：`account-mode.integration`、`shared-brokered-routes`、
- * `shared-gated-mode`，按 fork 改写成一个文件）。
+ * 共享账号与账号模式（`account-mode.integration`、`shared-brokered-routes`、
+ * `shared-gated-mode`成一个文件）。
  *
  * 断言的是安全规则本身：谁能连接团队账号（只有持有管理员能力的请求，降权的会话不行）、谁能驾驶团队账号
  * （X3 并入共享使用批准之前没有任何批准，所以谁都不能——主人、管理员、自助授权的成员、Team Bot 队友，与
- * 上游「没有批准就拒绝」一致；发起者说不清是谁在驾驶、check-in 同样拒绝）、切换模式在 vendor 处全部撤销
+ * 「没有批准就拒绝」一致；发起者说不清是谁在驾驶、check-in 同样拒绝）、切换模式在 vendor 处全部撤销
  * 成功之前什么都不变、切到 Shared 立起「写之前先问」规则、团队身份下的账号不论是否确认都会被撤销。
  *
  * 真实的 store、路由、管理员能力中间件和行级安全；broker 和 vendor 调用是替身，记下被问了什么。直接调用

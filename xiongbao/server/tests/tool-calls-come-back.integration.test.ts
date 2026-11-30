@@ -20,7 +20,7 @@ import { createPluginStore } from "../src/plugins/store";
 import { grantedTools } from "../src/plugins/tools";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧，
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧，
  * 所以每个钩子和用例都在平台帧里跑（tests/support/platform-frame），就像 boundaries-replay 那样。
  */
 import { afterAll, beforeAll, test } from "./support/platform-frame";
@@ -45,7 +45,7 @@ const model: RuntimeModel = { provider: "openai", defaultModel: "gpt-5.5" };
 const policy: ActionPolicy = { mode: "enforce", deny: [], allow: ["true"] };
 
 const store = createPluginStore({
-  // M5: fork 的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
+  // M5: 本产品的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
   database,
   auditStore: createAuditStore(database),
   // The tracker needs no credential, so the vault is never read.
@@ -54,7 +54,7 @@ const store = createPluginStore({
   >[0]["credentials"],
   encryptionKey: "x".repeat(44),
   policy: () => policy,
-  // M5: the tracker below listens on plain http on loopback; fork's outbound guard admits it only
+  // M5: the tracker below listens on plain http on loopback; This product's outbound guard admits it only
   // when told (as server-side-tools.integration.test.ts does).
   customServerPrivateHosts: true,
 });
@@ -142,7 +142,7 @@ beforeAll(async () => {
       provenance: "custom",
     })
     .onConflictDoNothing();
-  // M5: fork 的 mcp_tools 没有上游的 vendor_name 列，工具名就是厂商名。
+  // M5: mcp_tools 没有 vendor_name 列，工具名就是厂商名。
   await database
     .insert(mcpTools)
     .values([

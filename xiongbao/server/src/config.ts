@@ -311,7 +311,7 @@ export type DeploymentConfig = {
    */
   composioApiKey: string | undefined;
   /**
-   * 这个部署与 Arcade（第二个连接应用提供商，上游 #770）通信用的 key。与 Composio 的 key 一样可选，
+   * 这个部署与 Arcade（第二个连接应用提供商）通信用的 key。与 Composio 的 key 一样可选，
    * 不在启动时校验。只配它时 Arcade 是活动的 broker；两个都配时由 {@link brokerProvider} 决定。
    * 没设置时不出现在配置里，部署的行为与以前完全一样。
    */
@@ -672,7 +672,7 @@ function keyEncryptionKey(environment: Environment): string {
  *
  * Those values are printed in this repository and its history, so a server that accepts one has a
  * door to `/internal/routines/run` anybody can open. Compared by digest, as the `PLACEHOLDER_KEY`
- * above is compared by value, only because the earlier literal spells the upstream name this source
+ * above is compared by value, only because the earlier literal spells an old name this source
  * no longer does.
  */
 const PUBLIC_WORKER_SECRET_SHA256 = new Set([
@@ -1328,7 +1328,7 @@ function oktaAuth(
 /**
  * `INTELLIGENCE_MODE`, checked rather than branched on.
  *
- * Absent or `local` is this deployment. `managed` — the word an upstream install would use — is
+ * Absent or `local` is this deployment. `managed` — the word another kind of install would use — is
  * refused at boot with the reason, because falling back quietly would put a person's conversations in
  * the place they had just decided to leave, and there is no longer a place to put them.
  */

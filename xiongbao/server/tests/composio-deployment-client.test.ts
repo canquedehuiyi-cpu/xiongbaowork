@@ -15,11 +15,11 @@ import {
 } from "../src/plugins/deployment-clients";
 
 /**
- * A server-to-server grant is offered only on the deployment's own client (upstream #950), and
+ * A server-to-server grant is offered only on the deployment's own client, and
  * Shopify is the app that publishes nothing else: an OAuth2 that needs a client registered here,
  * and S2S_OAUTH2, with no scheme Composio manages for it.
  *
- * The fork holds that client in the vault rather than the environment, so the catalogue row alone
+ * This product holds that client in the vault rather than the environment, so the catalogue row alone
  * cannot say whether it is held: `connectionOf` marks the app `awaitsClient`, and
  * `withDeploymentClients` turns it into the field scheme for the apps a client is stored for.
  */

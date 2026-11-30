@@ -6,7 +6,7 @@ import type { Reachability } from "@/lib/delivery";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * 可达性 › 最近送达 (upstream's Settings → Notifications, Recent deliveries): every message sent the
+ * 可达性 › 最近送达 (Settings → Notifications, Recent deliveries): every message sent the
  * person outside the web app, named in the words the rest of the page uses. A row once read
  * "push · attention" and "failed": the server's own names for the channel, the kind and the state.
  */

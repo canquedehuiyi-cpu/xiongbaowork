@@ -322,7 +322,7 @@ function approvalParts(action: {
   if (slash > 0 && app === action.scope) {
     const { label } = appToolName(app, action.toolRef.slice(slash + 1));
     /*
-     * 哪个账号（上游 #1298）：这个人在该应用上有不止一个账号时，卡片要说清楚问的是哪一个，
+     * 哪个账号：这个人在该应用上有不止一个账号时，卡片要说清楚问的是哪一个，
      * 「send email（Gmail 账号 dana@work.example）」。只有一个账号时没有什么要区分的，读法不变。
      */
     const account = action.account?.trim();

@@ -184,7 +184,7 @@ describe("what an MCP listing tells the classifier", () => {
 });
 
 /*
- * vendor 什么都没标注的工具记为 unclassified：按写操作处理，但不算 destructive（上游 #1177 的 MCP
+ * vendor 什么都没标注的工具记为 unclassified：按写操作处理，但不算 destructive（MCP
  * 部分）。catalogue 条目的读写判定不变：有名单覆盖的工具由名单决定，不记 unclassified。
  */
 describe("a tool the vendor said nothing about is unclassified", () => {

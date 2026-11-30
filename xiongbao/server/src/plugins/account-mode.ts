@@ -29,18 +29,18 @@ export class AccountModeRefusedError extends Error {
 }
 
 /**
- * Personal ⇄ Shared，管理员做一次的决定（上游 `account-mode.ts`，#757，按 fork 改写）。
+ * Personal ⇄ Shared，管理员做一次的决定（`account-mode.ts`，#757）。
  *
  * 旧账号在 vendor 处全部撤销成功之前，什么都不变。切到一半的切换会让人们的邮箱挂在一个不再用到它们的应用
  * 上，或者让团队账号挂在一个不再用它的应用上——屏幕上没有任何东西说明的常设授权。所以一次撤销失败就保留
  * 原模式；已经撤销成功的账号的行照常删掉，因为声称一个 vendor 已不再持有的账号，是另一种说谎。
  *
- * 与上游的差异：
- * - 上游切到 Shared 时在这里为管理员在预览里看过的员工写「共享使用批准」。fork 的批准记在员工主人名下，
+ * 说明：
+ * - 切到 Shared 时不在这里为管理员在预览里看过的员工写「共享使用批准」：批准记在员工主人名下，
  *   要进每位主人的帧才写得进去，那道门在路由上（`asBotOwner`），所以这里不写批准、预览里也没有员工
  *   列表：两样都由 `PUT /servers/:id/account-mode` 在切换完成之后加上（`./routes` 的 `sharedBotsOf` 与
- *   `recordSwitchApprovals`）。没有批准时共享闸门对每一次调用都拒绝（与上游「没有批准就拒绝」一致）。
- * - 应用的「写之前先问」团队规则照上游写（`botId: *`、`toolRef: <app>/*`、`effect: write`、`ask`）。
+ *   `recordSwitchApprovals`）。没有批准时共享闸门对每一次调用都拒绝。
+ * - 应用的「写之前先问」团队规则写（`botId: *`、`toolRef: <app>/*`、`effect: write`、`ask`）。
  * - 撤销其他人的连接要跨租户：走 store 里 `removeServer` 的同一道门（`reachEveryPersonOn`），之前先要
  *   管理员能力（`requireServerWriter`）；应用行与团队规则在管理员自己的帧里写。
  * - 审计用 `configuration.changed`（`change: account_mode`），不新增事件类型。

@@ -17,7 +17,7 @@ import { capabilitiesRouter } from "./capabilities-router";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * Parity plan F4, 能力（M5b 起照上游的 `/capabilities/*`）: every tab is its own address under one
+ * Parity plan F4, 能力（M5b 起的 `/capabilities/*`）: every tab is its own address under one
  * shell — 知识库 · WakerFlow · 公开项目 as the 资源入口 entry cards, then
  * 记忆与信息源 · 角色模板 · 我的 as the secondary links on the section's title line — and only the open
  * tab's reads are made. 连接器 and the old 插件 tab (A52) are under 设置 › 连接与技能 › 连接, and 技能

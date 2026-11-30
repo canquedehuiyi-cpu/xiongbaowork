@@ -293,7 +293,7 @@ describe("never-change strings survive", () => {
     });
   }
 
-  test("no never-change string or signing domain names the upstream product", () => {
+  test("no never-change string or signing domain names an old product name", () => {
     expect(
       [...NEVER_CHANGE, ...SIGNING_DOMAINS].filter((value) =>
         OLD_NAME.test(value),
@@ -303,7 +303,7 @@ describe("never-change strings survive", () => {
 });
 
 /*
- * The upstream names above are one leak; the current product's own names are the other. Copy that
+ * The old names above are one leak; the current product's own names are the other. Copy that
  * spells 熊宝 out stays 熊宝 when another tenant package is mounted, so the product would ship under
  * someone else's name. The names come from the delivered package itself, so a renamed package moves
  * the rule with it. Only app/src and server/src are held to it: the Recorder extension and the Tauri
@@ -479,7 +479,7 @@ describe("the current product name comes from the brand exit", () => {
   });
 });
 
-describe("desktop-device does not borrow the upstream desktop app", () => {
+describe("desktop-device does not borrow the old desktop app", () => {
   const tauriDir = join(REPO, "desktop-device/src-tauri");
   const sources = [
     ...readdirSync(tauriDir)

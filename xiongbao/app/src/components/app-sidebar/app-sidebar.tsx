@@ -66,7 +66,7 @@ import { EmployeeList, GroupList } from "./sidebar-roster";
 
 /*
  * The roster helpers live in roster.ts; re-exported here because the channel screen, the skins and
- * the tests have always read them from the sidebar, as upstream's do.
+ * the tests have always read them from the sidebar.
  */
 export {
   conversationStamp,
@@ -107,7 +107,7 @@ function writeMoreOpen(open: boolean) {
 }
 
 /**
- * Which list the sidebar shows: upstream's 会话 (every conversation, newest first), or 熊宝 v0.2.7's
+ * Which list the sidebar shows: the earlier 会话 (every conversation, newest first), or 熊宝 v0.2.7's
  * 员工 / 群组 roster, where a 单聊 is reached from its employee and every group chat is a row in the single 群组 section.
  * 会话 is the default; the choice is remembered per browser.
  */
@@ -221,7 +221,7 @@ const navRowClassName =
 /**
  * 熊宝 v0.2.7 侧栏「更多」里的两个直达入口，#452 去掉后找回：团队 Bot（同事发布的员工、你共享出去的员工）和
  * 待审批页（管理员还能在那里处理访问申请和团队账号使用申请）。只画在熊宝自己的侧栏里，不进 `lib/navigation.ts`：
- * 那份清单是各皮肤共用的上游清单，皮肤照旧从员工页和设置里到达同样的内容。团队 Bot 只在团队版（A07）：
+ * 那份清单是各皮肤共用的清单，皮肤照旧从员工页和设置里到达同样的内容。团队 Bot 只在团队版（A07）：
  * 个人版 `teamBots` 固定关，`/team-bots` 送去 `/bots`。
  */
 export type SidebarOnlyLink = {
@@ -381,8 +381,8 @@ function SidebarBrand() {
 }
 
 /**
- * The app's sidebar, in upstream's shape with 熊宝's roster back in it: the brand, 「新对话」 and
- * 「新建群组」 at the top, then the 「会话 · 员工 · 群组」 switch over one list — 会话 is upstream's
+ * The app's sidebar, in the earlier shape with 熊宝's roster back in it: the brand, 「新对话」 and
+ * 「新建群组」 at the top, then the 「会话 · 员工 · 群组」 switch over one list — 会话 is the
  * search over every conversation and the conversations themselves (a 群聊 is a row like any other,
  * its faces stacked); 员工 and 群组 are v0.2.7's roster, 单聊 by employee, and one 群组 section for the group chats —
  * and at the foot the destinations from `lib/navigation.ts`, 「更多」, and the account menu.
@@ -511,7 +511,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               ) : null}
               {/*
                * Keyed by the filter: typing swaps the list outright instead of fading rows out under
-               * somebody who is still typing (熊宝的做法，上游这里仍会淡出)。
+               * somebody who is still typing (熊宝的做法，不淡出)。
                */}
               <AnimatePresence
                 initial={false}

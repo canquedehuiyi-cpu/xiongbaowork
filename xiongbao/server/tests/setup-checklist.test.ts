@@ -471,8 +471,8 @@ function appWith(input: {
     } as never,
     { rolesForUser: async () => [...person.roles] },
     /*
-     * Positions 4-33 are the other stores; `coworker` is 34 (M3: the fork's createApp takes it at
-     * index 33, one before upstream's). Every parameter from 4 on is optional, so a wrong count is a
+     * Positions 4-33 are the other stores; `coworker` is 34 (M3: This product's createApp takes it at
+     * index 33). Every parameter from 4 on is optional, so a wrong count is a
      * silent type-check pass: see onboarding-routes.test.ts.
      */
     ...(Array.from({ length: 30 }) as never[]),

@@ -5,7 +5,7 @@ import { MemoryScreen } from "@/components/memory/memory-screen";
 import { deploymentOffersMemory } from "@/lib/deployment/queries";
 
 /**
- * 能力 › 记忆与信息源：同步过来的信息源、员工记住的内容（含「让它记住一条事实」，即上游的 RememberFact）、
+ * 能力 › 记忆与信息源：同步过来的信息源、员工记住的内容（含「让它记住一条事实」，即 RememberFact）、
  * 后台调研的建议与设置。`/memory`、`/settings/memory` 与 `/resources?tab=sources` 都转到这里。
  */
 export const Route = createFileRoute("/_authed/_app/capabilities/memory")({

@@ -84,7 +84,7 @@ describe("员工持有浏览器时的公开网页搜索引导", () => {
     expect(text).not.toContain("do not ask the person to sign in");
     expect(text).not.toContain("solve it for you");
     // 现有电脑说明确实是这条规则：遇到验证码调用 computer_request_help。
-    // M3: the computer guidance is a function of what the run holds (upstream v1.0.0).
+    // M3: the computer guidance is a function of what the run holds.
     const computer = flat(
       computerGuidance({ search: false, browserSearch: true }),
     );
@@ -204,8 +204,8 @@ describe("内置员工的提示词", () => {
   // A fixed moment, so two prompts built a moment apart end with the same date.
   const now = new Date("2026-11-09T08:00:00Z");
   /*
-   * M3: the computer guidance is a function of what the run holds (upstream v1.0.0), and the run's
-   * tool names are the last of the fork's positional parameters.
+   * M3: the computer guidance is a function of what the run holds, and the run's
+   * tool names are the last of this product's positional parameters.
    */
   const COMPUTER = "COMPUTER GUIDANCE HERE";
   const holdings: ComputerHolding[] = [];
@@ -272,7 +272,7 @@ describe("内置员工的提示词", () => {
   });
 
   test("没有浏览器工具：提示词与原来逐字一致", () => {
-    // M3: the fork's prompt carries more sections than it did when this was written, so "as before"
+    // M3: This product's prompt carries more sections than it did when this was written, so "as before"
     // is the prompt built without the run's tool names at all.
     const before =
       (

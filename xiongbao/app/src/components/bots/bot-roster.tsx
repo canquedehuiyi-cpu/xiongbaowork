@@ -69,7 +69,7 @@ import { SummonGrid } from "./summon-card";
  *
  * This replaces three screens (Bots, Agents and Team Bots) that listed the same Bots three ways.
  *
- * 熊宝（M5b）：上游的分区里画的是熊宝员工墙的内容——每位员工的状态（在线 / 休息 / 暂停 / 状态未知）、设备环境、
+ * 熊宝（M5b）：分区里画的是熊宝员工墙的内容——每位员工的状态（在线 / 休息 / 暂停 / 状态未知）、设备环境、
  * 本月任务数与最近运行、群组、个人分身标记（分身固定在「你的员工」第一位）。员工页工具栏的搜索、筛选、排序对每个
  * 分区都生效；`view` 决定画成卡片（默认）还是列表。原「团队 Bot」页里「你可以用的」就是「共享给你的」这一节，
  * 发布与分配在每位员工的「共享」分页。

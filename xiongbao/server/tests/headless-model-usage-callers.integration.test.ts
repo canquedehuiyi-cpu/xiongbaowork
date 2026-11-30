@@ -434,7 +434,7 @@ test("a started suggestion records under its setting's tenant, keyed by its turn
       threadId,
     }),
     attention: { notifyAttention: async () => undefined },
-    // As the server wires it (M3, upstream's tasks): a started suggestion opens a task, whose turn
+    // As the server wires it (M3, the earlier tasks): a started suggestion opens a task, whose turn
     // the task runner claims and runs as the person's own, in the tenant stamped on its row.
     tasks,
     catalogue: { listServers: async () => [] },

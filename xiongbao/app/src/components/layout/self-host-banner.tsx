@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * A slim bar pointing at this tenant's support address, until this person closes it.
  *
  * Hidden until both answers are in, so it never flashes on and then off: the deployment has to say
- * the banner is on (a fork running XiongBao for its own people turns it off), and this person's
+ * the banner is on (a company running XiongBao for its own people turns it off), and this person's
  * preferences have to say they have not closed it. With no `supportUrl` in the tenant package there is
  * nowhere to send anyone, so it never shows.
  */

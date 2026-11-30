@@ -100,7 +100,7 @@ const pluginStore = createPluginStore({
 /**
  * Routines, added and given to `bots` as boot gives it to every Bot.
  *
- * M3: upstream does this with `ensureAlwaysOnApp` from `plugins/personal-defaults`, which this fork
+ * M3: no `ensureAlwaysOnApp` from `plugins/personal-defaults` here, which this product
  * does not take. The same three steps by hand: add the catalogue app once, list its tools, and
  * grant every one of them to each Bot.
  */
@@ -297,8 +297,8 @@ const call = (tool: string, args: Record<string, unknown>) =>
     args,
     botId: BOT,
     actorId: OWNER,
-    // M3: upstream also passes the conversation (`threadId`) so Routines binds what it creates to
-    // it; the fork's `plugins/builtin-routines.ts` (plugins session) takes no thread yet.
+    // M3: passing the conversation (`threadId`) so Routines binds what it creates to
+    // it waits: `plugins/builtin-routines.ts` (plugins session) takes no thread yet.
   });
 
 /** One sweep of the goal engine, as the server's goal sweep runs it. */

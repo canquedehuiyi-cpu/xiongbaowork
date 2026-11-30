@@ -19,8 +19,8 @@ export type PluginsProvider = "composio" | "arcade";
 /**
  * The provider a payload names, `"composio"` when the server did not say.
  *
- * 上游从 `./queries` 的 `pluginsProvider` 读，并把 `provider` 写进 `PluginsPage` 类型。fork 的
- * queries.ts 还没有这两样（fork 服务端的 `GET /api/plugins` 也还不下发 `provider`），所以先在这里
+ * 本应从 `./queries` 的 `pluginsProvider` 读，并把 `provider` 写进 `PluginsPage` 类型。
+ * queries.ts 还没有这两样（服务端的 `GET /api/plugins` 也还不下发 `provider`），所以先在这里
  * 就地读，缺省 `composio`。第二阶段 queries.ts 补上后改回 `pluginsProvider`。
  */
 function providerOf(page: PluginsPage): PluginsProvider {
@@ -52,7 +52,7 @@ function capitalised(text: string): string {
  * Whether a row came through a broker, whichever one. Filters; never names.
  *
  * 熊宝统一用 `./brokered` 的 `isBrokeredProvenance` 判断（同时认 composio 和 arcade），这里只是
- * 上游名字的别名，留给沿用上游写法的调用方。
+ * 另一个名字的别名，留给沿用那种写法的调用方。
  */
 export function brokeredProvenance(provenance: string): boolean {
   return isBrokeredProvenance(provenance);

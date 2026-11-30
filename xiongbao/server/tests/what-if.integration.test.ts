@@ -38,7 +38,7 @@ import recorded from "./fixtures/what-if-recorded.json";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { testEnvironment } from "./support/environment";
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧，
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧，
  * 所以每个钩子和用例都在平台帧里跑（tests/support/platform-frame）。
  */
 import { afterAll, afterEach, beforeAll, test } from "./support/platform-frame";
@@ -72,8 +72,8 @@ import {
  * is asked about are written by the real plugin store's `callTool` and the real computer gateway.
  */
 /*
- * M5: 和上游不同的地方。上游 #1394 让删除、发送、分享、发帖「默认打开」，可以「在这段对话里都允许」
- * 或「总是允许」，what-if 也照此回答。用户定了保留熊宝的审批底线：这些动作只能「允许一次」，付款、
+ * M5: 删除、发送、分享、发帖不「默认打开」（不能「在这段对话里都允许」或「总是允许」）。用户定了保留
+ * 熊宝的审批底线：这些动作只能「允许一次」，付款、
  * 改凭据、改安全设置交给本人。所以这里发送邮件由安全要求决定（先问），存下的允许也越不过它，审批那一层
  * 只说出规则本来会怎样。
  */
@@ -82,7 +82,7 @@ const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const trail = createAuditStore(database);
 const policyStore = createPolicyStore(POLICY);
 const plugins = createPluginStore({
-  // M5: fork 的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
+  // M5: 本产品的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
   database,
   auditStore: trail,
   credentials: createCredentialStore(database),
@@ -556,7 +556,7 @@ describe("checking an action the admin set", () => {
   });
 
   /*
-   * M5: 上游这里断言「为这种动作存下的允许让它通过」。熊宝的底线下发送只能允许一次，存下的允许也越不过
+   * M5: 不断言「为这种动作存下的允许让它通过」：熊宝的底线下发送只能允许一次，存下的允许也越不过
    * 底线：仍然先问，由安全要求决定；审批这一层照旧说出那条规则本来会怎样。
    */
   test("an allow the person saved for the kind doesn't get past the floor: it still asks, and the approvals layer says what the rule would do", async () => {

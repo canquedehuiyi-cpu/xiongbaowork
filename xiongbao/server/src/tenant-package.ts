@@ -283,7 +283,7 @@ type TenantAgent = {
    * is always the intersection of the two, so a skill naming a tool its Bot does not hold loads
    * nothing. Seeding an MCP grant would be the opposite, since those reach a person's own account.
    *
-   * Without this a fork boots with the skills its package ships attached to no Bot at all, and the
+   * Without this a deployment boots with the skills its package ships attached to no Bot at all, and the
    * per-run narrowing that skills exist for is switched off until somebody opens the Skills page and
    * pairs them by hand. The pairing is the package's to state: it wrote both files.
    */
@@ -1802,7 +1802,7 @@ export async function synchronizeTenantPackage(
             .update(channelTable)
             .set({ packageId: deploymentPackage.id })
             .where(inArray(channelTable.packageId, formerPackageIds));
-          // The fork's catalogue skills carry their brand too (migration 0074), so they move with it;
+          // This product's catalogue skills carry their brand too (migration 0074), so they move with it;
           // a person's own copies of the channels move in that person's scope, after this transaction.
           await transaction
             .update(skillTable)
@@ -2224,7 +2224,7 @@ export async function synchronizeTenantPackage(
          */
         /*
          * Everything the package declares, not only what this boot seeds: the bundled personal package
-         * seeds its starter once and then leaves it to the person (upstream `personalStarterSeed`), and
+         * seeds its starter once and then leaves it to the person (`personalStarterSeed`), and
          * a starter left alone is still declared, so it must not read as retired here.
          */
         const declaredAgentIds = [
@@ -2234,7 +2234,7 @@ export async function synchronizeTenantPackage(
         ];
         /*
          * M3: never for the bundled personal package. Its starter is seeded once and then the
-         * person's (upstream `personalStarterSeed`): an existing installation keeps the Bots it has,
+         * person's (`personalStarterSeed`): an existing installation keeps the Bots it has,
          * a customized general-assistant from an earlier desktop and a picked Bot left without an
          * endpoint (which keeps its last connection) among them. There is no brand to switch away from.
          */
@@ -2642,7 +2642,7 @@ export async function synchronizeTenantPackage(
                *
                * What would break it is a deployment loading MORE THAN ONE package into one database.
                * That is not a supported shape here -- `TENANT_PACKAGE_DIR` is one directory -- but it is
-               * a thing a later fork could do, and the rival-workspace test below is the tripwire that
+               * a thing a later customisation could do, and the rival-workspace test below is the tripwire that
                * says so: it asserts another package's *attributed* skill survives, which stays true in
                * either world.
                */

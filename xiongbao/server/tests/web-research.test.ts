@@ -19,7 +19,7 @@ const RESEARCH_TOOLS: Record<string, [string, string]> = {
 
 describe("whether a Bot holds a search tool", () => {
   test("any provider's search tool counts, from its ref or the name a model sees", () => {
-    // M3: the fork's plugins/tools.ts has no `holdsWebSearch` yet (planned with phase 4's search), so
+    // M3: This product's plugins/tools.ts has no `holdsWebSearch` yet (planned with phase 4's search), so
     // only the shared name reading is asserted here.
     for (const [server, [search, fetch]] of Object.entries(RESEARCH_TOOLS)) {
       expect(researchRoleOfToolName(`mcp__${server}__${search}`)).toBe(
@@ -33,15 +33,15 @@ describe("whether a Bot holds a search tool", () => {
     ).toBeNull();
   });
 
-  // M3: "the search apps a Bot without one offers" is not adopted: the fork's catalogue has no Exa
+  // M3: "the search apps a Bot without one offers" is not adopted: This product's catalogue has no Exa
   // or Firecrawl entries (plugins session).
 });
 
-// M3: upstream's research providers in the catalogue (Exa, Firecrawl, their read lists and
-// credentials) are not in the fork's plugins/catalogue; the plugins session owns porting them.
+// M3: the earlier research providers in the catalogue (Exa, Firecrawl, their read lists and
+// credentials) are not in this product's plugins/catalogue; the plugins session owns porting them.
 
-// M3: upstream's research guidance in grantedToolGuidance ("For public-web research you can
-// use:") is not in the fork's plugins/tools; it waits for phase 4's search (plugins session).
+// M3: the earlier research guidance in grantedToolGuidance ("For public-web research you can
+// use:") is not in this product's plugins/tools; it waits for phase 4's search (plugins session).
 
 describe("a skill declaring research by role", () => {
   const others = Array.from({ length: 12 }, (_, index) => ({
@@ -160,6 +160,6 @@ describe("the header a deployment token is sent in", () => {
     expect(headers?.get("authorization")).toBe("Bearer secret");
   });
 
-  // M3: "the vendor's own header" is not adopted: the fork's MCP transport and catalogue name no
+  // M3: "the vendor's own header" is not adopted: This product's MCP transport and catalogue name no
   // token header of an entry's own (no tokenHeaderFor; plugins session).
 });

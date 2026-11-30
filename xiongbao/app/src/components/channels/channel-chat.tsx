@@ -1324,7 +1324,7 @@ export function ChannelChat({
     /*
      * A `/` skill is not sent from here. The chip is already the start of `trimmed` as
      * `/<command>`, and the server finds it there and gives the Bot the skill's instructions
-     * (server/src/plugins/picked-skill.ts, upstream #1226); a system row written here would not be
+     * (server/src/plugins/picked-skill.ts); a system row written here would not be
      * read as an instruction.
      */
     const voiceHistory = voiceArchiveContext(priorCalls);
@@ -2098,7 +2098,7 @@ export function ChannelChat({
               //
               // A `/` skill stays at the start of the words as `/<command>`, where the server finds
               // it and gives the Bot its instructions, only if the Bot holds it
-              // (server/src/plugins/picked-skill.ts, upstream #1226).
+              // (server/src/plugins/picked-skill.ts).
 
               /*
                * An answer is words only: a draft carrying files or a `/` skill is sent as a turn, and

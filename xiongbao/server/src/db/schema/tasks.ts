@@ -180,8 +180,8 @@ export const tasks = pgTable(
 );
 
 /*
- * Upstream's own "tasks" (#929, a Bot's work on an item a check-in raised) share this module's name
- * with the board above. They live in ./bot-tasks.ts and are re-exported here, where upstream's code
+ * The earlier own "tasks" (#929, a Bot's work on an item a check-in raised) share this module's name
+ * with the board above. They live in ./bot-tasks.ts and are re-exported here, where the earlier code
  * imports them from.
  */
 export { type BotTaskOrigin, botTasks } from "./bot-tasks";

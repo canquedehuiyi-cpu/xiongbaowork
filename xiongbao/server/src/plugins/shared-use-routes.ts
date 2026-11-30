@@ -18,7 +18,7 @@ import {
 type RouteContext = Context<{ Variables: AppVariables }>;
 
 /**
- * 管理员给员工一个应用的动作时，要随授予一起记下的共享使用批准（上游 `sharedGrantApproval`）：谁可以经这位
+ * 管理员给员工一个应用的动作时，要随授予一起记下的共享使用批准（`sharedGrantApproval`）：谁可以经这位
  * 员工用 Shared 应用唯一那个团队账号。没有批准，闸门会拒绝这次授予刚放开的每一次调用。
  *
  * - 应用不是 Shared（`accountMode` 由调用方从应答行读来，不信授予恰好经过的那一行），或没有共享使用：没什么
@@ -52,7 +52,7 @@ export async function sharedGrantApproval(
 }
 
 /**
- * 一位员工使用一个 Shared 应用的团队账号，在哪里申请、在哪里回答（上游 `shared-use-routes.ts`，挂在
+ * 一位员工使用一个 Shared 应用的团队账号，在哪里申请、在哪里回答（`shared-use-routes.ts`，挂在
  * `/api/plugins/shared-use` 下）。
  *
  * 提议永远是服务端的：员工的主人申请，申请的内容是这个部署读到的员工开放范围，所以申请写不得比员工实际

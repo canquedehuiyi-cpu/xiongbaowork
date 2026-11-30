@@ -31,8 +31,8 @@ import { removePeople, seedPeople } from "./support/people";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * Arcade 的重新连接、收养与遗留授权（上游 `arcade-single-user-identity.integration.test.ts` 后半、
- * `arcade-verify.test.ts` 相关用例的要点，按 fork 的路由改写）。
+ * Arcade 的重新连接、收养与遗留授权（`arcade-single-user-identity.integration.test.ts` 后半、
+ * `arcade-verify.test.ts` 相关用例的要点，按本产品的路由改写）。
  *
  * - 调用被 Arcade 以「需要授权」拒绝时，本人看到带「重新连接」的卡片；只有厂商确认账号什么都不持有了，
  *   连接行才结束——只授权了一部分动作的人，已授权的动作要继续能用。

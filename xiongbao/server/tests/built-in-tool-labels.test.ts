@@ -52,7 +52,7 @@ describe("the tools XiongBao offers a Bot", () => {
     // One per way a name is written, so a scan that stopped reading one of them cannot pass quietly.
     for (const name of [
       "list_bots", // a literal, in a browser tool
-      // M3: show_app_access belongs to owner app grants, which this fork does not adopt.
+      // M3: show_app_access belongs to owner app grants, which this product does not adopt.
       "offer_check_in", // a constant from another package
       "remember_personal_fact", // a helper's parameter, followed to its calls
       "pause_goal", // a template literal over a for...of

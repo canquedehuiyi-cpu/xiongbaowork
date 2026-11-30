@@ -3,7 +3,7 @@
 日期：2026-11-08
 状态：草稿，待用户审阅
 
-上游：
+来由：
 - 子项目一「本机 MCP 桥接」已上线（v0.2.2 / device-v0.2.2-rc.1），见 `docs/specs/2026-11-07-device-mcp-bridge.md`。
 - 子项目二「桌面操控」的规格是 `docs/specs/2026-11-07-desktop-control.md`（#314），与本项目并行推进。
 

@@ -98,7 +98,7 @@ describe("customer docs", () => {
     expect(compareWords(wordsIn(text), DOCS)).toEqual({ extra: [], stale: [] });
   });
 
-  test("customer docs never point at the upstream", () => {
+  test("customer docs never point at an old name", () => {
     let rest = text;
     for (const e of DOCS)
       if (e.category === "dependency")

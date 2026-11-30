@@ -226,7 +226,7 @@ describe.skipIf(!helm)("every database reader waits for the database", () => {
       [
         "--set-string",
         "database.url=postgres://xiongbao:pw@db.example:5432/xiongbao?sslmode=require",
-        // The fork's role writer (migration 0109) has a URL of its own beside the API's.
+        // This product's role writer (migration 0109) has a URL of its own beside the API's.
         "--set-string",
         "database.roleWriterUrl=postgres://xiongbao_role_writer:pw@db.example:5432/xiongbao?sslmode=require",
         // The migrations Job runs as the owner, never as the API's role (validation.yaml refuses the URL alone).

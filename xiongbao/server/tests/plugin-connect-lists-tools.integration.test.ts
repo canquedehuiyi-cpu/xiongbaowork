@@ -20,13 +20,13 @@ import { createAdminRequest, seedAdministrator } from "./support/admin-request";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 只能按个人凭据列出工具的应用，第一个人连接之后，工具就以这个人的身份列出来并保存（上游 #1073）。
+ * 只能按个人凭据列出工具的应用，第一个人连接之后，工具就以这个人的身份列出来并保存。
  *
  * 问题：Figma、Notion 这类 user-oauth 应用只对某个人的 access token 回答 `tools/list`。管理员添加
  * 时谁都还没连接，所以一个工具也列不出；连接回调随后只写下连接就停了，应用显示「已连接」，但每个
  * Bot 都被告知它没有这个应用的工具，直到有人去应用页按「刷新工具」。
  *
- * fork 特有：应用是 `team` 行，它的工具也是 `team` 行，只有管理员（持 capability）或平台帧能写；
+ * 本产品特有：应用是 `team` 行，它的工具也是 `team` 行，只有管理员（持 capability）或平台帧能写；
  * 连接回调却跑在这个人自己的帧里。所以这里验证：在本人帧里调用，工具照样写进 `team` 行，列出时用的
  * 是这个人自己的 token；已有工具时不替换（替换是管理员的「刷新工具」）。
  *

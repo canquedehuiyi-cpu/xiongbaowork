@@ -15,7 +15,7 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 上游 #1017 的第三组（`provider-undecided.test.ts`「the plugins routes read one name」）按 fork 改写：
+ * 「the plugins routes read one name」：
  * 没有活动的 broker 时，已存的连接按它们自己的提供商读。
  *
  * 为什么：撤掉 ARCADE_API_KEY 之后，部署里的 Arcade 连接还在。按「没配就是 Composio」来读，这些行会被

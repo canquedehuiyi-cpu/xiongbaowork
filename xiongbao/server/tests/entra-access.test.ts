@@ -17,7 +17,7 @@ import {
 } from "../src/plugins/entra-access";
 
 /**
- * 以登录人身份访问的自定义 MCP 服务器（上游 #931）：不碰数据库的那一半。
+ * 以登录人身份访问的自定义 MCP 服务器：不碰数据库的那一半。
  *
  * `accessFor` 把标了 scope 的按 URL 添加的服务器解析成本人的凭据；`decideEntraScope` 决定一次添加之后
  * scope 是什么、什么时候拒绝；`entraTokenFor` 把 Entra 的每种拒绝换成本人看得懂的中文。和数据库、

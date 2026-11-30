@@ -56,7 +56,7 @@ const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
  * calls is still decided, policy-checked and audited. That is why anybody may write one for
  * themselves above, while adding an MCP server stays an administrator's decision.
  *
- * Kept as the fork's one list (crews, listings, a chip per coworker) rather than upstream's
+ * Kept as this product's one list (crews, listings, a chip per coworker) rather than
  * `components/manage/skills-page.tsx`, which is the personal edition's 技能管理. Each row's name
  * opens the skill's own page (`skill-page.tsx`: a switch per coworker, editing its words and tools,
  * deleting it), and writing one is a page of its own (`new-skill-page.tsx`), which picks its tools too.

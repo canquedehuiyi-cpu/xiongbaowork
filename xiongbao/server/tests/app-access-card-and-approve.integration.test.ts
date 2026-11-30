@@ -37,15 +37,15 @@ import { seedAdministrator } from "./support/admin-request";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 上游的应用访问审批（`app-access-routes.integration.test.ts`），按 fork 的接口改写（X2）：
+ * 应用访问审批（X2）：
  * 每个应用对一个人在一位员工上是什么、只有管理员能解决时怎么申请、批准做了什么。真实的表、真实的行安全、
  * 真实的路由；只有 Composio 的目录是假的（它是唯一会出本进程的读）。
  *
- * 与上游用例的差异按 fork 底线改写：
+ * 按本产品的底线：
  * - 账号读 X1 的模型：个人账号在 `composio_connections`，团队账号在应用行的 `shared_*` 列。
  * - 共享闸门固定为 X1 最严一档（员工主人与管理员）：Team Bot 的队友在 Shared 应用上是 `shared_not_approved`。
- * - `connect_shared` 不建申请（fork 0153 的 CHECK）；批准 enable 是上架（D08），不授予。
- * - 批准先改后关单（fork 测试钉住的顺序），不是上游的先认领。
+ * - `connect_shared` 不建申请（0153 的 CHECK）；批准 enable 是上架（D08），不授予。
+ * - 批准先改后关单（测试钉住的顺序），不是先认领。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const events: AuditEventInput[] = [];
@@ -397,7 +397,7 @@ describe("what each app a Bot holds is, for the person asking", () => {
     expect(byKey.get(LINEAR)).toMatchObject({
       account: "shared",
       state: "shared_not_connected",
-      // fork：connect_shared 不建申请（0153 的 CHECK）。
+      // 本产品：connect_shared 不建申请（0153 的 CHECK）。
       requestKind: null,
     });
     expect(byKey.get(NEWS)).toMatchObject({
@@ -523,7 +523,7 @@ describe("asking for access", () => {
       appKey: DROPBOX,
       appTitle: `Dropbox ${suite}`,
       kind: "enable",
-      // 没有行：fork 记录的 `serverId` 是空串（类型是既有测试钉住的 string），数据库里是 NULL。
+      // 没有行：记录的 `serverId` 是空串（类型是既有测试钉住的 string），数据库里是 NULL。
       serverId: "",
     });
     expect(await requestRow(request.id)).toMatchObject({

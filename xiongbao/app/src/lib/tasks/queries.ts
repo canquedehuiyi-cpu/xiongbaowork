@@ -62,8 +62,8 @@ const moving = (status: TaskStatus) =>
  * of them is under way.
  */
 /*
- * `/api/bot-tasks`, not upstream's `/api/tasks`: in this fork `/api/tasks` is the task board
- * (server/src/tasks/routes.ts), and upstream's started work is mounted beside it (server/src/app.ts).
+ * `/api/bot-tasks`, not the earlier `/api/tasks`: in this product `/api/tasks` is the task board
+ * (server/src/tasks/routes.ts), and the earlier started work is mounted beside it (server/src/app.ts).
  */
 export const taskListQueryOptions = () =>
   queryOptions({

@@ -14,7 +14,7 @@ import type { PostgresAgentRunner } from "./postgres-runner";
  * method types rather than restated.
  *
  * `routines/run-turn.ts` restates these shapes by hand (they are not exported by the package), and a
- * restatement is a second authority: a field renamed upstream still typechecks against it and is
+ * restatement is a second authority: a field renamed at its source still typechecks against it and is
  * silently dropped on the wire. Deriving the type from `IntelligencePlatform` here means the local
  * stand-in below is checked against the vendor's real signature, so the two cannot disagree about
  * what a thread's history looks like.

@@ -1187,7 +1187,7 @@ export function createAgentRoutes(
         });
         return updated;
       });
-      // M3: upstream's `sharedApps` (#757 shared use, `afterExposureChange`) is out of scope.
+      // M3: the earlier `sharedApps` (#757 shared use, `afterExposureChange`) is out of scope.
       return context.json({ agent: await dtoOf(actor, agent) });
     } catch (error) {
       if (error instanceof IsolationRefusedError) {

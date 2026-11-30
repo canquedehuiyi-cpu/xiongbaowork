@@ -38,7 +38,7 @@ import { testEnvironment } from "./support/environment";
  */
 
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so the runtime here is mounted over it.
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -167,7 +167,7 @@ async function boot(
     },
   } as unknown as RoutineRunner;
   args[28] = async () => ({ text: "called", isError: false });
-  // M3: the fork's `coworker` is parameter 33 (upstream's `learning` comes later here).
+  // M3: This product's `coworker` is parameter 33 (the earlier `learning` comes later here).
   args[33] = {
     delivery: {
       authenticated: {

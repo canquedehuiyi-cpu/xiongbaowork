@@ -174,8 +174,8 @@ export type WakerGroupActions = {
   /**
    * 7.5: hide the chat, delete the crew (its flows and runs go with it), delete its portrait. false
    * when there is no such crew of the caller's; WakerGroupRunningError while a run is unfinished.
-   * The chat is hidden by upstream's own transaction first, and leaves the `channel.deleted` row
-   * upstream's `DELETE /api/channels/:id` leaves. Then one transaction locks the chats that hold the
+   * The chat is hidden by the earlier own transaction first, and leaves the `channel.deleted` row
+   * the earlier `DELETE /api/channels/:id` leaves. Then one transaction locks the chats that hold the
    * crew, then the crew's row, checks for runs and deletes the crew and its portrait (see `dissolve`).
    */
   dissolve(owner: string, groupId: string): Promise<boolean>;
@@ -239,7 +239,7 @@ export function createWakerGroupActions(deps: {
   /** The groups service's own `canUseBot` (S/index.ts). */
   canUse(ownerUserId: string, agentId: string): Promise<boolean>;
   conversions?: ConversionClaims;
-  /** Where a chat hidden by dissolving is written down, as upstream's delete route does. */
+  /** Where a chat hidden by dissolving is written down, as the earlier delete route does. */
   auditStore?: AuditStore;
   log?: Log;
 }): WakerGroupActions {
@@ -564,8 +564,8 @@ export function createWakerGroupActions(deps: {
       if (await unfinishedRun(database, groupId))
         throw new WakerGroupRunningError();
       /*
-       * Hidden, not deleted: the conversation keeps upstream's own delete semantics (7.5). It is
-       * upstream's transaction, with its own notification, so it cannot join the one below; and it
+       * Hidden, not deleted: the conversation keeps the earlier own delete semantics (7.5). It is
+       * the earlier transaction, with its own notification, so it cannot join the one below; and it
        * is not called from inside it either, which would hold one pooled connection while waiting
        * for a second (S/db/client.ts). Should the transaction below fail, the chat stays hidden and
        * the crew whole, reading "not started": dissolving again finishes the job.
@@ -573,7 +573,7 @@ export function createWakerGroupActions(deps: {
       if (group.channelId) {
         const actor = await deps.actorFor(owner);
         const hidden = await deps.channels.softDelete(actor, group.channelId);
-        // Who ended the conversation for everybody in it, as upstream's delete route records it.
+        // Who ended the conversation for everybody in it, as the earlier delete route records it.
         if (hidden !== false && deps.auditStore)
           await recordChannelDeleted(deps.auditStore, actor, group.channelId);
       }

@@ -186,7 +186,7 @@ const routeTree = rootRoute.addChildren([
 
 /**
  * A new conversation starts with nobody in To:, so each test picks its Bots. Two or more in To:
- * make a group (M5b: 熊宝跟上游一样在这里多选开群聊), and `@` offers the ones picked.
+ * make a group (M5b: 在这里多选开群聊), and `@` offers the ones picked.
  */
 function renderNewConversation(agents: AgentProfile[]) {
   const queryClient = new QueryClient({

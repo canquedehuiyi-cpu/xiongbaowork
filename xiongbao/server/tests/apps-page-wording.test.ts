@@ -13,7 +13,7 @@ import {
 import { callTool as callDriveTool } from "../src/plugins/google-drive-rest";
 
 /**
- * The personal edition has no Plugins page (upstream #1277). A sentence the browser shows that
+ * The personal edition has no Plugins page. A sentence the browser shows that
  * sends somebody there names Connections instead, and one that tells the one person to ask an
  * admin tells them to take the step themselves. The team edition reads exactly as before.
  */

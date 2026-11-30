@@ -44,8 +44,8 @@ import { settleReactWork } from "./settle-react-work";
  * Every old address is exercised through the real exported route, so the redirect under test is the
  * one the app ships, and lands on the real workbench page.
  *
- * M5b：员工管理（`/wakers`）本身又并进了上游的员工页（`/bots`），所以 `/agents`、`/wakers` 都落到 `/bots`；
- * `/agents?agent=<id>` 现在去那位员工自己的页面（`/bots/<id>`，和上游一样），编辑框改由每张卡上的「编辑」在
+ * M5b：员工管理（`/wakers`）本身又并进了员工页（`/bots`），所以 `/agents`、`/wakers` 都落到 `/bots`；
+ * `/agents?agent=<id>` 现在去那位员工自己的页面（`/bots/<id>`，），编辑框改由每张卡上的「编辑」在
  * `/bots?agent=<id>` 打开。
  */
 let registeredHere = false;

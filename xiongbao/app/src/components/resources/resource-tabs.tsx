@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { CARD_FACE, ResourceSymbol, SectionHead } from "./resource-kit";
 
 /**
- * 能力的页签（M5b：上游的 `/capabilities/*` 结构，熊宝的「资源入口」画法）。
+ * 能力的页签（M5b：`/capabilities/*` 结构，熊宝的「资源入口」画法）。
  *
  * 每个页签是自己的地址（`capabilities.<tab>.tsx`），所以页签是链接，不是 `role="tab"`：刷新、后退、
  * 新标签页打开、分享链接都落在同一页签上。前三个画成「资源入口」的三格面板，各带一句它是做什么的；后几个是

@@ -26,7 +26,7 @@ import { credentialDouble } from "./support/credential-double";
  * database, and the one entry in the catalogue is `user-oauth`, whose client is registered through
  * `registerOAuthClient` and sent to a pinned vendor address. What is left is a credential of the
  * wrong kind being accepted and spent, a malformed id arriving as a database error where a refusal
- * belongs, and the whole hole reopening the moment a fork re-adds a `deployment-bearer` vendor,
+ * belongs, and the whole hole reopening the moment a deployment re-adds a `deployment-bearer` vendor,
  * which the catalogue's own comment invites.
  */
 

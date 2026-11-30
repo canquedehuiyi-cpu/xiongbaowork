@@ -1,5 +1,5 @@
-// 上游 server/tests/arcade-provider-check.test.ts 按 fork 的表改写（X5，迁移 0192）：上游的
-// `brokered_connections.provider` 在 fork 是 `composio_connections.provider` 与 `brokered_accounts.provider`。
+// Arcade 的提供商约束（X5，迁移 0192）：提供商记在
+// `composio_connections.provider` 与 `brokered_accounts.provider`。
 import { afterAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";

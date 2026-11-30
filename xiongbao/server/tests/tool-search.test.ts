@@ -640,7 +640,7 @@ describe("which tools wait behind search", () => {
   });
 
   // M3: "a web search tool stays, because the computer's instructions send searching to it" is not
-  // kept: it needs upstream's research roles (`researchRoleFor` in plugins/catalogue), which the fork
+  // kept: it needs the earlier research roles (`researchRoleFor` in plugins/catalogue), which this product
   // does not adopt; tool-search.ts answers no role for every tool.
 });
 
@@ -717,8 +717,8 @@ describe("what one step is sent", () => {
 });
 
 // M3: "what the Bot is told it holds" (it names the tools it can see and counts the ones it finds
-// with search) is dropped: it needs upstream's `grantedToolGuidance(tools, vendors, waiting)`, and the
-// fork's plugins/tools.ts, which the plugins session keeps, does not take the waiting set.
+// with search) is dropped: it needs the earlier `grantedToolGuidance(tools, vendors, waiting)`, and the
+// This product's plugins/tools.ts, which the plugins session keeps, does not take the waiting set.
 
 describe("the pre-flight count", () => {
   test("leaves out what waits behind search", () => {

@@ -362,7 +362,7 @@ export function BrokerDirectory({ provider }: { provider: PluginsProvider }) {
                         </ItemDescription>
                         <KeyNeededNote app={entry} />
                         {/*
-                         * 用部署自己的客户端登录的应用（上游 #950）：团队版只有管理员连得上，调用以他的身份
+                         * 用部署自己的客户端登录的应用：团队版只有管理员连得上，调用以他的身份
                          * 发出。原来管理 › 插件 › composio 那一页就说这一句。个人版那一个人就是管理员，不说。
                          */}
                         {!personal &&

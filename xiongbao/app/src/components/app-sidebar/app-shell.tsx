@@ -4,7 +4,7 @@ import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { AppSidebar } from "./app-sidebar";
 
 /**
- * The app's frame: the sidebar (conversations, the destinations and the account menu, upstream's
+ * The app's frame: the sidebar (conversations, the destinations and the account menu, the
  * shape) and the main area.
  *
  * `secondary` is a column a shell draws between the two: settings passes its own navigation, so a
@@ -12,7 +12,7 @@ import { AppSidebar } from "./app-sidebar";
  * for another one. The app's own pages pass the conversation workspace (`_app.tsx`), which draws a
  * column only beside a conversation.
  *
- * The sidebar is flat on 熊宝's sidebar token rather than upstream's inset panel, 300px before anybody
+ * The sidebar is flat on 熊宝's sidebar token rather than the earlier inset panel, 300px before anybody
  * drags its edge: wide enough for a two-line conversation row with its faces.
  */
 export function AppShell({

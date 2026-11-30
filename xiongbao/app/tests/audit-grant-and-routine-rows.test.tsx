@@ -33,7 +33,7 @@ import { settleReactWork } from "./settle-react-work";
  */
 
 /*
- * 熊宝版没有个人版的「活动」页：这里只测管理端的审计表（上游 `components/manage/audit-page.tsx`，
+ * 熊宝版没有个人版的「活动」页：这里只测管理端的审计表（`components/manage/audit-page.tsx`，
  * 待接入 /admin/audit），个人版专有的用例不收。
  */
 

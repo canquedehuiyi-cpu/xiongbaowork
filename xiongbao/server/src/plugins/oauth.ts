@@ -133,7 +133,7 @@ export function connectedAccountsUrlFor(
   }
 
   /*
-   * `/connections`, the page connected accounts moved to（M5b，与上游一致）。The old
+   * `/connections`, the page connected accounts moved to（M5b）。The old
    * `/settings/connected-accounts` address stays in the app as a redirect for consents begun
    * before the move, whose vendor still holds the return address it was given then.
    */

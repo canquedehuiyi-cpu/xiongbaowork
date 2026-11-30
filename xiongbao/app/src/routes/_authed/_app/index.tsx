@@ -78,7 +78,7 @@ export const Route = createFileRoute("/_authed/_app/")({
 
 /**
  * The home page's heading. The first time somebody with a name arrives, it greets them by it; after
- * that, or without a name worth using, it is the plain prompt. Upstream's `firstConversationGreeting`
+ * that, or without a name worth using, it is the plain prompt. The earlier `firstConversationGreeting`
  * (`lib/auth/greeting.ts`) with the same rule, said in Chinese.
  */
 function homeGreeting(

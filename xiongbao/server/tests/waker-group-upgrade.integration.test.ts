@@ -1019,7 +1019,7 @@ async function withPackage(channelId: string, work: () => Promise<void>) {
   }
 }
 
-/** A shared group chat `owner` opened with no order seeded: a crash between upstream's two writes. */
+/** A shared group chat `owner` opened with no order seeded: a crash between the earlier two writes. */
 async function unseededChat(owner: string, agentIds: string[]) {
   const channel = await runAsTenant(owner, () =>
     channelStore.create({ id: owner, role: "user" }, agentIds, {

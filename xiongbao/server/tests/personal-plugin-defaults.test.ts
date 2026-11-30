@@ -13,9 +13,9 @@ import {
 } from "../src/plugins/personal-defaults";
 
 /**
- * 个人版的默认，对着一个假的 store（上游 `personal-plugin-defaults.test.ts`，按 fork 的规则改写）。
+ * 个人版的默认，对着一个假的 store（`personal-plugin-defaults.test.ts`，按本产品的规则改写）。
  *
- * 和上游的差别：团队版里 Routines 不自动加、不自动给（fork 的 Routines 在团队版里由管理员授予）；包装只给
+ * 要点：团队版里 Routines 不自动加、不自动给（本产品的 Routines 在团队版里由管理员授予）；包装只给
  * 这个人能看见的员工（`bots()` 里有的），所以「之后建的员工」先出现在 `bots()` 里，像真的库那样。
  */
 
@@ -264,7 +264,7 @@ describe("Routines in the personal edition", () => {
   });
 
   /*
-   * fork 的 Routines 在团队版里是管理员像对待别的应用一样授予的能力：启动时不加、不给，也可以关、可以收回。
+   * 本产品的 Routines 在团队版里是管理员像对待别的应用一样授予的能力：启动时不加、不给，也可以关、可以收回。
    */
   test("the team edition neither adds it nor gives it, and leaves it removable", async () => {
     const { store, grants, added, deps } = fakeStore({ routines: ROUTINES });

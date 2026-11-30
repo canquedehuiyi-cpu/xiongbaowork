@@ -13,7 +13,7 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
  * 角色模板。连接（员工以你的身份去碰的应用，以及员工可用的连接器；原来的插件页签也并了进去，A52）在
  * 设置 › 连接与技能 › 连接，技能（A53）在 设置 › 连接与技能 › 技能。
  *
- * 结构照上游 main（`/capabilities/*`，每个页签一个子路由，各自画这个外壳），页签照熊宝原来「能力与资源」
+ * 结构 main（`/capabilities/*`，每个页签一个子路由，各自画这个外壳），页签照熊宝原来「能力与资源」
  * 的九个入口和「资源入口」画法（`components/resources/resource-tabs.tsx`）。
  *
  * 外壳由每个页签自己画、而不是 `/capabilities` 布局路由画一次（原来是因为技能页把整块内容放在写技能、改技能的

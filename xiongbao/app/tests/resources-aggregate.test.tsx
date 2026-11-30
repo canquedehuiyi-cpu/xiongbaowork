@@ -18,7 +18,7 @@ import { settleReactWork } from "./settle-react-work";
 /**
  * Stories E1 and E4 (D08): the zones — skills (the person's own and the deployment's),
  * connectors with their grant and account state, knowledge bases and memory sources —
- * each fail on their own. M5b 起它们是「能力」的各个页签（`/capabilities/*`，照上游）；连接器搬到了「连接」页
+ * each fail on their own. M5b 起它们是「能力」的各个页签（`/capabilities/*`，）；连接器搬到了「连接」页
  * （`/connections`），那一页 import 的就是这里单独画出来的 `ConnectorsTab`。
  *
  * Every zone is drawn from a fake `fetch` keyed by path; a path in `fail` answers 500, so a failure

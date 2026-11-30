@@ -45,10 +45,10 @@ import { createAdminRequest, seedAdministrator } from "./support/admin-request";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 个人版的默认，对着真的库、真的 store 和 fork 的租户帧（上游 `personal-default-apps`、`personal-skills`、
- * `personal-learning`、`personal-skill-owner` 四个集成测试，按 fork 的帧改写，并加上路由一侧的拒绝）。
+ * 个人版的默认，对着真的库、真的 store 和本产品的租户帧（`personal-default-apps`、`personal-skills`、
+ * `personal-learning`、`personal-skill-owner` 四个集成测试，按本产品的帧改写，并加上路由一侧的拒绝）。
  *
- * fork 的帧：个人版的那个人（这里是 OWNER，生产里是 `DEV_ACTOR`）是管理员；应用是 `team` 行，服务器级的事在
+ * 本产品的帧：个人版的那个人（这里是 OWNER，生产里是 `DEV_ACTOR`）是管理员；应用是 `team` 行，服务器级的事在
  * 平台帧里做，和 `index.ts` 一样；授予写在这个人自己的帧里，所以是他的行。Parallel 本身是一个本地 MCP 服务，
  * 在 search.parallel.ai 的地址上回答，或者离线时根本不答。
  */
@@ -269,7 +269,7 @@ describe("Parallel Search in the personal edition", () => {
   });
 
   /*
-   * fork 的租户：XiongBao 替这个人做的授予是这个人自己的行，不是平台的；轨迹上每位员工一行，列出全部动作，
+   * 本产品的租户：XiongBao 替这个人做的授予是这个人自己的行，不是平台的；轨迹上每位员工一行，列出全部动作，
    * 记为部署发起，不是谁按了按钮。
    */
   test("the grants are the person's own rows, with one trail row per Bot started by XiongBao", async () => {

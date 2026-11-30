@@ -29,7 +29,7 @@ import { saveActionPolicyMutationOptions } from "@/lib/computers/mutations";
 import { actionPolicyQueryOptions } from "@/lib/computers/queries";
 import { guardSubpage } from "@/lib/settings/audience";
 
-// M4: 待接入 新建/查看单条规则的 boundaries_.new.tsx、boundaries_.$index.tsx 与 lib/boundaries/rules.ts 的规则名仍是上游英文，需要中文化
+// M4: 待接入 新建/查看单条规则的 boundaries_.new.tsx、boundaries_.$index.tsx 与 lib/boundaries/rules.ts 的规则名仍是英文，需要中文化
 /** 审批与安全的子页（N04），只有团队版管理员进得去；旧地址 `/admin/boundaries` 由 U45 转来。 */
 export const Route = createFileRoute("/_authed/settings/approvals/boundaries")({
   beforeLoad: guardSubpage("team-admin", "/settings/approvals"),

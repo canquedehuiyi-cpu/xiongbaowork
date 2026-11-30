@@ -193,7 +193,7 @@ const delivered: {
   code?: string;
 }[] = [];
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so each run here goes through it, and its
  * RUN_ERROR comes back on the run's own stream rather than to the platform.
  */

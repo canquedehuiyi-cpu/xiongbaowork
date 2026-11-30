@@ -16,7 +16,7 @@ import {
  * 开机升级任务（设计稿 docs/specs/2026-11-13-group-unify.md 第 5 节）。第一阶段：已有群组转成可以聊天的群组。
  *
  * 在 `platform` 帧枚举 `waker_groups`，逐项按 5.1 的表格处理，台账 `waker_group_upgrades`（0211）记下每一项的
- * 结果。聊天沿用上游的建群路径，在所有者帧（`runAsTenant(owner)`）里建，权限检查、`team` 戳、成员行和线程行
+ * 结果。聊天沿用群聊服务的建群路径，在所有者帧（`runAsTenant(owner)`）里建，权限检查、`team` 戳、成员行和线程行
  * 都与平时建群一样；挂接、改名、写镜像交给 `link.adopt`。台账一律在 `platform` 帧写，`tenant_id` 与
  * `original_owner` 都是群组当时的所有者；`original_owner` 之后不改（0212 收回了这一列的 UPDATE 权限）。
  *
@@ -44,7 +44,7 @@ import {
  *   与 0207 一样算退群）：记 `no_owner`，不问 `canUse`。
  * - 第二阶段软删的、没有人类成员的老共享群聊（`handOver` 无人可交）记一行
  *   {"type":"waker-group-upgrade-chat-dropped","channelId"}。
- * - 收养孤儿时补一次上游的 `seedOrder`：孤儿可能是在上游「建频道」与「种顺序」两步之间崩溃留下的。
+ * - 收养孤儿时补一次`seedOrder`：孤儿可能是在群聊服务「建频道」与「种顺序」两步之间崩溃留下的。
  *
  * 单项失败记 {"type":"waker-group-upgrade-item-failed","groupId","error"}，继续下一项。
  *
@@ -164,7 +164,7 @@ async function rosterOf(database: Database, groupId: string) {
 }
 
 /**
- * What upstream's `create` does after making the channel (`seedOrder`), for an orphan a crash left
+ * What the earlier `create` does after making the channel (`seedOrder`), for an orphan a crash left
  * before it: the chat's Bots in the crew's `position` order. Threads already there are kept, so it
  * changes nothing for a chat that was seeded. In the owner's frame.
  */
@@ -462,7 +462,7 @@ export async function convertGroups(
     await converted(groupId, channelId);
   }
 
-  /** Upstream's `seedOrder` for a crew's chat, in the owner's frame; harmless on a seeded chat. */
+  /** The earlier `seedOrder` for a crew's chat, in the owner's frame; harmless on a seeded chat. */
   function seed(owner: string, groupId: string, channelId: string) {
     return runAsTenant(owner, () =>
       seedRoster(database, groups.store, owner, groupId, channelId),

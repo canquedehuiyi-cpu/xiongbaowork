@@ -12,7 +12,7 @@ import {
 const appSource = join(import.meta.dir, "../src");
 const read = (path: string) => readFileSync(join(appSource, path), "utf8");
 
-test("the generated-interface prompt names this delivery's product, not the upstream's", () => {
+test("the generated-interface prompt names this delivery's product, not the old one", () => {
   expect(appConfig.brand.englishName).toBe("XiongBao Work");
   expect(GENERATIVE_UI_DESIGN_SKILL).toContain(
     "inside a sandboxed iframe in XiongBao Work's chat transcript",
@@ -34,7 +34,7 @@ test("the old orb logo is gone", () => {
   ).toBe(false);
 });
 
-test("the banner no longer links to the upstream vendor", () => {
+test("the banner no longer links to the old vendor", () => {
   const banner = read("components/layout/self-host-banner.tsx");
   expect(banner).not.toContain(`${LIBRARY_LOWER}.ai`);
   expect(banner).toContain("appConfig.brand.supportUrl");

@@ -64,7 +64,7 @@ const createdAgentIds: string[] = [];
 const createdChannelIds: string[] = [];
 
 /*
- * M5: fork 是多租户的（G01）。每个人的会话、Bot 和排队的起名都写在那个人自己的租户里，跨人的读和
+ * M5: 本产品是多租户的（G01）。每个人的会话、Bot 和排队的起名都写在那个人自己的租户里，跨人的读和
  * 清理在 `platform` 帧里做；浏览器的请求在本人的帧里跑，和真正的 requireUser 一样。
  */
 const asPlatform = <T>(fn: () => T): T => runAsTenant("platform", fn);
@@ -107,7 +107,7 @@ async function person(): Promise<AuthenticatedActor> {
 /**
  * A conversation `owner` started with one of their Bots, with their first message in it. In the
  * owner's own frame, where every request of theirs runs. `shared` makes it a group others can be
- * added to: in the fork a conversation with other people in it is stamped `team` (G01-E).
+ * added to: here a conversation with other people in it is stamped `team` (G01-E).
  */
 async function conversationOf(
   owner: AuthenticatedActor,
@@ -331,7 +331,7 @@ describe("who may rename a conversation", () => {
     const owner = await person();
     const member = await person();
     const outsider = await person();
-    // M5: in the fork a conversation other people are in is a shared group, stamped `team`.
+    // M5: here a conversation other people are in is a shared group, stamped `team`.
     const channelId = await conversationOf(owner, { shared: true });
     // Added the way a group adds somebody: a membership and a thread of their own.
     await runAsTenant(owner.id, () =>

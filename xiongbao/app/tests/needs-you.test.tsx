@@ -232,8 +232,8 @@ beforeEach(() => {
 });
 
 /**
- * What the upstream Bots page drew above its roster: every Bot's Needs you board, then this week's
- * done tasks. 熊宝中文版不收上游的 Bots 页（BotRoster），这两块组件在 src 里原样保留，员工详情页按单个
+ * What the Bots page drew above its roster: every Bot's Needs you board, then this week's
+ * done tasks. 熊宝中文版不收那个 Bots 页（BotRoster），这两块组件在 src 里原样保留，员工详情页按单个
  * 员工画同样的两块（`wakers_.$agentId.tsx`）。
  */
 function EveryBotsNeedsYou() {

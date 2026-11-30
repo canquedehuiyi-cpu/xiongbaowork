@@ -97,7 +97,7 @@ export function botNamesFrom(database: Database) {
  * Moved out of index.ts verbatim. Returns the queue's wake-up listener, which index.ts holds so its
  * shutdown can give the connection back. Called only where handing work between Bots is on.
  *
- * The fork's additions: a hop is board work under the run that asked (ticket 020: `board`), paid for
+ * This product's additions: a hop is board work under the run that asked (ticket 020: `board`), paid for
  * by the plan (ticket 022: `quota`); and where the server has a startup scope (`startup`), the
  * listener and the loop are owned by it, so a stopped startup stops them too. The runner is the one
  * the mounted runtime runs a person's turns through (the local thread store, R0).

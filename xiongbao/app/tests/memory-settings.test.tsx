@@ -15,7 +15,7 @@ import { MemoryScreen } from "@/components/memory/memory-screen";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * 上游的记忆列表与「记住一条事实」（`components/memory/memories.tsx`，中文化后保留）：员工知道你的什么，
+ * 记忆列表与「记住一条事实」（`components/memory/memories.tsx`，中文化后保留）：员工知道你的什么，
  * 以及是哪位员工记下的。
  */
 

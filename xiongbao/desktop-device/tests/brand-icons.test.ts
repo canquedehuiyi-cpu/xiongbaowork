@@ -1,6 +1,6 @@
 /**
- * The device app must ship the fork's own icons and copyright line, not the upstream orb that used
- * to be borrowed from desktop/src-tauri/icons.
+ * The device app must ship its own icons and copyright line, not the orb that used
+ * to come from desktop/src-tauri/icons.
  */
 
 import { expect, test } from "bun:test";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 const tauri = join(import.meta.dir, "..", "src-tauri");
 const read = (name: string) => readFileSync(join(tauri, name), "utf8");
-const UPSTREAM = "desktop/src-tauri/icons";
+const OLD_ICONS = "desktop/src-tauri/icons";
 const confs = [
   "tauri.conf.json",
   "tauri.bundle.conf.json",
@@ -18,9 +18,9 @@ const confs = [
   "tauri.windows-signing.conf.json",
 ];
 
-test("no config or main.rs points at the upstream icon directory", () => {
+test("no config or main.rs points at the old icon directory", () => {
   for (const name of [...confs, "src/main.rs", "build.rs"]) {
-    expect({ name, hit: read(name).includes(UPSTREAM) }).toEqual({
+    expect({ name, hit: read(name).includes(OLD_ICONS) }).toEqual({
       name,
       hit: false,
     });

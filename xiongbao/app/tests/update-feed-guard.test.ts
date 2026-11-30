@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { LIBRARY_LOWER } from "../../scripts/brand/guard/words";
 
 /**
- * Nothing a Helm or Compose deployment runs knows the upstream desktop app's update feed. A server,
+ * Nothing a Helm or Compose deployment runs knows the old desktop app's update feed. A server,
  * worker or page that named it would be a self-hosted deployment reaching the library vendor's download
  * host, which is never wanted.
  */
 const FEED_HOST = `downloads.${LIBRARY_LOWER}.ai`;
 
-test("no code a self-hosted deployment runs names the upstream desktop update feed", () => {
+test("no code a self-hosted deployment runs names the old desktop update feed", () => {
   const root = join(import.meta.dir, "..", "..");
   const shipped = [
     "app/src",

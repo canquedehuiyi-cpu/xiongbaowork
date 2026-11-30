@@ -45,7 +45,7 @@ const realSidebarToggle = SidebarToggleModule.SidebarToggle;
 let restoreComponents = () => {};
 
 beforeEach(() => {
-  // The picker opens the fork's new-employee wizard; the stub has the same open/onClose/onCreated.
+  // The picker opens this product's new-employee wizard; the stub has the same open/onClose/onCreated.
   const createAgentDialogSpy = spyOn(
     CreateAgentDialogModule,
     "CreateAgentDialog",

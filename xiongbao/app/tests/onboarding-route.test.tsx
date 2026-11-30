@@ -36,7 +36,7 @@ import { settleReactWork } from "./settle-react-work";
  * they were on. There are three steps at most: Welcome, where the person's 分身 finds their material
  * (你的资料, which carries its own ways forward), and the name, which is left out once the name is
  * known. The last step's way forward is the way out: it completes onboarding, plays its finish and
- * opens the app. Upstream's Book a demo step (a sales calendar) is left out of this deployment.
+ * opens the app. The earlier Book a demo step (a sales calendar) is left out of this deployment.
  */
 
 beforeAll(() => GlobalRegistrator.register({ url: "http://localhost:3010" }));
@@ -540,14 +540,14 @@ test("a step that isn't one is ignored", async () => {
 });
 
 /*
- * Upstream's Book a demo step kept the number 2. This deployment leaves the step out, so neither its
+ * The earlier Book a demo step kept the number 2. This deployment leaves the step out, so neither its
  * id in the address nor its number on the server opens anything but the start, and 2 is never saved.
  */
 test.each([
   ["in the address", "/onboarding?step=selfhost", 0],
   ["saved", "/onboarding", 2],
 ])(
-  "upstream's Book a demo step %s opens Welcome, and saves that",
+  "the earlier Book a demo step %s opens Welcome, and saves that",
   async (_label, path, stored) => {
     saved = stored;
     const view = open(path);

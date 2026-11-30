@@ -75,12 +75,12 @@ import { queryClient } from "@/query-client";
  * Creating a coworker, one question at a time.
  *
  * A wizard rather than a form, because the answers are three different kinds of decision: what it is
- * called and who may see it, what it does, and where it works. The last one is the fork — a built-in
+ * called and who may see it, what it does, and where it works. The last one is where the paths split — a built-in
  * coworker needs nothing more, a managed one needs an endpoint — and a flat form showing endpoint
  * fields to everybody made the common case read like the hard one.
  *
- * 熊宝的新建入口只有这一个（员工页 `/bots?new=true`、新对话页），上游 NewBotSheet 的「独立运行」开关并在
- * 「它在哪里工作」这一步（M5b）：字段名照上游，`POST /api/agents` 的 `isolated`。
+ * 熊宝的新建入口只有这一个（员工页 `/bots?new=true`、新对话页），「独立运行」开关放在
+ * 「它在哪里工作」这一步（M5b）：字段是 `POST /api/agents` 的 `isolated`。
  *
  * 设置整理 §5.7.2（T04）：名字和谁能看到它放在第一步最上面；角色在第二步，由模板预填；运行位置用任务语言
  * （「自己的云端工作区」「连接的电脑」，取值仍是 builtin / managed）。表单里没有模型，产品规则是建好后再选，
@@ -163,7 +163,7 @@ const VISIBILITY_OPTIONS: Array<{
 
 /**
  * Where the coworker runs. Not a stored field: the server knows only whether an endpoint was
- * given, so "built-in" is the empty endpoint and this choice exists to make that fork explicit.
+ * given, so "built-in" is the empty endpoint and this choice exists to make that split explicit.
  */
 type AgentKind = "builtin" | "managed";
 
@@ -242,7 +242,7 @@ function CreateAgentWizard({
   const { data: capabilities } = useQuery(agentCapabilitiesQueryOptions());
   const builtInAvailable = capabilities?.builtInAvailable ?? true;
   /*
-   * A computer of its own (upstream's Isolated), as the New Bot sheet asks it: whether this deployment
+   * A computer of its own (`isolated`): whether this deployment
    * can make one, and whether an administrator lets this person ask. Unavailable until the deployment
    * says otherwise, since promising a computer that cannot be made is the worse mistake; allowed
    * unless the switch says no, since the server refuses a create without it either way. The
@@ -833,7 +833,7 @@ function KindStep({
         </FieldGroup>
       ) : null}
       {/*
-        Asked where it runs, as upstream's New Bot sheet asks it: never hidden, drawn disabled with
+        Asked where it runs: never hidden, drawn disabled with
         the reason where it cannot be ticked.
       */}
       {isolation ? (

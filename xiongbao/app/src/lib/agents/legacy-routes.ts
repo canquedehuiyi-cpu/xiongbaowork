@@ -22,9 +22,9 @@ export function legacyAgentsTarget(search: { new?: boolean; agent?: string }) {
  * The pages that left the sidebar, and where their contents went. What was about one Bot is on that
  * Bot's page; what was the person's own is in Settings.
  *
- * 熊宝版：上游的 `/reachability`（@Waker）不搬走，仍是主导航里的跨员工总览；`/responsibilities` 只有带
+ * 熊宝版：`/reachability`（@Waker）不搬走，仍是主导航里的跨员工总览；`/responsibilities` 只有带
  * `?agent=` 时才转到那位员工的长期职责分页（`legacyResponsibilitiesTarget`），不带时仍是全量页。其余是熊宝
- * 自己的旧地址，搬进上游的页面结构后（M5b）在这里统一维护。`/plans` 是服务端 `upgradeUrl` 的契约，所以只能
+ * 自己的旧地址，搬进新的页面结构后（M5b）在这里统一维护。`/plans` 是服务端 `upgradeUrl` 的契约，所以只能
  * 重定向、不能删。
  */
 export const LEGACY_PAGES = {

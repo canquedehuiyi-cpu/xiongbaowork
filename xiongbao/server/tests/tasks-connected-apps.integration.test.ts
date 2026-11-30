@@ -405,8 +405,8 @@ const fixtures = (() => {
         .update(mcpServers)
         .set({ credentialId: client })
         .where(eq(mcpServers.id, NOTION));
-      // As a refresh records them from the server's own labels (M3: the fork records a read as its
-      // effect; upstream's `declaredRead` column is the plugins session's).
+      // As a refresh records them from the server's own labels (M3: This product records a read as its
+      // effect; the earlier `declaredRead` column is the plugins session's).
       await tool({ serverId: NOTION, name: GET_REQUEST, effect: "read" });
       await tool({ serverId: NOTION, name: FETCH, effect: "read" });
       await tool({
@@ -705,10 +705,10 @@ describe("a task works with the apps the person connected", () => {
   // M3: "it reads their own app without asking, asks once before a send..." is not restored with the
   // policy floors: what it starts from is a task reading the person's own app unasked, which needs
   // the plugin store to mark a reviewed read of the person's own connection (`ownConnectionRead`,
-  // from `reviewedRead` in plugins/catalogue.ts and upstream's `ownCredential`). The fork's store
+  // from `reviewedRead` in plugins/catalogue.ts and the earlier `ownCredential`). This product's store
   // sets no such mark, so in a task that read asks (source `task`), as the case below pins.
   // M3: "in the person's own conversation a send asks once, on the send itself" is not ported: the
-  // fork asks the private-share check before the send floor, so one send can show two cards (the
+  // The private-share check is asked before the send floor, so one send can show two cards (the
   // approval guidance tells the Bot so).
   test("it asks before a tool of their own app that no reviewed list names, though the app's own server says it only reads", async () => {
     const { owner, item } = await seed();
@@ -737,7 +737,7 @@ describe("a task works with the apps the person connected", () => {
     expect((await taskStore.get(owner.id, task.id)).status).toBe("needs_input");
   });
   // M3: "it asks before a read that is not of the person's own app..." is not kept: it reads the web
-  // through Exa on the deployment's own access, which is not in the fork's catalogue (Chinese web
+  // through Exa on the deployment's own access, which is not in this product's catalogue (Chinese web
   // search comes later).
   // M3: "two people's tasks whose models name a tool call alike..." needs a task to read the person's
   // own app unasked (`ownConnectionRead`, as above), or the first person's slow read never starts.

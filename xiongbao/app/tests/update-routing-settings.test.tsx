@@ -182,7 +182,7 @@ test("with no channel set up, it says updates stay in XiongBao, and whoever can 
   expect(how.getAttribute("target")).toBe("_blank");
 });
 
-test("with no support page published, the way to set channels up is said but not linked to the upstream's docs", async () => {
+test("with no support page published, the way to set channels up is said but not linked to the earlier docs", async () => {
   available = { slack: false, teams: false, sms: false, push: false };
   serving();
   appConfig.brand.supportUrl = undefined;

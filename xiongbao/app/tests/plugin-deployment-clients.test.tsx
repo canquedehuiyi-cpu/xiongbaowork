@@ -26,8 +26,8 @@ import { deploymentClientsQueryOptions } from "@/lib/plugins/queries";
 import { queryClient as appQueryClient } from "@/query-client";
 
 /**
- * 插件会话合入的服务端接口在浏览器这一侧的接法：连接表单第一下要密钥指引（上游 #1297），以及管理员
- * 保存、查看、删除部署专属客户端（上游 #950）。
+ * 插件会话合入的服务端接口在浏览器这一侧的接法：连接表单第一下要密钥指引，以及管理员
+ * 保存、查看、删除部署专属客户端。
  */
 
 beforeAll(() => GlobalRegistrator.register());
@@ -67,7 +67,7 @@ function context(): MutationFunctionContext {
   return { client: new QueryClient(), meta: undefined };
 }
 
-describe("连接表单的第一下（上游 #1297）", () => {
+describe("连接表单的第一下", () => {
   test("带 { guide: true } 去问，拿回表单和中文指引", async () => {
     const asked = stub(() =>
       json({
@@ -117,7 +117,7 @@ describe("连接表单的第一下（上游 #1297）", () => {
   });
 });
 
-describe("部署专属客户端（上游 #950）", () => {
+describe("部署专属客户端", () => {
   test("读列表时解开 clients 信封", async () => {
     stub(() =>
       json({

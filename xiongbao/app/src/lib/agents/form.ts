@@ -75,8 +75,8 @@ export const agentFormSchema = z.object({
     .regex(AVATAR_SEED_PATTERN, "头像种子只能是 1 到 64 个字母、数字或 _ - : .")
     .optional(),
   /**
-   * A computer of its own. Optional because only the new-coworker wizard (熊宝向导，并入了上游 New Bot
-   * sheet 的开关), the New Bot sheet and the Setup row ask it: every other form leaves it out, and the
+   * A computer of its own. Optional because only the new-coworker wizard (熊宝向导), the New Bot
+   * sheet and the Setup row ask it: every other form leaves it out, and the
    * server reads absent as "leave it as it is".
    */
   isolated: z.boolean().optional(),
@@ -155,7 +155,7 @@ export function agentInputFrom(values: AgentFormPatch) {
 }
 
 /**
- * The full update body for changing one or two fields of a coworker (upstream's Setup rows; here the
+ * The full update body for changing one or two fields of a coworker (the earlier Setup rows; here the
  * detail page's 运行方式 section).
  *
  * The update endpoint takes the whole profile, so unchanged fields ride along as stored. Not a
