@@ -338,6 +338,7 @@ tests/help-handback.test.tsx
 tests/history-loading.test.ts
 tests/home-fallback-routing.test.tsx
 tests/home-skill-commands.test.tsx
+tests/home-starters.test.tsx
 tests/home-summon.test.tsx
 tests/host-access.test.ts
 tests/hotkey-layouts.test.ts
