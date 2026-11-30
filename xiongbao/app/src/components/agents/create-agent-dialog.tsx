@@ -63,6 +63,7 @@ import { myCapabilitiesQueryOptions } from "@/lib/enterprise/queries";
 import type { AnyRoleTemplate } from "@/lib/roles/queries";
 import { useSettingsAudience } from "@/lib/settings/audience";
 import {
+  appStatusLine,
   MODEL_SOURCE_LABEL,
   modelStatusLine,
   type StatusLine,
@@ -90,11 +91,19 @@ export function CreateAgentDialog({
   open,
   onClose,
   onCreated,
+  setupHistory = "replace",
 }: {
   open: boolean;
   onClose: () => void;
   /** The new coworker's id, so the caller can open its page. */
   onCreated: (agentId: string) => void;
+  /**
+   * 成功页主按钮去员工设置时怎么跳，由调用方定。
+   * - "replace"（默认，员工页）：顶掉打开向导的 `/bots?new=true`，从员工设置返回回到员工列表；不调 onCreated
+   *   （员工页的 onCreated 自己也要跳，两次跳转会打架）。
+   * - "push"（新对话页）：先调 onCreated 把新员工交给调用方（放进收件人），再新开一条历史，返回还能回到草稿。
+   */
+  setupHistory?: "replace" | "push";
 }) {
   /*
    * 成功页上的员工已经建好了：从那里关掉对话框（「完成」、Esc、右上角的关闭）都按建好处理，交给调用方的
@@ -118,6 +127,12 @@ export function CreateAgentDialog({
             created.current = agentId;
           }}
           onDone={finish}
+          onLeaveForSetup={() => {
+            const agentId = created.current;
+            created.current = null;
+            if (agentId && setupHistory === "push") onCreated(agentId);
+          }}
+          setupHistory={setupHistory}
         />
       </DialogContent>
     </Dialog>
@@ -206,12 +221,17 @@ function CreateAgentWizard({
   onClose,
   onCreated,
   onDone,
+  onLeaveForSetup,
+  setupHistory,
 }: {
   onClose: () => void;
   /** 建好了：记下 id，成功页之后关掉对话框时交给调用方。 */
   onCreated: (agentId: string) => void;
   /** 成功页的「完成」。 */
   onDone: () => void;
+  /** 点了成功页的主按钮、跳去员工设置之前。 */
+  onLeaveForSetup: () => void;
+  setupHistory: "replace" | "push";
 }) {
   const createAgent = useMutation(createAgentMutationOptions(queryClient));
   /*
@@ -374,7 +394,12 @@ function CreateAgentWizard({
       <>
         <DialogTitle className="sr-only">新建员工</DialogTitle>
         <DialogBody className="overflow-y-auto">
-          <CreatedPane agent={created} onDone={onDone} />
+          <CreatedPane
+            agent={created}
+            onDone={onDone}
+            onLeave={onLeaveForSetup}
+            replace={setupHistory === "replace"}
+          />
         </DialogBody>
       </>
     );
@@ -826,21 +851,28 @@ function KindStep({
 /**
  * 建好以后（§5.7.2）：表单里没有模型，产品规则是建好后再选，所以主按钮「选模型并开始对话」去员工设置
  * （`/bots/$agentId/setup`，模型在那一页）。下面分两行：「已选模型」只说这位员工自己绑的模型，没绑写「还没选」；
- * 「运行检查」读 readiness（与运行入口同一判定），词和下一步照 `modelStatusLine` 原样写，读失败写「读不到」。
+ * 「运行检查」读 readiness（与运行入口同一判定），词和下一步照 `modelStatusLine` 原样写，读失败照
+ * `appStatusLine` 的 unreadable 写「读不到」。副标题按状态写，不和运行检查打架。
  *
- * 主按钮用 `replace`：员工页是从 `/bots?new=true` 打开向导的，从员工设置按返回应回到员工列表，不是回到一个
- * 空的向导。
+ * 连接的电脑上的员工（远程）用它自己选的模型，这里没有模型可选：副标题不提模型，主按钮叫「打开员工设置」，
+ * 去同一页看它的地址和连接。
+ *
+ * 跳转方式由调用方定（`setupHistory`）：员工页 replace，新对话页 push。
  */
 function CreatedPane({
   agent,
   onDone,
+  onLeave,
+  replace,
 }: {
   agent: AgentProfile;
   onDone: () => void;
+  onLeave: () => void;
+  replace: boolean;
 }) {
   const audience = useSettingsAudience();
   const readiness = useQuery(agentReadinessQueryOptions(agent.id));
-  const r = readiness.data;
+  const r = readiness.error ? undefined : readiness.data;
   const primary = useRef<HTMLAnchorElement>(null);
   // 点「创建员工」的那个按钮已经不在了，焦点交给主按钮。
   useEffect(() => primary.current?.focus(), []);
@@ -848,22 +880,38 @@ function CreatedPane({
   const remote = Boolean(agent.endpoint) && !agent.builtIn;
   const chosen =
     agent.modelRef || agent.platformModelRef
-      ? (r?.model ?? (readiness.error ? "读不到" : ""))
+      ? (r?.model ?? (readiness.error ? "读不到" : "正在读取…"))
       : remote
         ? MODEL_SOURCE_LABEL.remote
         : "还没选";
 
-  let line: StatusLine | null = null;
-  if (r && !readiness.error) {
-    line = modelStatusLine(r, {
-      isAdmin: audience.isAdmin,
-      edition: audience.edition,
-      modelLabel: r.model ?? "部署默认模型",
-      sourceLabel: sourceLabel(r.source, r.deploymentDefault),
-    });
-  }
+  const line: StatusLine | null = readiness.error
+    ? appStatusLine(
+        { kind: "unreadable", reason: "稍后可以在员工设置里再看。" },
+        { isAdmin: audience.isAdmin },
+      )
+    : r
+      ? modelStatusLine(r, {
+          isAdmin: audience.isAdmin,
+          edition: audience.edition,
+          modelLabel: r.model ?? MODEL_SOURCE_LABEL.deployment_default,
+          sourceLabel: sourceLabel(r.source, r.deploymentDefault),
+        })
+      : null;
   // 「测试」「再测一次」要重测员工绑的模型库条目；刚建好的员工没绑，不画点不动的一步。
   const next = line?.next && !line.next.action ? line.next : null;
+
+  const subtitle = remote
+    ? "它用自己选的模型。打开员工设置可以查看它的地址和连接。"
+    : readiness.error
+      ? "去员工设置可以给它选模型。"
+      : !r
+        ? "正在检查它现在能不能派活。"
+        : r.verdict === "ready" || r.verdict === "untested"
+          ? "它现在就能派活，也可以另选一个模型。"
+          : r.reason === "no_model"
+            ? "给它选好模型，就能开始对话。"
+            : "它现在还不能派活，原因写在下面。";
 
   return (
     <div className="flex flex-col gap-4">
@@ -878,7 +926,7 @@ function CreatedPane({
             {agent.name}建好了
           </h2>
           <p className="text-muted-foreground text-sm text-pretty">
-            给它选好模型，就能开始对话。
+            {subtitle}
           </p>
         </div>
       </div>
@@ -895,14 +943,7 @@ function CreatedPane({
           <ItemContent className="min-w-0">
             <ItemTitle>运行检查</ItemTitle>
             <ItemDescription className="line-clamp-none">
-              {readiness.error ? (
-                <>
-                  <span className="block">读不到</span>
-                  {readiness.error.message ? (
-                    <span className="block">{readiness.error.message}</span>
-                  ) : null}
-                </>
-              ) : line ? (
+              {line ? (
                 <>
                   <span className="block">
                     {line.text}
@@ -939,12 +980,13 @@ function CreatedPane({
         </Button>
         <Link
           className={buttonVariants()}
+          onClick={onLeave}
           params={{ agentId: agent.id }}
           ref={primary}
-          replace
+          replace={replace}
           to="/bots/$agentId/setup"
         >
-          选模型并开始对话
+          {remote ? "打开员工设置" : "选模型并开始对话"}
         </Link>
       </div>
     </div>

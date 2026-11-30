@@ -405,6 +405,32 @@ test("creating an employee preserves existing recipients and selects the created
   });
 });
 
+test("the wizard here goes to the new employee's setup with push, and the draft names it first", async () => {
+  const query = queryClientWithAgents(SEVERAL_BOTS);
+  query.setQueryData(
+    agentKeys.detail("created-bot"),
+    agent({ id: "created-bot", name: "Created Bot" }),
+  );
+  const view = renderChannelNew(query);
+  fireEvent.click(
+    await view.findByRole("button", { name: "新建员工 招一位新员工" }),
+  );
+  await view.findByRole("dialog", { name: "New Bot" });
+  // 成功页的「选模型并开始对话」新开一条历史，返回能回到这条草稿（员工页不传，默认 replace）。
+  const calls = (
+    CreateAgentDialogModule.CreateAgentDialog as unknown as {
+      mock: { calls: [{ setupHistory?: string }][] };
+    }
+  ).mock.calls;
+  expect(calls.at(-1)?.[0].setupHistory).toBe("push");
+  // onCreated 同步把新员工写进这条草稿的地址：紧跟着的 push 不会被晚到的地址改写顶掉。
+  fireEvent.click(view.getByRole("button", { name: "Finish creation" }));
+  expect(view.router.history.location.search).toBe("?agent=created-bot");
+  await waitFor(() =>
+    expect(view.getByRole("button", { name: "移除 Created Bot" })).toBeTruthy(),
+  );
+});
+
 /** What the sidebar's + does: a plain link to `/channel/new`, no recipient, no state. */
 async function pressPlus(view: ReturnType<typeof renderChannelNew>) {
   await view.router.navigate({ to: "/channel/new" });

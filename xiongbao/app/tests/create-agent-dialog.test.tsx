@@ -9,6 +9,7 @@ import {
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  type AnyRouter,
   createMemoryHistory,
   createRootRoute,
   createRouter,
@@ -41,8 +42,10 @@ afterAll(async () => {
 
 const originalFetch = globalThis.fetch;
 let writes: { request: string; body: Record<string, unknown> }[] = [];
-/** `GET /api/agents/agent_new/readiness` 的回答；null 表示读失败（500）。 */
-let readiness: AgentReadiness | null = null;
+/** `GET /api/agents/agent_new/readiness` 的回答；null 表示读失败（500），"hang" 表示一直在读。 */
+let readiness: AgentReadiness | null | "hang" = null;
+/** `POST /api/agents` 回的新员工。 */
+let createdAgent: AgentProfile;
 
 const OWN = {
   id: "22222222-2222-4222-8222-222222222222",
@@ -107,6 +110,7 @@ const NO_MODEL: AgentReadiness = {
 beforeEach(() => {
   writes = [];
   readiness = NO_MODEL;
+  createdAgent = CREATED;
   globalThis.fetch = Object.assign(
     async (
       path: Parameters<typeof fetch>[0],
@@ -132,9 +136,10 @@ beforeEach(() => {
         return Response.json({ templates: [OWN, BARE], official: [] });
       }
       if (path === "/api/agents" && method === "POST") {
-        return Response.json({ agent: CREATED }, { status: 201 });
+        return Response.json({ agent: createdAgent }, { status: 201 });
       }
       if (path === "/api/agents/agent_new/readiness") {
+        if (readiness === "hang") return new Promise<Response>(() => {});
         return readiness
           ? Response.json(readiness)
           : Response.json({ error: "出错了" }, { status: 500 });
@@ -149,8 +154,14 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
+type TestRouter = AnyRouter;
+
 function draw(
-  options: { role?: "admin" | "user"; onCreated?: (id: string) => void } = {},
+  options: {
+    role?: "admin" | "user";
+    onCreated?: (id: string, router: TestRouter) => void;
+    setupHistory?: "replace" | "push";
+  } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -167,16 +178,20 @@ function draw(
       component: () => (
         <CreateAgentDialog
           onClose={() => {}}
-          onCreated={options.onCreated ?? (() => {})}
+          onCreated={(id) => options.onCreated?.(id, router)}
           open
+          setupHistory={options.setupHistory}
         />
       ),
     }),
   });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+  return Object.assign(
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    ),
+    { router },
   );
 }
 
@@ -304,6 +319,7 @@ test("成功页主按钮「选模型并开始对话」，有「已选模型」�
   expect(primary.getAttribute("href")).toBe("/bots/agent_new/setup");
   expect(row(view, "已选模型")).toContain("还没选");
   expect(row(view, "运行检查")).toContain("这位员工还没选模型");
+  expect(view.getByText("给它选好模型，就能开始对话。")).toBeTruthy();
   const pick = view.getByRole("link", { name: "选模型" });
   expect(pick.getAttribute("href")).toBe("/bots/agent_new/setup");
   // 建好了不马上走：调用方的 onCreated 等人点「完成」。
@@ -328,6 +344,9 @@ test("运行检查用 readiness 的原话；读不到写「读不到」", async 
   expect(row(ready, "运行检查")).toContain("可以派活 · 示例模型");
   // 员工自己没绑模型，还是「还没选」。
   expect(row(ready, "已选模型")).toContain("还没选");
+  // 副标题跟着状态：能派活时不再说「选好模型才能开始」。
+  expect(ready.getByText("它现在就能派活，也可以另选一个模型。")).toBeTruthy();
+  expect(ready.queryByText("给它选好模型，就能开始对话。")).toBeNull();
   cleanup();
   writes = [];
 
@@ -337,6 +356,9 @@ test("运行检查用 readiness 的原话；读不到写「读不到」", async 
   await broken.findByRole("link", { name: "选模型并开始对话" });
   await settle();
   expect(row(broken, "运行检查")).toContain("读不到");
+  // 服务器原话（可能是英文）不照搬，写中文的下一步。
+  expect(row(broken, "运行检查")).not.toContain("出错了");
+  expect(row(broken, "运行检查")).toContain("稍后可以在员工设置里再看。");
 });
 
 test("管理员和成员看到的下一步不同，照 status-words", async () => {
@@ -353,4 +375,114 @@ test("管理员和成员看到的下一步不同，照 status-words", async () =
   await create(admin);
   await settle();
   expect(admin.getByRole("link", { name: "改密钥" })).toBeTruthy();
+});
+
+test("新对话页（push）：点主按钮先调 onCreated 放进收件人，再新开一条历史去员工设置", async () => {
+  const created: string[] = [];
+  const view = draw({
+    setupHistory: "push",
+    // 同新对话页：建好的员工写进这条草稿的地址。
+    onCreated: (id, router) => {
+      created.push(id);
+      // 测试路由树只有根路由，类型按全局注册的路由算，`agent` 不在 `/` 的查询参数里，所以转一下。
+      void router.navigate({
+        replace: true,
+        search: { agent: id } as never,
+        to: "/",
+      });
+    },
+  });
+  const user = await create(view);
+  expect(view.router.history.length).toBe(1);
+  await user.click(await view.findByRole("link", { name: "选模型并开始对话" }));
+  await settle();
+  expect(created).toEqual(["agent_new"]);
+  expect(view.router.state.location.pathname).toBe("/bots/agent_new/setup");
+  expect(view.router.history.length).toBe(2);
+  // 返回回到草稿，新员工在地址里。
+  await act(async () => view.router.history.back());
+  await settle();
+  expect(view.router.state.location.pathname).toBe("/");
+  expect(view.router.state.location.search).toEqual({ agent: "agent_new" });
+});
+
+test("员工页（默认 replace）：点主按钮顶掉打开向导的那条，不调 onCreated", async () => {
+  const created: string[] = [];
+  const view = draw({ onCreated: (id) => created.push(id) });
+  const user = await create(view);
+  await user.click(await view.findByRole("link", { name: "选模型并开始对话" }));
+  await settle();
+  expect(view.router.state.location.pathname).toBe("/bots/agent_new/setup");
+  expect(view.router.history.length).toBe(1);
+  expect(created).toEqual([]);
+});
+
+test("成功页上按 Esc 也算建好，交给 onCreated", async () => {
+  const created: string[] = [];
+  const view = draw({ onCreated: (id) => created.push(id) });
+  const user = await create(view);
+  await view.findByRole("link", { name: "选模型并开始对话" });
+  await user.keyboard("{Escape}");
+  await settle();
+  expect(created).toEqual(["agent_new"]);
+});
+
+test("成功页上点右上角关闭也算建好，交给 onCreated", async () => {
+  const created: string[] = [];
+  const view = draw({ onCreated: (id) => created.push(id) });
+  const user = await create(view);
+  await view.findByRole("link", { name: "选模型并开始对话" });
+  await user.click(view.getByRole("button", { name: "关闭" }));
+  await settle();
+  expect(created).toEqual(["agent_new"]);
+});
+
+test("连接的电脑上的员工：成功页不叫人选模型，主按钮打开员工设置", async () => {
+  createdAgent = {
+    ...CREATED,
+    endpoint: "https://agent.example.test/ag-ui",
+    builtIn: false,
+  };
+  readiness = {
+    ...NO_MODEL,
+    kind: "remote",
+    source: "remote",
+    verdict: "remote",
+    reason: null,
+  };
+  const view = draw();
+  const user = await toWhereItWorks(view);
+  await user.click(view.getByRole("radio", { name: /连接的电脑/ }));
+  await user.type(
+    view.getByLabelText("员工地址"),
+    "https://agent.example.test/ag-ui",
+  );
+  await user.click(view.getByRole("button", { name: "创建员工" }));
+  await settle();
+  expect(writes[0]?.body).toMatchObject({
+    endpoint: "https://agent.example.test/ag-ui",
+  });
+
+  const primary = await view.findByRole("link", { name: "打开员工设置" });
+  expect(primary.getAttribute("href")).toBe("/bots/agent_new/setup");
+  expect(view.queryByRole("link", { name: "选模型并开始对话" })).toBeNull();
+  expect(
+    view.getByText("它用自己选的模型。打开员工设置可以查看它的地址和连接。"),
+  ).toBeTruthy();
+  expect(view.queryByText("给它选好模型，就能开始对话。")).toBeNull();
+  expect(row(view, "已选模型")).toContain("由对方自己选择");
+  expect(row(view, "运行检查")).toContain("由对方自己选择，运行时才知道");
+});
+
+test("员工绑了模型、运行检查还在读时，已选模型不留空", async () => {
+  createdAgent = {
+    ...CREATED,
+    modelRef: "44444444-4444-4444-8444-444444444444",
+  };
+  readiness = "hang";
+  const view = draw();
+  await create(view);
+  await view.findByRole("link", { name: "选模型并开始对话" });
+  expect(row(view, "已选模型")).toContain("正在读取…");
+  expect(row(view, "运行检查")).toContain("正在检查…");
 });
