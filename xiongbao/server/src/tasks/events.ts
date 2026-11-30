@@ -127,7 +127,7 @@ export function taskEventSentence(
     case "bounced":
       return withReason("交付被挡回");
     case "delivered":
-      return "已交成果，等你验收";
+      return "已提交，待验收";
     case "run_failed":
       // Closed by the server rather than failed: handed to another coworker, or replaced by a later round.
       if (detail.reason === "reassigned") return "换人接手，原来那一轮停下了";

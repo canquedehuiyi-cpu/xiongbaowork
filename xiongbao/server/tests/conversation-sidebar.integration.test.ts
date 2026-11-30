@@ -1191,7 +1191,7 @@ describe("conversation sidebar", () => {
     expect(handed.body.goal).toMatchObject({
       title: "核对三家发票",
       stage: "delivered",
-      lastCheck: "已交成果，等你验收",
+      lastCheck: "已提交，待验收",
     });
 
     // Over (cancelled): the goal is the newest card again, nobody's followed work. Cards here

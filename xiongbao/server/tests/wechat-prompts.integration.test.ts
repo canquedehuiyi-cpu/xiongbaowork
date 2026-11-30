@@ -483,7 +483,7 @@ describe("提示文字", () => {
     expect(
       handinText({ code: "A3" }, work, "代码熊", { link: `${APP}/tasks/t-1` }),
     ).toBe(
-      `【代码熊】交了「核对本周发票」，等你验收。回复 验收，或 退回 原因；详情：${APP}/tasks/t-1`,
+      `【代码熊】已提交「核对本周发票」，待验收。回复 验收，或 退回 原因；详情：${APP}/tasks/t-1`,
     );
     expect(
       overdueText({ code: "A4" }, work, "代码熊", {

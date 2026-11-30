@@ -83,7 +83,7 @@ export type SidebarGoalStatus =
   | "cancelled";
 
 /**
- * 在跟的活（交付闭环）走到了三步里的哪一步：派出 · 待接下、已接下、已交成果、已验收；不在跟的卡为 null。
+ * 在跟的活（交付闭环）走到了三步里的哪一步：派出 · 待接下、已接下、已提交、已验收；不在跟的卡为 null。
  * 与看板的 `stage` 同一个推法。
  */
 export type SidebarGoalStage =
@@ -109,7 +109,7 @@ export type SidebarGoal = {
   /** 这个对话跑过几轮（`thread_runs` 计数）。 */
   rounds: number;
   /**
-   * 在跟的卡：最近一条流水的一句话（如「退回：缺 C 家」「已交成果，等你验收」）；不在跟的卡：状态一句话，
+   * 在跟的卡：最近一条流水的一句话（如「退回：缺 C 家」「已提交，待验收」）；不在跟的卡：状态一句话，
    * 加员工最近一条回复的第一句（截 60 字）。
    */
   lastCheck: string;

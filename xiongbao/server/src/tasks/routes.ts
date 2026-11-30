@@ -751,7 +751,7 @@ export function createTaskRoutes(
               ? "正在退回，稍等一下。"
               : returned.why === "refused"
                 ? (returned.message ?? "现在退回不了，稍后再试。")
-                : "这件活不在等你验收，不能退回。",
+                : "这件活现在不是待验收，不能退回。",
         },
         409,
       );
@@ -995,7 +995,7 @@ export function createTaskRoutes(
                 ? "刚催过，过一会儿再催。"
                 : nudged.why === "refused"
                   ? nudged.message
-                  : "这件活不在员工手上（未在跟、已交成果、在等你处理或已结束），不用催。",
+                  : "这件活不在员工手上（未在跟、已提交、在等你处理或已结束），不用催。",
         },
         409,
       );

@@ -944,6 +944,7 @@ test("已验收的交付卡写「你 10:52 验收了」，不给按钮，也不�
   );
   const handIn = await view.findByRole("group", { name: "交付卡" });
   await within(handIn).findByText("你 10:52 验收了");
+  expect(handIn.textContent).toContain("已提交");
   expect(handIn.textContent).not.toContain("待验收");
   expect(within(handIn).queryAllByRole("button")).toHaveLength(0);
   expect(writes(calls)).toEqual([]);

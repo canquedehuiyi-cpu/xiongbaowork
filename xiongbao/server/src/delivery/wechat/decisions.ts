@@ -113,7 +113,7 @@ export function approvalText(
   return `${tag}${approvalLine(record, botName)}${where}。${choices}${detail}`;
 }
 
-/** 交付待验收：「【代码熊】交了「核对本周发票」，等你验收。回复 验收，或 退回 原因；详情：<链接>」。 */
+/** 交付待验收：「【代码熊】已提交「核对本周发票」，待验收。回复 验收，或 退回 原因；详情：<链接>」。 */
 export function handinText(
   prompt: Code,
   card: CardLike,
@@ -122,7 +122,7 @@ export function handinText(
 ): string {
   const tag = options.numbered ? `${prompt.code} ` : "";
   const detail = options.link ? `；详情：${options.link}` : "";
-  return `${tag}【${botName}】交了「${card.title}」，等你验收。回复 ${tag}验收，或 ${tag}退回 原因${detail}`;
+  return `${tag}【${botName}】已提交「${card.title}」，待验收。回复 ${tag}验收，或 ${tag}退回 原因${detail}`;
 }
 
 /** 逾期：「【代码熊】的「核对本周发票」逾期了（原定 15:00）。回复 再催 / 延期 明早10点 / 换人 / 取消；详情：…」。 */
@@ -578,7 +578,7 @@ export function createWechatDecisions(deps: WechatDecisionDeps) {
         );
         await close(context, prompt);
         await context.reply(
-          ok ? `已验收「${card.title}」。` : "这件活已经不在等你验收了。",
+          ok ? `已验收「${card.title}」。` : "这件活已经不是待验收了。",
         );
         return;
       }
@@ -610,7 +610,7 @@ export function createWechatDecisions(deps: WechatDecisionDeps) {
           return;
         case "not_returnable":
           await close(context, prompt);
-          await context.reply("这件活不在等你验收，不能退回。");
+          await context.reply("这件活现在不是待验收，不能退回。");
           return;
         case "refused":
           await context.reply(returned.message ?? "现在退回不了，稍后再试。");
@@ -866,7 +866,7 @@ export function createWechatDecisions(deps: WechatDecisionDeps) {
               ? "刚催过，过一会儿再催。"
               : nudged.why === "refused"
                 ? nudged.message
-                : "这件活不在员工手上（未在跟、已交成果、在等你处理或已结束），不用催。",
+                : "这件活不在员工手上（未在跟、已提交、在等你处理或已结束），不用催。",
         );
         return;
       }

@@ -39,7 +39,7 @@ import {
 
 /*
  * 看板上的「三步收货」（交付闭环 Task 8，设计稿 1）：在跟的卡分四列——派出 · 待接下 / 已接下 · 在做 /
- * 已交成果 · 等你验收 / 已验收，取消的折叠在已验收下方；逾期卡红框，写明逾期多久、催过几次，带「催一下」
+ * 已提交 · 待验收 / 已验收，取消的折叠在已验收下方；逾期卡红框，写明逾期多久、催过几次，带「催一下」
  * 「准许延期」；顶上一行今天的数、「按员工」「只看逾期」，和一条开工 / 收工清点。不在跟的卡不在这里，照
  * 原来的列显示（`routes/_authed/_app/tasks.tsx`）。
  *
@@ -446,7 +446,7 @@ export function DeliveryBoard({
         <span className="text-(--wb-muted) text-[13px]">
           今天派出{" "}
           {cards.filter((card) => isToday(card.createdAt, now, zone)).length} 件
-          · {count("accepted")} 件在做 · {count("delivered")} 件等你验收 ·{" "}
+          · {count("accepted")} 件在做 · {count("delivered")} 件待验收 ·{" "}
           {lateCount} 件逾期
         </span>
         <div className="ml-auto flex gap-2">

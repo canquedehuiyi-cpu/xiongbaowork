@@ -434,7 +434,7 @@ const articleOf = (container: HTMLElement, title: string): HTMLElement => {
 const LANE_LABELS = [
   "派出 · 待接下",
   "已接下 · 在做",
-  "已交成果 · 等你验收",
+  "已提交 · 待验收",
   "已验收",
 ];
 
@@ -456,7 +456,7 @@ test("四列归类：在跟卡按阶段进四列，未接下的 needs_action 卡
   expect(cardsIn(lane(board, "已接下 · 在做")).sort()).toEqual(
     ["整理本周周报", "竞品价格表更新", "核对报价单", "投放素材替换"].sort(),
   );
-  expect(cardsIn(lane(board, "已交成果 · 等你验收"))).toEqual(["客户回访名单"]);
+  expect(cardsIn(lane(board, "已提交 · 待验收"))).toEqual(["客户回访名单"]);
   expect(cardsIn(lane(board, "已验收"))).toEqual(["会议纪要"]);
 
   const waiting = articleOf(board, "补签采购合同");
@@ -721,7 +721,7 @@ test("验收发 /review；服务器英文的 409 换成中文", async () => {
     ).toHaveLength(1),
   );
   const alert = await within(board).findByRole("alert");
-  expect(alert.textContent).toContain("这件活已经不在等你验收了");
+  expect(alert.textContent).toContain("这件活已经不是待验收了");
   expect(alert.textContent).not.toContain("Not awaiting");
 });
 

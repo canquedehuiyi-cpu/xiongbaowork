@@ -550,7 +550,7 @@ function DeliveredCard({
       ariaLabel="交付卡"
       highlighted={open}
       taskId={event.taskId}
-      label={open ? "已提交，待验收" : "已交成果"}
+      label={open ? "已提交，待验收" : "已提交"}
       tone="blue"
     >
       {card?.title ? (

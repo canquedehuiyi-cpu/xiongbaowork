@@ -585,7 +585,7 @@ describe("工作台首页", () => {
     fireEvent.click(await stats.findByRole("button", { name: "可验收 1" }));
     const accept = within(stats.getByRole("region", { name: "可验收" }));
     const delivery = accept.getByRole("link", {
-      name: "代码熊 交了「短信验证码登录」，等你验收",
+      name: "代码熊 已提交「短信验证码登录」，待验收",
     });
     expect(delivery.getAttribute("href")).toBe(
       `/channel/c-login?card=${encodeURIComponent(TASKS[0]?.id ?? "")}`,
@@ -626,7 +626,7 @@ describe("工作台首页", () => {
     fireEvent.click(stats.getByRole("button", { name: "可验收 0" }));
     expect(
       within(stats.getByRole("region", { name: "可验收" })).getByText(
-        "现在没有等你验收的成果。",
+        "现在没有待验收的成果。",
       ),
     ).toBeTruthy();
   });

@@ -50,7 +50,7 @@ export type DeliveryLaneKey =
 export const DELIVERY_LANES: { key: DeliveryLaneKey; label: string }[] = [
   { key: "pending_accept", label: "派出 · 待接下" },
   { key: "accepted", label: "已接下 · 在做" },
-  { key: "delivered", label: "已交成果 · 等你验收" },
+  { key: "delivered", label: "已提交 · 待验收" },
   { key: "reviewed", label: "已验收" },
 ];
 
@@ -777,7 +777,7 @@ export function briefingPieces(
   if (briefing.awaitingReview.length > 0)
     parts.push([
       { text: String(briefing.awaitingReview.length), strong: true },
-      { text: " 件等你验收" },
+      { text: " 件待验收" },
     ]);
   if (briefing.overdue.length === 1) {
     const [only] = briefing.overdue;
@@ -969,13 +969,13 @@ export type DeliveryVerb =
 
 /** 一个动作被服务器拒（409）时，没有中文原话可用的说法。 */
 const REFUSED: Record<DeliveryVerb, string> = {
-  review: "这件活已经不在等你验收了，刷新看看。",
+  review: "这件活已经不是待验收了，刷新看看。",
   cancel: "这件活已经结束了，不用再取消。",
   nudge: "这件活现在不用催（员工不在做它，或在等你处理）。",
-  return: "这件活已经不在等你验收了，不能退回。",
-  extend: "这件活现在不能改预计时间（已交成果或已结束）。",
+  return: "这件活已经不是待验收了，不能退回。",
+  extend: "这件活现在不能改预计时间（已提交或已结束）。",
   deny: "这条延期申请已经答复过了。",
-  criteria: "这件活现在不能改验收标准（已交成果或已结束）。",
+  criteria: "这件活现在不能改验收标准（已提交或已结束）。",
   reassign: "这件活现在不能换人。",
   track: "这件活现在不能当作一件活来跟：已经在跟、已经结束，或这位员工不接活。",
 };

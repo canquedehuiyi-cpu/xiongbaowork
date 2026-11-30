@@ -178,7 +178,7 @@ export function briefingText(
   const title = kind === "start" ? "开工清点" : "收工清点";
   const parts: string[] = [];
   if (briefing.awaitingReview.length)
-    parts.push(`等你验收 ${briefing.awaitingReview.length} 件`);
+    parts.push(`待验收 ${briefing.awaitingReview.length} 件`);
   if (briefing.inProgress.length) {
     const soonest = briefing.inProgress.find((item) => item.dueAt)?.dueAt;
     parts.push(
@@ -829,7 +829,7 @@ export function createTaskNotices(deps: {
         kind: "overdue",
         id: `handin:${taskId}:${now.toISOString()}`,
         title: "交付待验收",
-        body: `${name} 交了「${card.title}」，等你验收`,
+        body: `${name} 已提交「${card.title}」，待验收`,
         scopes: await scopesOf(tenantId, [card]),
         taskId,
         wechatPrompt: "handin",

@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { deliveryButton, useWbFallback, ZoneNote } from "./delivery-actions";
 
 /*
- * 手机清点页（交付闭环 Task 10，设计稿 4，`/briefing`）：开工 / 收工清点的全文——已验收、等你验收、还在做、
+ * 手机清点页（交付闭环 Task 10，设计稿 4，`/briefing`）：开工 / 收工清点的全文——已验收、待验收、还在做、
  * 逾期四个数，下面逐件列出，点一件打开它的卡片详情。数字和列表都原样取自 `GET /api/me/briefing`，和推送、
  * 看板顶上的清点条是同一份。没有在跟的活时服务器不给清点，这里说清楚为什么是空的。
  *
@@ -145,7 +145,7 @@ function BriefingBody({
       >
         <Tile label="已验收" value={briefing.reviewed} />
         <Tile
-          label="等你验收"
+          label="待验收"
           tone="blue"
           value={briefing.awaitingReview.length}
         />
@@ -167,12 +167,12 @@ function BriefingBody({
         </Group>
       ) : null}
       {briefing.awaitingReview.length > 0 ? (
-        <Group title="等你验收">
+        <Group title="待验收">
           {briefing.awaitingReview.map((item) => (
             <Row
               aside={`${item.agentName} · ${clockText(item.deliveredAt, now, timeZone)}`}
               key={item.taskId}
-              tag="已交成果"
+              tag="已提交"
               tagClass="bg-(--wb-blue-soft) text-(--wb-blue-text)"
               taskId={item.taskId}
               title={item.title}

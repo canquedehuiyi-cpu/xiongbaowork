@@ -108,7 +108,7 @@
   --wb-danger-fg: #c43c3c;
   --wb-danger-soft: rgba(220, 70, 70, 0.1);
   --wb-danger-line: rgba(220, 70, 70, 0.5);
-  /* 清点页与侧栏目标（交付闭环 Task 10）：「已交成果」标签的浅蓝底和蓝字。 */
+  /* 清点页与侧栏目标（交付闭环 Task 10）：「已提交」标签的浅蓝底和蓝字。 */
   --wb-blue-soft: rgba(59, 114, 217, 0.12);
   --wb-blue-text: #2f5fb8;
 }
