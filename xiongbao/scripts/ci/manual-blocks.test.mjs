@@ -511,7 +511,7 @@ test("every v0.2.17 upgrade-sheet block parses and carries the code's hashes and
   }
 
   const drizzle = join(product, "server", "drizzle");
-  const { RENAME_MIGRATIONS } = await import(
+  const { SCHEMA_MIGRATIONS_V0216 } = await import(
     "../../server/src/db/upgrade-gate.ts"
   );
   const { readMigrationFolder } = await import(
@@ -520,8 +520,8 @@ test("every v0.2.17 upgrade-sheet block parses and carries the code's hashes and
   const { rollbackBlock } = await import(
     "../../server/scripts/rollback-after-baseline.ts"
   );
-  expect(RENAME_MIGRATIONS.length).toBe(2);
-  for (const [, hash] of RENAME_MIGRATIONS)
+  expect(SCHEMA_MIGRATIONS_V0216.length).toBe(2);
+  for (const [, hash] of SCHEMA_MIGRATIONS_V0216)
     expect(blocks["v0217:check"]).toContain(`'${hash}'`);
 
   const [baseline, corrections] = await readMigrationFolder(drizzle);

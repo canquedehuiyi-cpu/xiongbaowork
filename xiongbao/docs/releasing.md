@@ -160,6 +160,8 @@ Environment 的 job（比如 G7 的 `clean-deploy.yml`）读到的是空串。v0
 `github-release` 之前已经成功过时，它不再因为 Release 已存在而失败：先确认标签在 GitHub 上仍指向这个提交、
 Release 上已有的 `container-images.json`（如果有）是这个提交、同一个 GHCR digest 的，再用 `--clobber` 重新上传；
 标签指向别的提交或记录对不上就报错，不动那个 Release。
+对同一标签手动运行时，`dry_run` 默认是勾选的（true），要真的重跑发布，记得取消勾选、改成 false；
+保持勾选只会构建镜像、跑 G1，不推送、不打标签、不发布。
 
 **G7 只测 GHCR。** `clean-deploy.yml` 按 README 原样匿名拉取公开的 GHCR 镜像，核对的是 `container-images.json`
 里的 `ghcr`。JCR 是私有的，匿名拉取只会失败，客户从 JCR 拉取本来就要先登录（部署手册 7.1）；JCR 那份由

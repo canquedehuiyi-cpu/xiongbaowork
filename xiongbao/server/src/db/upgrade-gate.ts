@@ -30,7 +30,7 @@ import type { AppliedMigration } from "./migration-reach";
  * docker/s6/scripts/upgrade-gate.sh checks names and v0.2.16's in-progress record, not the ledger);
  * tests/upgrade-gate.test.ts holds them equal to the files in that commit.
  */
-export const RENAME_MIGRATIONS: ReadonlyArray<
+export const SCHEMA_MIGRATIONS_V0216: ReadonlyArray<
   readonly [tag: string, hash: string]
 > = [
   [
@@ -48,7 +48,7 @@ export const RENAME_MIGRATIONS: ReadonlyArray<
  * a digest so the earlier spelling is not written here; a role found under one is reported by the name
  * the database gives it.
  */
-export const RENAMED_ROLES: ReadonlyArray<readonly [string, string]> = [
+export const MIGRATED_ROLES: ReadonlyArray<readonly [string, string]> = [
   [
     "eb5b11d1e625efb6d1fdcefa56dc072da59670e4fc570f61dcbfc3bf0beb6819",
     "xiongbao_app",
@@ -60,7 +60,7 @@ export const RENAMED_ROLES: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /** The kid credential envelopes were sealed under before v0.2.16 (v0.2.16 resealed every one as `k2`). */
-export const PRE_RENAME_CREDENTIAL_KID = "k1";
+export const PRE_MIGRATION_CREDENTIAL_KID = "k1";
 
 export type UpgradeFacts = {
   /** Rows in the migration journal before this run: 0 is a database the migrator has never touched. */
@@ -96,7 +96,7 @@ export function upgradeRefusal(facts: UpgradeFacts): string | undefined {
     );
   if (facts.oldCredentials > 0)
     reasons.push(
-      `credentials 表里还有 ${facts.oldCredentials} 条 v0.2.16 之前格式（kid ${PRE_RENAME_CREDENTIAL_KID}）的凭据`,
+      `credentials 表里还有 ${facts.oldCredentials} 条 v0.2.16 之前格式（kid ${PRE_MIGRATION_CREDENTIAL_KID}）的凭据`,
     );
   if (reasons.length === 0) return undefined;
   return `这个数据库还没有完成 v0.2.16 的数据结构迁移：${reasons.join("；")}。这个版本只能从 v0.2.16 升级上来，请先升级到 v0.2.16。不迁移、不启动（数据库没有任何改动）。${AFTER}`;
@@ -116,7 +116,7 @@ export async function readUpgradeFacts(
   applied: readonly AppliedMigration[],
 ): Promise<UpgradeFacts> {
   const appliedHashes = new Set(applied.map((row) => row.hash));
-  const missingMigrations = RENAME_MIGRATIONS.filter(
+  const missingMigrations = SCHEMA_MIGRATIONS_V0216.filter(
     ([, hash]) => !appliedHashes.has(hash),
   ).map(([tag]) => tag);
   const roles = await tx<{ rolname: string; digest: string }[]>`
@@ -124,7 +124,7 @@ export async function readUpgradeFacts(
       from pg_roles`;
   const named = new Set(roles.map((row) => row.rolname));
   const byDigest = new Map(roles.map((row) => [row.digest, row.rolname]));
-  const oldRoles = RENAMED_ROLES.flatMap(([digest, current]) => {
+  const oldRoles = MIGRATED_ROLES.flatMap(([digest, current]) => {
     const old = byDigest.get(digest);
     return old !== undefined && !named.has(current) ? [old] : [];
   });
@@ -163,7 +163,7 @@ async function countOldCredentials(tx: TransactionSql): Promise<number> {
       const [row] = await sp<{ count: string }[]>`
         select count(*)::text as count from public.credentials
          where encrypted_value like ${'{"version":2,%'}
-           and encrypted_value like ${`%"kid":"${PRE_RENAME_CREDENTIAL_KID}"%`}`;
+           and encrypted_value like ${`%"kid":"${PRE_MIGRATION_CREDENTIAL_KID}"%`}`;
       count = Number(row?.count ?? 0);
       throw restored;
     })
@@ -185,7 +185,7 @@ export class UpgradeRefusedError extends Error {
  * The check as the release runs it on a ledger that still holds the history, before the adoption:
  * throws {@link UpgradeRefusedError}. `./baseline-adoption` decides which ledgers those are.
  */
-export async function refuseUnrenamedDatabase(
+export async function refuseUnmigratedDatabase(
   tx: TransactionSql,
   applied: readonly AppliedMigration[],
 ): Promise<void> {

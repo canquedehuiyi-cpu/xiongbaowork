@@ -5,9 +5,9 @@ import postgres from "postgres";
 import { applyRelease, MIGRATIONS_FOLDER } from "../scripts/migrate";
 import { readMigrationFolder } from "../src/db/migration-reach";
 import {
-  PRE_RENAME_CREDENTIAL_KID,
-  RENAME_MIGRATIONS,
-  RENAMED_ROLES,
+  PRE_MIGRATION_CREDENTIAL_KID,
+  SCHEMA_MIGRATIONS_V0216,
+  MIGRATED_ROLES,
   readUpgradeFacts,
   type UpgradeFacts,
   UpgradeRefusedError,
@@ -52,7 +52,7 @@ describe("the decision", () => {
     expect(
       upgradeRefusal({
         applied: 0,
-        missingMigrations: RENAME_MIGRATIONS.map(([tag]) => tag),
+        missingMigrations: SCHEMA_MIGRATIONS_V0216.map(([tag]) => tag),
         oldRoles: [OLD_APP_ROLE],
         oldCredentials: 3,
       }),
@@ -75,7 +75,7 @@ describe("the decision", () => {
       ],
       [
         { ...migrated, oldCredentials: 2 },
-        `还有 2 条 v0.2.16 之前格式（kid ${PRE_RENAME_CREDENTIAL_KID}）的凭据`,
+        `还有 2 条 v0.2.16 之前格式（kid ${PRE_MIGRATION_CREDENTIAL_KID}）的凭据`,
       ],
     ];
     for (const [facts, says] of cases) {
@@ -89,7 +89,7 @@ describe("the decision", () => {
   test("a v0.2.15 database is refused for every reason at once", () => {
     const refusal = upgradeRefusal({
       applied: 240,
-      missingMigrations: RENAME_MIGRATIONS.map(([tag]) => tag),
+      missingMigrations: SCHEMA_MIGRATIONS_V0216.map(([tag]) => tag),
       oldRoles: [OLD_APP_ROLE, OLD_WRITER_ROLE],
       oldCredentials: 5,
     });
@@ -114,12 +114,12 @@ test("the old application roles are recognised by the digests of the names v0.2.
     if (!name) throw new Error(`${path} creates no role`);
     return createHash("sha256").update(name).digest("hex");
   });
-  expect(RENAMED_ROLES.map(([digest]) => digest)).toEqual(created);
+  expect(MIGRATED_ROLES.map(([digest]) => digest)).toEqual(created);
 });
 
 test("v0.2.16's two migrations are recognised by the hashes v0.2.16 recorded for them", () => {
   // The files as v0.2.16 shipped them, read from the commit it was released from.
-  for (const [tag, hash] of RENAME_MIGRATIONS) {
+  for (const [tag, hash] of SCHEMA_MIGRATIONS_V0216) {
     const file = spawnSync(
       "git",
       [
@@ -208,7 +208,7 @@ afterAll(async () => {
      * recreates the old roles (0054, 0109). Nothing references them once these databases are gone; drop
      * them so a known-password login does not outlive the suite. Ones another database still uses stay.
      */
-    const digests = RENAMED_ROLES.map(([digest]) => digest);
+    const digests = MIGRATED_ROLES.map(([digest]) => digest);
     const old = await admin<{ rolname: string }[]>`
       select rolname from pg_roles
        where encode(sha256(convert_to(rolname, 'UTF8')), 'hex') in ${admin(digests)}`;
@@ -265,7 +265,7 @@ describe.skipIf(!owner)("migrating with the check", () => {
         version: 2,
         alg: "A256GCM",
         bind: "credential",
-        kid: PRE_RENAME_CREDENTIAL_KID,
+        kid: PRE_MIGRATION_CREDENTIAL_KID,
         iv: "AAAAAAAAAAAAAAAA",
         ciphertext: "AAAA",
       });
@@ -282,7 +282,7 @@ describe.skipIf(!owner)("migrating with the check", () => {
       );
       expect(refused).toBeInstanceOf(UpgradeRefusedError);
       expect((refused as Error).message).toContain(
-        `还有 1 条 v0.2.16 之前格式（kid ${PRE_RENAME_CREDENTIAL_KID}）的凭据`,
+        `还有 1 条 v0.2.16 之前格式（kid ${PRE_MIGRATION_CREDENTIAL_KID}）的凭据`,
       );
       expect((refused as Error).message).not.toContain("迁移记录里没有");
       expect(await journalSize(client)).toBe(before);
