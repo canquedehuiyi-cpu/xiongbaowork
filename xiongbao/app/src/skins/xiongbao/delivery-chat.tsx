@@ -30,6 +30,7 @@ import {
   taskEventsQueryOptions,
 } from "@/lib/tasks/delivery";
 import {
+  blockedRound,
   bounceText,
   type ChatDeliveryEvent,
   type ChatOutcome,
@@ -229,8 +230,13 @@ function AcceptedCard({
   event: Extract<ChatDeliveryEvent, { kind: "accepted" }>;
   state: CardState;
 }) {
-  const { card, mine, index, now, zone } = state;
+  const { card, mine, history, index, now, zone } = state;
   const [dialog, setDialog] = useState<"due" | "criteria" | null>(null);
+  // 最近一轮失败停下、之后没有下文，活还在员工手上（spec §5.7.5）。
+  const blocked =
+    mine && card?.status === "running" && history
+      ? blockedRound(history)
+      : null;
   const editable = mine && card !== undefined && index >= 0 && canExtend(card);
   const criteria = card?.criteria ?? event.criteria;
   const currentDue = card?.dueAt ?? null;
@@ -256,10 +262,18 @@ function AcceptedCard({
       </span>
       {criteria ? <Muted>验收标准：{criteria}</Muted> : null}
       {card && mine && card.status === "awaiting_review" ? (
-        <ResultLine>成果已经交了，等你验收</ResultLine>
+        <ResultLine>已提交，待验收</ResultLine>
       ) : null}
       {card && mine && card.status === "done" ? (
         <ResultLine>这件活已经验收了</ResultLine>
+      ) : null}
+      {blocked ? (
+        <span className="flex flex-col gap-0.5" data-delivery-blocked="">
+          <ResultLine>本轮结束，任务受阻</ResultLine>
+          {blocked.lastStep ? (
+            <Muted>{`最后成功的一步：${blocked.lastStep}`}</Muted>
+          ) : null}
+        </span>
       ) : null}
       {card && mine && card.status === "cancelled" ? (
         <ResultLine>这件活已经取消了</ResultLine>
@@ -526,7 +540,7 @@ function DeliveredCard({
       ariaLabel="交付卡"
       highlighted={open}
       taskId={event.taskId}
-      label={open ? "已交成果 · 等你验收" : "已交成果"}
+      label={open ? "已提交，待验收" : "已交成果"}
       tone="blue"
     >
       {card?.title ? (

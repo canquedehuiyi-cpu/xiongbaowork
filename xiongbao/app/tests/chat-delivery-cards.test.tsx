@@ -638,7 +638,7 @@ test("接活回执：预计时间、验收标准；「改验收标准」发 PATC
 
 test("接活回执：成果已交或已验收时不给「改预计时间」「改验收标准」", async () => {
   for (const [status, said] of [
-    ["awaiting_review", "成果已经交了，等你验收"],
+    ["awaiting_review", "已提交，待验收"],
     ["done", "这件活已经验收了"],
   ] as const) {
     serve({
@@ -888,7 +888,7 @@ test("交付卡：交付物和自查，「验收」发验收，「退回」要�
   );
   const handIn = await view.findByRole("group", { name: "交付卡" });
   await within(handIn).findByRole("button", { name: "验收" });
-  expect(handIn.textContent).toContain("已交成果 · 等你验收");
+  expect(handIn.textContent).toContain("已提交，待验收");
   // 工作台首页「可验收」点进来（`?card=<任务 id>`）按它找到这张卡滚过去。
   expect(handIn.getAttribute("data-delivery-task")).toBe(delivered.taskId);
   expect(
@@ -944,7 +944,7 @@ test("已验收的交付卡写「你 10:52 验收了」，不给按钮，也不�
   );
   const handIn = await view.findByRole("group", { name: "交付卡" });
   await within(handIn).findByText("你 10:52 验收了");
-  expect(handIn.textContent).not.toContain("等你验收");
+  expect(handIn.textContent).not.toContain("待验收");
   expect(within(handIn).queryAllByRole("button")).toHaveLength(0);
   expect(writes(calls)).toEqual([]);
 });
@@ -1158,12 +1158,12 @@ test("群聊里不是派活的人只看到状态行：没有内容、没有按�
     group: groupConversation(),
   });
   const view = renderGroup();
-  await view.findByText("小周已交成果，等我验收");
+  await view.findByText("小周已提交，待我验收");
   const lines = view.getAllByRole("note").map((line) => line.textContent);
   expect(lines).toEqual([
     "小周已接下，预计 10:30 交",
     "小周的交付被挡回了",
-    "小周已交成果，等我验收",
+    "小周已提交，待我验收",
   ]);
   await settleReactWork();
   expect(view.queryAllByRole("group")).toHaveLength(0);

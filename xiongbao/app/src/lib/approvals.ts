@@ -273,6 +273,27 @@ const CARRYING_ON = new Set(["approved", "denied", "consumed"]);
  */
 const CARRY_ON_MS = 2 * 5 * 60_000;
 
+/** Whether the server is still carrying on from this one request: decided, and its turn not yet over. */
+export function carryingOnFrom(
+  request: Pick<
+    ApprovalRequestData,
+    "status" | "decidedAt" | "createdAt" | "action"
+  >,
+  now = Date.now(),
+): boolean {
+  return (
+    /*
+     * Not an external employee's permission (`acp/…`, 外部员工 Task 12): its answer goes to the
+     * agent on the hirer's computer, whose turn goes on in the run this conversation already
+     * follows, and the request is never marked `completed`. Counted, it held every message typed
+     * for ten minutes after each approval.
+     */
+    !request.action.toolRef.startsWith("acp/") &&
+    CARRYING_ON.has(request.status) &&
+    now - Date.parse(request.decidedAt ?? request.createdAt) < CARRY_ON_MS
+  );
+}
+
 /** Whether the server is carrying this conversation on after one of its approvals was decided. */
 export function carryingOnAfterApproval(
   inbox: ApprovalInboxData | undefined,
@@ -281,16 +302,7 @@ export function carryingOnAfterApproval(
 ): boolean {
   return (inbox?.requests ?? []).some(
     (request) =>
-      request.action.threadId === threadId &&
-      /*
-       * Not an external employee's permission (`acp/…`, 外部员工 Task 12): its answer goes to the
-       * agent on the hirer's computer, whose turn goes on in the run this conversation already
-       * follows, and the request is never marked `completed`. Counted, it held every message typed
-       * for ten minutes after each approval.
-       */
-      !request.action.toolRef.startsWith("acp/") &&
-      CARRYING_ON.has(request.status) &&
-      now - Date.parse(request.decidedAt ?? request.createdAt) < CARRY_ON_MS,
+      request.action.threadId === threadId && carryingOnFrom(request, now),
   );
 }
 
