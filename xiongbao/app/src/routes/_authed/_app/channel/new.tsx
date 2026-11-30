@@ -361,6 +361,17 @@ function NewConversation({ composition }: { composition: string }) {
         onClose={() => setCreatingBot(false)}
         onCreated={(agentId) => {
           setCreatingBot(false);
+          /*
+           * 写进地址要在读员工之前、同步做：成功页的「选模型并开始对话」先调这里，紧接着新开一条历史去员工
+           * 设置（`setupHistory="push"`）。先写好地址，从员工设置返回时这条草稿带着新员工；等读完再写，就会
+           * 把员工设置那条顶掉。
+           */
+          if (selected.length === 0)
+            void navigate({
+              replace: true,
+              search: { agent: agentId },
+              state: ownedBy(composition),
+            });
           void queryClient
             .fetchQuery(agentQueryOptions(agentId))
             .then((profile) => {
@@ -372,17 +383,13 @@ function NewConversation({ composition }: { composition: string }) {
                   ? existing
                   : [...existing, profile];
               });
-              if (selected.length === 0)
-                void navigate({
-                  replace: true,
-                  search: { agent: agentId },
-                  state: ownedBy(composition),
-                });
             })
             .catch(() => {
               setError("员工已经建好，但没能选中它。请在收件人列表里选它。");
             });
         }}
+        // 去员工设置新开一条历史，返回还能回到这条草稿（Task 31 审查）。
+        setupHistory="push"
       />
       <ConversationView
         /*

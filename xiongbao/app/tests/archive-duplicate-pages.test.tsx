@@ -305,7 +305,7 @@ test("on /bots the header's 新建员工 and the create card open the create dia
   await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
 
-test("a coworker made in the wizard opens on its own page, and Back returns to the roster", async () => {
+test("a coworker made in the wizard shows the done page, 完成 opens its own page, and Back returns to the roster", async () => {
   const { screen, router, user } = draw("/bots");
   await screen.findByText("Backend Engineer");
   const answer = globalThis.fetch;
@@ -332,16 +332,21 @@ test("a coworker made in the wizard opens on its own page, and Back returns to t
     name: "新建员工",
   });
   await user.type(within(dialog).getByLabelText("名字"), "报销专员");
-  await user.type(within(dialog).getByLabelText("头衔"), "财务运营");
-  await user.type(within(dialog).getByLabelText("角色"), "审核票据。");
   await user.click(within(dialog).getByRole("button", { name: "下一步" }));
   await within(dialog).findByText("第 2 步，共 3 步");
+  await user.type(within(dialog).getByLabelText("头衔"), "财务运营");
+  await user.type(within(dialog).getByLabelText("角色"), "审核票据。");
   await user.click(within(dialog).getByRole("button", { name: "下一步" }));
   await within(dialog).findByText("第 3 步，共 3 步");
   await user.click(
     dialog.ownerDocument.querySelector('input[value="builtin"]') as HTMLElement,
   );
   await user.click(within(dialog).getByRole("button", { name: "创建员工" }));
+
+  // The wizard stays on its done page; leaving is the caller's move, made by 完成.
+  await within(dialog).findByText(/报销专员建好了/);
+  expect(router.state.location.pathname).toBe("/bots");
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
 
   await waitFor(() =>
     expect(router.state.location.pathname).toBe("/bots/agent-new"),

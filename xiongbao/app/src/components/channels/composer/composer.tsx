@@ -222,7 +222,12 @@ export type ComposerProps = {
    * Defaults to `pending`, which is the right answer for a caller with no gap between the two.
    */
   stoppable?: boolean;
-  initialValue?: string;
+  /**
+   * What the box opens with, read once when it mounts. Plain words, or segments when it should open
+   * with chips already in it: a home page example opens addressed to the Bot it recommends, with the
+   * same `@` chip a person would have picked.
+   */
+  initialValue?: string | readonly Segment[];
   /**
    * Files a caller's queue left behind, and WHY, reported so they read as a refusal rather than
    * vanishing.
@@ -270,6 +275,12 @@ export type ComposerProps = {
    * routine to post. Drawn by the compact layout, the one a conversation uses.
    */
   routine?: { agentId: string; channelId: string };
+  /**
+   * Told whether the box has any words in it, on mount and whenever that changes. For a screen that
+   * would otherwise put something into the box over what a person already wrote: the home page asks
+   * first before an example replaces it.
+   */
+  onEmptyChange?: (empty: boolean) => void;
 };
 
 /**
@@ -367,11 +378,20 @@ export function Composer({
   // Nothing parked is the right answer for every caller without a queue, which is most of them.
   queuedAttachmentCount = 0,
   routine,
+  onEmptyChange,
 }: ComposerProps) {
-  const [value, setValue] = useState<Segment[]>(
-    initialValue ? [{ type: "text", text: initialValue }] : [],
+  const [value, setValue] = useState<Segment[]>(() =>
+    typeof initialValue === "string"
+      ? initialValue
+        ? [{ type: "text", text: initialValue }]
+        : []
+      : [...(initialValue ?? [])],
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const empty = isSegmentsEmpty(value);
+  useEffect(() => {
+    onEmptyChange?.(empty);
+  }, [empty, onEmptyChange]);
   const submitInFlight = useRef(false);
   const promptAreaRef = useRef<PromptAreaHandle>(null);
   /**

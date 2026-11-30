@@ -6,7 +6,8 @@ import {
   useRouter,
   useSearch,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import type { Segment } from "prompt-area/helpers";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { AgentCard } from "@/components/agents/agent-card";
 import { summonAnchor } from "@/components/bots/summon-card";
@@ -18,6 +19,10 @@ import {
   withGroupMembers,
 } from "@/components/channels/composer";
 import { WorkingNow } from "@/components/channels/working-now";
+import {
+  StarterPrompts,
+  useStarterPlan,
+} from "@/components/home/starter-prompts";
 import { SidebarToggleBar } from "@/components/layout/sidebar-toggle";
 import {
   BearMascot,
@@ -110,6 +115,19 @@ function RouteComponent() {
   const ask = useSearch({ strict: false }).ask;
   const [asked] = useState(ask);
   const [restores, setRestores] = useState(0);
+  // The draft an example under the box filled in (§5.7.1): in the box, addressed to the Bot it
+  // recommends, and not sent. A failed start coming back replaces it, as it replaces anything else.
+  const [picked, setPicked] = useState<Segment[] | null>(null);
+  /*
+   * Whether the box has words in it: an example then asks before it replaces them. A ref, read when
+   * an example is clicked: as state, the re-render on the first keystroke moved the caret, and the
+   * first character of a Chinese sentence landed after the rest of it.
+   */
+  const boxEmpty = useRef(true);
+  const noteBoxEmpty = useCallback((empty: boolean) => {
+    boxEmpty.current = empty;
+  }, []);
+  const starterPlan = useStarterPlan(roster);
   const [error, setError] = useState<string | null>(restored?.error ?? null);
   /*
    * Whether the person has typed in the box since it was last filled. A start that fails while they
@@ -122,6 +140,7 @@ function RouteComponent() {
         if (typed.current) return;
         const failed = takeFailedStart();
         if (!failed) return;
+        setPicked(null);
         setRestored(failed);
         setRestores((count) => count + 1);
         setError(failed.error);
@@ -227,6 +246,13 @@ function RouteComponent() {
             typed.current = true;
           }}
         >
+          {/*
+           * The starter tour (a first-run list that sends on a click) and the examples under the box
+           * (which only fill it) can be on screen together for somebody new. The tour stays as it was:
+           * it is how a first conversation claims the tour, and holding it back until the examples
+           * have been read would hide it from exactly the people it is for. The examples say under
+           * their own caption that they only fill the box.
+           */}
           <StarterSuggestions
             agentId={fallback?.id}
             disabled={pending}
@@ -241,13 +267,16 @@ function RouteComponent() {
             className="w-full max-w-2xl"
             disabled={!fallback}
             // The box reads its words once, when it mounts; a start that fails while this page is
-            // open is a new box with them in it.
+            // open, or an example picked under it, is a new box with them in it.
             key={restores}
+            onEmptyChange={noteBoxEmpty}
             {...(restored
               ? { initialValue: restored.text }
-              : asked
-                ? { initialValue: asked, autoFocus: true }
-                : {})}
+              : picked
+                ? { initialValue: picked, autoFocus: true }
+                : asked
+                  ? { initialValue: asked, autoFocus: true }
+                  : {})}
             onSubmit={async (draft) => {
               // The conversation opens NOW, as a placeholder showing the message, and the Bot is
               // picked and the channel made behind it; see `pending-start.ts`. Waiting here for
@@ -294,6 +323,19 @@ function RouteComponent() {
               读不到你的员工，所以暂时没有人可以接收这条消息。
             </p>
           ) : null}
+          <StarterPrompts
+            disabled={pending}
+            plan={starterPlan}
+            replaces={() => !boxEmpty.current}
+            onPick={(draft) => {
+              setRestored(null);
+              setError(null);
+              setPicked(draft);
+              setRestores((count) => count + 1);
+              // Filled, not typed: a start that fails now comes back over it, as over a fresh box.
+              typed.current = false;
+            }}
+          />
         </div>
         {/*
          * Up to four Bots, two to a row, as compact cards that fill the column. A teaser under the
