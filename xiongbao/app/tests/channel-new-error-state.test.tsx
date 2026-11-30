@@ -195,8 +195,16 @@ const testChannelNewRoute = ChannelNewRoute.update({
   path: "/channel/new",
   getParentRoute: () => appRoute,
 } as TestFileRouteWiring);
+/** Where the wizard's「选模型并开始对话」goes: a page of its own, so Back returns to the draft. */
+const setupRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/bots/$agentId/setup",
+  component: () => <p>Bot setup</p>,
+});
 const routeTree = rootRoute.addChildren([
-  authedRoute.addChildren([appRoute.addChildren([testChannelNewRoute])]),
+  authedRoute.addChildren([
+    appRoute.addChildren([testChannelNewRoute, setupRoute]),
+  ]),
 ]);
 
 function renderChannelNew(
@@ -403,6 +411,14 @@ test("creating an employee preserves existing recipients and selects the created
     ).toBeTruthy();
     expect(view.getByRole("button", { name: "移除 Created Bot" })).toBeTruthy();
   });
+  // 点「完成」留在这里：地址照旧是第一位，这条历史记着两位。
+  expect(view.router.state.location.search).toEqual({
+    agent: "general-assistant",
+  });
+  expect(view.router.state.location.state.newConversationTo).toEqual([
+    "general-assistant",
+    "created-bot",
+  ]);
 });
 
 test("the wizard here goes to the new employee's setup with push, and the draft names it first", async () => {
@@ -428,6 +444,117 @@ test("the wizard here goes to the new employee's setup with push, and the draft 
   expect(view.router.history.location.search).toBe("?agent=created-bot");
   await waitFor(() =>
     expect(view.getByRole("button", { name: "移除 Created Bot" })).toBeTruthy(),
+  );
+});
+
+/** The chips in To:, in order. */
+function toField(view: ReturnType<typeof renderChannelNew>) {
+  return view
+    .getAllByRole("button", { hidden: true, name: /^移除 / })
+    .map((chip) => chip.getAttribute("aria-label")?.replace(/^移除 /, ""));
+}
+
+/** Opens the wizard from To: and leaves for the new Bot's setup, as its success page does. */
+async function createAndLeaveForSetup(
+  view: ReturnType<typeof renderChannelNew>,
+) {
+  const input = await view.findByRole("combobox", { hidden: true });
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.click(
+    await view.findByRole("button", {
+      hidden: true,
+      name: "新建员工 招一位新员工",
+    }),
+  );
+  fireEvent.click(await view.findByRole("link", { name: "Choose a model" }));
+  expect(await view.findByText("Bot setup")).toBeTruthy();
+  expect(view.router.state.location.pathname).toBe("/bots/created-bot/setup");
+}
+
+test("leaving for a new Bot's setup with two Bots in To:, Back brings all three back (终审 #17)", async () => {
+  const second = agent({ id: "second-bot", name: "Second Bot" });
+  const query = queryClientWithAgents([GENERAL_ASSISTANT, second]);
+  query.setQueryData(
+    agentKeys.detail("created-bot"),
+    agent({ id: "created-bot", name: "Created Bot" }),
+  );
+  const view = renderChannelNew(query, "/channel/new?agent=general-assistant");
+  await userEvent
+    .setup({ document })
+    .type(await view.findByRole("combobox", { hidden: true }), "Second");
+  fireEvent.click(await view.findByRole("option", { name: /Second Bot/ }));
+  await waitFor(() =>
+    expect(toField(view)).toEqual(["General Assistant", "Second Bot"]),
+  );
+
+  await createAndLeaveForSetup(view);
+  view.router.history.back();
+
+  await waitFor(() =>
+    expect(toField(view)).toEqual([
+      "General Assistant",
+      "Second Bot",
+      "Created Bot",
+    ]),
+  );
+  expect(view.router.state.location.search).toEqual({
+    agent: "general-assistant",
+  });
+  // Back to the same draft, not a fresh one: the page's own Back entry, with the group kept.
+  expect(view.router.state.location.state.newConversationTo).toEqual([
+    "general-assistant",
+    "second-bot",
+    "created-bot",
+  ]);
+});
+
+test("leaving for a new Bot's setup with nobody in To:, Back brings the new Bot alone", async () => {
+  const query = queryClientWithAgents(SEVERAL_BOTS);
+  query.setQueryData(
+    agentKeys.detail("created-bot"),
+    agent({ id: "created-bot", name: "Created Bot" }),
+  );
+  const view = renderChannelNew(query);
+  await createAndLeaveForSetup(view);
+  view.router.history.back();
+
+  await waitFor(() => expect(toField(view)).toEqual(["Created Bot"]));
+  expect(view.router.state.location.search).toEqual({ agent: "created-bot" });
+});
+
+test("a Bot the roster has caught up with comes back from the roster, a gone one is left out", async () => {
+  const query = queryClientWithAgents([
+    GENERAL_ASSISTANT,
+    agent({ id: "created-bot", name: "Created Bot" }),
+  ]);
+  query.setQueryDefaults(agentKeys.detail("deleted-bot"), {
+    queryFn: async () => {
+      throw new Error("Couldn't find that Bot.");
+    },
+    retry: false,
+  });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/channel/new"] }),
+  });
+  await router.navigate({
+    to: "/channel/new",
+    search: { agent: "general-assistant" },
+    state: {
+      newConversation: "draft-1",
+      newConversationTo: ["general-assistant", "deleted-bot", "created-bot"],
+    },
+  });
+  const view = Object.assign(
+    render(
+      <QueryClientProvider client={query}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    ),
+    { router },
+  );
+  await waitFor(() =>
+    expect(toField(view)).toEqual(["General Assistant", "Created Bot"]),
   );
 });
 

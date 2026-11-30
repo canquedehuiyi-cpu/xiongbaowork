@@ -1,5 +1,5 @@
 import type { Message } from "@ag-ui/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
@@ -48,7 +48,9 @@ import { newId } from "../../../../lib/new-id";
  * Creates the conversation on first send. One employee in the To: field is an ordinary channel; two
  * or more are a group (群聊), answering in the order they were picked. The first employee stays in
  * the URL so profile links and reloads preserve the pending recipient without creating an empty
- * channel. (M5b: 跟上游一样在这里多选；熊宝自己的「新建群聊」页 `/group/new` 也在，先建空群聊再说话。)
+ * channel; the whole To: field, in order, is in the history entry's state (`newConversationTo`), so
+ * coming Back to this draft brings a group back too. (M5b: 跟上游一样在这里多选；熊宝自己的「新建群聊」页
+ * `/group/new` 也在，先建空群聊再说话。)
  */
 /** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
 const AGENT_NOT_FOUND = "Couldn't find that Bot.";
@@ -93,7 +95,14 @@ export const Route = createFileRoute("/_authed/_app/channel/new")({
         to: "/channel/new",
       });
     }
-    return { composition };
+    const to = location.state.newConversationTo;
+    return {
+      composition,
+      returningTo:
+        Array.isArray(to) && to.every((id) => typeof id === "string")
+          ? to
+          : undefined,
+    };
   },
   component: RouteComponent,
 });
@@ -102,6 +111,8 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     /** Set by `/channel/new` on its own navigations: which new conversation they belong to. */
     newConversation?: string;
+    /** Set with it: the ids in that conversation's To: field, in the order they will answer. */
+    newConversationTo?: string[];
   }
 }
 
@@ -110,12 +121,33 @@ function ownedBy(composition: string) {
   return { newConversation: composition };
 }
 
-function RouteComponent() {
-  const { composition } = Route.useRouteContext();
-  return <NewConversation composition={composition} key={composition} />;
+/** History state for this page's own navigations once To: has changed: the draft, and who it is to. */
+function addressed(composition: string, to: readonly { id: string }[]) {
+  return {
+    ...ownedBy(composition),
+    newConversationTo: to.map((recipient) => recipient.id),
+  };
 }
 
-function NewConversation({ composition }: { composition: string }) {
+function RouteComponent() {
+  const { composition, returningTo } = Route.useRouteContext();
+  return (
+    <NewConversation
+      composition={composition}
+      key={composition}
+      returningTo={returningTo}
+    />
+  );
+}
+
+function NewConversation({
+  composition,
+  returningTo,
+}: {
+  composition: string;
+  /** The To: field this history entry was left with (`newConversationTo`), when it has one. */
+  returningTo: readonly string[] | undefined;
+}) {
   const { agent } = Route.useSearch();
   const queryClient = useQueryClient();
   const [creatingBot, setCreatingBot] = useState(false);
@@ -191,9 +223,38 @@ function NewConversation({ composition }: { composition: string }) {
           ? "你用不了这位员工。它可能还没发布、没有共享给你，或者还没写好说明。"
           : "读不到这位员工。"
         : null;
-  /** Employees picked in the To: field, in the order they will answer; the URL's one until one is picked. */
+  /*
+   * Back to a draft this page left (终审 #17): the To: field it was left with, read once on arrival. Only
+   * while it still starts with the URL's Bot, the one that is always written with it. Each is looked up
+   * the way the URL's one is: in the roster, or read on its own when the roster does not list it (a Bot
+   * made from the picker that the roster has not caught up with, a hidden one). One that is gone or a
+   * preset original is left out.
+   */
+  const [returning] = useState(() =>
+    agent && returningTo?.[0] === agent ? returningTo : undefined,
+  );
+  const returningDetails = useQueries({
+    queries: (returning ?? []).map((id) => ({
+      ...agentQueryOptions(id),
+      enabled:
+        profiles !== undefined &&
+        !profiles.some((profile) => profile.id === id),
+      retry: false,
+    })),
+  });
+  const returned = returning?.flatMap((id, index) => {
+    const profile =
+      offered?.find((entry) => entry.id === id) ??
+      returningDetails[index]?.data;
+    return profile && profile.id === id && offerable(profile) ? [profile] : [];
+  });
+  /**
+   * Employees picked in the To: field, in the order they will answer; until one is picked, the ones
+   * this entry was left with, or else the URL's one.
+   */
   const [picked, setPicked] = useState<AgentProfile[] | null>(null);
-  const selected = picked ?? (chosen ? [chosen] : []);
+  const selected =
+    picked ?? (returned?.length ? returned : chosen ? [chosen] : []);
   const anchor = useComboboxAnchor();
   const recipients: Recipient[] = selected.map((profile) => ({
     id: profile.id,
@@ -283,11 +344,11 @@ function NewConversation({ composition }: { composition: string }) {
             setPicked(kept);
             setAskedForBot(false);
             // The first employee stays in the URL so a reload keeps the conversation's recipient;
-            // the rest of a group lives in the page. Not a separate navigation history entry.
+            // the whole group goes in the entry's state, for Back. Not a separate history entry.
             void navigate({
               replace: true,
               search: kept[0] ? { agent: kept[0].id } : {},
-              state: ownedBy(composition),
+              state: addressed(composition, kept),
             });
           }}
           value={selected}
@@ -362,16 +423,18 @@ function NewConversation({ composition }: { composition: string }) {
         onCreated={(agentId) => {
           setCreatingBot(false);
           /*
-           * 写进地址要在读员工之前、同步做：成功页的「选模型并开始对话」先调这里，紧接着新开一条历史去员工
-           * 设置（`setupHistory="push"`）。先写好地址，从员工设置返回时这条草稿带着新员工；等读完再写，就会
-           * 把员工设置那条顶掉。
+           * 写进这条历史要在读员工之前、同步做：成功页的「选模型并开始对话」先调这里，紧接着新开一条历史去员工
+           * 设置（`setupHistory="push"`）。先把「原有收件人 + 新员工」整体写进这一条（地址里是第一位，历史
+           * 状态里是全部），从员工设置返回时草稿原样带着他们（终审 #17）；等读完再写，就会把员工设置那条顶掉。
            */
-          if (selected.length === 0)
-            void navigate({
-              replace: true,
-              search: { agent: agentId },
-              state: ownedBy(composition),
-            });
+          const to = selected.some((bot) => bot.id === agentId)
+            ? selected
+            : [...selected, { id: agentId }];
+          void navigate({
+            replace: true,
+            search: { agent: to[0]?.id ?? agentId },
+            state: addressed(composition, to),
+          });
           void queryClient
             .fetchQuery(agentQueryOptions(agentId))
             .then((profile) => {

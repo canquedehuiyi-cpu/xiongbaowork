@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import useMeasure from "react-use-measure";
@@ -110,6 +110,7 @@ export function CreateAgentDialog({
    * onCreated（员工页去它的页面，新对话页把它放进收件人）；还没建好时关掉就是 onClose。
    */
   const created = useRef<string | null>(null);
+  const router = useRouter();
   const finish = () => {
     const agentId = created.current;
     created.current = null;
@@ -130,7 +131,14 @@ export function CreateAgentDialog({
           onLeaveForSetup={() => {
             const agentId = created.current;
             created.current = null;
-            if (agentId && setupHistory === "push") onCreated(agentId);
+            if (!agentId || setupHistory !== "push") return;
+            onCreated(agentId);
+            /*
+             * 浏览器里路由的历史写入先攒着，到微任务才交给浏览器；同一轮里先 replace 再 push，会合成一次 push，
+             * 调用方刚写进当前这条的（新对话页的收件人）就丢了，返回时草稿里没有新员工（终审 #17）。先把它交出去，
+             * 主按钮的 push 再另开一条。内存历史没有这一步。
+             */
+            router.history.flush();
           }}
           setupHistory={setupHistory}
         />
