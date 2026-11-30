@@ -101,7 +101,7 @@
   --wb-amber-soft: rgba(245, 165, 36, 0.15);
   --wb-amber-fg: #9a6400;
   --wb-green-fg: #1f9d63;
-  /* 看板三步收货（交付闭环 Task 8）：验收按钮和等你验收卡的蓝、逾期卡的红框与红字。 */
+  /* 看板三步收货（交付闭环 Task 8）：验收按钮和待验收卡的蓝、逾期卡的红框与红字。 */
   --wb-blue: #3b72d9;
   --wb-blue-fg: #ffffff;
   --wb-blue-line: rgba(59, 114, 217, 0.45);

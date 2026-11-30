@@ -28,6 +28,7 @@ import {
   BRIEFING_CLAIM_LEASE_MS,
   type Briefing,
   type BriefingKind,
+  briefingText,
   createBriefingRoutes,
   createBriefings,
   createTaskNotices,
@@ -1284,4 +1285,35 @@ afterAll(async () => {
     await database.delete(users).where(inArray(users.id, people));
   });
   await database.$client.close();
+});
+
+test("清点正文一行说完：待验收、还在做、逾期、今天已验收，作息外的提醒逐条列在下面", () => {
+  const briefing: Briefing = {
+    reviewed: 2,
+    awaitingReview: [
+      {
+        taskId: "t-review",
+        title: "客户回访名单",
+        agentName: "小助",
+        deliveredAt: at(MONDAY_9, -1 * HOUR).toISOString(),
+      },
+    ],
+    inProgress: [
+      {
+        taskId: "t-doing",
+        title: "核对发票",
+        agentName: "小财",
+        dueAt: at(MONDAY_9, 2 * HOUR).toISOString(),
+      },
+    ],
+    overdue: [{ taskId: "t-late", title: "投放素材", minutes: 40, nudges: 1 }],
+    deferred: ["『投放素材』已逾期 40 分钟（小周，催过 1 次）"],
+  };
+  expect(briefingText("start", briefing, "Asia/Shanghai", MONDAY_9)).toEqual({
+    title: "开工清点",
+    body: [
+      "待验收 1 件；还在做 1 件，最早 11:00 到期；逾期 1 件；今天已验收 2 件；作息外攒下 1 条提醒",
+      "· 『投放素材』已逾期 40 分钟（小周，催过 1 次）",
+    ].join("\n"),
+  });
 });

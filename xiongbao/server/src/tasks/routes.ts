@@ -825,7 +825,10 @@ export function createTaskRoutes(
       if (decided.why === "not_open")
         return context.json({ error: "这件活不在跟或已经结束。" }, 409);
       if (decided.why === "handed_in")
-        return context.json({ error: "成果已交，退回之后才能答复延期。" }, 409);
+        return context.json(
+          { error: "这件活已提交，退回之后才能答复延期。" },
+          409,
+        );
       if (decided.why === "no_request")
         return context.json({ error: "没有待答复的延期申请。" }, 409);
       if (decided.why === "stale_request")
@@ -909,7 +912,7 @@ export function createTaskRoutes(
           error:
             edited.why === "not_followed"
               ? "这件活不在跟。"
-              : "成果已交或这件活已结束，退回之后才能改。",
+              : "这件活已提交或已结束，退回之后才能改。",
         },
         409,
       );
@@ -957,7 +960,7 @@ export function createTaskRoutes(
             moved.why === "same_coworker"
               ? "这件活已经是这位员工在做。"
               : moved.why === "handed_in"
-                ? "成果已交，验收或退回之后才能换人。"
+                ? "这件活已提交，验收或退回之后才能换人。"
                 : moved.why === "waiting_on_you"
                   ? "这件活在等你处理（审批或提问），处理完再换人。"
                   : "这件活不在跟或已经结束。",

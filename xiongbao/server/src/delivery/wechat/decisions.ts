@@ -704,7 +704,7 @@ export function createWechatDecisions(deps: WechatDecisionDeps) {
         await context.reply(
           edited.why === "not_followed"
             ? "这件活不在跟或已经结束。"
-            : "成果已交或这件活已结束，改不了时间。",
+            : "这件活已提交或已结束，改不了时间。",
         );
         return;
       }
@@ -715,7 +715,7 @@ export function createWechatDecisions(deps: WechatDecisionDeps) {
       return;
     } else if (granted.why === "handed_in") {
       await close(context, prompt);
-      await context.reply("成果已交，退回之后才能改时间。");
+      await context.reply("这件活已提交，退回之后才能改时间。");
       return;
     } else if (granted.why === "stale_request") {
       await context.reply("员工刚又申请了一次延期，请到网页上看看再答复。");
@@ -795,7 +795,7 @@ export function createWechatDecisions(deps: WechatDecisionDeps) {
         return;
       case "handed_in":
         await close(context, prompt);
-        await context.reply("成果已交，验收或退回之后才能换人。");
+        await context.reply("这件活已提交，验收或退回之后才能换人。");
         return;
       default:
         await close(context, prompt);
