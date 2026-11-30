@@ -18,7 +18,13 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as CreateAgentDialogModule from "@/components/agents/create-agent-dialog";
 import * as SidebarToggleModule from "@/components/layout/sidebar-toggle";
@@ -195,8 +201,16 @@ const testChannelNewRoute = ChannelNewRoute.update({
   path: "/channel/new",
   getParentRoute: () => appRoute,
 } as TestFileRouteWiring);
+/** Where the wizard's「选模型并开始对话」goes: a page of its own, so Back returns to the draft. */
+const setupRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/bots/$agentId/setup",
+  component: () => <p>Bot setup</p>,
+});
 const routeTree = rootRoute.addChildren([
-  authedRoute.addChildren([appRoute.addChildren([testChannelNewRoute])]),
+  authedRoute.addChildren([
+    appRoute.addChildren([testChannelNewRoute, setupRoute]),
+  ]),
 ]);
 
 function renderChannelNew(
@@ -403,6 +417,14 @@ test("creating an employee preserves existing recipients and selects the created
     ).toBeTruthy();
     expect(view.getByRole("button", { name: "移除 Created Bot" })).toBeTruthy();
   });
+  // 点「完成」留在这里：地址照旧是第一位，这条历史记着两位。
+  expect(view.router.state.location.search).toEqual({
+    agent: "general-assistant",
+  });
+  expect(view.router.state.location.state.newConversationTo).toEqual([
+    "general-assistant",
+    "created-bot",
+  ]);
 });
 
 test("the wizard here goes to the new employee's setup with push, and the draft names it first", async () => {
@@ -428,6 +450,448 @@ test("the wizard here goes to the new employee's setup with push, and the draft 
   expect(view.router.history.location.search).toBe("?agent=created-bot");
   await waitFor(() =>
     expect(view.getByRole("button", { name: "移除 Created Bot" })).toBeTruthy(),
+  );
+});
+
+/** The chips in To:, in order. */
+function toField(view: ReturnType<typeof render>) {
+  return view
+    .queryAllByRole("button", { hidden: true, name: /^移除 / })
+    .map((chip) => chip.getAttribute("aria-label")?.replace(/^移除 /, ""));
+}
+
+/** Opens the wizard from To: and leaves for the new Bot's setup, as its success page does. */
+async function createAndLeaveForSetup(
+  view: ReturnType<typeof renderChannelNew>,
+) {
+  const input = await view.findByRole("combobox", { hidden: true });
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.click(
+    await view.findByRole("button", {
+      hidden: true,
+      name: "新建员工 招一位新员工",
+    }),
+  );
+  fireEvent.click(await view.findByRole("link", { name: "Choose a model" }));
+  expect(await view.findByText("Bot setup")).toBeTruthy();
+  expect(view.router.state.location.pathname).toBe("/bots/created-bot/setup");
+}
+
+test("leaving for a new Bot's setup with two Bots in To:, Back brings all three back (终审 #17)", async () => {
+  const second = agent({ id: "second-bot", name: "Second Bot" });
+  const query = queryClientWithAgents([GENERAL_ASSISTANT, second]);
+  query.setQueryData(
+    agentKeys.detail("created-bot"),
+    agent({ id: "created-bot", name: "Created Bot" }),
+  );
+  const view = renderChannelNew(query, "/channel/new?agent=general-assistant");
+  await userEvent
+    .setup({ document })
+    .type(await view.findByRole("combobox", { hidden: true }), "Second");
+  fireEvent.click(await view.findByRole("option", { name: /Second Bot/ }));
+  await waitFor(() =>
+    expect(toField(view)).toEqual(["General Assistant", "Second Bot"]),
+  );
+
+  await createAndLeaveForSetup(view);
+  view.router.history.back();
+
+  await waitFor(() =>
+    expect(toField(view)).toEqual([
+      "General Assistant",
+      "Second Bot",
+      "Created Bot",
+    ]),
+  );
+  expect(view.router.state.location.search).toEqual({
+    agent: "general-assistant",
+  });
+  // Back to the same draft, not a fresh one: the page's own Back entry, with the group kept.
+  expect(view.router.state.location.state.newConversationTo).toEqual([
+    "general-assistant",
+    "second-bot",
+    "created-bot",
+  ]);
+});
+
+test("leaving for a new Bot's setup with nobody in To:, Back brings the new Bot alone", async () => {
+  const query = queryClientWithAgents(SEVERAL_BOTS);
+  query.setQueryData(
+    agentKeys.detail("created-bot"),
+    agent({ id: "created-bot", name: "Created Bot" }),
+  );
+  const view = renderChannelNew(query);
+  await createAndLeaveForSetup(view);
+  view.router.history.back();
+
+  await waitFor(() => expect(toField(view)).toEqual(["Created Bot"]));
+  expect(view.router.state.location.search).toEqual({ agent: "created-bot" });
+});
+
+/**
+ * Back to a draft that was left with `to` in To:: the history entry as this page writes it, arrived
+ * at as Back does, with the roster and details the query client holds.
+ */
+async function renderReturning(query: QueryClient, to: string[]) {
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/channel/new"] }),
+  });
+  await router.navigate({
+    to: "/channel/new",
+    search: { agent: to[0] },
+    state: { newConversation: "draft-1", newConversationTo: to },
+  });
+  return Object.assign(
+    render(
+      <QueryClientProvider client={query}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    ),
+    { router },
+  );
+}
+
+/**
+ * Runs `body` while `GET /api/agents/:id` is answered by `answers` (a Bot the roster does not list,
+ * read on its own): the page's detail reads go through `client`, so they are answered at the wire.
+ */
+async function withDetails(
+  answers: Record<string, () => Promise<Response>>,
+  body: () => Promise<void>,
+) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => {
+    const url = new URL(
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url,
+      "http://localhost",
+    );
+    const id = url.pathname.match(/^\/api\/agents\/([^/]+)$/)?.[1];
+    const answer = id ? answers[decodeURIComponent(id)] : undefined;
+    return answer
+      ? answer()
+      : NativeResponse.json({ error: "Not here." }, { status: 404 });
+  }) as typeof fetch;
+  try {
+    await body();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+const NOT_FOUND = async () =>
+  NativeResponse.json({ error: "Couldn't find that Bot." }, { status: 404 });
+const SERVER_ERROR = async () =>
+  NativeResponse.json({ error: "Internal Server Error" }, { status: 500 });
+
+test("a Bot the roster has caught up with comes back from the roster, a gone one (404) is left out", async () => {
+  await withDetails({ "deleted-bot": NOT_FOUND }, async () => {
+    const query = queryClientWithAgents([
+      GENERAL_ASSISTANT,
+      agent({ id: "created-bot", name: "Created Bot" }),
+    ]);
+    const view = await renderReturning(query, [
+      "general-assistant",
+      "deleted-bot",
+      "created-bot",
+    ]);
+    await waitFor(() =>
+      expect(toField(view)).toEqual(["General Assistant", "Created Bot"]),
+    );
+    expect(view.queryByRole("alert", { hidden: true })).toBeNull();
+    await expectMessageComposerDisabled(view, false);
+  });
+});
+
+test("while a returning recipient is still being read, nothing is drawn: no send, no short To:, then all at once", async () => {
+  let answer: () => void = () => {};
+  const read = new Promise<Response>((resolve) => {
+    answer = () =>
+      resolve(
+        NativeResponse.json({
+          agent: agent({ id: "hidden-bot", name: "Hidden Bot", hidden: true }),
+        }),
+      );
+  });
+  await withDetails({ "hidden-bot": () => read }, async () => {
+    const query = queryClientWithAgents([
+      GENERAL_ASSISTANT,
+      agent({ id: "second-bot", name: "Second Bot" }),
+    ]);
+    const to = ["general-assistant", "hidden-bot", "second-bot"];
+    const view = await renderReturning(query, to);
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(1),
+    );
+    await settleReactWork();
+    // Nothing to send from, and no To: to change: the two already known are not shown on their own.
+    expect(
+      view.queryByRole("textbox", { hidden: true, name: "消息" }),
+    ).toBeNull();
+    expect(toField(view)).toEqual([]);
+    expect(view.router.state.location.state.newConversationTo).toEqual(to);
+
+    answer();
+    await waitFor(() =>
+      expect(toField(view)).toEqual([
+        "General Assistant",
+        "Hidden Bot",
+        "Second Bot",
+      ]),
+    );
+    await expectMessageComposerDisabled(view, false);
+  });
+});
+
+test("a returning recipient that could not be read (5xx) stays in To:, says so, and holds the message", async () => {
+  await withDetails({ "hidden-bot": SERVER_ERROR }, async () => {
+    const query = queryClientWithAgents([
+      GENERAL_ASSISTANT,
+      agent({ id: "second-bot", name: "Second Bot" }),
+    ]);
+    const to = ["general-assistant", "hidden-bot", "second-bot"];
+    const view = await renderReturning(query, to);
+    await waitFor(() =>
+      expect(toField(view)).toEqual([
+        "General Assistant",
+        "读不到的员工",
+        "Second Bot",
+      ]),
+    );
+    expect((await view.findByRole("alert", { hidden: true })).textContent).toBe(
+      "读不到这位员工。刷新页面再试，或者把它移出收件人。",
+    );
+    await expectMessageComposerDisabled(view, true);
+    // Not written away: the entry still names all three, so a reload reads it again.
+    expect(view.router.state.location.state.newConversationTo).toEqual(to);
+
+    // Taking it out is the person's own choice, and lets the message go to the rest.
+    fireEvent.click(
+      view.getByRole("button", { hidden: true, name: "移除 读不到的员工" }),
+    );
+    await waitFor(() =>
+      expect(toField(view)).toEqual(["General Assistant", "Second Bot"]),
+    );
+    expect(view.router.state.location.state.newConversationTo).toEqual([
+      "general-assistant",
+      "second-bot",
+    ]);
+    await expectMessageComposerDisabled(view, false);
+    expect(view.queryByRole("alert", { hidden: true })).toBeNull();
+  });
+});
+
+test("reading an unreadable recipient again leaves the page and the message being written in place", async () => {
+  let answer: () => Promise<Response> = SERVER_ERROR;
+  await withDetails({ "hidden-bot": () => answer() }, async () => {
+    const query = queryClientWithAgents([
+      GENERAL_ASSISTANT,
+      agent({ id: "second-bot", name: "Second Bot" }),
+    ]);
+    const view = await renderReturning(query, [
+      "general-assistant",
+      "hidden-bot",
+      "second-bot",
+    ]);
+    await waitFor(() => expect(toField(view)).toHaveLength(3));
+    // Taken out, the rest can be written to.
+    fireEvent.click(
+      view.getByRole("button", { hidden: true, name: "移除 读不到的员工" }),
+    );
+    await expectMessageComposerDisabled(view, false);
+    await typeDraft("for the two of you", view);
+    const editor = view.getByRole("textbox", { hidden: true, name: "消息" });
+
+    // The read goes again (the network is back, or the detail was invalidated) and is slow.
+    let release: () => void = () => {};
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        release = () =>
+          resolve(
+            NativeResponse.json({
+              agent: agent({ id: "hidden-bot", name: "Hidden Bot" }),
+            }),
+          );
+      });
+    await act(async () => {
+      void query.invalidateQueries({
+        queryKey: agentKeys.detail("hidden-bot"),
+      });
+    });
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(1),
+    );
+    await settleReactWork();
+    // Still the same composer, with the words in it, and To: as the person left it.
+    expect(editor.isConnected).toBe(true);
+    expect(view.getByRole("textbox", { hidden: true, name: "消息" })).toBe(
+      editor,
+    );
+    expect(editor.textContent).toBe("for the two of you");
+    expect(toField(view)).toEqual(["General Assistant", "Second Bot"]);
+
+    release();
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(0),
+    );
+    expect(editor.isConnected).toBe(true);
+    expect(editor.textContent).toBe("for the two of you");
+    // Taken out by the person, it stays out.
+    expect(toField(view)).toEqual(["General Assistant", "Second Bot"]);
+  });
+});
+
+test("a placeholder kept in To: is swapped for the Bot when a later read answers, without the page going blank", async () => {
+  let answer: () => Promise<Response> = SERVER_ERROR;
+  await withDetails({ "hidden-bot": () => answer() }, async () => {
+    const query = queryClientWithAgents([GENERAL_ASSISTANT]);
+    const view = await renderReturning(query, [
+      "general-assistant",
+      "hidden-bot",
+    ]);
+    await waitFor(() =>
+      expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]),
+    );
+    const editor = view.getByRole("textbox", { hidden: true, name: "消息" });
+
+    let release: () => void = () => {};
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        release = () =>
+          resolve(
+            NativeResponse.json({
+              agent: agent({ id: "hidden-bot", name: "Hidden Bot" }),
+            }),
+          );
+      });
+    await act(async () => {
+      void query.invalidateQueries({
+        queryKey: agentKeys.detail("hidden-bot"),
+      });
+    });
+    await waitFor(() =>
+      expect(
+        query.isFetching({ queryKey: agentKeys.detail("hidden-bot") }),
+      ).toBe(1),
+    );
+    await settleReactWork();
+    expect(editor.isConnected).toBe(true);
+    expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]);
+
+    release();
+    await waitFor(() =>
+      expect(toField(view)).toEqual(["General Assistant", "Hidden Bot"]),
+    );
+    expect(editor.isConnected).toBe(true);
+    expect(view.queryByRole("alert", { hidden: true })).toBeNull();
+    await expectMessageComposerDisabled(view, false);
+  });
+});
+
+test("a returning recipient whose read never answers is drawn as unreadable after the restore limit", async () => {
+  // The page's own limit on the first restore (`RESTORE_LIMIT_MS` in channel/new.tsx): eight seconds.
+  const RESTORE_LIMIT_MS = 8_000;
+  const limits: (() => void)[] = [];
+  const realSetTimeout = globalThis.setTimeout;
+  // Replaced by hand: bun's `spyOn` on `setTimeout` asks for its fake timers instead.
+  globalThis.setTimeout = ((
+    handler: TimerHandler,
+    delay?: number,
+    ...rest: unknown[]
+  ) => {
+    if (delay === RESTORE_LIMIT_MS && typeof handler === "function") {
+      limits.push(handler as () => void);
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }
+    return realSetTimeout(handler as () => void, delay, ...rest);
+  }) as unknown as typeof setTimeout;
+  let release: () => void = () => {};
+  const never = new Promise<Response>((resolve) => {
+    release = () =>
+      resolve(
+        NativeResponse.json({
+          agent: agent({ id: "hidden-bot", name: "Hidden Bot" }),
+        }),
+      );
+  });
+  try {
+    await withDetails({ "hidden-bot": () => never }, async () => {
+      const query = queryClientWithAgents([GENERAL_ASSISTANT]);
+      const view = await renderReturning(query, [
+        "general-assistant",
+        "hidden-bot",
+      ]);
+      await waitFor(() => expect(limits).toHaveLength(1));
+      await settleReactWork();
+      expect(
+        view.queryByRole("textbox", { hidden: true, name: "消息" }),
+      ).toBeNull();
+
+      // Time is up: drawn, with the one still unread held as a placeholder that says so.
+      await act(async () => limits[0]?.());
+      await waitFor(() =>
+        expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]),
+      );
+      expect(
+        (await view.findByRole("alert", { hidden: true })).textContent,
+      ).toBe("读不到这位员工。刷新页面再试，或者把它移出收件人。");
+      await expectMessageComposerDisabled(view, true);
+      expect(view.router.state.location.state.newConversationTo).toEqual([
+        "general-assistant",
+        "hidden-bot",
+      ]);
+
+      // The read answers late: the placeholder becomes the Bot.
+      release();
+      await waitFor(() =>
+        expect(toField(view)).toEqual(["General Assistant", "Hidden Bot"]),
+      );
+      await expectMessageComposerDisabled(view, false);
+    });
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});
+
+test("a change to To: while a recipient is unreadable writes it back with the rest", async () => {
+  await withDetails(
+    {
+      "hidden-bot": async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    },
+    async () => {
+      const query = queryClientWithAgents([
+        GENERAL_ASSISTANT,
+        agent({ id: "second-bot", name: "Second Bot" }),
+      ]);
+      const view = await renderReturning(query, [
+        "general-assistant",
+        "hidden-bot",
+        "second-bot",
+      ]);
+      await waitFor(() => expect(toField(view)).toHaveLength(3));
+      fireEvent.click(
+        view.getByRole("button", { hidden: true, name: "移除 Second Bot" }),
+      );
+      await waitFor(() =>
+        expect(view.router.state.location.state.newConversationTo).toEqual([
+          "general-assistant",
+          "hidden-bot",
+        ]),
+      );
+      expect(toField(view)).toEqual(["General Assistant", "读不到的员工"]);
+    },
   );
 });
 

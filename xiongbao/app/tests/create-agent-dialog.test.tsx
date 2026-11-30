@@ -4,15 +4,18 @@ import {
   beforeAll,
   beforeEach,
   expect,
+  spyOn,
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type AnyRouter,
+  createBrowserHistory,
   createMemoryHistory,
   createRootRoute,
   createRouter,
+  type RouterHistory,
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, cleanup, render } from "@testing-library/react";
@@ -161,6 +164,8 @@ function draw(
     role?: "admin" | "user";
     onCreated?: (id: string, router: TestRouter) => void;
     setupHistory?: "replace" | "push";
+    /** 不给就用内存历史。 */
+    history?: () => RouterHistory;
   } = {},
 ) {
   const queryClient = new QueryClient({
@@ -173,7 +178,8 @@ function draw(
     role: options.role ?? "user",
   });
   const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    history:
+      options.history?.() ?? createMemoryHistory({ initialEntries: ["/"] }),
     routeTree: createRootRoute({
       component: () => (
         <CreateAgentDialog
@@ -404,6 +410,50 @@ test("新对话页（push）：点主按钮先调 onCreated 放进收件人，�
   await settle();
   expect(view.router.state.location.pathname).toBe("/");
   expect(view.router.state.location.search).toEqual({ agent: "agent_new" });
+});
+
+test("新对话页（push）在浏览器里：调用方写进当前这条的先交给浏览器，主按钮再另开一条（终审 #17）", async () => {
+  // 浏览器历史把同一轮里的 replace 和 push 合成一次 push，replace 写的东西就丢了；按浏览器收到的调用核对。
+  window.history.replaceState(null, "", "/");
+  const view = draw({
+    setupHistory: "push",
+    history: () => createBrowserHistory(),
+    onCreated: (id, router) => {
+      void router.navigate({
+        replace: true,
+        search: { agent: id } as never,
+        to: "/",
+      });
+    },
+  });
+  const user = await create(view);
+  const calls: string[] = [];
+  const push = spyOn(window.history, "pushState").mockImplementation(function (
+    this: History,
+    ...args
+  ) {
+    calls.push(`push ${String(args[2])}`);
+  });
+  const replace = spyOn(window.history, "replaceState").mockImplementation(
+    function (this: History, ...args) {
+      calls.push(`replace ${String(args[2])}`);
+    },
+  );
+  try {
+    await user.click(
+      await view.findByRole("link", { name: "选模型并开始对话" }),
+    );
+    await settle();
+  } finally {
+    push.mockRestore();
+    replace.mockRestore();
+    view.unmount();
+    view.router.history.destroy();
+  }
+  expect(calls).toEqual([
+    "replace /?agent=agent_new",
+    "push /bots/agent_new/setup",
+  ]);
 });
 
 test("员工页（默认 replace）：点主按钮顶掉打开向导的那条，不调 onCreated", async () => {

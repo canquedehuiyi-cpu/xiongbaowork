@@ -1,7 +1,7 @@
 import type { Message } from "@ag-ui/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import AgentOrb from "@/components/agents/orb/agent-orb";
 import { ChannelAvatar } from "@/components/channels/avatar";
@@ -48,10 +48,43 @@ import { newId } from "../../../../lib/new-id";
  * Creates the conversation on first send. One employee in the To: field is an ordinary channel; two
  * or more are a group (群聊), answering in the order they were picked. The first employee stays in
  * the URL so profile links and reloads preserve the pending recipient without creating an empty
- * channel. (M5b: 跟上游一样在这里多选；熊宝自己的「新建群聊」页 `/group/new` 也在，先建空群聊再说话。)
+ * channel; the whole To: field, in order, is in the history entry's state (`newConversationTo`), so
+ * coming Back to this draft brings a group back too. (M5b: 跟上游一样在这里多选；熊宝自己的「新建群聊」页
+ * `/group/new` 也在，先建空群聊再说话。)
  */
 /** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
 const AGENT_NOT_FOUND = "Couldn't find that Bot.";
+
+/**
+ * How long a draft coming back waits for its recipients to be read before it is drawn anyway, with
+ * the ones still unread held as `unreadableRecipient` (cards re-review, M-B). A Bot's details are one
+ * small read that answers in well under a second; eight seconds is past a slow mobile connection, and
+ * about as long as a blank page can stay blank before it reads as broken. `client` has no deadline of
+ * its own, so without one a read that never answers would keep the page blank for good.
+ */
+const RESTORE_LIMIT_MS = 8_000;
+
+/**
+ * A recipient a draft came back with whose Bot could not be read (a network failure, a 5xx; not a
+ * 404, which means it is gone). It stays in To: under this name, so the group is not quietly one
+ * short and a change to To: writes it back with the rest; nothing is sent while it is there. Only
+ * drawn as a chip: it is never offered to `@` and never sent to.
+ */
+type UnreadableRecipient = AgentProfile & { readonly unreadable: true };
+
+function unreadableRecipient(id: string): AgentProfile {
+  const placeholder = {
+    id,
+    name: "读不到的员工",
+    title: "",
+    unreadable: true,
+  } as unknown as UnreadableRecipient;
+  return placeholder;
+}
+
+function isUnreadable(profile: AgentProfile): boolean {
+  return (profile as Partial<UnreadableRecipient>).unreadable === true;
+}
 
 export const Route = createFileRoute("/_authed/_app/channel/new")({
   /*
@@ -93,7 +126,14 @@ export const Route = createFileRoute("/_authed/_app/channel/new")({
         to: "/channel/new",
       });
     }
-    return { composition };
+    const to = location.state.newConversationTo;
+    return {
+      composition,
+      returningTo:
+        Array.isArray(to) && to.every((id) => typeof id === "string")
+          ? to
+          : undefined,
+    };
   },
   component: RouteComponent,
 });
@@ -102,6 +142,8 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     /** Set by `/channel/new` on its own navigations: which new conversation they belong to. */
     newConversation?: string;
+    /** Set with it: the ids in that conversation's To: field, in the order they will answer. */
+    newConversationTo?: string[];
   }
 }
 
@@ -110,12 +152,33 @@ function ownedBy(composition: string) {
   return { newConversation: composition };
 }
 
-function RouteComponent() {
-  const { composition } = Route.useRouteContext();
-  return <NewConversation composition={composition} key={composition} />;
+/** History state for this page's own navigations once To: has changed: the draft, and who it is to. */
+function addressed(composition: string, to: readonly { id: string }[]) {
+  return {
+    ...ownedBy(composition),
+    newConversationTo: to.map((recipient) => recipient.id),
+  };
 }
 
-function NewConversation({ composition }: { composition: string }) {
+function RouteComponent() {
+  const { composition, returningTo } = Route.useRouteContext();
+  return (
+    <NewConversation
+      composition={composition}
+      key={composition}
+      returningTo={returningTo}
+    />
+  );
+}
+
+function NewConversation({
+  composition,
+  returningTo,
+}: {
+  composition: string;
+  /** The To: field this history entry was left with (`newConversationTo`), when it has one. */
+  returningTo: readonly string[] | undefined;
+}) {
   const { agent } = Route.useSearch();
   const queryClient = useQueryClient();
   const [creatingBot, setCreatingBot] = useState(false);
@@ -178,6 +241,99 @@ function NewConversation({ composition }: { composition: string }) {
   const waitingForUrlAgent =
     needsUrlAgentDetail && detailPending && !detailError;
   const urlAgentDetailFailed = needsUrlAgentDetail && detailError && !fetched;
+  /*
+   * Back to a draft this page left (终审 #17): the To: field it was left with, read once on arrival. Only
+   * while it still starts with the URL's Bot, the one that is always written with it. Each is looked up
+   * the way the URL's one is: in the roster, or read on its own when the roster does not list it (a Bot
+   * made from the picker that the roster has not caught up with, a hidden one).
+   *
+   * Nobody is dropped on the way back (cards review, Important #1). Until every one has been read the
+   * page draws nothing, as it does while the roster loads: no send, no change to To: that would write
+   * a short list back, and the chips arrive together rather than the group's title changing as they
+   * come. One that is gone (404) or a preset original is left out; one that could not be read stays,
+   * as `unreadableRecipient`, and holds the message until it is read or taken out.
+   *
+   * Only the first restore blanks the page (cards re-review, M-A). Once it has been drawn, a read
+   * again (the network coming back, the detail invalidated) leaves the page and the message being
+   * written where they are: the recipient stays a placeholder until the read answers, and is swapped
+   * for the Bot then. And the first restore is given `RESTORE_LIMIT_MS`; one still unread by then is
+   * drawn as a placeholder too.
+   */
+  const [returning] = useState(() =>
+    agent && returningTo?.[0] === agent ? returningTo : undefined,
+  );
+  const returningDetails = useQueries({
+    queries: (returning ?? []).map((id) => ({
+      ...agentQueryOptions(id),
+      enabled:
+        profiles !== undefined &&
+        !profiles.some((profile) => profile.id === id),
+      retry: false,
+    })),
+  });
+  const returnedStates = returning?.map(
+    (
+      id,
+      index,
+    ):
+      | { state: "ready"; profile: AgentProfile }
+      | { state: "gone" | "waiting" }
+      | { state: "unreadable"; id: string } => {
+      const listedHere = profiles?.find((profile) => profile.id === id);
+      if (listedHere)
+        return offerable(listedHere)
+          ? { state: "ready", profile: listedHere }
+          : { state: "gone" };
+      const detail = returningDetails[index];
+      if (detail?.data)
+        return detail.data.id === id && offerable(detail.data)
+          ? { state: "ready", profile: detail.data }
+          : { state: "gone" };
+      if (detail?.error)
+        return detail.error.message === AGENT_NOT_FOUND
+          ? { state: "gone" }
+          : { state: "unreadable", id };
+      return { state: "waiting" };
+    },
+  );
+  const stillReading =
+    profiles !== undefined &&
+    (returnedStates?.some((entry) => entry.state === "waiting") ?? false);
+  /** The page has been drawn once since arriving, or the first restore ran out of time. */
+  const [restored, setRestored] = useState(false);
+  const restoring = stillReading && !restored;
+  useEffect(() => {
+    if (profiles !== undefined && !stillReading) setRestored(true);
+  }, [profiles, stillReading]);
+  useEffect(() => {
+    if (!restoring) return;
+    const limit = setTimeout(() => setRestored(true), RESTORE_LIMIT_MS);
+    return () => clearTimeout(limit);
+  }, [restoring]);
+  const returned = returnedStates?.flatMap((entry, index) =>
+    entry.state === "ready"
+      ? [entry.profile]
+      : entry.state === "unreadable" || entry.state === "waiting"
+        ? [unreadableRecipient(returning?.[index] ?? "")]
+        : [],
+  );
+  /** A returning recipient's Bot, once it has been read: what a placeholder for it is swapped for. */
+  const readBack = (id: string) => {
+    const index = returning?.indexOf(id) ?? -1;
+    const entry = index < 0 ? undefined : returnedStates?.[index];
+    return entry?.state === "ready" ? entry.profile : undefined;
+  };
+  /**
+   * Employees picked in the To: field, in the order they will answer; until one is picked, the ones
+   * this entry was left with, or else the URL's one.
+   */
+  const [picked, setPicked] = useState<AgentProfile[] | null>(null);
+  const selected = (
+    picked ?? (returned?.length ? returned : chosen ? [chosen] : [])
+  ).map((profile) =>
+    isUnreadable(profile) ? (readBack(profile.id) ?? profile) : profile,
+  );
+  const holdsUnreadable = selected.some(isUnreadable);
   const loadError =
     rosterError && profiles === undefined
       ? "读不到员工列表。"
@@ -190,10 +346,9 @@ function NewConversation({ composition }: { composition: string }) {
           detailFailure?.message === AGENT_NOT_FOUND
           ? "你用不了这位员工。它可能还没发布、没有共享给你，或者还没写好说明。"
           : "读不到这位员工。"
-        : null;
-  /** Employees picked in the To: field, in the order they will answer; the URL's one until one is picked. */
-  const [picked, setPicked] = useState<AgentProfile[] | null>(null);
-  const selected = picked ?? (chosen ? [chosen] : []);
+        : holdsUnreadable
+          ? "读不到这位员工。刷新页面再试，或者把它移出收件人。"
+          : null;
   const anchor = useComboboxAnchor();
   const recipients: Recipient[] = selected.map((profile) => ({
     id: profile.id,
@@ -220,7 +375,8 @@ function NewConversation({ composition }: { composition: string }) {
 
   const submit = async (draft: ComposerDraft) => {
     const recipient = recipients[0];
-    if (!recipient || !canSend(recipients, draft.text)) return;
+    if (!recipient || holdsUnreadable || !canSend(recipients, draft.text))
+      return;
     if (group) {
       setError(null);
       try {
@@ -254,7 +410,7 @@ function NewConversation({ composition }: { composition: string }) {
     }
   };
 
-  if (profiles === undefined && !rosterError) return null;
+  if ((profiles === undefined && !rosterError) || restoring) return null;
 
   return (
     <div className="flex h-full flex-col">
@@ -283,11 +439,11 @@ function NewConversation({ composition }: { composition: string }) {
             setPicked(kept);
             setAskedForBot(false);
             // The first employee stays in the URL so a reload keeps the conversation's recipient;
-            // the rest of a group lives in the page. Not a separate navigation history entry.
+            // the whole group goes in the entry's state, for Back. Not a separate history entry.
             void navigate({
               replace: true,
               search: kept[0] ? { agent: kept[0].id } : {},
-              state: ownedBy(composition),
+              state: addressed(composition, kept),
             });
           }}
           value={selected}
@@ -362,16 +518,21 @@ function NewConversation({ composition }: { composition: string }) {
         onCreated={(agentId) => {
           setCreatingBot(false);
           /*
-           * 写进地址要在读员工之前、同步做：成功页的「选模型并开始对话」先调这里，紧接着新开一条历史去员工
-           * 设置（`setupHistory="push"`）。先写好地址，从员工设置返回时这条草稿带着新员工；等读完再写，就会
-           * 把员工设置那条顶掉。
+           * 写进这条历史要在读员工之前、同步做：成功页的「选模型并开始对话」先调这里，紧接着新开一条历史去员工
+           * 设置（`setupHistory="push"`）。先把「原有收件人 + 新员工」整体写进这一条（地址里是第一位，历史
+           * 状态里是全部），从员工设置返回时草稿原样带着他们（终审 #17）；等读完再写，就会把员工设置那条顶掉。
+           *
+           * 约定：下面的 navigate 必须在这个回调里同步排进历史，前面不能有 await。向导随后用
+           * `router.history.flush()` 把它先交给浏览器，flush 只交得出已经排进去的写入。
            */
-          if (selected.length === 0)
-            void navigate({
-              replace: true,
-              search: { agent: agentId },
-              state: ownedBy(composition),
-            });
+          const to = selected.some((bot) => bot.id === agentId)
+            ? selected
+            : [...selected, { id: agentId }];
+          void navigate({
+            replace: true,
+            search: { agent: to[0]?.id ?? agentId },
+            state: addressed(composition, to),
+          });
           void queryClient
             .fetchQuery(agentQueryOptions(agentId))
             .then((profile) => {
@@ -397,7 +558,9 @@ function NewConversation({ composition }: { composition: string }) {
          * sent, so the people it is with are the ones picked here, and a first message can address
          * one of them as every later one can.
          */
-        agents={toAgentOptions(selected)}
+        agents={toAgentOptions(
+          selected.filter((profile) => !isUnreadable(profile)),
+        )}
         // Choosing a coworker answers the "To:" field, so the message is what remains: the caret
         // lands in the composer the moment a recipient exists, whether picked here or in the URL.
         // Not before: an empty To: keeps the caret, even though the composer below takes words.
