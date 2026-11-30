@@ -19,7 +19,10 @@ import {
   withGroupMembers,
 } from "@/components/channels/composer";
 import { WorkingNow } from "@/components/channels/working-now";
-import { StarterPrompts } from "@/components/home/starter-prompts";
+import {
+  StarterPrompts,
+  useStarterPlan,
+} from "@/components/home/starter-prompts";
 import { SidebarToggleBar } from "@/components/layout/sidebar-toggle";
 import {
   BearMascot,
@@ -115,6 +118,9 @@ function RouteComponent() {
   // The draft an example under the box filled in (§5.7.1): in the box, addressed to the Bot it
   // recommends, and not sent. A failed start coming back replaces it, as it replaces anything else.
   const [picked, setPicked] = useState<Segment[] | null>(null);
+  // Whether the box has words in it: an example then asks before it replaces them.
+  const [boxEmpty, setBoxEmpty] = useState(true);
+  const starterPlan = useStarterPlan(roster);
   const [error, setError] = useState<string | null>(restored?.error ?? null);
   /*
    * Whether the person has typed in the box since it was last filled. A start that fails while they
@@ -233,8 +239,18 @@ function RouteComponent() {
             typed.current = true;
           }}
         >
+          {/*
+           * The starter tour sends on a click; the examples under the box only fill it. Both on one
+           * screen would offer two lists that look alike and do opposite things, so the tour shows
+           * only once it is settled that there are no examples, and never before (no list that
+           * vanishes when the examples arrive).
+           */}
           <StarterSuggestions
-            agentId={fallback?.id}
+            agentId={
+              starterPlan.kind === "waiting" || starterPlan.kind === "starters"
+                ? undefined
+                : fallback?.id
+            }
             disabled={pending}
             onSelect={async (message) => {
               if (!fallback) return;
@@ -249,6 +265,7 @@ function RouteComponent() {
             // The box reads its words once, when it mounts; a start that fails while this page is
             // open, or an example picked under it, is a new box with them in it.
             key={restores}
+            onEmptyChange={setBoxEmpty}
             {...(restored
               ? { initialValue: restored.text }
               : picked
@@ -303,8 +320,9 @@ function RouteComponent() {
             </p>
           ) : null}
           <StarterPrompts
-            agents={roster}
             disabled={pending}
+            plan={starterPlan}
+            replaces={!boxEmpty}
             onPick={(draft) => {
               setRestored(null);
               setError(null);

@@ -275,6 +275,12 @@ export type ComposerProps = {
    * routine to post. Drawn by the compact layout, the one a conversation uses.
    */
   routine?: { agentId: string; channelId: string };
+  /**
+   * Told whether the box has any words in it, on mount and whenever that changes. For a screen that
+   * would otherwise put something into the box over what a person already wrote: the home page asks
+   * first before an example replaces it.
+   */
+  onEmptyChange?: (empty: boolean) => void;
 };
 
 /**
@@ -372,6 +378,7 @@ export function Composer({
   // Nothing parked is the right answer for every caller without a queue, which is most of them.
   queuedAttachmentCount = 0,
   routine,
+  onEmptyChange,
 }: ComposerProps) {
   const [value, setValue] = useState<Segment[]>(() =>
     typeof initialValue === "string"
@@ -381,6 +388,10 @@ export function Composer({
       : [...(initialValue ?? [])],
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const empty = isSegmentsEmpty(value);
+  useEffect(() => {
+    onEmptyChange?.(empty);
+  }, [empty, onEmptyChange]);
   const submitInFlight = useRef(false);
   const promptAreaRef = useRef<PromptAreaHandle>(null);
   /**

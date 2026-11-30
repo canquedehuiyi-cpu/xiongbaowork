@@ -103,7 +103,7 @@ function readiness(
   };
 }
 
-function app(key: string) {
+function app(key: string, extra: Record<string, unknown> = {}) {
   return {
     key,
     displayName: key,
@@ -118,15 +118,21 @@ function app(key: string) {
     accountHolder: "you",
     asksFirst: false,
     granted: true,
+    ...extra,
   };
 }
 
 type Setup = {
   verdicts: Record<string, AgentReadiness["verdict"]>;
-  /** 本人已连接的应用。 */
-  connected?: string[];
-  /** 每位员工拿到的应用。 */
-  apps?: Record<string, string[]>;
+  /** 已连接的应用；`deployment` 是团队账号的那一行。 */
+  connected?: (string | { serverId: string; holder: "deployment" })[];
+  /** 每位员工拿到的应用；对象可以改写应用的字段（如 `accountHolder`）。 */
+  apps?: Record<
+    string,
+    (string | { key: string; extra: Record<string, unknown> })[]
+  >;
+  /** 本人的偏好；不给就回 404。 */
+  preferences?: Record<string, unknown>;
   /** 读 readiness 时一直不回。 */
   holdReadiness?: boolean;
 };
@@ -145,8 +151,8 @@ function serve(setup: Setup) {
     }
     if (url === "/api/plugins/connections?shared=1")
       return Response.json({
-        connections: (setup.connected ?? []).map((serverId) => ({
-          serverId,
+        connections: (setup.connected ?? []).map((row) => ({
+          ...(typeof row === "string" ? { serverId: row } : row),
           scope: "",
           connectedAt: "2026-11-01T00:00:00Z",
         })),
@@ -155,8 +161,12 @@ function serve(setup: Setup) {
     const apps = url.match(/^\/api\/plugins\/for\/([^/]+)\/apps$/);
     if (apps?.[1])
       return Response.json({
-        apps: (setup.apps?.[decodeURIComponent(apps[1])] ?? []).map(app),
+        apps: (setup.apps?.[decodeURIComponent(apps[1])] ?? []).map((entry) =>
+          typeof entry === "string" ? app(entry) : app(entry.key, entry.extra),
+        ),
       });
+    if (url === "/api/settings/preferences" && setup.preferences)
+      return Response.json({ preferences: setup.preferences });
     return undefined;
   };
 }
@@ -167,7 +177,7 @@ const AGENTS = [
   agent("bot-ready", "小林"),
 ];
 
-function renderHome() {
+function renderHome(agents: unknown[] = AGENTS) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -179,7 +189,7 @@ function renderHome() {
     role: "user",
     onboarding: null,
   });
-  queryClient.setQueryData(agentKeys.list(false), AGENTS);
+  queryClient.setQueryData(agentKeys.list(false), agents);
   queryClient.setQueryData(wakerGroupKeys.list(), []);
   queryClient.setQueryData(channelKeys.list(), {
     pages: [{ channels: [], nextCursor: null }],
@@ -342,6 +352,154 @@ test("点「整理这份附件」：草稿开头是员工、资料、预期产�
   expect(recipients).toEqual(["bot-untested"]);
   expect(router.state.location.pathname).toBe("/");
   expect(sent.filter((request) => request.method !== "GET")).toEqual([]);
+});
+
+const ALL_DISPATCHABLE = {
+  "bot-blocked": "blocked",
+  "bot-untested": "untested",
+  "bot-ready": "ready",
+} as const;
+
+test("团队账号的网盘连接不算已连接：不画第三张", async () => {
+  serve({
+    verdicts: ALL_DISPATCHABLE,
+    connected: [{ serverId: "baidu-netdisk", holder: "deployment" }],
+    apps: { "bot-ready": ["baidu-netdisk"] },
+  });
+  const { view } = renderHome();
+  expect(labels(await starters(view))).toEqual([
+    "整理这份附件",
+    "在工作区生成清单",
+  ]);
+});
+
+test("网盘已连接，但没有可派发员工拿到网盘应用：不画第三张", async () => {
+  serve({
+    verdicts: ALL_DISPATCHABLE,
+    connected: ["baidu-netdisk"],
+    // 拿到网盘的那位不可派发。
+    apps: { "bot-blocked": ["baidu-netdisk"] },
+  });
+  const { view } = renderHome();
+  expect(labels(await starters(view))).toEqual([
+    "整理这份附件",
+    "在工作区生成清单",
+  ]);
+  // 读过可派发员工的应用才下的结论。
+  expect(
+    sent.filter((request) => request.url.endsWith("/apps")).length,
+  ).toBeGreaterThan(0);
+});
+
+test("网盘示例不交给读所有者网盘的员工：accountHolder 不是本人的不算", async () => {
+  serve({
+    verdicts: ALL_DISPATCHABLE,
+    connected: ["baidu-netdisk"],
+    apps: {
+      "bot-untested": [
+        { key: "baidu-netdisk", extra: { accountHolder: "owner" } },
+      ],
+      "bot-ready": [{ key: "google-drive", extra: { accountHolder: "owner" } }],
+    },
+  });
+  const { view } = renderHome();
+  expect(labels(await starters(view))).toEqual([
+    "整理这份附件",
+    "在工作区生成清单",
+  ]);
+});
+
+test("输入框里已有字：点示例先问；选保留原文不变，选替换后是草稿", async () => {
+  serve({ verdicts: ALL_DISPATCHABLE });
+  const { view } = renderHome();
+  const region = await starters(view);
+  const user = userEvent.setup({ document: view.container.ownerDocument });
+  await user.type(
+    await view.findByRole("textbox", { name: "消息" }),
+    "我自己写的",
+  );
+  const card = region.getByRole("button", { name: /整理这份附件/ });
+
+  await user.click(card);
+  const keep = await view.findByRole(
+    "dialog",
+    { name: "替换输入框里已写的内容？" },
+    SLOW,
+  );
+  await user.click(within(keep).getByRole("button", { name: "保留" }));
+  await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+  const kept = view.getByRole("textbox", { name: "消息" });
+  expect(boxLines(kept)).toEqual(["我自己写的"]);
+  expect(kept.querySelectorAll("[data-chip-trigger='@']")).toHaveLength(0);
+
+  await user.click(card);
+  const replace = await view.findByRole(
+    "dialog",
+    { name: "替换输入框里已写的内容？" },
+    SLOW,
+  );
+  await user.click(within(replace).getByRole("button", { name: "替换" }));
+  await waitFor(() =>
+    expect(boxLines(view.getByRole("textbox", { name: "消息" }))[0]).toBe(
+      "员工：@小周",
+    ),
+  );
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect(sent.filter((request) => request.method !== "GET")).toEqual([]);
+});
+
+test("输入框是空的：点示例直接填，不问", async () => {
+  serve({ verdicts: ALL_DISPATCHABLE });
+  const { view } = renderHome();
+  const region = await starters(view);
+  await userEvent.click(
+    region.getByRole("button", { name: /在工作区生成清单/ }),
+  );
+  await waitFor(() =>
+    expect(boxLines(view.getByRole("textbox", { name: "消息" }))[0]).toBe(
+      "员工：@小周",
+    ),
+  );
+  expect(view.queryByRole("dialog")).toBeNull();
+});
+
+describe("和入门引导不同屏", () => {
+  // 入门引导只对这位员工、且本人还没领过时出现（`starter-tour/starter-suggestions.tsx`）。
+  const TOUR_AGENTS = [agent("picked-harness", "小助手"), ...AGENTS];
+
+  test("画示例时不画入门引导", async () => {
+    serve({
+      verdicts: { ...ALL_DISPATCHABLE, "picked-harness": "ready" },
+      preferences: {},
+    });
+    const { view } = renderHome(TOUR_AGENTS);
+    expect(labels(await starters(view))).toEqual([
+      "整理这份附件",
+      "在工作区生成清单",
+    ]);
+    // 入门引导一挂上就读偏好；示例读完时它一次都没读过，说明从头到尾没挂上，不是还没来得及画。
+    expect(
+      sent.some((request) => request.url === "/api/settings/preferences"),
+    ).toBe(false);
+    expect(view.queryByRole("region", { name: "入门任务" })).toBeNull();
+  });
+
+  test("没有示例可画时，入门引导照旧", async () => {
+    serve({
+      verdicts: {
+        "picked-harness": "blocked",
+        "bot-blocked": "blocked",
+        "bot-untested": "blocked",
+        "bot-ready": "blocked",
+      },
+      preferences: {},
+    });
+    const { view } = renderHome(TOUR_AGENTS);
+    expect(
+      await view.findByRole("region", { name: "入门任务" }, SLOW),
+    ).toBeTruthy();
+    expect(view.getByRole("link", { name: ASK_MODEL })).toBeTruthy();
+  });
 });
 
 describe("starters", () => {
