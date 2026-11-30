@@ -149,7 +149,7 @@ jobs:
         working-directory: xiongbao/agent-bot
       - run: bun install --frozen-lockfile
         working-directory: xiongbao/agent-langgraph
-      - run: bun install
+      - run: bun install --frozen-lockfile
         working-directory: xiongbao/agent-mastra
       - name: Prepare frozen baseline and separate databases
         run: |
