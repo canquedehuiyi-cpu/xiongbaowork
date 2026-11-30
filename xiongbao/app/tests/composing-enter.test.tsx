@@ -179,8 +179,6 @@ test("the new-coworker wizard does not move on from the Enter that confirms a co
 
   const name = await view.findByLabelText("名字");
   await type(name, "経費");
-  await type(view.getByLabelText("头衔"), "Finance Operations");
-  await type(view.getByLabelText("角色"), "Review receipts.");
 
   await confirmComposedCharacter(name);
   await settle();

@@ -161,12 +161,15 @@ async function createFrom(templateId: string) {
       open
     />,
   );
-  const picker = await view.findByLabelText("从模板开始");
-  const user = userEvent.setup({ document: picker.ownerDocument });
-  await user.selectOptions(picker, templateId);
-  await user.type(view.getByLabelText("名字"), "小后");
+  const name = await view.findByLabelText("名字");
+  const user = userEvent.setup({ document: name.ownerDocument });
+  await user.type(name, "小后");
   await user.click(view.getByRole("button", { name: "下一步" }));
   expect(await view.findByText("第 2 步，共 3 步")).toBeTruthy();
+  await user.selectOptions(
+    await view.findByLabelText("从模板开始"),
+    templateId,
+  );
   await user.click(view.getByRole("button", { name: "下一步" }));
   expect(await view.findByText("第 3 步，共 3 步")).toBeTruthy();
   const builtIn = view.container.ownerDocument.querySelector(
@@ -176,6 +179,8 @@ async function createFrom(templateId: string) {
   await user.click(builtIn);
   await user.click(view.getByRole("button", { name: "创建员工" }));
   await settle();
+  // 建好以后留在成功页，点「完成」才交给调用方。
+  await user.click(await view.findByRole("button", { name: "完成" }));
   return { view, created };
 }
 
@@ -188,11 +193,14 @@ test("starting from an own template prefills it, and the created coworker record
       open
     />,
   );
+  const name = await view.findByLabelText("名字");
+  const user = userEvent.setup({ document: name.ownerDocument });
+  await user.type(name, "小后");
+  await user.click(view.getByRole("button", { name: "下一步" }));
   const picker = await view.findByLabelText("从模板开始");
   // Both kinds are offered; official ones are marked.
   expect(picker.textContent).toContain("后端工程师");
   expect(picker.textContent).toContain("代码审核员（官方）");
-  const user = userEvent.setup({ document: picker.ownerDocument });
   await user.selectOptions(picker, OWN.id);
   expect((view.getByLabelText("头衔") as HTMLInputElement).value).toBe(
     "后端工程师",
@@ -251,13 +259,14 @@ test("without a template the request carries nothing of one", async () => {
     <CreateAgentDialog onClose={() => {}} onCreated={() => {}} open />,
   );
   const user = userEvent.setup({
-    document: (await view.findByLabelText("从模板开始")).ownerDocument,
+    document: (await view.findByLabelText("名字")).ownerDocument,
   });
   await user.type(view.getByLabelText("名字"), "报销专员");
+  await user.click(view.getByRole("button", { name: "下一步" }));
+  await view.findByLabelText("从模板开始");
   await user.type(view.getByLabelText("头衔"), "财务运营");
   await user.type(view.getByLabelText("角色"), "审核票据。");
   await user.click(view.getByRole("button", { name: "下一步" }));
-  await user.click(await view.findByRole("button", { name: "下一步" }));
   await view.findByText("第 3 步，共 3 步");
   const builtIn = view.container.ownerDocument.querySelector(
     'input[value="builtin"]',

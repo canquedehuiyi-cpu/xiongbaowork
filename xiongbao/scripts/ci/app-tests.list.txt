@@ -269,6 +269,7 @@ tests/conversation-sidebar-group.test.tsx
 tests/conversation-sidebar.test.tsx
 tests/conversation-workspace.test.tsx
 tests/create-agent-avatar.test.tsx
+tests/create-agent-dialog.test.tsx
 tests/create-agent-from-template.test.tsx
 tests/create-agent-isolated.test.tsx
 tests/create-group-form.test.tsx

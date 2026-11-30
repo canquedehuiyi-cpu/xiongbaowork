@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useMeasure from "react-use-measure";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
 import {
@@ -8,7 +9,7 @@ import {
   type IsolationChoice,
 } from "@/components/agents/new-bot-sheet";
 import { TemplatePicker } from "@/components/roles/role-editor";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -20,9 +21,17 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
   FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
 import {
   Questionnaire,
   QuestionnaireChoice,
@@ -42,26 +51,40 @@ import {
 } from "@/lib/agents/form";
 import { createAgentMutationOptions } from "@/lib/agents/mutations";
 import {
+  type AgentProfile,
   agentCapabilitiesQueryOptions,
   type ConnectionVerdict,
   testAgentConnection,
 } from "@/lib/agents/queries";
+import { agentReadinessQueryOptions } from "@/lib/agents/readiness";
 import { isComposing } from "@/lib/composing";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { myCapabilitiesQueryOptions } from "@/lib/enterprise/queries";
 import type { AnyRoleTemplate } from "@/lib/roles/queries";
+import { useSettingsAudience } from "@/lib/settings/audience";
+import {
+  MODEL_SOURCE_LABEL,
+  modelStatusLine,
+  type StatusLine,
+  sourceLabel,
+} from "@/lib/settings/status-words";
 import { queryClient } from "@/query-client";
 
 /**
  * Creating a coworker, one question at a time.
  *
- * A wizard rather than a form, because the answers are three different kinds of decision: who this
- * coworker is, who may see it, and where it runs. The last one is the fork — a built-in coworker
- * needs nothing more, a managed one needs an endpoint — and a flat form showing endpoint fields to
- * everybody made the common case read like the hard one.
+ * A wizard rather than a form, because the answers are three different kinds of decision: what it is
+ * called and who may see it, what it does, and where it works. The last one is the fork — a built-in
+ * coworker needs nothing more, a managed one needs an endpoint — and a flat form showing endpoint
+ * fields to everybody made the common case read like the hard one.
  *
  * 熊宝的新建入口只有这一个（员工页 `/bots?new=true`、新对话页），上游 NewBotSheet 的「独立运行」开关并在
- * 「它在哪里运行」这一步（M5b）：字段名照上游，`POST /api/agents` 的 `isolated`。
+ * 「它在哪里工作」这一步（M5b）：字段名照上游，`POST /api/agents` 的 `isolated`。
+ *
+ * 设置整理 §5.7.2（T04）：名字和谁能看到它放在第一步最上面；角色在第二步，由模板预填；运行位置用任务语言
+ * （「自己的云端工作区」「连接的电脑」，取值仍是 builtin / managed）。表单里没有模型，产品规则是建好后再选，
+ * 所以建好以后不马上关，留在成功页：主按钮「选模型并开始对话」去员工设置，另外分两行写「已选模型」和
+ * 「运行检查」（readiness 的词，`modelStatusLine`）。
  */
 export function CreateAgentDialog({
   open,
@@ -73,19 +96,36 @@ export function CreateAgentDialog({
   /** The new coworker's id, so the caller can open its page. */
   onCreated: (agentId: string) => void;
 }) {
+  /*
+   * 成功页上的员工已经建好了：从那里关掉对话框（「完成」、Esc、右上角的关闭）都按建好处理，交给调用方的
+   * onCreated（员工页去它的页面，新对话页把它放进收件人）；还没建好时关掉就是 onClose。
+   */
+  const created = useRef<string | null>(null);
+  const finish = () => {
+    const agentId = created.current;
+    created.current = null;
+    if (agentId) onCreated(agentId);
+    else onClose();
+  };
   return (
-    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+    <Dialog onOpenChange={(next) => !next && finish()} open={open}>
       <DialogContent>
         {/* All wizard state lives below DialogContent, whose portal unmounts on close: dismissing
             the dialog mid-way discards the half-answered steps rather than pickling them. */}
-        <CreateAgentWizard onClose={onClose} onCreated={onCreated} />
+        <CreateAgentWizard
+          onClose={onClose}
+          onCreated={(agentId) => {
+            created.current = agentId;
+          }}
+          onDone={finish}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
 /** The steps, in the order they are asked. The name is the questionnaire item's name. */
-const STEPS = ["identity", "visibility", "kind"] as const;
+const STEPS = ["identity", "role", "kind"] as const;
 type StepName = (typeof STEPS)[number];
 
 /** The two ways a coworker can be seen. */
@@ -97,12 +137,12 @@ const VISIBILITY_OPTIONS: Array<{
   {
     value: "private",
     title: "私有",
-    description: "只有你能看到它、和它开频道。",
+    description: "只有你能看到它、和它开始对话。",
   },
   {
     value: "public",
     title: "公开",
-    description: "部署里的每个人都能找到并使用它。",
+    description: "其他人也能找到并使用它。",
   },
 ];
 
@@ -119,19 +159,20 @@ const KIND_OPTIONS: Array<{
 }> = [
   {
     value: "builtin",
-    title: "内置",
-    description:
-      "运行在这个部署自带的员工上。不需要自己托管或连接——建好就能用。",
+    title: "自己的云端工作区",
+    description: "在云端的工作区里干活。建好就能用，不用自己托管或连接。",
   },
   {
     value: "managed",
-    title: "自托管",
+    title: "连接的电脑",
     description:
-      "运行在你自己托管的服务上，通过 AG-UI 对话。每次运行都由这台服务器去连你的端点。",
+      "在你自己托管的电脑或服务上干活，通过 AG-UI 接入。每次运行都由这里去连它。",
   },
 ];
 
-/** The first step's slice of the form contract, so its errors match the server's limits. */
+/** The first two steps' slices of the form contract, so their errors match the server's limits. */
+const nameSchema = agentFormSchema.pick({ name: true });
+const roleSchema = agentFormSchema.pick({ title: true, roleDescription: true });
 const identitySchema = agentFormSchema.pick({
   name: true,
   title: true,
@@ -164,9 +205,13 @@ const variants = {
 function CreateAgentWizard({
   onClose,
   onCreated,
+  onDone,
 }: {
   onClose: () => void;
+  /** 建好了：记下 id，成功页之后关掉对话框时交给调用方。 */
   onCreated: (agentId: string) => void;
+  /** 成功页的「完成」。 */
+  onDone: () => void;
 }) {
   const createAgent = useMutation(createAgentMutationOptions(queryClient));
   /*
@@ -215,13 +260,22 @@ function CreateAgentWizard({
   const pickTemplate = (picked: AnyRoleTemplate | null) => {
     setTemplate(picked);
     if (!picked) return;
+    const { title, roleDescription } = picked.profile.identity;
     setValues((current) => ({
       ...current,
-      title: picked.profile.identity.title || current.title,
+      title: title || current.title,
+      /*
+       * 角色说明必填（§5.7.2）：选了模板就预填好，直接往下走不报必填。模板没写角色说明时，留着人已经写的；
+       * 也没有，就用模板的头衔或名字，人可以再改。
+       */
       roleDescription:
-        picked.profile.identity.roleDescription || current.roleDescription,
+        roleDescription ||
+        current.roleDescription ||
+        (title || picked.name).trim(),
     }));
   };
+  /** 建好的员工：有了就画成功页。 */
+  const [created, setCreated] = useState<AgentProfile | null>(null);
 
   const [connection, setConnection] = useState<ConnectionVerdict | null>(null);
   const [testing, setTesting] = useState(false);
@@ -250,13 +304,16 @@ function CreateAgentWizard({
   const endpointError = !tried
     ? undefined
     : kind === "managed" && values.endpoint.trim() === ""
-      ? "自托管的员工必须填写端点。"
+      ? "选了连接的电脑，就要填写员工地址。"
       : agentFormSchema.shape.endpoint.safeParse(values.endpoint).error
           ?.issues[0]?.message;
 
   const stepValid = (): boolean => {
     if (STEPS[step] === "identity") {
-      return identitySchema.safeParse(values).success;
+      return nameSchema.safeParse(values).success;
+    }
+    if (STEPS[step] === "role") {
+      return roleSchema.safeParse(values).success;
     }
     if (STEPS[step] === "kind") {
       if (kind === null) return false;
@@ -266,7 +323,6 @@ function CreateAgentWizard({
         agentFormSchema.shape.endpoint.safeParse(values.endpoint).success
       );
     }
-    // Visibility always holds an answer; the radio starts on private.
     return true;
   };
 
@@ -310,7 +366,19 @@ function CreateAgentWizard({
       : input;
     const agent = await createAgent.mutateAsync(fromTemplate);
     onCreated(agent.id);
+    setCreated(agent);
   };
+
+  if (created) {
+    return (
+      <>
+        <DialogTitle className="sr-only">新建员工</DialogTitle>
+        <DialogBody className="overflow-y-auto">
+          <CreatedPane agent={created} onDone={onDone} />
+        </DialogBody>
+      </>
+    );
+  }
 
   return (
     <>
@@ -378,13 +446,17 @@ function CreateAgentWizard({
                     {STEPS[step] === "identity" ? (
                       <IdentityStep
                         errors={identityErrors}
-                        onPickTemplate={pickTemplate}
                         onReroll={() => set("avatarSeed", randomAvatarSeed())}
                         set={set}
                         values={values}
                       />
-                    ) : STEPS[step] === "visibility" ? (
-                      <VisibilityStep set={set} values={values} />
+                    ) : STEPS[step] === "role" ? (
+                      <RoleStep
+                        errors={identityErrors}
+                        onPickTemplate={pickTemplate}
+                        set={set}
+                        values={values}
+                      />
                     ) : (
                       <KindStep
                         builtInAvailable={builtInAvailable}
@@ -483,14 +555,11 @@ function IdentityStep({
   errors,
   set,
   onReroll,
-  onPickTemplate,
 }: {
   values: AgentFormValues;
   errors: Partial<Record<IdentityField, string>>;
   /** Draw a different face. The preview and the eventual create both follow `values.avatarSeed`. */
   onReroll: () => void;
-  /** 从模板开始 (ROLE1): prefill from one of the person's templates or an official one. */
-  onPickTemplate: (template: AnyRoleTemplate | null) => void;
   set: <K extends keyof AgentFormValues>(
     key: K,
     value: AgentFormValues[K],
@@ -498,12 +567,39 @@ function IdentityStep({
 }) {
   return (
     <StepItem name="identity">
-      <QuestionnaireTitle>这位员工是谁？</QuestionnaireTitle>
-      <QuestionnaireDescription>
-        这里写的角色，在这位员工参与的每个频道里都生效。
-      </QuestionnaireDescription>
+      <QuestionnaireTitle>它叫什么，谁能看到它？</QuestionnaireTitle>
       <FieldGroup>
-        <TemplatePicker onPick={onPickTemplate} />
+        <Field data-invalid={errors.name ? true : undefined}>
+          <FieldLabel htmlFor="create-agent-name">名字</FieldLabel>
+          <Input
+            aria-invalid={errors.name ? true : undefined}
+            id="create-agent-name"
+            onChange={(event) => set("name", event.target.value)}
+            placeholder="报销专员"
+            value={values.name}
+          />
+          {errors.name ? (
+            <FieldError errors={[{ message: errors.name }]} />
+          ) : null}
+        </Field>
+        <FieldSet>
+          <FieldLegend variant="label">谁能看到它</FieldLegend>
+          <QuestionnaireChoices>
+            {VISIBILITY_OPTIONS.map((option) => (
+              <QuestionnaireChoice
+                checked={values.visibility === option.value}
+                key={option.value}
+                onChange={() => set("visibility", option.value)}
+                value={option.value}
+              >
+                <span className="font-medium">{option.title}</span>
+                <QuestionnaireChoiceDescription>
+                  {option.description}
+                </QuestionnaireChoiceDescription>
+              </QuestionnaireChoice>
+            ))}
+          </QuestionnaireChoices>
+        </FieldSet>
         {values.avatarSeed ? (
           <Field>
             <FieldTitle>头像</FieldTitle>
@@ -528,19 +624,34 @@ function IdentityStep({
             </div>
           </Field>
         ) : null}
-        <Field data-invalid={errors.name ? true : undefined}>
-          <FieldLabel htmlFor="create-agent-name">名字</FieldLabel>
-          <Input
-            aria-invalid={errors.name ? true : undefined}
-            id="create-agent-name"
-            onChange={(event) => set("name", event.target.value)}
-            placeholder="报销专员"
-            value={values.name}
-          />
-          {errors.name ? (
-            <FieldError errors={[{ message: errors.name }]} />
-          ) : null}
-        </Field>
+      </FieldGroup>
+    </StepItem>
+  );
+}
+
+function RoleStep({
+  values,
+  errors,
+  set,
+  onPickTemplate,
+}: {
+  values: AgentFormValues;
+  errors: Partial<Record<IdentityField, string>>;
+  /** 从模板开始 (ROLE1): prefill from one of the person's templates or an official one. */
+  onPickTemplate: (template: AnyRoleTemplate | null) => void;
+  set: <K extends keyof AgentFormValues>(
+    key: K,
+    value: AgentFormValues[K],
+  ) => void;
+}) {
+  return (
+    <StepItem name="role">
+      <QuestionnaireTitle>它负责什么？</QuestionnaireTitle>
+      <QuestionnaireDescription>
+        选一个模板，角色会先填好，你可以再改。这里写的角色，在它参与的每个对话里都生效。
+      </QuestionnaireDescription>
+      <FieldGroup>
+        <TemplatePicker onPick={onPickTemplate} />
         <Field data-invalid={errors.title ? true : undefined}>
           <FieldLabel htmlFor="create-agent-title">头衔</FieldLabel>
           <Input
@@ -569,38 +680,6 @@ function IdentityStep({
           ) : null}
         </Field>
       </FieldGroup>
-    </StepItem>
-  );
-}
-
-function VisibilityStep({
-  values,
-  set,
-}: {
-  values: AgentFormValues;
-  set: <K extends keyof AgentFormValues>(
-    key: K,
-    value: AgentFormValues[K],
-  ) => void;
-}) {
-  return (
-    <StepItem name="visibility">
-      <QuestionnaireTitle>谁能看到它？</QuestionnaireTitle>
-      <QuestionnaireChoices>
-        {VISIBILITY_OPTIONS.map((option) => (
-          <QuestionnaireChoice
-            checked={values.visibility === option.value}
-            key={option.value}
-            onChange={() => set("visibility", option.value)}
-            value={option.value}
-          >
-            <span className="font-medium">{option.title}</span>
-            <QuestionnaireChoiceDescription>
-              {option.description}
-            </QuestionnaireChoiceDescription>
-          </QuestionnaireChoice>
-        ))}
-      </QuestionnaireChoices>
     </StepItem>
   );
 }
@@ -637,7 +716,7 @@ function KindStep({
 }) {
   return (
     <StepItem name="kind">
-      <QuestionnaireTitle>它在哪里运行？</QuestionnaireTitle>
+      <QuestionnaireTitle>它在哪里工作？</QuestionnaireTitle>
       <QuestionnaireChoices>
         {KIND_OPTIONS.map((option) => {
           /*
@@ -657,7 +736,7 @@ function KindStep({
               <span className="font-medium">{option.title}</span>
               <QuestionnaireChoiceDescription>
                 {unavailable
-                  ? "这里用不了：这个部署没有自带的员工可供运行。"
+                  ? "现在还用不了：云端工作区还没设置好。"
                   : option.description}
               </QuestionnaireChoiceDescription>
             </QuestionnaireChoice>
@@ -666,13 +745,13 @@ function KindStep({
       </QuestionnaireChoices>
       {showKindError ? (
         <p className="text-sm text-destructive" role="alert">
-          选择这位员工在哪里运行。
+          选一个它工作的地方。
         </p>
       ) : null}
       {kind === "managed" ? (
         <FieldGroup>
           <Field data-invalid={endpointError ? true : undefined}>
-            <FieldLabel htmlFor="create-agent-endpoint">员工端点</FieldLabel>
+            <FieldLabel htmlFor="create-agent-endpoint">员工地址</FieldLabel>
             <div className="flex gap-2">
               <Input
                 aria-invalid={endpointError ? true : undefined}
@@ -741,5 +820,133 @@ function KindStep({
         </div>
       ) : null}
     </StepItem>
+  );
+}
+
+/**
+ * 建好以后（§5.7.2）：表单里没有模型，产品规则是建好后再选，所以主按钮「选模型并开始对话」去员工设置
+ * （`/bots/$agentId/setup`，模型在那一页）。下面分两行：「已选模型」只说这位员工自己绑的模型，没绑写「还没选」；
+ * 「运行检查」读 readiness（与运行入口同一判定），词和下一步照 `modelStatusLine` 原样写，读失败写「读不到」。
+ *
+ * 主按钮用 `replace`：员工页是从 `/bots?new=true` 打开向导的，从员工设置按返回应回到员工列表，不是回到一个
+ * 空的向导。
+ */
+function CreatedPane({
+  agent,
+  onDone,
+}: {
+  agent: AgentProfile;
+  onDone: () => void;
+}) {
+  const audience = useSettingsAudience();
+  const readiness = useQuery(agentReadinessQueryOptions(agent.id));
+  const r = readiness.data;
+  const primary = useRef<HTMLAnchorElement>(null);
+  // 点「创建员工」的那个按钮已经不在了，焦点交给主按钮。
+  useEffect(() => primary.current?.focus(), []);
+
+  const remote = Boolean(agent.endpoint) && !agent.builtIn;
+  const chosen =
+    agent.modelRef || agent.platformModelRef
+      ? (r?.model ?? (readiness.error ? "读不到" : ""))
+      : remote
+        ? MODEL_SOURCE_LABEL.remote
+        : "还没选";
+
+  let line: StatusLine | null = null;
+  if (r && !readiness.error) {
+    line = modelStatusLine(r, {
+      isAdmin: audience.isAdmin,
+      edition: audience.edition,
+      modelLabel: r.model ?? "部署默认模型",
+      sourceLabel: sourceLabel(r.source, r.deploymentDefault),
+    });
+  }
+  // 「测试」「再测一次」要重测员工绑的模型库条目；刚建好的员工没绑，不画点不动的一步。
+  const next = line?.next && !line.next.action ? line.next : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <AbstractAvatar
+          name={`${agent.name}的头像`}
+          seed={agent.avatarSeed ?? agent.id}
+          size={40}
+        />
+        <div className="min-w-0">
+          <h2 className="font-heading text-base leading-snug font-medium text-pretty break-words">
+            {agent.name}建好了
+          </h2>
+          <p className="text-muted-foreground text-sm text-pretty">
+            给它选好模型，就能开始对话。
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Item size="sm" variant="muted">
+          <ItemContent className="min-w-0">
+            <ItemTitle>已选模型</ItemTitle>
+            <ItemDescription className="line-clamp-none">
+              {chosen}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
+        <Item size="sm" variant="muted">
+          <ItemContent className="min-w-0">
+            <ItemTitle>运行检查</ItemTitle>
+            <ItemDescription className="line-clamp-none">
+              {readiness.error ? (
+                <>
+                  <span className="block">读不到</span>
+                  {readiness.error.message ? (
+                    <span className="block">{readiness.error.message}</span>
+                  ) : null}
+                </>
+              ) : line ? (
+                <>
+                  <span className="block">
+                    {line.text}
+                    {next ? (
+                      <>
+                        {" · "}
+                        {next.to ? (
+                          <Link
+                            {...next.to}
+                            className="text-foreground underline underline-offset-2"
+                          >
+                            {next.label}
+                          </Link>
+                        ) : (
+                          next.label
+                        )}
+                      </>
+                    ) : null}
+                  </span>
+                  {line.detail ? (
+                    <span className="block">{line.detail}</span>
+                  ) : null}
+                </>
+              ) : (
+                "正在检查…"
+              )}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
+      </div>
+      <div className="mt-2 flex justify-between gap-2">
+        <Button onClick={onDone} type="button" variant="outline">
+          完成
+        </Button>
+        <Link
+          className={buttonVariants()}
+          params={{ agentId: agent.id }}
+          ref={primary}
+          replace
+          to="/bots/$agentId/setup"
+        >
+          选模型并开始对话
+        </Link>
+      </div>
+    </div>
   );
 }
