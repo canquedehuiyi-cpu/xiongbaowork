@@ -4,8 +4,11 @@ import {
   IconChevronDown,
   IconCpu,
   IconCube,
+  IconLock,
 } from "@tabler/icons-react";
-import { useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type ComponentProps, useMemo, useRef, useState } from "react";
 import { HarnessMark } from "@/components/agents/harness-mark";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +26,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { AgentProfile } from "@/lib/agents/queries";
+import {
+  type AgentReadiness,
+  agentReadinessQueryOptions,
+} from "@/lib/agents/readiness";
 import { markFor } from "@/lib/marks";
 import {
   effortLabel,
@@ -33,6 +41,7 @@ import {
 } from "@/lib/models/effort";
 import type { ModelCatalogue, ModelOption } from "@/lib/models/queries";
 import { cn } from "@/lib/utils";
+import { saveReturnPoint } from "./draft";
 
 /** One row of the popup: a model, or a thinking effort for the model in use. */
 type Choice =
@@ -356,5 +365,120 @@ function Picker({
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
+  );
+}
+
+/**
+ * 员工绑定的模型：绑了模型库条目（或平台体验模型）时，服务器照用绑定的，不看这次对话选的（`server/src/copilot.ts`
+ * 的 `bindingFor`）。读 readiness：来源是这两种、模型名读得到时就是绑定的那一个；其余为 null，照旧让人选。
+ */
+export function boundModelOf(
+  readiness: AgentReadiness | undefined,
+): string | null {
+  if (readiness?.kind !== "built_in" || !readiness.model) return null;
+  return readiness.source === "model_library" ||
+    readiness.source === "platform_pool"
+    ? readiness.model
+    : null;
+}
+
+/**
+ * 发送区的模型：员工绑定了模型时只读显示模型名，改要去员工设置（能管这位员工的人点它就去）；没绑定时是
+ * {@link ModelPicker}。员工资料里写着绑了（`modelRef` / `platformModelRef`）才读 readiness 确认绑定还有效、拿模型名；
+ * 读的时候什么都不画，免得先画一个选了也不算数的选择器。读不到就照旧让人选。
+ */
+export function ComposerModel({
+  agent,
+  channelId,
+  ...picker
+}: {
+  /** 收件员工；没有（群组、还没选人）就只是选择器。 */
+  agent: Pick<
+    AgentProfile,
+    "id" | "canManage" | "modelRef" | "platformModelRef"
+  > | null;
+  /** 点去员工设置之前记返回点，回来时草稿还在。 */
+  channelId?: string;
+} & ComponentProps<typeof ModelPicker>) {
+  const bindsModel = Boolean(agent?.modelRef || agent?.platformModelRef);
+  const readiness = useQuery({
+    ...agentReadinessQueryOptions(agent?.id ?? ""),
+    enabled: agent !== null && bindsModel,
+  });
+  if (agent && bindsModel && readiness.isLoading) return null;
+  const bound = agent && bindsModel ? boundModelOf(readiness.data) : null;
+  if (agent && bound)
+    return (
+      <BoundModel
+        agentId={agent.id}
+        canManage={agent.canManage}
+        model={bound}
+        {...(channelId ? { channelId } : {})}
+        {...(picker.className ? { className: picker.className } : {})}
+      />
+    );
+  return <ModelPicker {...picker} />;
+}
+
+const BOUND_HINT = "这位员工在员工设置里绑定了模型，在这里不能改。";
+
+function BoundModel({
+  agentId,
+  canManage,
+  model,
+  channelId,
+  className,
+}: {
+  agentId: string;
+  canManage: boolean;
+  model: string;
+  channelId?: string;
+  className?: string;
+}) {
+  const inner = (
+    <>
+      <IconCpu aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 truncate">{model}</span>
+      <IconLock aria-hidden className="size-3 shrink-0" />
+    </>
+  );
+  const classes = cn(
+    "inline-flex h-8 min-w-0 max-w-48 items-center sm:max-w-72 gap-1 rounded-md px-2 text-muted-foreground text-xs",
+    className,
+  );
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          canManage ? (
+            <Link
+              aria-label={`模型：${model}。${BOUND_HINT}去员工设置改`}
+              className={cn(
+                classes,
+                "hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              )}
+              data-slot="composer-model-bound"
+              onClick={() => {
+                if (channelId) saveReturnPoint(channelId);
+              }}
+              params={{ agentId }}
+              to="/bots/$agentId/setup"
+            >
+              {inner}
+            </Link>
+          ) : (
+            <span className={classes} data-slot="composer-model-bound">
+              <span className="sr-only">{`模型：${model}。${BOUND_HINT}`}</span>
+              <span aria-hidden className="contents">
+                {inner}
+              </span>
+            </span>
+          )
+        }
+      />
+      <TooltipContent side="top">
+        {canManage ? `${BOUND_HINT}点一下去员工设置改。` : BOUND_HINT}
+      </TooltipContent>
+    </Tooltip>
   );
 }

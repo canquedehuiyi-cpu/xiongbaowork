@@ -33,7 +33,8 @@ import {
   toGroupOptions,
   withGroupMembers,
 } from "@/components/channels/composer";
-import { ModelPicker } from "@/components/channels/composer/model-picker";
+import { ComposerModel } from "@/components/channels/composer/model-picker";
+import { ComposerStatusLine } from "@/components/channels/composer/status-line";
 import {
   ConversationIntro,
   ConversationIntroBar,
@@ -1946,15 +1947,26 @@ export function ChannelChat({
             // The `/` menu exposes only skills granted to this Bot.
             commands={skillCommands}
             modelPicker={
-              <ModelPicker
+              /*
+               * 员工绑定了模型时只读显示绑定的那个（服务器照用绑定的，不看这里选的），没绑定时照旧让人选。
+               */
+              <ComposerModel
+                agent={botProfile ?? null}
                 catalogue={
                   botProfile?.runsOnXiongBaoModel ? models.data : undefined
                 }
+                channelId={channel.id}
                 disabled={!channel.active}
                 onChange={runModel.choose}
                 saving={runModel.saving}
                 value={runModel.value}
               />
+            }
+            // 输入框上方一行：发给谁、在哪儿执行、相关能力能不能用（§5.7.3）。删掉的员工的对话不画。
+            statusLine={
+              botProfile && channel.active ? (
+                <ComposerStatusLine agent={botProfile} channelId={channel.id} />
+              ) : undefined
             }
             // Readiness is handled by `say`; deletion is the only disabled-chat state.
             disabled={!channel.active}

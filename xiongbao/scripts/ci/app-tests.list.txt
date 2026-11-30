@@ -228,6 +228,7 @@ tests/composer-queue-attachments.test.tsx
 tests/composer-rejected-files-gap.test.tsx
 tests/composer-rejected-files.test.tsx
 tests/composer-send-failure.test.tsx
+tests/composer-status-line.test.tsx
 tests/composer-unnamed-mime.test.tsx
 tests/composer-upload-group.test.tsx
 tests/composing-enter.test.tsx

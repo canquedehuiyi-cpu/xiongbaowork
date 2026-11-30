@@ -1,0 +1,585 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  spyOn,
+  test,
+} from "bun:test";
+import * as ReactCoreV2 from "@copilotkit/react-core/v2";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { Composer } from "@/components/channels/composer/composer";
+import {
+  clearStashedDraft,
+  takeReturnPoint,
+} from "@/components/channels/composer/draft";
+import {
+  boundModelOf,
+  ComposerModel,
+} from "@/components/channels/composer/model-picker";
+import { ReturnToConversation } from "@/components/channels/composer/return-to-conversation";
+import {
+  ComposerStatusLine,
+  executionPlaceOf,
+} from "@/components/channels/composer/status-line";
+import type { AgentProfile } from "@/lib/agents/queries";
+import {
+  type AgentReadiness,
+  agentReadinessQueryOptions,
+} from "@/lib/agents/readiness";
+import { type AppAccess, botAppsQueryOptions } from "@/lib/app-access/queries";
+import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import type { ModelCatalogue } from "@/lib/models/queries";
+import {
+  connectionsQueryOptions,
+  type PluginServer,
+  pluginsPageQueryOptions,
+} from "@/lib/plugins/queries";
+import { settleReactWork } from "./settle-react-work";
+
+/*
+ * 发送区状态行（settings consolidation §5.7.3、§16.2）：输入框上方写发给谁、在哪儿执行（只读，后面跟「去员工
+ * 设置改」）、相关能力的状态点；点「去连接」离开时草稿和附件存下，连接页顶部给「回到原来的对话」；正在运行时
+ * 发送按钮旁写「本轮完成后发送」；员工绑定了模型时发送区只读显示绑定的模型。
+ *
+ * 数据都预先放进 QueryClient（`staleTime: Infinity`），fetch 换成一律 404，什么都不真的请求。
+ */
+
+let registeredHere = false;
+const realFetch = globalThis.fetch;
+const realUseAttachments = ReactCoreV2.useAttachments;
+const useAttachmentsSpy = spyOn(ReactCoreV2, "useAttachments");
+/** 下一次挂载的输入框上先放着的附件（模拟已经传好的一份文件）；空就是钩子原样。 */
+let preloaded: ReactCoreV2.Attachment[] = [];
+const mergedFor = new WeakMap<object, ReactCoreV2.Attachment[]>();
+
+beforeAll(() => {
+  if (!("document" in globalThis)) {
+    GlobalRegistrator.register({ url: "http://localhost/" });
+    registeredHere = true;
+  }
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ error: "not found" }), {
+      status: 404,
+      headers: { "content-type": "application/json" },
+    })) as unknown as typeof fetch;
+  useAttachmentsSpy.mockImplementation(
+    (config: Parameters<typeof realUseAttachments>[0]) => {
+      const hook = realUseAttachments(config);
+      if (preloaded.length === 0) return hook;
+      // 同一份钩子附件拼出同一个数组，输入框里按附件算的 memo 不会每次都重算。
+      let merged = mergedFor.get(hook.attachments);
+      if (!merged) {
+        merged = [...preloaded, ...hook.attachments];
+        mergedFor.set(hook.attachments, merged);
+      }
+      return { ...hook, attachments: merged };
+    },
+  );
+});
+const clients = new Set<QueryClient>();
+afterEach(() => {
+  cleanup();
+  for (const client of clients) client.clear();
+  clients.clear();
+  preloaded = [];
+  takeReturnPoint();
+  clearStashedDraft("c1");
+});
+afterAll(async () => {
+  useAttachmentsSpy.mockRestore();
+  globalThis.fetch = realFetch;
+  await settleReactWork();
+  if (registeredHere) GlobalRegistrator.unregister();
+});
+
+const agent = (overrides: Partial<AgentProfile> = {}): AgentProfile =>
+  ({
+    id: "a1",
+    name: "测试员工",
+    title: "",
+    roleDescription: "",
+    avatarSeed: "a1",
+    visibility: "private",
+    endpoint: null,
+    builtIn: true,
+    hasAuth: false,
+    modelRef: null,
+    persona: null,
+    hasCallbackToken: false,
+    hidden: false,
+    pinned: false,
+    systemOwned: false,
+    canManage: true,
+    mine: true,
+    isolated: false,
+    isolationActive: false,
+    isolationOffReason: null,
+    ...overrides,
+  }) as AgentProfile;
+
+const readiness = (
+  overrides: Partial<AgentReadiness> = {},
+): AgentReadiness => ({
+  agentId: "a1",
+  kind: "built_in",
+  model: "deepseek/deepseek-chat",
+  source: "conversation",
+  deploymentDefault: "deepseek/deepseek-chat",
+  lastTest: null,
+  verdict: "ready",
+  reason: null,
+  ...overrides,
+});
+
+const app = (overrides: Partial<AppAccess> = {}): AppAccess => ({
+  key: "team:baidu",
+  displayName: "百度网盘",
+  logo: null,
+  provider: "catalogue",
+  account: "personal",
+  connect: "oauth",
+  authScheme: null,
+  accountMode: "personal",
+  state: "ready",
+  unavailable: null,
+  accountHolder: "you",
+  asksFirst: false,
+  granted: true,
+  ownerGrants: "any",
+  givenByOwner: false,
+  needsConnect: false,
+  connectedAt: null,
+  requestKind: null,
+  request: null,
+  ...overrides,
+});
+
+const baiduServer = {
+  id: "team:baidu",
+  title: "百度网盘",
+  tools: [
+    {
+      name: "list_files",
+      ref: "baidu/list_files",
+      effect: "read",
+      grantedTo: ["a1"],
+    },
+  ],
+} as unknown as PluginServer;
+
+/** 一份放好了数据的 QueryClient：成员、团队版，员工的 readiness 和应用。 */
+function seededClient(input: {
+  readiness?: AgentReadiness;
+  apps?: AppAccess[];
+  connected?: string[];
+}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  clients.add(client);
+  client.setQueryData(currentUserQueryOptions().queryKey, {
+    id: "u1",
+    role: "member",
+  } as never);
+  client.setQueryData(deploymentCapabilitiesQueryOptions().queryKey, {
+    generativeUi: false,
+    selfHostBanner: false,
+    localEvaluation: false,
+    edition: "team",
+  });
+  client.setQueryData(
+    agentReadinessQueryOptions("a1").queryKey,
+    input.readiness ?? readiness(),
+  );
+  client.setQueryData(botAppsQueryOptions("a1").queryKey, input.apps ?? []);
+  client.setQueryData(connectionsQueryOptions().queryKey, {
+    connections: (input.connected ?? []).map((serverId) => ({ serverId })),
+    redirectUri: null,
+  } as never);
+  client.setQueryData(pluginsPageQueryOptions().queryKey, {
+    catalogue: [],
+    servers: [baiduServer],
+    skills: [],
+    botsMayCallBack: true,
+  } as never);
+  return client;
+}
+
+/**
+ * 一个小路由：对话页画输入框（带状态行），连接页、员工设置页、技能与应用页各画一个能认出来的标记，连接页
+ * 顶部再画「回到原来的对话」。
+ */
+function drawRoutes(client: QueryClient, conversation: () => ReactNode) {
+  const root = createRootRoute();
+  const page = (path: string, component: () => ReactNode) =>
+    createRoute({ getParentRoute: () => root, path, component } as never);
+  const router = createRouter({
+    context: {},
+    history: createMemoryHistory({ initialEntries: ["/channel/c1"] }),
+    routeTree: root.addChildren([
+      page("/channel/$channelId", conversation),
+      page("/settings/connections/apps", () => (
+        <div data-testid="apps-page">
+          <ReturnToConversation />
+        </div>
+      )),
+      page("/bots/$agentId/setup", () => <div data-testid="setup-page" />),
+      page("/bots/$agentId/access", () => <div data-testid="access-page" />),
+    ]),
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return { router, view };
+}
+
+function statusOnly(client: QueryClient, profile = agent()) {
+  return drawRoutes(client, () => (
+    <ComposerStatusLine agent={profile} channelId="c1" />
+  ));
+}
+
+describe("发送区状态行", () => {
+  test("状态行写收件员工、执行环境（只读）和「去员工设置改」链接", async () => {
+    const { view } = statusOnly(seededClient({}));
+    const line = await view.findByText("员工云端工作区");
+    const status = line.closest("[data-slot=composer-status]") as HTMLElement;
+    expect(status.textContent).toContain("发给测试员工");
+    // 只读：执行环境是一段字，不是能改的控件。
+    expect(line.tagName).toBe("SPAN");
+    expect(within(status).queryByRole("combobox")).toBeNull();
+    const change = within(status).getByRole("link", { name: "去员工设置改" });
+    expect(change.getAttribute("href")).toBe("/bots/a1/setup");
+  });
+
+  test("不能管这位员工的人看不到「去员工设置改」", async () => {
+    const { view } = statusOnly(seededClient({}), agent({ canManage: false }));
+    await view.findByText("员工云端工作区");
+    expect(view.queryByRole("link", { name: "去员工设置改" })).toBeNull();
+  });
+
+  test("执行环境按员工在哪儿跑写三种说法", () => {
+    expect(executionPlaceOf({ builtIn: true })).toBe("员工云端工作区");
+    expect(executionPlaceOf({ builtIn: false })).toBe("仅对话");
+    expect(
+      executionPlaceOf({
+        builtIn: false,
+        external: {
+          harness: "claude-code",
+          deviceId: "d1",
+          workdirRef: "fld_1",
+          rules: {} as never,
+        },
+      }),
+    ).toBe("已配对电脑");
+    expect(
+      executionPlaceOf({
+        builtIn: false,
+        external: {
+          harness: "claude-code",
+          deviceId: "d1",
+          workdirRef: "fld_1",
+          rules: {} as never,
+          runtime: "cloud",
+        },
+      }),
+    ).toBe("员工云端工作区");
+  });
+
+  test("相关应用未授予时，状态点写「<员工名>还不能用<应用>」", async () => {
+    const { view } = statusOnly(
+      seededClient({ apps: [app({ state: "not_granted", granted: false })] }),
+    );
+    const dot = await view.findByRole("button", {
+      name: "百度网盘：测试员工还不能用百度网盘",
+    });
+    expect(dot.getAttribute("data-tone")).toBe("warn");
+    // 选中才展开。
+    expect(view.queryByText("测试员工还不能用百度网盘")).toBeNull();
+    fireEvent.click(dot);
+    expect(dot.getAttribute("aria-expanded")).toBe("true");
+    const detail = view.container.querySelector(
+      "[data-slot=composer-status-detail]",
+    ) as HTMLElement;
+    expect(detail.textContent).toContain("测试员工还不能用百度网盘");
+    expect(detail.textContent).toContain(
+      "数据范围：用你的账号，只能看到你能看到的内容。",
+    );
+    // 成员申请授权：去员工的「技能与应用」页，那里有申请的按钮。
+    const ask = within(detail).getByRole("link", { name: "申请管理员授权" });
+    expect(ask.getAttribute("href")).toBe("/bots/a1/access");
+  });
+
+  test("卡住的能力排在前面，能用的展开写权限", async () => {
+    const { view } = statusOnly(
+      seededClient({
+        readiness: readiness({
+          source: "model_library",
+          lastTest: {
+            at: "2026-11-30T00:00:00Z",
+            ok: false,
+            status: 503,
+            reason: null,
+          },
+          verdict: "blocked",
+          reason: "provider_unavailable",
+        }),
+        apps: [app()],
+      }),
+    );
+    await view.findByRole("button", { name: /^百度网盘：/ });
+    const dots = [
+      ...view.container.querySelectorAll("[data-capability]"),
+    ] as HTMLElement[];
+    expect(dots.map((dot) => dot.getAttribute("data-capability"))).toEqual([
+      "model",
+      "app:team:baidu",
+    ]);
+    expect(dots[0]?.getAttribute("data-tone")).toBe("blocked");
+    fireEvent.click(dots[1] as HTMLElement);
+    const detail = view.container.querySelector(
+      "[data-slot=composer-status-detail]",
+    ) as HTMLElement;
+    expect(detail.textContent).toContain("可以读取百度网盘");
+    expect(detail.textContent).toContain("权限：只能读取，不会改动内容。");
+  });
+
+  test("点「去连接」后，连接页顶部有「回到原来的对话」，回来后草稿和附件都在", async () => {
+    preloaded = [
+      {
+        id: "att-1",
+        type: "document",
+        filename: "季度报表.xlsx",
+        size: 1024,
+        status: "ready",
+        source: { type: "url", value: "/api/attachments/row-1/content" },
+        metadata: { attachmentId: "row-1" },
+      } as ReactCoreV2.Attachment,
+    ];
+    const client = seededClient({
+      apps: [app({ state: "not_connected", granted: true })],
+    });
+    const { router, view } = drawRoutes(client, () => (
+      <Composer
+        channelId="c1"
+        compact
+        initialValue="帮我整理网盘里的报表"
+        onSubmit={() => undefined}
+        statusLine={<ComposerStatusLine agent={agent()} channelId="c1" />}
+      />
+    ));
+    await view.findByText("季度报表.xlsx");
+    fireEvent.click(
+      await view.findByRole("button", { name: "百度网盘：百度网盘尚未连接" }),
+    );
+    const connect = view.getByRole("link", { name: "去连接" });
+    expect(connect.getAttribute("href")).toBe("/settings/connections/apps");
+    // 离开以后，这次挂载的上传钩子不再带着那份附件：回来能看到它，只能是存下的草稿带回来的。
+    preloaded = [];
+    await act(async () => {
+      fireEvent.click(connect);
+    });
+    await view.findByTestId("apps-page");
+    const back = (await view.findByText("回到原来的对话")).closest(
+      "a",
+    ) as HTMLAnchorElement;
+    expect(back.getAttribute("href")).toBe("/channel/c1");
+
+    await act(async () => {
+      fireEvent.click(back);
+    });
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/channel/c1"),
+    );
+    const editor = (await waitFor(() => {
+      const found = view.container.querySelector("[contenteditable]");
+      if (!found) throw new Error("no editor yet");
+      return found;
+    })) as HTMLElement;
+    expect(editor.textContent).toContain("帮我整理网盘里的报表");
+    expect(await view.findByText("季度报表.xlsx")).toBeTruthy();
+    // 回来了，返回点和存下的草稿都清掉。
+    expect(takeReturnPoint()).toBeNull();
+  });
+
+  test("390 宽时状态行折行，不出横向滚动", async () => {
+    // happy-dom 不排版，这里查的是折行靠的那几样：一行可折、每段可缩、名字可断。真实宽度见截图。
+    const { view } = statusOnly(
+      seededClient({ apps: [app({ state: "not_granted", granted: false })] }),
+      agent({ name: "一位名字很长很长很长很长很长很长的测试员工" }),
+    );
+    const place = await view.findByText("员工云端工作区");
+    const row = place.parentElement as HTMLElement;
+    expect(row.className).toContain("flex-wrap");
+    expect(row.className).toContain("min-w-0");
+    const status = row.closest("[data-slot=composer-status]") as HTMLElement;
+    expect(status.className).toContain("min-w-0");
+    const name = within(row).getByText(
+      "一位名字很长很长很长很长很长很长的测试员工",
+    ).parentElement as HTMLElement;
+    expect(name.className).toContain("break-words");
+    for (const dot of row.querySelectorAll("[data-capability]"))
+      expect((dot as HTMLElement).className).toContain("max-w-full");
+  });
+});
+
+describe("运行中发送", () => {
+  test("运行中发送按钮旁写「本轮完成后发送」，不画「补充本轮」", async () => {
+    const view = render(
+      <Composer
+        compact
+        initialValue="再补一句"
+        onQueue={() => undefined}
+        onSubmit={() => undefined}
+        pending
+      />,
+    );
+    expect(view.getByText("本轮完成后发送")).toBeTruthy();
+    expect(view.getByLabelText("排队发送")).toBeTruthy();
+    expect(view.queryByText("补充本轮")).toBeNull();
+  });
+
+  test("没在运行时不写", () => {
+    const view = render(
+      <Composer
+        compact
+        initialValue="你好"
+        onQueue={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+    expect(view.queryByText("本轮完成后发送")).toBeNull();
+  });
+});
+
+describe("发送区的模型", () => {
+  const catalogue: ModelCatalogue = {
+    provider: "openai",
+    source: "deployment" as never,
+    exposure: "all" as never,
+    default: "m1",
+    models: [{ id: "m1", label: "Model One" }],
+    choosable: true,
+  };
+
+  function drawModel(
+    client: QueryClient,
+    profile = agent({ modelRef: "model-1" }),
+  ) {
+    return drawRoutes(client, () => (
+      <ComposerModel
+        agent={profile}
+        catalogue={catalogue}
+        channelId="c1"
+        onChange={() => undefined}
+        value={{ model: "m1", effort: null }}
+      />
+    ));
+  }
+
+  test("员工绑定了模型库里的模型时，只读显示模型名，链接去员工设置改", async () => {
+    const { view } = drawModel(
+      seededClient({
+        readiness: readiness({
+          model: "deepseek/deepseek-reasoner",
+          source: "model_library",
+          lastTest: {
+            at: "2026-11-30T00:00:00Z",
+            ok: true,
+            status: 200,
+            reason: null,
+          },
+        }),
+      }),
+    );
+    const bound = await view.findByText("deepseek/deepseek-reasoner");
+    const link = bound.closest("a") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/bots/a1/setup");
+    expect(link.getAttribute("aria-label")).toContain("在这里不能改");
+    // 没有能选的那个按钮。
+    expect(
+      view.container.querySelector("[data-slot=composer-model]"),
+    ).toBeNull();
+  });
+
+  test("不能管这位员工的人只看到模型名，没有链接", async () => {
+    const { view } = drawModel(
+      seededClient({ readiness: readiness({ source: "platform_pool" }) }),
+      agent({ canManage: false, platformModelRef: "pool-1" }),
+    );
+    const bound = await view.findByText("deepseek/deepseek-chat");
+    expect(bound.closest("a")).toBeNull();
+    expect(
+      view.container.querySelector("[data-slot=composer-model]"),
+    ).toBeNull();
+  });
+
+  test("员工资料里没绑模型时照旧是选择器，不等 readiness", async () => {
+    // readiness 即使说绑了也不看：资料里没绑，服务器照用这次对话选的。
+    const { view } = drawModel(
+      seededClient({ readiness: readiness({ source: "model_library" }) }),
+      agent(),
+    );
+    expect(
+      view.container.querySelector("[data-slot=composer-model-bound]"),
+    ).toBeNull();
+  });
+
+  test("资料里绑了但 readiness 说绑定已失效时照旧是选择器", async () => {
+    const { view } = drawModel(
+      seededClient({ readiness: readiness({ source: "deployment_default" }) }),
+    );
+    await waitFor(() =>
+      expect(
+        view.container.querySelector("[data-slot=composer-model]"),
+      ).not.toBeNull(),
+    );
+    expect(
+      view.container.querySelector("[data-slot=composer-model-bound]"),
+    ).toBeNull();
+  });
+
+  test("只有模型库和平台体验模型的绑定算数", () => {
+    expect(boundModelOf(readiness({ source: "model_library" }))).toBe(
+      "deepseek/deepseek-chat",
+    );
+    expect(boundModelOf(readiness({ source: "platform_pool" }))).toBe(
+      "deepseek/deepseek-chat",
+    );
+    expect(
+      boundModelOf(readiness({ source: "deployment_default" })),
+    ).toBeNull();
+    expect(boundModelOf(readiness({ source: "conversation" }))).toBeNull();
+    expect(
+      boundModelOf(
+        readiness({ kind: "remote", model: null, source: "remote" }),
+      ),
+    ).toBeNull();
+    expect(
+      boundModelOf(readiness({ source: "model_library", model: null })),
+    ).toBeNull();
+    expect(boundModelOf(undefined)).toBeNull();
+  });
+});
