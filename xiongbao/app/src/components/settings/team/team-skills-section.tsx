@@ -123,6 +123,9 @@ function TeamSkillsParts() {
   /*
    * `/api/plugins` 给管理员的是所有人的技能。管理员自己写的那几条在上面「我的」里已经能改能删，这里不再列：
    * 同一份数据只留一个控制（规格 15.1）。成员自己写的留在这里，管理员原有的权限（移除、按员工授予）不变。
+   *
+   * `meId` 在这里总是有值：这一节只画给团队版管理员（`SettingsSection` 的受众），受众要等 `/api/me` 答出这个人
+   * 是管理员才算读完，所以画到这里时当前用户已经在缓存里（终审 #45 核对过）。
    */
   const meId = useQuery(currentUserQueryOptions()).data?.id;
   const skills = (plugins.data?.skills ?? []).filter(

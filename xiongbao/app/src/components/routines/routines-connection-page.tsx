@@ -16,6 +16,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { APPS_BACK } from "@/lib/manage-paths";
+import { pluginsPageQueryOptions } from "@/lib/plugins/queries";
 import { routinesQueryOptions } from "@/lib/routines/queries";
 import { NewRoutineButton } from "./new-routine-button";
 
@@ -46,6 +47,17 @@ export function RoutinesConnectionPage({
 }) {
   const routines = useQuery(routinesQueryOptions());
   const summary = routinesSummary(routines.data?.routines);
+  /*
+   * 团队设置一节（`children`）读应用列表，读不到时整节不画：别的应用页上半页也读同一份列表，已经说了读不到，
+   * 这一页的上半页只读定时任务，不读它，所以读不到时得在这里说一句，否则管理员看到的就是一页少了一节、没有
+   * 任何说法（终审 #59）。只在有团队设置一节时读，读的是同一个查询，不多发请求；和那一节一样不在挂上时重试。
+   */
+  const plugins = useQuery({
+    ...pluginsPageQueryOptions(),
+    enabled: children != null,
+    retryOnMount: false,
+  });
+  const teamUnreadable = children != null && plugins.isError && !plugins.data;
   return (
     <PageShell
       action={<NewRoutineButton />}
@@ -78,6 +90,11 @@ export function RoutinesConnectionPage({
           </Item>
         </PageRows>
       </PageSection>
+      {teamUnreadable ? (
+        <p className="mt-8 text-destructive text-sm" role="alert">
+          读不到这个应用的团队设置。请刷新页面。
+        </p>
+      ) : null}
       {children}
     </PageShell>
   );

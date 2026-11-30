@@ -605,7 +605,7 @@ export function pluginsPageQueryOptions() {
     queryKey: pluginKeys.page(),
     queryFn: async (): Promise<PluginsPage> => {
       const response = await client("/api/plugins", {
-        fallback: "读不到插件。",
+        fallback: "读不到应用列表。",
       });
       return response.json();
     },

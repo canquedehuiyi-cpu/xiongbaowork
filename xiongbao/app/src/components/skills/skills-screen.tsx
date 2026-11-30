@@ -313,10 +313,15 @@ function SkillGroup({
   rows: { key: string; row: ReactNode }[];
   title: string;
 }) {
+  /*
+   * 一组技能是一个有名字的区域，读屏按组名读出（终审 #47：换成 PageRows 时丢了原来列表上的 aria-label）。名字
+   * 只取组名那几个字，不带后面的条数。
+   */
+  const titleId = React.useId();
   return (
-    <div className="mt-5 flex flex-col gap-2">
+    <section aria-labelledby={titleId} className="mt-5 flex flex-col gap-2">
       <h3 className="font-medium text-[13px]">
-        {title}
+        <span id={titleId}>{title}</span>
         <span className="ml-1.5 text-muted-foreground tabular-nums">
           {rows.length}
         </span>
@@ -333,6 +338,6 @@ function SkillGroup({
       ) : (
         <p className="text-[13px] text-muted-foreground">{empty}</p>
       )}
-    </div>
+    </section>
   );
 }
