@@ -157,4 +157,4 @@ if refusal="$(render --values "$bundled" --set config.extraEnv=null 2>&1)"; then
 fi
 [[ "$refusal" == *"XIONGBAO_RLS_ENFORCE"* ]] ||
   fail "The bundled superuser was refused, but the refusal does not name XIONGBAO_RLS_ENFORCE: $refusal"
-echo "ok: the bundled superuser needs the RLS mode named, by its new or its old name"
+echo "ok: the bundled superuser needs the RLS mode named"

@@ -4,7 +4,7 @@
  */
 
 /** How a browser was connected: `web`, `desktop`, XiongBao's own browser (the third value), or a Bot's browser for
- * one recording (`bot-browser`). Rows stored before v0.2.16 spell the third value with the product's earlier name;
+ * one recording (`bot-browser`). Rows stored before v0.2.16 spell the third value with a legacy value;
  * nothing reads them, and the tables go in a later phase. */
 export type RecorderConnectVia =
   | "web"

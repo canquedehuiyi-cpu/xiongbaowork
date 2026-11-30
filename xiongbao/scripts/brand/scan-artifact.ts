@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /*
- * Scan one delivered artifact for old names (spec 5.1-C).
+ * Scan one delivered artifact for protected words (spec 5.1-C).
  *
  *   bun scripts/brand/scan-artifact.ts --kind <web|extension|runner|image-files|image-config|deb>
  *     --input <path> --allowlist <json> [--summary <md file>]

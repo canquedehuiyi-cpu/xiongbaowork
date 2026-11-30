@@ -14,7 +14,7 @@ import { splitSqlStatements } from "./sql-statements";
  *     `SELECT pg_catalog.set_config('search_path', '', false)`. They configure the session restoring
  *     the dump, not the database.
  *  4. `ALTER … OWNER TO <role>`: who owns the objects is whoever ran the migrations, and that role's
- *     name differs between environments (renamed on a production volume in v0.2.16, an operator's own
+ *     name differs between environments (changed on a production volume by v0.2.16's migration, an operator's own
  *     owner role, CI's superuser).
  *  5. The role after `ALTER DEFAULT PRIVILEGES FOR ROLE`, for the same reason: default privileges belong
  *     to the role that runs the migrations. What they grant, on what, to whom, stays.

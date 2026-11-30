@@ -1267,7 +1267,7 @@ test("release notes name macOS 13+ as the floor", () => {
   expect(text).not.toContain("macOS 11+");
 });
 
-// Task 5: the image and the deb are scanned for the old names, before anything else in the job
+// Task 5: the image and the deb are scanned for the protected words, before anything else in the job
 // can pass them through (ci.yml; the word lists live in xiongbao/app/tests/brand-artifacts).
 test("image and deb are brand-scanned", () => {
   const ci = Bun.YAML.parse(readFileSync(join(workflows, "ci.yml"), "utf8"));

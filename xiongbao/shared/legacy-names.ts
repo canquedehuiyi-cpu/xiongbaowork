@@ -25,5 +25,5 @@ export const LEGACY_NATIVE_APP_SCHEME = rot13("bcraobgzbovyr://");
 /** The suffix on older Composio auth configs this deployment created. */
 export const LEGACY_COMPOSIO_CONFIG_SUFFIX = rot13("(BcraObg)");
 
-/** An older name of the tenant package directory, which an operator's TENANT_PACKAGE_DIR may still name. */
+/** The legacy tenant package directory, which an operator's TENANT_PACKAGE_DIR may still name. */
 export const LEGACY_TENANT_PACKAGE_DIRECTORY = rot13("dbqrejnxr");

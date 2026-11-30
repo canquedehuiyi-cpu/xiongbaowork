@@ -17,11 +17,10 @@
  * that deletes the profile deletes it too. It is written 0600, the same protection the profile's
  * own Cookies database has on that volume.
  *
- * THIS FILE HAD AN EARLIER NAME, AND THAT WINDOW HAS CLOSED. Computers that ran a version before
- * the rename still hold what that name wrote. Nothing of it is read — it is data no launch of this
- * version asks for — so `restore` takes the file away on the way past
- * (`removeOlderSessionCookieFiles`), which is what the reason for the rename asked for: leaving it on
- * the volume would leave a credential-shaped file no code owns. A volume that cannot be written keeps
+ * A LEGACY FILE MAY SIT BESIDE IT. Computers that ran an older version may still hold a session-cookie
+ * file under a legacy name. Nothing of it is read — it is data no launch of this version asks for — so
+ * `restore` takes the file away on the way past (`removeOlderSessionCookieFiles`): leaving it on the
+ * volume would leave a credential-shaped file no code owns. A volume that cannot be written keeps
  * it, said through `report`, and the browser starts anyway.
  *
  * Imports Playwright's types only, so the rules here are testable without a browser installed.
@@ -38,16 +37,16 @@ export const SESSION_COOKIES_FILE = "xiongbao-session-cookies.json";
 /**
  * What the name of this file ends with, after the part that has changed over the versions. The current name
  * ends with it, and so did the earlier one (`SESSION_COOKIES_FILE` is this ending with the part this version
- * uses in front). Cleanup of the dead file matches the ending rather than spelling the earlier name: nothing
+ * uses in front). Cleanup of the dead file matches the ending rather than spelling the legacy name: nothing
  * this version ships, runs or logs has to say that name to take the file away, and a shipped word that is no
  * longer read has nowhere left to be allowed.
  */
 const COOKIE_FILE_ENDING = "-session-cookies.json";
 
 /**
- * Take away the session-cookie files of a profile whose name this version does not read: what the earlier
- * name left on a computer that has run an older version. None of it is read first — its window closed, so
- * its contents are data no launch asks for, and a value is not restored from it.
+ * Take away the session-cookie files of a profile whose name this version does not read: legacy files left
+ * on a computer that has run an older version. None of it is read first — its contents are data no launch
+ * asks for, and a value is not restored from it.
  *
  * Never throws: a Bot's browser starts whether the volume gave the file up or not. A profile directory that
  * is not there yet has nothing to take, and is not an error here. What a failure was goes to `report` as its
@@ -199,7 +198,7 @@ export function sessionCookieKeeper(
      * a site sees from this launch already carries them.
      */
     async restore(): Promise<number> {
-      // The earlier name's file goes before anything is read: its window closed, so it holds nothing
+      // The legacy file goes before anything is read: it holds nothing
       // this launch asks for, and leaving it would leave a credential-shaped file no code owns.
       removeOlderSessionCookieFiles(profileDir, botId);
       let saved: Cookie[];

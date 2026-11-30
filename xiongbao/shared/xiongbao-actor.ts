@@ -21,7 +21,7 @@ export const SYSTEM_MARKER_PREFIX = "xiongbao:";
 
 /**
  * Whether a stored actor or `granted_by` is one of XiongBao's own markers, under either prefix: the
- * rename migration (0240) rewrote the prefix before v0.2.16 in every table but the audit trail, which is
+ * v0.2.16 data-structure migration (0240) rewrote the earlier prefix in every table but the audit trail, which is
  * append-only and keeps it as written. Kept for good: the activity page reads those audit rows for as
  * long as they are kept.
  */

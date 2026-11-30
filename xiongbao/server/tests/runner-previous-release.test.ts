@@ -24,9 +24,8 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
  * tree's runner: a change on either side of the socket that an installed device would not survive
  * fails here.
  *
- * The rename to XiongBao renamed no name on this socket in either direction (the runner never carried
- * the old name; its own settings were renamed, and they stay on the computer), so the server
- * needs no second spelling and no check of which runner version it talks to. The second test keeps it
+ * No name on this socket differs between the two releases in either direction (the runner's own
+ * settings stay on the computer), so the server needs no second spelling and no check of which runner version it talks to. The second test keeps it
  * that way: a frame the server starts sending that a v0.2.15 runner does not read, or under a name it
  * does not know, fails it.
  */
@@ -192,7 +191,7 @@ test("v0.2.15 runner frames are accepted by the v0.2.16 server", async () => {
   expect(parsed(sent).filter((frame) => frame.type === "error")).toEqual([]);
 });
 
-test("server talks old names to a v0.2.15 runner", async () => {
+test("server talks to a v0.2.15 runner in the names it reads", async () => {
   const { socket, sent, channel, target } = await connectPreviousRunner(
     `${tenant}-back-office`,
   );

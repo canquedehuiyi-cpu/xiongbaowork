@@ -1,5 +1,5 @@
 # 钉住版本；升级 PostgreSQL 要显式改这里并跑全量
-# GitHub only discovers workflows here; xiongbao/.github/workflows does not execute.
+# GitHub only discovers workflows in this directory.
 name: 熊宝交付 CI
 
 on:
@@ -79,9 +79,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck:tests
 
-  # The Helm chart, rendered for real. xiongbao/.github's chart job does not
-  # run here, so nothing else renders the chart in this repository. Lint plus a few `helm template` renders,
-  # no cluster: see scripts/ci/chart-check.sh for what each check stands for.
+  # The Helm chart, rendered for real: nothing else renders the chart in this repository. Lint plus a
+  # few `helm template` renders, no cluster: see scripts/ci/chart-check.sh for what each check stands for.
   chart:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -159,12 +158,11 @@ jobs:
           # and skipped it): the head's databases are still made below, the baseline's are not.
           baseline="$(bash scripts/ci/baseline-dir.sh 2>/dev/null || true)"
           DATABASE_URL=postgres://xiongbao:ci-owner@127.0.0.1:5432/xiongbao_b_head bun run --cwd server scripts/migrate.ts
-          # The frozen baseline predates the migrations being squashed into one baseline (R4 Task 26): it
-          # migrates through the history, whose 0054 grants default privileges FOR ROLE the superuser
-          # every database was migrated by until v0.2.16 renamed it. So its database is migrated by a
-          # role of that name, read from the baseline's own 0054 (history-owner.sh), made here for it.
-          # Once the pin moves past Task 26 the script prints nothing and the baseline migrates as
-          # xiongbao like head.
+          # A frozen baseline from before the migrations were squashed into one baseline migrates through
+          # the history, whose 0054 grants default privileges FOR ROLE the superuser of that time. So its
+          # database is migrated by a role of that name, read from the baseline's own 0054
+          # (history-owner.sh), made here for it. A baseline with the squashed migrations prints nothing
+          # and migrates as xiongbao like head.
           if [ -n "$baseline" ]; then
             psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE xiongbao_b_base OWNER xiongbao'
             history_owner="$(bash scripts/ci/history-owner.sh "$baseline/server")"
@@ -658,7 +656,7 @@ jobs:
         run: |
           sh docker/tests/env-defaults.test.sh
           docker run --rm --user root --entrypoint /bin/sh -v "$PWD:/repo:ro" xiongbao:trackb /repo/docker/tests/env-defaults.test.sh
-      # The check that refuses a volume v0.2.16 never finished renaming (its in-progress record, or names
+      # The check that refuses a volume whose v0.2.16 migration never finished (its in-progress record, or names
       # other than xiongbao), in the image's own shell: as root, as migrate.sh runs it, and as the image's
       # postgres user. The upgrade of a v0.2.16 volume itself is rehearsed with v0.2.16's real image in
       # upgrade-rehearsal.yml; a new volume's first and second boot are in image-smoke.sh.
@@ -894,7 +892,7 @@ jobs:
   # the aria snapshot hides a password's value and the screenshot paints the marked fields over under
   # the neutral attribute names (L1-17, neutral-page-marks.test.ts), the private sign-in types only on
   # its own origin and is not read back (sign-in.test.ts), a field a person filled reads as filled
-  # (person-filled.test.ts), and session cookies survive a restart under the renamed file
+  # (person-filled.test.ts), and session cookies survive a restart under the current file name
   # (session-cookies.test.ts). They are asked for by name and skipped by the plain workspace run above,
   # so this job also fails on any skip: a misspelt variable would otherwise make the proof a silent pass.
   computer-browser:

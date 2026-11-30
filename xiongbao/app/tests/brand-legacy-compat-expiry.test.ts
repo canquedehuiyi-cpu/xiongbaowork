@@ -33,7 +33,7 @@ describe("judging one file", () => {
   test("an expired window is reported, with the file and line", () => {
     const source = ["const a = 1;", window("0.2.9", "0.2.11")].join("\n");
     expect(compatProblems("a.ts", source, "0.2.11")).toEqual([
-      "这个旧名到期了，删掉兼容代码和这条注释：a.ts:2（removeIn 0.2.11，当前 0.2.11）",
+      "这条兼容到期了，删掉兼容代码和这条注释：a.ts:2（removeIn 0.2.11，当前 0.2.11）",
     ]);
     expect(compatProblems("a.ts", source, "0.3.0")).toHaveLength(1);
   });

@@ -37,7 +37,7 @@ import type { InputMessage } from "./screencast";
  * The marks are written into a third-party page, which can read them, so they carry no product name
  * (L1-17). Every reader builds its selector from these constants. A mark is written and read by this
  * process within one page's life, and no page outlives the process that marked it (a Bot's browser
- * goes with it), so a mark under an earlier name is never there to be read and needs no second name.
+ * goes with it), so only marks under these names are ever there to be read.
  */
 export const SECRET_ATTRIBUTE = "data-xb-secret";
 

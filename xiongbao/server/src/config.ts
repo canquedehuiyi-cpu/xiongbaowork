@@ -667,12 +667,12 @@ function keyEncryptionKey(environment: Environment): string {
 
 /**
  * SHA-256 of the worker secrets `scripts/start.sh` falls back to on a developer's machine: today's,
- * and the one it fell back to before the rename, which is just as public and may still sit in an
+ * and the one it fell back to before v0.2.16, which is just as public and may still sit in an
  * environment somebody copied from a laptop.
  *
  * Those values are printed in this repository and its history, so a server that accepts one has a
  * door to `/internal/routines/run` anybody can open. Compared by digest, as the `PLACEHOLDER_KEY`
- * above is compared by value, only because the earlier literal spells an old name this source
+ * above is compared by value, only because the earlier literal spells a word this source
  * no longer does.
  */
 const PUBLIC_WORKER_SECRET_SHA256 = new Set([

@@ -142,8 +142,7 @@ Then, in order:
 - the services `docker-compose.yml` can build are published too, one image each, at
   `ghcr.io/<owner>/<repository>-<service>`. Those are `linux/amd64` and `linux/arm64`, built on native
   runners of each architecture and joined into one manifest list, because the machines pulling them
-  are laptops as well as servers. `.github/published-images.json` is the list, and CI fails if it
-  stops matching the Dockerfiles in the tree
+  are laptops as well as servers
 - a build provenance attestation is signed with the workflow's OIDC identity and pushed alongside
   every one of them
 - the commit is tagged and a GitHub Release is created, carrying the changelog section as its notes

@@ -644,7 +644,7 @@ postgresql:
     # so migrate as the administrative role the provider gives you (it can create roles).
     username: postgres
     # Read once, when the volume is empty: PostgreSQL creates the database under this name and never
-    # renames it. A release installed before v0.2.17 has the database under the former default, and
+    # changes it. A release installed before v0.2.17 has the database under the former default, and
     # must keep that name here on every upgrade (the chart refuses an upgrade that changes it; README,
     # Upgrades). `xiongbao` is for new installs.
     database: xiongbao

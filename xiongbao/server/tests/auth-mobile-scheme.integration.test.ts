@@ -50,7 +50,7 @@ test("a deployment that runs the native app still lets it sign in", async () => 
   expect(await sendsSessionTo(createAuth(config, database))).toBe(true);
 });
 const LEGACY_SCHEME = `${OLD_PRODUCT_LOWER}mobile://`;
-// The legacy scheme stays accepted so a build still registered under the old product's scheme can complete sign-in.
+// The legacy scheme stays accepted so a build still registered under it can complete sign-in.
 test("the legacy mobile scheme is still accepted alongside xiongbao://", async () => {
   process.env.EXPO_PROJECT_ID = "0b6c3a0e-2a5e-4a4c-9d5a-2f3b8f0c1d2e";
   const auth = createAuth(config, database);

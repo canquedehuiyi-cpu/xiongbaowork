@@ -48,7 +48,7 @@ export const Route = createFileRoute("/_authed/_app/bot")({
  * WHATEVER THIS DEPLOYMENT ACTUALLY HAS. The default used to be a hardcoded `risk-analyst`, a name
  * from a tenant package this one is not: on a clone that ships anything else, opening this screen
  * without naming a Bot took the whole page down to an unstyled error boundary, because the chat
- * throws when asked for an agent the runtime never synced. XiongBao is meant to be rebranded per tenant, so a Bot
+ * throws when asked for an agent the runtime never synced. Each tenant package names its own Bots, so a Bot
  * name written into a route is a defect in every deployment but the one it came from.
  *
  * A named Bot that this deployment does not have is answered in a sentence rather than thrown,

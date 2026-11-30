@@ -1051,7 +1051,7 @@ await startupLifecycle.run(async (startup) => {
       : await startup.step(() => deploymentNameOf(database, tenantPackage));
   const deploymentId =
     typeof deployment === "string" ? deployment : deployment.name;
-  // A renamed package keeps its former name's digest, so new thread ids keep their prefix.
+  // A package whose id changed keeps its former id's digest, so new thread ids keep their prefix.
   const threadIdentity = createThreadIdentity(
     typeof deployment === "string" ? deployment : { digest: deployment.digest },
   );

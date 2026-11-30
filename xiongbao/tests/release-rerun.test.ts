@@ -369,14 +369,21 @@ describe.skipIf(!provenanceFixturePresent)(
   },
 );
 
-describe("the release workflow", () => {
+/**
+ * The product directory's own release workflow. A copy of this tree without `.github/` under this
+ * directory publishes from the repository root's workflows, which do not run this script, so the
+ * case is skipped there rather than failing on a file that is not part of that copy.
+ */
+const PUBLISH_RELEASE = join(
+  import.meta.dir,
+  "../.github/workflows/publish-release.yml",
+);
+
+describe.skipIf(!existsSync(PUBLISH_RELEASE))("the release workflow", () => {
   const steps = (
-    Bun.YAML.parse(
-      readFileSync(
-        join(import.meta.dir, "../.github/workflows/publish-release.yml"),
-        "utf8",
-      ),
-    ) as {
+    (existsSync(PUBLISH_RELEASE)
+      ? Bun.YAML.parse(readFileSync(PUBLISH_RELEASE, "utf8"))
+      : { jobs: { "github-release": { steps: [] } } }) as {
       jobs: Record<
         string,
         {

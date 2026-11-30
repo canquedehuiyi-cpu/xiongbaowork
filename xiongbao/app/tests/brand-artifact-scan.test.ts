@@ -33,7 +33,7 @@ import {
   verdict,
 } from "../../scripts/brand/scan-artifact";
 
-// The old names, short, from the one place that spells them (words.ts).
+// The protected words, short, from the one place that spells them (words.ts).
 const E = OLD_ENV_PREFIX;
 const P = OLD_PRODUCT;
 const O = OLD_PRODUCT_LOWER;
@@ -246,7 +246,7 @@ describe("image and deb scans (Task 5)", () => {
     expect(scan.found.has(`${O}`)).toBe(true);
   });
 
-  test("every word list is committed encoded, so the list itself names no old name", () => {
+  test("every word list is committed encoded, so the list itself names no protected word", () => {
     for (const name of [
       "docs",
       "web",
@@ -263,7 +263,7 @@ describe("image and deb scans (Task 5)", () => {
       expect(stored.encoding, name).toBe("rot13");
       expect(Array.isArray(stored.entries), name).toBe(true);
       expect(OLD_NAME.test(readFileSync(path, "utf8")), name).toBe(false);
-      // What the scan compares is the decoded list: a word in it names an old name, or is the build path.
+      // What the scan compares is the decoded list: a word in it names a protected word, or is the build path.
       for (const entry of readWordList(path))
         expect(
           OLD_NAME.test(entry.word ?? entry.prefix ?? "") ||

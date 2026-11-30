@@ -34,7 +34,7 @@ import {
 
 const ALLOWLIST: AllowEntry[] = readAllowlist();
 
-// The old names, short, from the one place that holds them (words.ts): no file here spells them.
+// The protected words, short, from the one place that holds them (words.ts): no file here spells them.
 const P = OLD_PRODUCT;
 const O = OLD_PRODUCT_LOWER;
 const LP = LIBRARY;
@@ -58,7 +58,7 @@ const fixture = (files: Record<string, string>, allow: AllowEntry[] = []) =>
   );
 const where = (found: Finding[]) => found.map((f) => `${f.file}:${f.number}`);
 
-describe("one rule: an old name anywhere fails", () => {
+describe("one rule: a protected word anywhere fails", () => {
   test("old word anywhere outside the licence paragraph fails", () => {
     const { findings } = fixture(
       {
@@ -225,7 +225,7 @@ describe("the guard's own files", () => {
       "app/tests/brand-artifacts/web.json",
     ])
       expect(files, own).toContain(own);
-    // An old name written out in one of them is reported as anywhere else.
+    // A protected word written out in one of them is reported as anywhere else.
     const { findings } = fixture({
       "scripts/brand/guard/words.ts": `export const OLD = "${O}";\n`,
       "app/tests/brand-leak-allowlist.json": `{ "text": "${LP}" }\n`,
@@ -236,7 +236,7 @@ describe("the guard's own files", () => {
     ]);
   });
 
-  test("the allowlist is committed encoded and decodes to entries that name an old name", () => {
+  test("the allowlist is committed encoded and decodes to entries that name a protected word", () => {
     const stored = readFileSync(
       join(REPO, "app/tests/brand-leak-allowlist.json"),
       "utf8",
@@ -251,7 +251,7 @@ describe("the guard's own files", () => {
 describe("the tree", () => {
   const result = scanTree(ALLOWLIST);
 
-  test("no old name anywhere in the source outside the allowlist", () => {
+  test("no protected word anywhere in the source outside the allowlist", () => {
     expect(
       result.findings.map((f) => `${f.file}:${f.number}: ${f.line}`),
     ).toEqual([]);
@@ -293,7 +293,7 @@ describe("never-change strings survive", () => {
     });
   }
 
-  test("no never-change string or signing domain names an old product name", () => {
+  test("no never-change string or signing domain names a protected word", () => {
     expect(
       [...NEVER_CHANGE, ...SIGNING_DOMAINS].filter((value) =>
         OLD_NAME.test(value),
@@ -303,9 +303,9 @@ describe("never-change strings survive", () => {
 });
 
 /*
- * The old names above are one leak; the current product's own names are the other. Copy that
+ * The protected words above are one leak; the current product's own names are the other. Copy that
  * spells 熊宝 out stays 熊宝 when another tenant package is mounted, so the product would ship under
- * someone else's name. The names come from the delivered package itself, so a renamed package moves
+ * someone else's name. The names come from the delivered package itself, so a different package moves
  * the rule with it. Only app/src and server/src are held to it: the Recorder extension and the Tauri
  * config cannot call the brand exit and keep their own constants by ruling.
  */

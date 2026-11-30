@@ -40,11 +40,11 @@ test("the banner no longer links to the old vendor", () => {
   expect(banner).toContain("appConfig.brand.supportUrl");
 });
 
-test("admin hints show the XIONGBAO_ names and do not mention the old ones", () => {
+test("admin hints show the XIONGBAO_ names and no protected word", () => {
   expect(read("components/manage/plugin-page.tsx")).toContain(
     "XIONGBAO_PUBLIC_URL",
   );
-  expect(read("components/manage/plugin-page.tsx")).not.toContain("旧名");
+  expect(read("components/manage/plugin-page.tsx")).not.toMatch(OLD_NAME);
   expect(read("routes/_authed/_app/responsibilities.tsx")).toContain(
     "XIONGBAO_INBOUND_EMAIL_DOMAIN",
   );

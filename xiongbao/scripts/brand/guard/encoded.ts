@@ -3,8 +3,8 @@ import { rot13 } from "../../../shared/rot13";
 
 /*
  * The brand guard's own lists (app/tests/brand-leak-allowlist.json, app/tests/brand-artifacts/*.json) say
- * what may still be said, so each of their entries names an old name. They are stored the way words.ts
- * stores the names themselves, ROT13-encoded, so that the lists hold no old name either and the guard
+ * what may still be said, so each of their entries names a protected word. They are stored the way words.ts
+ * stores the names themselves, ROT13-encoded, so that the lists hold no protected word either and the guard
  * reads them like every other file:
  *
  *   { "encoding": "rot13", "entries": [ { "text": "<ROT13 of the text>", … } ] }

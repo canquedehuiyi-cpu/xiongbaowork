@@ -1,6 +1,6 @@
 /*
  * The ratchet: against the branch's merge base, the allowlist and the artifact word lists only shrink.
- * A new entry is a new old name let into the source; a new word is a new old name let into what ships.
+ * A new entry is a new protected word let into the source; a new word is a new protected word let into what ships.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

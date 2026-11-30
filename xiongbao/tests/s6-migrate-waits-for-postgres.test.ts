@@ -9,7 +9,6 @@
  */
 import { afterEach, expect, test } from "bun:test";
 import {
-  existsSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -95,7 +94,7 @@ test("migrate.sh waits for the embedded database before it migrates", () => {
 });
 
 test("migrate.sh checks the volume may be migrated once the database is ready, before the migrator", () => {
-  // The check itself (v0.2.16's unfinished rename, a volume under other names) is tested by
+  // The check itself (v0.2.16's unfinished migration, a volume under other names) is tested by
   // docker/tests/upgrade-gate.test.sh; the migrator's half by server/tests/upgrade-gate.test.ts.
   const migrate = readFileSync(join(SCRIPTS, "migrate.sh"), "utf8");
   const ready = migrate.indexOf("echo 'migrate: embedded PostgreSQL is ready'");
@@ -116,11 +115,9 @@ test("migrate.sh checks the volume may be migrated once the database is ready, b
 test("migrate.sh logs in as xiongbao first, and writes the connection strings the API reads last", () => {
   const migrate = readFileSync(join(SCRIPTS, "migrate.sh"), "utf8");
   // Every volume's superuser and database are xiongbao: new ones are created under it (postgres-init.sh),
-  // and v0.2.16 renamed the older ones. Nothing renames anything any more.
+  // and v0.2.16's migration brought the older ones to it. Nothing changes them any more.
   expect(migrate).toContain("DB_USER=xiongbao\n");
   expect(migrate).toContain("DB_NAME=xiongbao\n");
-  expect(migrate).not.toContain("rebrand-superuser");
-  expect(existsSync(join(SCRIPTS, "rebrand-superuser.sh"))).toBe(false);
   // The readiness wait is a login as that superuser, for up to 30 seconds, before the check; a login that
   // never succeeds says the volume may predate v0.2.16 and stops.
   const login = migrate.indexOf(

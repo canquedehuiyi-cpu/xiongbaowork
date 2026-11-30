@@ -1,6 +1,6 @@
 {
   "encoding": "rot13",
-  "about": "text 按 ROT13 存，白名单本身不写旧名：bun scripts/brand/guard/encoded.ts <原文> 得到写法，同一条命令也能把写法解回原文。",
+  "about": "text 按 ROT13 存，白名单本身不写保护词：bun scripts/brand/guard/encoded.ts <原文> 得到写法，同一条命令也能把写法解回原文。",
   "entries": [
     {
       "file": "shared/licence-paragraph.ts",

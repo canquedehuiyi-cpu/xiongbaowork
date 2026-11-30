@@ -15,12 +15,11 @@ import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 import * as sessionCookies from "../src/session-cookies";
 
 /**
- * The session-cookie file was renamed, and the window in which both names were read has closed. So a
- * computer that ran a version before the rename still holds its sign-ins under that name, and nothing
- * here asks for them any more: they are not read, not compared by modification time, and not carried
+ * A computer that ran an older version may still hold its sign-ins in a session-cookie file under a
+ * legacy name, and nothing here asks for them: they are not read, not compared by modification time, and not carried
  * across. What is asked for is that the dead file leaves the volume, because a credential-shaped file
  * that no code owns is nobody's to keep (L1-16; the reason of the allowlist entry says the disk file
- * goes with the code). The cases below say both halves — the file of the earlier name goes, its
+ * goes with the code). The cases below say both halves — the legacy file goes, its
  * contents restored to no one — and the one thing that must survive that: a volume that will not give
  * the file up, or a directory that cannot even be listed, is said through the log and the browser
  * starts anyway. A Bot's launch is not held up by a cleanup.
@@ -59,7 +58,7 @@ function fakeContext() {
 
 const dirs: string[] = [];
 function profile(): string {
-  const dir = mkdtempSync(join(tmpdir(), "session-cookies-rename-"));
+  const dir = mkdtempSync(join(tmpdir(), "session-cookies-legacy-"));
   dirs.push(dir);
   return dir;
 }
@@ -93,17 +92,17 @@ afterEach(() => {
   }
 });
 
-describe("the renamed file, once its window has closed", () => {
+describe("the session-cookie file, and the legacy one beside it", () => {
   test("the module names this file alone", () => {
     expect(FILE).toBe("xiongbao-session-cookies.json");
-    // No name for the earlier file, and no route to it: what read both went with its window.
+    // No name for the legacy file, and no route to it.
     const exported = Object.keys(sessionCookies);
     expect(exported).not.toContain("LEGACY_SESSION_COOKIES_FILE");
     expect(exported).not.toContain("migrateSessionCookiesFile");
     expect(exported).not.toContain("sessionCookiesSource");
   });
 
-  test("cookies saved under the earlier name are not restored, and the file goes", async () => {
+  test("cookies saved in the legacy file are not restored, and the file goes", async () => {
     const dir = profile();
     writeFileSync(join(dir, OLDER_FILE), saved("from-before"), {
       mode: 0o600,
@@ -278,7 +277,7 @@ describe("the renamed file, once its window has closed", () => {
     }
     expect(readFileSync(join(dir, FILE), "utf8")).toContain("cart");
     expect(modeOf(join(dir, FILE))).toBe(0o600);
-    // The one file of the earlier name is gone, so nothing can be read back into it.
+    // The legacy file is gone, so nothing can be read back into it.
     expect(existsSync(join(dir, OLDER_FILE))).toBe(false);
   });
 });

@@ -120,7 +120,7 @@ export function createAccountBook(context: {
   provider?: BrokerProvider;
   /**
    * 一个人的账号在厂商那边记在哪个名字下；不给时就是本人的用户 id。缓存的行记这个名字，
-   * 所以单用户安装换了名字之后，旧名字下的行在下一次同步时被当作厂商不再列出的账号删掉。
+   * 所以单用户安装的名字变了之后，原名字下的行在下一次同步时被当作厂商不再列出的账号删掉。
    */
   vendorNameOf?: (userId: string) => string;
 }) {

@@ -322,7 +322,7 @@ export type TenantPackage = {
    *
    * A deployment set up under one of them holds its Bots and channels under that id, and a package
    * may not take over a Bot another package seeded (see the refusal in
-   * {@link synchronizeTenantPackage}). So a renamed package would stop its own deployments booting.
+   * {@link synchronizeTenantPackage}). So a package whose id changed would stop its own deployments booting.
    * Naming the old id here says those rows are this package's: the synchronise carries them over,
    * and {@link deploymentNameOf} keeps the deployment's name.
    */
@@ -2955,12 +2955,12 @@ export async function synchronizeTenantPackage(
  * the deployment was set up under one of the package's former ids, in which case that one.
  *
  * The name goes into every thread id the deployment mints (channels/thread-identity.ts) and into the
- * vendor identity of an account made Shared, so it has to outlive a package rename. Read from the
+ * vendor identity of an account made Shared, so it has to outlive a change of package id. Read from the
  * former package rows the synchronise keeps, in the order the package lists them.
  *
  * `digest` is what a thread id's fingerprint is cut from. It is the SHA-256 of `name`, except where
- * the package row itself was renamed in the database (0240 renamed the bundled package's id): that row
- * keeps the digest of the name the deployment had before, and new threads go on carrying the prefix
+ * the package row itself was changed in the database (v0.2.16's migration 0240 changed the bundled
+ * package's id): that row keeps the digest of the name the deployment had before, and new threads go on carrying the prefix
  * the old ones have. A former row named in `formerTenantIds` still wins, as it did before.
  */
 export async function deploymentNameOf(

@@ -7,7 +7,7 @@ import { ALLOWLIST_FIELDS, decodeList } from "./encoded";
 import { LIBRARY_LOWER, OLD_NAME } from "./words";
 
 /*
- * The brand guard, one rule: an old name (words.ts) anywhere in the source fails, comments, tests,
+ * The brand guard, one rule: a protected word (words.ts) anywhere in the source fails, comments, tests,
  * docs, scripts and CI included. The only lines let through are
  *
  *   - a third-party package specifier (`@<library>/react-core/v2` in an import, a mock, a config), and
@@ -22,7 +22,7 @@ import { LIBRARY_LOWER, OLD_NAME } from "./words";
  * An entry that stops matching fails too, so the list only shrinks.
  *
  * Nothing is exempt by path: the guard's own code, its word list (words.ts) and its lists (the allowlist,
- * the artifact word lists) are read like every other file. They hold the old names ROT13-encoded
+ * the artifact word lists) are read like every other file. They hold the protected words ROT13-encoded
  * (encoded.ts), and a test that needs one builds it from words.ts.
  */
 
@@ -31,9 +31,9 @@ export const REPO = fileURLToPath(new URL("../../..", import.meta.url));
 /** The name of that directory under the repository root, for reading it at a git ref. */
 export const PRODUCT_DIR = "xiongbao";
 
-// Global Constraints「绝对不改」: changing any of these corrupts stored data or breaks a peer. Renamed once,
-// in v0.2.16, with a migration or a check that nothing depended on the old spelling; these spellings are
-// the ones that must never move again.
+// Global Constraints「绝对不改」: changing any of these corrupts stored data or breaks a peer. Set in
+// v0.2.16, with a migration or a check that nothing depended on the earlier spelling; these spellings
+// are the ones that must never move again.
 export const NEVER_CHANGE = [
   "xiongbao.vault.credential.v2",
   "xiongbao:agent-run",
@@ -293,7 +293,7 @@ export function entryProblems(entry: AllowEntry): string[] {
       `${where}: category "${entry.category}" 不是 ${CATEGORIES.join(" | ")} 之一`,
     );
   if (!OLD_NAME.test(entry.text))
-    problems.push(`${where}: text 本身要带旧名，才说得清放行的是哪一处`);
+    problems.push(`${where}: text 本身要带保护词，才说得清放行的是哪一处`);
   if (!entry.reason?.trim()) problems.push(`${where}: 缺 reason`);
   if (entry.category === "licence" && entry.file !== LICENCE_FILE)
     problems.push(`${where}: 许可证段只在 ${LICENCE_FILE}`);

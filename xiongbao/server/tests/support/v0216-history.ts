@@ -26,7 +26,7 @@ import { applyMigrations } from "../../src/db/apply-migrations";
  * checkout needs that commit (CI checks out with `fetch-depth: 0`).
  *
  * WHO RUNS IT. Migration 0054 grants default privileges FOR ROLE the superuser every database was
- * migrated by until v0.2.16 renamed it, so the history can only be run by a role carrying that name, and
+ * migrated by before v0.2.16's data-structure migration, so the history can only be run by a role carrying that name, and
  * the tables it creates afterwards get the application's grants only if that role creates them. The name
  * is read from 0054 itself ({@link historyOwnerRole}); the role is made a superuser here when the cluster
  * lacks it, and the history runs under SET SESSION AUTHORIZATION to it, the way v0.2.16 ran it.

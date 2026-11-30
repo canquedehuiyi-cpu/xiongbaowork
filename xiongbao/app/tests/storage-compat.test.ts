@@ -10,10 +10,9 @@ import {
 } from "../src/lib/storage-compat";
 
 /**
- * Browser storage keys renamed from an old name to `xiongbao`. The window in which the old name was
- * still read has closed: what is read, written and cleared is the new key alone, and a value a page two
- * releases behind left under the old name is dead data. So the cases below say both halves — what the helper
- * does with its own key, and what a value under the old name no longer gets out of it. Storage itself stays
+ * Browser storage keys under `xiongbao`. What is read, written and cleared is that key alone, and a
+ * value an older page left under a legacy key is dead data. So the cases below say both halves — what the
+ * helper does with its own key, and what a value under a legacy key does not get out of it. Storage itself stays
  * unreliable (some privacy modes throw, a page that may not use it throws), and every access keeps that
  * guard: a refusal reads as nothing stored, a failed write is dropped.
  */
@@ -57,7 +56,7 @@ class ThrowingStorage implements CompatStorage {
   }
 }
 
-test("a value under the old name is not read, and nothing is copied from it", () => {
+test("a value under a legacy key is not read, and nothing is copied from it", () => {
   const storage = new FakeStorage();
   storage.data.set(`${OLD_PRODUCT_LOWER}.bot-thread.a`, "t-1");
   expect(readCompat("xiongbao.bot-thread.a", storage)).toBeNull();
@@ -77,7 +76,7 @@ test("readCompat reads its key and writeCompat writes it alone", () => {
   expect(storage.writes).toEqual([["xiongbao.teach-a-bot.introduced", "1"]]);
 });
 
-test("removeCompat clears the new key and leaves the old name's alone", () => {
+test("removeCompat clears its own key and leaves the legacy one alone", () => {
   const storage = new FakeStorage();
   storage.data.set(`${OLD_PRODUCT_LOWER}.reachability.pendingSms`, "c-1");
   storage.data.set("xiongbao.reachability.pendingSms", "c-1");

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 
 /*
  * The inline pre-paint script in index.html cannot import anything, so it is run here as the browser
- * would run it, against a fake window and document, to pin the two things it must do with the keys a
- * browser from before the rename left behind.
+ * would run it, against a fake window and document, to pin the two things it must do with the legacy
+ * keys an older build left in the browser.
  */
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";

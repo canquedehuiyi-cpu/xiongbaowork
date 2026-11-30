@@ -953,12 +953,11 @@ try {
   );
 
   /*
-   * What a browser that cached the skin under the earlier name is handed, now that the window in which
-   * both names were accepted has closed (PR4b; the ruling being checked is 「真删」). The pre-paint
+   * What a browser that cached a skin name this build does not ship is handed. The pre-paint
    * script in `index.html` knows only the current key: it puts whatever that key holds on `<html>`,
    * because it is not told which names this build ships. The registry is what does know, and on load it
    * reads the cached name as the default and takes the attribute back off — then the account, which
-   * always wins, writes the default into the cache. So the old name is on the page for less than a
+   * always wins, writes the default into the cache. So the unshipped name is on the page for less than a
    * frame, and the frame it is on is painted with the default tokens: no rule of any shipped skin
    * matches it. The record below is the evidence for all three of those, and the screenshot is the
    * page a person who never chose a skin sees.
@@ -974,8 +973,8 @@ try {
       const visit = await ctx.newPage();
       try {
         await visit.addInitScript(() => {
-          // A cache naming a skin this build does not ship (one retired, or the default's name
-          // before the rename): this key, that value.
+          // A cache naming a skin this build does not ship (a retired one, or a legacy default):
+          // this key, that value.
           window.localStorage.setItem("xiongbao-skin", "retired-skin");
           const frames: Frame[] = [];
           const read = (at: string) => {
@@ -1074,11 +1073,11 @@ try {
         );
         check(
           frames.some((frame) => frame.skin === "retired-skin"),
-          "the pre-paint script does put the cached old name on <html>: the half-sentence that used to hold it back is gone, and nothing else stands between the two",
+          "the pre-paint script does put the cached unshipped name on <html>: nothing in the script stands between the two",
         );
         check(
           frames.some((frame) => frame.skin === null),
-          "and the application takes it back off again: the registry reads the old name as the default skin",
+          "and the application takes it back off again: the registry reads the unshipped name as the default skin",
         );
 
         /*
@@ -1120,19 +1119,19 @@ try {
         equal(
           forced.oldName,
           0,
-          "not one of them matches the old name, so nothing could paint for it",
+          "not one of them matches the unshipped name, so nothing could paint for it",
         );
         equal(
           forced.withOldName,
           forced.withoutName,
-          "and the page with the old name on <html> takes the same --background as the page without it",
+          "and the page with the unshipped name on <html> takes the same --background as the page without it",
         );
 
         writeFileSync(
           resolve(ARTIFACTS, "skin-first-frame.json"),
           `${JSON.stringify({ frames, cached, forced }, null, 2)}\n`,
         );
-        await screenshot("skin-cached-before-the-rename", visit);
+        await screenshot("skin-cached-unshipped", visit);
         check(
           true,
           "the settled page is screenshotted and its frames written out",

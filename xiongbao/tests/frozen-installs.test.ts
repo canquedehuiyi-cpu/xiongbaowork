@@ -16,6 +16,13 @@ import { join } from "node:path";
  */
 
 const root = join(import.meta.dir, "..");
+/**
+ * The product directory's own workflows. A copy of this tree without `.github/` under this directory
+ * runs CI from the repository root's workflows instead, whose steps name their directories from that
+ * root; the workflow half is skipped there and the Dockerfile half still runs.
+ */
+const workflowsDir = join(root, ".github/workflows");
+const hasWorkflows = existsSync(workflowsDir);
 
 type Step = { run?: string; "working-directory"?: string };
 type Workflow = {
@@ -38,7 +45,7 @@ function expandMatrix(
 }
 
 function workflowInstalls() {
-  const dir = join(root, ".github/workflows");
+  const dir = workflowsDir;
   return readdirSync(dir)
     .filter((name) => /\.ya?ml$/.test(name))
     .flatMap((name) => {
@@ -100,18 +107,21 @@ function dockerInstalls() {
 describe("bun installs come from a lockfile", () => {
   test("CI finds installs to check", () => {
     // A parser that matched nothing would pass every assertion below.
-    expect(workflowInstalls().length).toBeGreaterThan(5);
+    if (hasWorkflows) expect(workflowInstalls().length).toBeGreaterThan(5);
     expect(dockerInstalls().length).toBeGreaterThan(5);
   });
 
-  test("every CI install is frozen, in a directory with a bun.lock", () => {
-    const loose = workflowInstalls().filter(
-      ({ line, cwd }) =>
-        !line.includes("--frozen-lockfile") ||
-        !existsSync(join(root, cwd, "bun.lock")),
-    );
-    expect(loose.map(({ where }) => where)).toEqual([]);
-  });
+  test.skipIf(!hasWorkflows)(
+    "every CI install is frozen, in a directory with a bun.lock",
+    () => {
+      const loose = workflowInstalls().filter(
+        ({ line, cwd }) =>
+          !line.includes("--frozen-lockfile") ||
+          !existsSync(join(root, cwd, "bun.lock")),
+      );
+      expect(loose.map(({ where }) => where)).toEqual([]);
+    },
+  );
 
   test("every Dockerfile install is frozen, after a COPY of its bun.lock", () => {
     const loose = dockerInstalls().filter(

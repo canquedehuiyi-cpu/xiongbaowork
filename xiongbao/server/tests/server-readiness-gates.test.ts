@@ -401,7 +401,7 @@ describe("the RLS enforcement mode a deployment runs with", () => {
 
 /**
  * The baseline migration creates `xiongbao_app` with the password `xiongbao`, printed in this repository,
- * and before v0.2.17 migration 0054 created it with the product's former name as the password. A
+ * and before v0.2.17 migration 0054 created it with a different public default as the password. A
  * migration cannot tell whether an operator changed either (PostgreSQL does not hand back passwords), so
  * the server checks the one credential it does hold: its own connection string.
  */

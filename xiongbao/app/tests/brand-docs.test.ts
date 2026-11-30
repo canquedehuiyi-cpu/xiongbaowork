@@ -16,7 +16,7 @@ import {
 } from "../../scripts/brand/guard/words";
 import { readWordList } from "../../scripts/brand/scan-artifact";
 
-// The old names, short, from the one place that spells them (words.ts).
+// The protected words, short, from the one place that spells them (words.ts).
 const E = OLD_ENV_PREFIX;
 const P = OLD_PRODUCT;
 const O = OLD_PRODUCT_LOWER;
@@ -98,7 +98,7 @@ describe("customer docs", () => {
     expect(compareWords(wordsIn(text), DOCS)).toEqual({ extra: [], stale: [] });
   });
 
-  test("customer docs never point at an old name", () => {
+  test("customer docs never point at a protected word", () => {
     let rest = text;
     for (const e of DOCS)
       if (e.category === "dependency")

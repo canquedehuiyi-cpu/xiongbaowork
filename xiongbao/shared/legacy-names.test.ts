@@ -56,7 +56,7 @@ describe("kept values decode to the spellings stored data carries", () => {
     expect(sha256(value)).toBe(hash);
   });
 
-  test("the product-name values are the earlier name in the shapes stored data used", () => {
+  test("the values kept for older data are in the shapes stored data used", () => {
     expect(LEGACY_TOOL_REF_PREFIX).toBe(`${OLD_PRODUCT_LOWER}/`);
     expect(LEGACY_PRIVATE_SHARE_TOOL_REF).toBe(
       `${OLD_PRODUCT_LOWER}/share_private_information`,

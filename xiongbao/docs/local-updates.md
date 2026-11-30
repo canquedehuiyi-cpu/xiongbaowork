@@ -4,8 +4,8 @@
 
 The first supported layout is a clean Git checkout whose exact HEAD matches its accepted `.xiongbao-release.json`. Fetch and accept the candidate source commit before applying it. An unknown/non-Git installation, dirty tracked source, committed divergence from the accepted distribution, non-fast-forward target, or target changes to customer paths is refused. Build and review a new release of the distribution first. The updater never merges arbitrary upstream changes into production.
 
-**Only from v0.2.16.** This release no longer renames anything an installation kept under the product's
-earlier name. An installation still on v0.2.15 or earlier updates to v0.2.16 first, as the v0.2.16 tag of this
+**Only from v0.2.16.** This release does not carry v0.2.16's configuration and data-structure
+migration. An installation still on v0.2.15 or earlier updates to v0.2.16 first, as the v0.2.16 tag of this
 document describes (a v0.2.15 checkout on the development Compose file migrates its data by hand there).
 
 ## Trust and preparation

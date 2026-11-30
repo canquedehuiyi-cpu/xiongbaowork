@@ -27,7 +27,7 @@ docker start xiongbao-postgres-1        # 已存在则直接起；别新建
 | 运行期（服务端、测试用） | `postgres://xiongbao_app:<口令>@127.0.0.1:5433/<库名>`（库名同下一行；口令是基线建角色时的公开默认值 `xiongbao`，或你改过的） |
 | 迁移/清库（需要 owner 权限） | `postgres://xiongbao:xiongbao@127.0.0.1:5433/xiongbao` |
 
-v0.2.17 起超级用户、口令、库名都叫 `xiongbao`（迁移合成基线之后，不再需要改名前的超级用户）。这台机器上 v0.2.17 之前建的数据卷仍是旧超级用户，要删卷重建一次（`docker compose down -v` 后重新起、重新迁移）。
+v0.2.17 起超级用户、口令、库名都叫 `xiongbao`（迁移合成基线之后，不再需要 v0.2.17 之前的超级用户）。这台机器上 v0.2.17 之前建的数据卷仍是旧超级用户，要删卷重建一次（`docker compose down -v` 后重新起、重新迁移）。
 
 `xiongbao_app` 能读写数据，不能在 schema 里建对象（基线只给了 `USAGE`），也**不能 `TRUNCATE`**——清库脚本因此必须用 owner 串跑。RLS 对所有带 `tenant_id` 的表开启 `FORCE`，并且**读和写各自一条策略**（迁移 `0072`）：`FOR SELECT` 允许"本租户 / `system` / `platform`"，所以平台内置目录人人可读；`FOR INSERT`/`UPDATE`/`DELETE` 只认"本租户，或当前处于 `platform` 作用域"，所以拿着别人的 id 也改不动、删不掉平台行。应用层仍然比对 `currentTenant()`（`src/waker-groups/store.ts` 是范例），但那是副防线而不是唯一的防线。
 
@@ -202,13 +202,13 @@ done
 上一条说"16 位里 11 位是 fintech 示例包的英文名，下一刀改 `examples/xiongbao/agents.yaml`"。**错了，而且错的方向是危险的**：把一个数据库残留当成了产品缺陷。实测：
 - `grep -rl "Ticket Triage"` 全仓只命中 **`examples/fintech/agents/ticket-triage.yaml`** —— 另一个示例包。
 - `select name, tenant_id, package_id from agents where name in ('Ticket Triage','Vendor Review','Expense Review')` ⇒ 三行都是 `tenant_id='system'`、同一个 `package_id=90f73a05-…`（fintech 包那次同步留下的）。`select tenant_id, count(*) from agents group by 1` ⇒ **16 行全在 `system`**。
-- 所以改名前的品牌包**自己**只声明 5 位（`general-assistant / backend-engineer / code-reviewer / qa-engineer / ops-assistant`，见 `examples/xiongbao/agents.yaml`），这 5 位显示名**都是中文**；它们的 `title` 是英文（`Backend Engineer` 等）是**包里就这么写的**，不是漏翻。
+- 所以当时的品牌包**自己**只声明 5 位（`general-assistant / backend-engineer / code-reviewer / qa-engineer / ops-assistant`，见 `examples/xiongbao/agents.yaml`），这 5 位显示名**都是中文**；它们的 `title` 是英文（`Backend Engineer` 等）是**包里就这么写的**，不是漏翻。
 - 界面上多出来的 11 位是**本机 dev 库的历史行**（早先用 fintech 包跑过一次），走查时会被误读成"本产品有 16 位员工"。**判 D1 之前先清这张库**，或按 `package_id` 过滤再看。
 - **仍然成立的部分**：D1 的骨架证据不受影响（双页签「员工/小组」、带计数的状态筛选、卡片「打开」→ `/agents?agent=<id>`），白标开关生效也不受影响。
 - **教训（写死）**：从**渲染出来的列表**倒推"产品内容"，等于把测试残留当成需求。要看 `tenant_id`/`package_id`/来源文件三样对齐了再下结论——这次我只做了第一样就写了工单级结论。
 
 ## 12. 再更正上一条的定性：这**不是本机脏数据，是产品缺陷**（见工单 029，提交 `889eb34`）
-上一条把 11 位英文员工说成"本机 dev 库的历史残留"。**定性错了，方向反过来才成立**：`deployment_packages` 全库只有 1 行、`source_path` 已经是 `../examples/xiongbao`，而那 11 位员工与 2 个频道**就带着改名前那个包的 `package_id`**。也就是说换包时包行被改写、旧包写下的内容行**没有任何回收路径**（`tenant-package.ts` 的 `omittedAgentIds` 只管"本包内留空 id"，注释里写的是从频道里过滤掉、每次同步禁用再启用，**不删行**）。
+上一条把 11 位英文员工说成"本机 dev 库的历史残留"。**定性错了，方向反过来才成立**：`deployment_packages` 全库只有 1 行、`source_path` 已经是 `../examples/xiongbao`，而那 11 位员工与 2 个频道**就带着换包之前那个包的 `package_id`**。也就是说换包时包行被改写、旧包写下的内容行**没有任何回收路径**（`tenant-package.ts` 的 `omittedAgentIds` 只管"本包内留空 id"，注释里写的是从频道里过滤掉、每次同步禁用再启用，**不删行**）。
 - **谁能碰到**：任何换过品牌包的租户都会，不是我本机的偶然。
 - **不只是难看**：座位配额按行数算（`assertCapacity(tenant,"wakers")`），**11 个幽灵白占 11 席**，Free 档会被顶满并在租户真要建员工时回 402——拒得"看起来合理"，这才是它危险的地方。`/wakers`、@ 派活候选（B1）、装配页（015）读同一批行，三处一起错。
 - 本轮为走查**手工清了本机 dev 库**（`DELETE 11` / profiles `DELETE 11` / channels `DELETE 2`，`docker exec -i` 才收 stdin——第一次不带 `-i` 整段事务**根本没执行**，别踩）。清完 D1 实屏变成「全部 (5) / 待命 (5)」，五位中文名字。

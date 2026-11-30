@@ -1,6 +1,6 @@
 // The headers the server puts on every call to a computer: which Bot, which person, and the computer's token.
 //
-// They were renamed from the old product's `x-…-*` names to `x-xiongbao-*`, and the computer no longer takes the old names. The server
+// They are `x-xiongbao-*`, and the computer does not take the `x-…-*` headers used before them. The server
 // sends only the new ones (shared/wire-headers.ts). So every way the server reaches a computer is checked here for the
 // new names and the absence of the old: the gateway's transport, the shared computer's provider, the egress policy
 // push, the question of which Bots a computer carries, and the browser routes.
@@ -53,7 +53,7 @@ function recording(body: unknown = {}) {
   return { sent, fetchImpl };
 }
 
-/** None of the old names is on `headers`, under any spelling. */
+/** None of the earlier `x-…-*` headers is on `headers`, under any spelling. */
 function expectNoOldNames(headers: Headers) {
   for (const name of OLD) expect(headers.get(name)).toBeNull();
   for (const [name] of headers)

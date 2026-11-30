@@ -1115,12 +1115,12 @@ function deliveryConfig(lines: string[]) {
 /* The delivery file names the image and the port; neither set is the image built from source. */
 test("the delivery file resolves the image and port it names", () => {
   const image = `ghcr.io/example/xiongbaowork@sha256:${"0".repeat(64)}`;
-  const renamed = deliveryConfig([
+  const configured = deliveryConfig([
     `XIONGBAO_IMAGE=${image}`,
     "XIONGBAO_PORT=3780",
   ]);
-  expect(renamed.image).toBe(image);
-  expect(renamed.ports).toContain("127.0.0.1:3780:3001");
+  expect(configured.image).toBe(image);
+  expect(configured.ports).toContain("127.0.0.1:3780:3001");
   // Neither: the image built from source, on the usual port.
   const unset = deliveryConfig([]);
   expect(unset.image).toBe("xiongbao-digital-employee:local");

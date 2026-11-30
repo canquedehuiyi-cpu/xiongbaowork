@@ -40,8 +40,8 @@ export const LINK_REFUSAL_MESSAGE =
 
 /** What a person sees when SSO is required and they tried another way in. */
 /**
- * The native app's custom scheme (mobile/app.config.ts), plus the one builds from before the rename registered
- * with the phone. Such a build is installed on somebody's phone and cannot be changed from here, so its
+ * The native app's custom scheme (mobile/app.config.ts), plus the legacy one earlier builds registered with
+ * the phone. Such a build is installed on somebody's phone and cannot be changed from here, so its
  * sign-in return stays accepted for good rather than until a release (shared/legacy-names.ts).
  */
 const NATIVE_APP_ORIGINS = ["xiongbao://", LEGACY_NATIVE_APP_SCHEME];

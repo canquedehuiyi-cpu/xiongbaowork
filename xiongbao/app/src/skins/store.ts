@@ -73,7 +73,7 @@ const browserEffects: SkinEffects = {
  * the rest of the visit while the app draws the default, so the app settles the attribute on load.
  *
  * The cache is rewritten to the skin it now draws, so the next pre-paint puts the right id on
- * `<html>` at once: the default skin's id from before it was renamed is one such stale value.
+ * `<html>` at once: a legacy default skin id is one such stale value.
  */
 export function reconcileSkin(
   stored: string | null,

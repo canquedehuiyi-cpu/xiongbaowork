@@ -238,8 +238,8 @@ services:
       # The directory, not the file: the server renews the token by writing a sibling and renaming it
       # over the original, which a single-file mount cannot take. Not created here, because Docker
       # would create it as root on Linux and the desktop could then not write its sign-in into it;
-      # whoever starts this service makes it first. Before v0.2.16 the folder had the product's earlier
-      # name; scripts/start.sh renames it once (scripts/update-local.ts adoptLegacyLocalState).
+      # whoever starts this service makes it first. scripts/start.sh moves an older folder into place once
+      # (scripts/update-local.ts adoptLegacyLocalState).
       - type: bind
         source: ./.xiongbao
         target: /xiongbao
