@@ -488,7 +488,7 @@ describe("restricted role writer lifecycle (injected CPU unit)", () => {
 describe("dedicated writer configuration (synthetic environment only)", () => {
   const environment = {
     DATABASE_URL: "postgres://unit-application@127.0.0.1/unit",
-    KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+    KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
     XIONGBAO_SINGLE_USER: "true",
   };
   test("reads only the dedicated setting and trims it", () => {
@@ -561,7 +561,7 @@ describe("role writer startup frame (G01-E P3)", () => {
 });
 
 /*
- * Audit #633 C1: the gate the routines worker and the CronJob's sweep run before their first write,
+ * Audit C1: the gate the routines worker and the CronJob's sweep run before their first write,
  * over real pools. The application role is enforced and passes under `refuse`; the owner, a
  * superuser, is refused, and the reason names it.
  */

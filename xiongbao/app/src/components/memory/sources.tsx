@@ -53,7 +53,7 @@ import { queryClient } from "@/query-client";
 
 /**
  * Connected apps a Bot reads facts from. Given a Bot, only that Bot's sources, and a new one is that
- * Bot's without asking. Upstream's, on the employee's 记忆 page (`/bots/$agentId/memory`); the
+ * Bot's without asking. The one on the employee's 记忆 page (`/bots/$agentId/memory`); the
  * all-employee list stays in 能力 › 记忆与信息源 (`memory-screen.tsx`).
  *
  * Each source is a row; adding one is a dialog behind the section's action. The draft lives here

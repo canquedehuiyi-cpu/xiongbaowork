@@ -29,13 +29,13 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * What the trail says about an app write when "Ask before making changes" is on (upstream #1106,
+ * What the trail says about an app write when "Ask before making changes" is on (
  * the plugin store's half). The write asks first, through the approval gate; a denial is recorded as
  * that app call refused, written when the person says no, and a retry the gate turns away is
  * recorded too. Neither ever reaches the vendor. A real plugin store and approval store over the
  * real tables, in the person's own tenant frame; the vendor is the `callVendor` seam.
  *
- * (The computer gateway's file actions are not covered here: this fork's gateway does not yet ask
+ * (The computer gateway's file actions are not covered here: This product's gateway does not yet ask
  * the gate before it records the attempt.)
  */
 

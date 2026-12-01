@@ -322,7 +322,7 @@ export function dryRunAgainstHistory(
 
     /*
      * Judged as it was judged live: a computer action by the gateway's own check, which normalizes
-     * key names first (see evaluateComputerPolicy, fork), and an app call as `callTool` judges it.
+     * key names first (see evaluateComputerPolicy), and an app call as `callTool` judges it.
      */
     const decision =
       action.kind === "computer"

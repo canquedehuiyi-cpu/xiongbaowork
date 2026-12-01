@@ -1,3 +1,4 @@
+import { LEGACY_PRIVATE_SHARE_TOOL_REF } from "./legacy-names";
 import { appToolName, connectorName, humanise } from "./tool-name";
 import { lowerFirst } from "./tool-name-words";
 
@@ -45,7 +46,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
   "bot/message_bot": "询问另一位员工",
   "xiongbao/share_private_information": "分享私密信息",
   // v0.2.16 之前的引用，永久保留：审计记录只追加、不改写，旧记录里还是它。
-  "openbot/share_private_information": "分享私密信息",
+  [LEGACY_PRIVATE_SHARE_TOOL_REF]: "分享私密信息",
 };
 
 /**

@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
  * groups, and (administrators) put one in a group's sidebars. A chat with a Team Bot is always the
  * teammate's own; its owner cannot read it.
  *
- * 熊宝 v0.2.7 的团队 Bot 页，侧栏「更多」里直达。#452 曾把它改成跳到员工页（那里「共享给你的」一节和每位
+ * 熊宝 v0.2.7 的团队 Bot 页，侧栏「更多」里直达。一次改版曾把它改成跳到员工页（那里「共享给你的」一节和每位
  * 员工的「共享」分页照旧都在）；用户要回这个入口，所以页面恢复了。
  *
  * 只在团队版：个人版 `teamBots` 固定关，打开这里送去员工页（U63、R08）。

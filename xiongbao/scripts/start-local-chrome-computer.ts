@@ -8,7 +8,6 @@ import {
   installedBrowser,
   NO_INSTALLED_BROWSER,
 } from "../agent-computer/src/installed-browser";
-import { refuseOldSettingNames } from "../shared/env-name";
 
 type Environment = Record<string, string | undefined>;
 
@@ -126,9 +125,6 @@ export async function requireAvailablePort(port: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  // A standalone process, so it refuses a data directory still named under the setting's name before
-  // v0.2.16 itself, as the server refuses its own, rather than start in the default folder instead.
-  refuseOldSettingNames(process.env);
   const config = localChromeConfiguration(process.env);
   await requireInstalledBrowser(config.env);
   await requireAvailablePort(config.port);

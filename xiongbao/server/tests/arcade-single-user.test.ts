@@ -4,9 +4,9 @@ import { selectProviderWiring } from "../src/plugins/provider-wiring";
 /**
  * 单用户安装（包括个人版）与 Arcade。
  *
- * 上游 #927 并入之前这里钉的是「拒绝启动」：那时每台单用户安装的那个人在 Arcade 都是 `dev-local-user`，
+ * 以前这里钉的是「拒绝启动」：那时每台单用户安装的那个人在 Arcade 都是 `dev-local-user`，
  * 共用一把 ARCADE_API_KEY 的安装互相拿到对方的授权。现在每台安装在 Arcade 那边有自己的名字
- * （`ensureSingleUserIdentity`），所以照上游启用：构造 Arcade 客户端，而且因为单用户安装拥有它的 Arcade
+ * （`ensureSingleUserIdentity`），所以启用：构造 Arcade 客户端，而且因为单用户安装拥有它的 Arcade
  * 项目，连接之前把项目的验证地址指向自己。Composio 的单用户安装与要登录的部署不变。
  */
 describe("a single-user install and Arcade", () => {

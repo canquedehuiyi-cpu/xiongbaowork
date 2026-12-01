@@ -16,7 +16,7 @@ import { tenantId } from "./tenant";
 const tenantScope = sql`tenant_id = current_setting('app.tenant_id', true) OR current_setting('app.tenant_id', true) = 'platform'`;
 
 /**
- * 一个人在一个 broker 应用上的每一个账号，按 vendor 自己的列表保持同步（上游 0084，fork 迁移 0180）。
+ * 一个人在一个 broker 应用上的每一个账号，按 vendor 自己的列表保持同步（迁移 0180）。
  *
  * 一个人可以在同一个应用上有两个 Gmail（工作、私人），Bot 的一次调用按名字指定其中之一。这里只是缓存：
  * vendor 才是权威，每次打开应用页面都会按 vendor 的列表重建（`plugins/brokered-accounts.ts` 的 `sync`），
@@ -41,7 +41,7 @@ export const brokeredAccounts = pgTable(
     app: text("app").notNull(),
     userId: text("user_id").notNull(),
     vendorUserId: text("vendor_user_id").notNull(),
-    /** vendor 的账号 id；vendor 不给 id 时为空串（上游为 Arcade 准备），唯一索引因此不含 NULL。 */
+    /** vendor 的账号 id；vendor 不给 id 时为空串（为 Arcade 准备），唯一索引因此不含 NULL。 */
     accountId: text("account_id").notNull().default(""),
     identity: text("identity"),
     isDefault: boolean("is_default").notNull().default(false),

@@ -47,7 +47,7 @@ import { type AcpTurnStore, isFinalAcpTurnStatus } from "./turns";
  * agent.ts).
  *
  * THE SAME POLICY ENGINE, FIVE LAYERS, STRICTEST FIRST (spec「和现有审批层的关系」):
- *  1. Every floor this deployment has: deleting asks every time and only "allow once" (#398); paying,
+ *  1. Every floor this deployment has: deleting asks every time and only "allow once"; paying,
  *     credentials and security settings; sending to people; sharing and publishing. A floor the
  *     engine would hand to the person is asked here instead (the agent cannot be "done by you"),
  *     and the built-in floors are read here again, not only from the engine's answer. A command

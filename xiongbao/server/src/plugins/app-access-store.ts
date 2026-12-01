@@ -47,14 +47,14 @@ import {
 import { asAccountMode, brokeredProvenance } from "./shared-accounts";
 
 /**
- * 一位员工持有的每个应用、或按名字问的一个应用，对一个人是什么状态（上游 `plugin-store/app-access.ts`，
- * 按 fork 改写）。规则本身在 `./app-access.ts`；这里只把事实从表里读出来。
+ * 一位员工持有的每个应用、或按名字问的一个应用，对一个人是什么状态（`plugin-store/app-access.ts`，
+ * ）。规则本身在 `./app-access.ts`；这里只把事实从表里读出来。
  *
  * 在调用者的帧里读：应用行是 `team` 的和调用者自己的（行安全），连接是调用者自己的。员工持有什么用
  * store 的 `listForAgent` 回答——运行时给模型的就是它，所以「已授予」和员工真正拿到的不会是两个答案。
  *
- * 与上游的差异：
- * - 应用的键是 `coalesce(catalogue_key, id)`（fork 的授予 ref 前缀），不是行 id。
+ * 要点：
+ * - 应用的键是 `coalesce(catalogue_key, id)`（本产品的授予 ref 前缀），不是行 id。
  * - Shared 应用的团队账号读应用行的 `shared_*` 列（X1），不是 `brokered_connections` 的 deployment 行。
  * - 共享闸门与调用时的闸门同一个答案（X3）：路由把 `sharedAudience`（`SharedAudience.admitsPerson`，在
  *   员工主人的帧里只读批准）交进来；没交时一律读作没批准（`shared_not_approved`），与没接上闸门的 store
@@ -99,7 +99,7 @@ type DescribeInput = {
   ownerGrantsAllowed?: boolean;
   /**
    * 按主人的视角读（X3）：看的人是员工的主人时，他自己能给的应用读作 `owner_grantable`。只在调用方要时才
-   * 这样读：fork 的申请流程（X2）里，主人对自己员工上没授予的应用仍读作 `not_granted`、可以向管理员申请，
+   * 这样读：本产品的申请流程（X2）里，主人对自己员工上没授予的应用仍读作 `not_granted`、可以向管理员申请，
    * 那条既有行为与它的测试不变。员工页「给」的开关按这个视角读。
    */
   ownerView?: boolean;
@@ -655,7 +655,7 @@ export function appAccessMethods(context: {
   }
 
   /**
-   * 员工 MCP 授予的服务器部分，各自有没有管理员做的那一条（上游 `grantsByServer`）。每一条都是主人做的
+   * 员工 MCP 授予的服务器部分，各自有没有管理员做的那一条（`grantsByServer`）。每一条都是主人做的
    * 服务器读作 `byAdmin: false`。在调用者的帧里读。
    */
   async function grantsByServer(
@@ -832,7 +832,7 @@ export function appAccessMethods(context: {
         const holder = ownersAccount !== undefined ? "owner" : "you";
         const requestKind = REQUEST_KIND_FOR[state];
         /*
-         * 这个状态那一种申请；fork 的工具对已有行、未上架的应用提的是 enable（请管理员上架），批准后主人自己装，
+         * 这个状态那一种申请；本产品的工具对已有行、未上架的应用提的是 enable（请管理员上架），批准后主人自己装，
          * 同样能让员工用上，所以已有行时它也算「已申请」。
          */
         const request =
@@ -992,7 +992,7 @@ export function appAccessMethods(context: {
     },
 
     /**
-     * 同一个答案，一次读出这个帧里看得见的每一行的（服务器列表在每一行上带着它，上游的 `ownerGrants`）。
+     * 同一个答案，一次读出这个帧里看得见的每一行的（服务器列表在每一行上带着它，`ownerGrants`）。
      * 和 {@link ownerGrantsSetting} 走同一次归组、同一个函数，所以列表里的一行和按 id 问的那条路由不会答得
      * 不一样；键是行 id。
      */
@@ -1024,7 +1024,7 @@ export function appAccessMethods(context: {
     },
 
     /**
-     * 这个人可以给自己员工的应用（X3，上游 `giveableApps`）：新建员工时默认勾上的、员工页上的开关。打开了
+     * 这个人可以给自己员工的应用（X3，`giveableApps`）：新建员工时默认勾上的、员工页上的开关。打开了
      * 且可用、对主人开放（{@link ownerGrantsOf}），跑在每个人自己账号上的还要这个人自己连上了、没被拒。
      * 不针对哪一位员工：给不给得了某一位，在给的时候问。按名字排序。
      */
@@ -1070,7 +1070,7 @@ export function appAccessMethods(context: {
     },
 
     /**
-     * 审计轨迹里关于申请的一行（上游 `app_access.*` 词汇），经与其他插件事件同一个脱敏写入器写。目标是
+     * 审计轨迹里关于申请的一行（`app_access.*` 词汇），经与其他插件事件同一个脱敏写入器写。目标是
      * 应用键。
      */
     async recordAppAccessEvent(

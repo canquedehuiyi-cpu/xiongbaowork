@@ -54,7 +54,7 @@ import {
   readStructure,
   type StructureItem,
 } from "./schema-structure";
-import { refuseUnrenamedDatabase } from "./upgrade-gate";
+import { refuseUnmigratedDatabase } from "./upgrade-gate";
 
 /** The baseline's journal tag: the first entry of the folder, always. */
 export const BASELINE_TAG = "0000_baseline";
@@ -149,7 +149,7 @@ export async function adoptBaseline(
   if (state === "new") await refuseUnrecordedSchema(tx);
   if (state !== "history") return { adopted: false, state };
 
-  await refuseUnrenamedDatabase(tx, applied);
+  await refuseUnmigratedDatabase(tx, applied);
 
   const differences = diffStructure(await expected(), await readStructure(tx));
   if (differences.length > 0) {

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Prints the product directory inside the frozen baseline worktree (prepare-baseline.sh). A pin from
-# before the directory got its current name is not supported: the current pin (e63acdfb, 2026-11-18) is
-# past that rename.
+# before the directory got its current name is not supported.
 set -euo pipefail
 : "${RUNNER_TEMP:?set RUNNER_TEMP to an isolated temporary directory}"
 base="$RUNNER_TEMP/delivery-baseline"

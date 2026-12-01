@@ -1,24 +1,23 @@
 /**
  * The release this database may be migrated from, checked before any migration runs.
  *
- * v0.2.16 renamed everything the database had stored under the product's earlier name: the application
- * roles and the system data (migration 0240), the history (0241), and the credentials, resealed from kid
- * `k1` to `k2` in the same transaction. This release no longer carries the code that did that, nor the
- * code that read the old names while it was under way. A database that has not been through v0.2.16 would
- * migrate here and then half-work under names the server no longer reads, so it is refused instead, with
- * the way out: upgrade to v0.2.16 first, let it finish, then come back to this release.
+ * v0.2.16's data-structure migration gave the application roles and the system data the names this
+ * release reads (migration 0240), migrated the history (0241), and resealed the credentials from kid `k1`
+ * to `k2` in the same transaction. This release does not carry that code. A database that has not been
+ * through v0.2.16 would migrate here and then half-work under names the server does not read, so it is
+ * refused instead, with the way out: upgrade to v0.2.16 first, let it finish, then come back.
  *
- * A database the migrator has never touched is new and has nothing to rename: it migrates straight
+ * A database the migrator has never touched is new and has nothing to carry over: it migrates straight
  * from the baseline and is never refused. Nor is one whose ledger already holds the baseline: it was
  * adopted by this release (or a later one), which means it passed this check then.
  *
- * WHAT IT READS SINCE THE BASELINE. v0.2.17 replaced the migration history with one baseline, so the
- * rename migrations are no longer files this release carries. A database that has not been adopted yet
- * still holds the history in its ledger, under the hashes v0.2.16's migrator recorded; the two rename
- * migrations are recognised by those hashes, written below. The check runs on that ledger before the
+ * WHAT IT READS SINCE THE BASELINE. v0.2.17 replaced the migration history with one baseline, so
+ * 0240 and 0241 are no longer files this release carries. A database that has not been adopted yet
+ * still holds the history in its ledger, under the hashes v0.2.16's migrator recorded; those two
+ * migrations are recognised by the hashes written below. The check runs on that ledger before the
  * adoption rewrites it (`./baseline-adoption`), in the same transaction.
  *
- * The old names below are what the check looks for, and they are only ever read here, never written.
+ * The values below are what the check looks for, and they are only ever read here, never written.
  * The embedded database's superuser and database names are checked by the delivery image's own boot
  * (docker/s6/scripts/upgrade-gate.sh), since an external database's are the operator's to choose.
  */
@@ -26,12 +25,12 @@ import type { TransactionSql } from "postgres";
 import type { AppliedMigration } from "./migration-reach";
 
 /**
- * The v0.2.16 rename migrations: journal tag, and the hash v0.2.16's migrator recorded for each (sha256
- * of the whole file as v0.2.16 shipped it, commit e9a669825). Only this check reads them (the image's
- * docker/s6/scripts/upgrade-gate.sh checks names and v0.2.16's rename record, not the ledger);
+ * v0.2.16's two data-structure migrations: journal tag, and the hash v0.2.16's migrator recorded for
+ * each (sha256 of the whole file as v0.2.16 shipped it, commit e9a669825). Only this check reads them (the image's
+ * docker/s6/scripts/upgrade-gate.sh checks names and v0.2.16's in-progress record, not the ledger);
  * tests/upgrade-gate.test.ts holds them equal to the files in that commit.
  */
-export const RENAME_MIGRATIONS: ReadonlyArray<
+export const SCHEMA_MIGRATIONS_V0216: ReadonlyArray<
   readonly [tag: string, hash: string]
 > = [
   [
@@ -45,11 +44,11 @@ export const RENAME_MIGRATIONS: ReadonlyArray<
 ];
 
 /**
- * Each application role as it was named before v0.2.16, as the SHA-256 of the name, and the name 0240 gave
- * it. Kept as a digest so the product's former name is not spelled here; a role found under one is
- * reported by the name the database gives it.
+ * Each application role's name before v0.2.16, as the SHA-256 of the name, and its current name. Kept as
+ * a digest so the earlier spelling is not written here; a role found under one is reported by the name
+ * the database gives it.
  */
-export const RENAMED_ROLES: ReadonlyArray<readonly [string, string]> = [
+export const MIGRATED_ROLES: ReadonlyArray<readonly [string, string]> = [
   [
     "eb5b11d1e625efb6d1fdcefa56dc072da59670e4fc570f61dcbfc3bf0beb6819",
     "xiongbao_app",
@@ -61,21 +60,21 @@ export const RENAMED_ROLES: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /** The kid credential envelopes were sealed under before v0.2.16 (v0.2.16 resealed every one as `k2`). */
-export const PRE_RENAME_CREDENTIAL_KID = "k1";
+export const PRE_MIGRATION_CREDENTIAL_KID = "k1";
 
 export type UpgradeFacts = {
   /** Rows in the migration journal before this run: 0 is a database the migrator has never touched. */
   applied: number;
-  /** The rename migrations (by tag) the journal does not hold. */
+  /** v0.2.16's two migrations (by tag) the journal does not hold. */
   missingMigrations: string[];
-  /** Application roles still under the name they had before v0.2.16 (their new name absent). */
+  /** Application roles still under the name they had before v0.2.16 (their current name absent). */
   oldRoles: string[];
   /** Credential rows still sealed under the pre-v0.2.16 kid. */
   oldCredentials: number;
 };
 
 const AFTER =
-  "先换回 v0.2.16 镜像启动一次，等它完成改名升级（启动日志里迁移成功、服务正常），再升级到这个版本。";
+  "先换回 v0.2.16 镜像启动一次，等它完成数据结构迁移（启动日志里迁移成功、服务正常），再升级到这个版本。";
 
 /**
  * Why this database may not be migrated by this release, or `undefined` when it may.
@@ -89,16 +88,18 @@ export function upgradeRefusal(facts: UpgradeFacts): string | undefined {
   const reasons: string[] = [];
   if (facts.missingMigrations.length > 0)
     reasons.push(
-      `迁移记录里没有 v0.2.16 的改名迁移（${facts.missingMigrations.join("、")}）`,
+      `迁移记录里没有 v0.2.16 的数据结构迁移（${facts.missingMigrations.join("、")}）`,
     );
   if (facts.oldRoles.length > 0)
-    reasons.push(`应用角色仍是改名前的名字（${facts.oldRoles.join("、")}）`);
+    reasons.push(
+      `应用角色仍是 v0.2.16 之前的名字（${facts.oldRoles.join("、")}）`,
+    );
   if (facts.oldCredentials > 0)
     reasons.push(
-      `credentials 表里还有 ${facts.oldCredentials} 条 v0.2.16 之前格式（kid ${PRE_RENAME_CREDENTIAL_KID}）的凭据`,
+      `credentials 表里还有 ${facts.oldCredentials} 条 v0.2.16 之前格式（kid ${PRE_MIGRATION_CREDENTIAL_KID}）的凭据`,
     );
   if (reasons.length === 0) return undefined;
-  return `这个数据库还没有完成 v0.2.16 的改名升级：${reasons.join("；")}。这个版本只能从 v0.2.16 升级上来，请先升级到 v0.2.16。不迁移、不启动（数据库没有任何改动）。${AFTER}`;
+  return `这个数据库还没有完成 v0.2.16 的数据结构迁移：${reasons.join("；")}。这个版本只能从 v0.2.16 升级上来，请先升级到 v0.2.16。不迁移、不启动（数据库没有任何改动）。${AFTER}`;
 }
 
 /**
@@ -115,7 +116,7 @@ export async function readUpgradeFacts(
   applied: readonly AppliedMigration[],
 ): Promise<UpgradeFacts> {
   const appliedHashes = new Set(applied.map((row) => row.hash));
-  const missingMigrations = RENAME_MIGRATIONS.filter(
+  const missingMigrations = SCHEMA_MIGRATIONS_V0216.filter(
     ([, hash]) => !appliedHashes.has(hash),
   ).map(([tag]) => tag);
   const roles = await tx<{ rolname: string; digest: string }[]>`
@@ -123,9 +124,9 @@ export async function readUpgradeFacts(
       from pg_roles`;
   const named = new Set(roles.map((row) => row.rolname));
   const byDigest = new Map(roles.map((row) => [row.digest, row.rolname]));
-  const oldRoles = RENAMED_ROLES.flatMap(([digest, renamed]) => {
+  const oldRoles = MIGRATED_ROLES.flatMap(([digest, current]) => {
     const old = byDigest.get(digest);
-    return old !== undefined && !named.has(renamed) ? [old] : [];
+    return old !== undefined && !named.has(current) ? [old] : [];
   });
   let oldCredentials = 0;
   if (applied.length > 0) {
@@ -162,7 +163,7 @@ async function countOldCredentials(tx: TransactionSql): Promise<number> {
       const [row] = await sp<{ count: string }[]>`
         select count(*)::text as count from public.credentials
          where encrypted_value like ${'{"version":2,%'}
-           and encrypted_value like ${`%"kid":"${PRE_RENAME_CREDENTIAL_KID}"%`}`;
+           and encrypted_value like ${`%"kid":"${PRE_MIGRATION_CREDENTIAL_KID}"%`}`;
       count = Number(row?.count ?? 0);
       throw restored;
     })
@@ -184,7 +185,7 @@ export class UpgradeRefusedError extends Error {
  * The check as the release runs it on a ledger that still holds the history, before the adoption:
  * throws {@link UpgradeRefusedError}. `./baseline-adoption` decides which ledgers those are.
  */
-export async function refuseUnrenamedDatabase(
+export async function refuseUnmigratedDatabase(
   tx: TransactionSql,
   applied: readonly AppliedMigration[],
 ): Promise<void> {

@@ -26,7 +26,7 @@ import { testEnvironment } from "./support/environment";
 /** AG-UI events the runner delivered to the platform. */
 const delivered: { runId?: string; type?: string; message?: string }[] = [];
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so the run here goes through it, and its
  * RUN_ERROR comes back on the run's own stream rather than to the platform.
  */

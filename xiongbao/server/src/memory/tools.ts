@@ -31,8 +31,8 @@ export function isPersonalMemoryContext(description: string): boolean {
 /**
  * The server half of every ref XiongBao's own memory tools carry (`memory/recall_personal_memory`).
  *
- * M3: upstream keeps this in plugins/plugin-store/model.ts, where adding a custom server under it is
- * refused; the fork's plugins have no such module yet, so it is spelled here.
+ * M3: there is no plugins/plugin-store/model.ts here (where adding a custom server under it would be
+ * refused), so it is spelled here.
  */
 const MEMORY_TOOLS_SERVER = "memory";
 

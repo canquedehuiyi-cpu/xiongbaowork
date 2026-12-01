@@ -22,10 +22,10 @@ import { settleReactWork } from "./settle-react-work";
  * The personal edition offers no memory: XiongBao Desktop's local Intelligence is not licensed for
  * it. So an address that used to open memory opens the nearest page that is there, the 员工 page.
  * The team edition keeps every one of them: memory is 能力 › 记忆与信息源 (`/capabilities/memory`,
- * as upstream has it), and `/memory`, `/settings/memory` and 能力与资源's `/resources?tab=sources`
+ *), and `/memory`, `/settings/memory` and 能力与资源's `/resources?tab=sources`
  * all go there.
  *
- * （熊宝原来只测团队版那一半，因为当时没有个人版；X 系列把个人版收进来之后，上游的个人版一半也照收。
+ * （熊宝原来只测团队版那一半，因为当时没有个人版；X 系列把个人版收进来之后，个人版一半也照收。
  * 员工详情的记忆分页 `/bots/$agentId/memory` 归员工详情那一组测。）
  */
 

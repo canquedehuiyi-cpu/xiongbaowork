@@ -1330,7 +1330,7 @@ function localDetail(
  * sends those through the approval route, as it does a command. The desktop is read only: nothing
  * here clicks, types, presses a key or launches anything.
  */
-// M4: 待接入 本机应用与桌面工具仍按屏幕上的员工（`bot.current`）调用，也未声明 `useOfferedTo` 规则；上游的电脑工具已改为按调用所属员工（`useBotOfCall`）执行、按员工决定是否提供。
+// M4: 待接入 本机应用与桌面工具仍按屏幕上的员工（`bot.current`）调用，也未声明 `useOfferedTo` 规则；电脑工具应改为按调用所属员工（`useBotOfCall`）执行、按员工决定是否提供。
 function LocalTools() {
   const bot = useActiveBotHolder();
 

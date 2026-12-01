@@ -26,7 +26,7 @@ For a declared database schema transition, preflight locally renders the checksu
 
 ## From v0.2.15 or earlier
 
-This release is reached only from v0.2.16. A release still on the v0.2.15 chart upgrades to v0.2.16 first, as the v0.2.16 tag of this document describes (the chart rename and the database role rename are done there). Against a database v0.2.16 has not migrated, this release's migration Job refuses before it changes anything, naming what it found: no v0.2.16 rename migrations in the journal, application roles under their former names, or credentials still sealed under kid `k1` (`deployment-xiongbao.md`, section 4).
+This release is reached only from v0.2.16. A release still on the v0.2.15 chart upgrades to v0.2.16 first, as the v0.2.16 tag of this document describes (the chart name and the database roles are migrated there). Against a database v0.2.16 has not migrated, this release's migration Job refuses before it changes anything, naming what it found: no v0.2.16 data-structure migrations in the journal, application roles under their names from before v0.2.16, or credentials still sealed under kid `k1` (`deployment-xiongbao.md`, section 4).
 
 ## Live Helm execution
 

@@ -38,7 +38,7 @@ import { settleReactWork } from "./settle-react-work";
  * The Activity pane beside a Bot's screen, fed by the conversation it sits next to.
  *
  * It stayed on "Nothing yet" while a Bot ran command after command. It was written from the browser's tool handlers,
- * and since the approval gate (#673) a command, a click, a keystroke or a saved file never reaches those handlers: the
+ * and since the approval gate a command, a click, a keystroke or a saved file never reaches those handlers: the
  * browser sends the step to the server's gate, which runs it there and answers with the result, or holds it for a
  * person and runs it once they allow it, continuing the conversation itself. Nothing tested it, so it went unnoticed
  * for a month.

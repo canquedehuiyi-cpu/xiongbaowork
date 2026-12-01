@@ -2,8 +2,7 @@ import type { AuditInitiator, AuditInitiatorKind } from "../audit";
 import type { Decides } from "./broker";
 
 /**
- * 谁可以驾驶一次用到 Shared 应用团队账号的运行——规则本身，不碰数据库（上游 `shared-use.ts`，按 fork
- * 改写）。
+ * 谁可以驾驶一次用到 Shared 应用团队账号的运行——规则本身，不碰数据库。
  *
  * 每次调用都检查，而不是在配置变化时检查，所以这里没想到的开始方式会被拒绝而不是放行：事实来自运行
  * 本身，这里没有点名的发起者永远不会被读成一个人。

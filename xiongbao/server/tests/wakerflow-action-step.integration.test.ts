@@ -491,7 +491,7 @@ test("ADR-0001 lock: the deployment runs worker steps only through createPipelin
   expect(wiring).toContain("guardTurn: (input) => guardBotTurn(input),");
   expect(wiring).toContain("refusal: (input) => headlessTurnRefusal(input),");
   // The approval worker asserts an action run's owner and resumes it in that frame (G01-E R10, R14),
-  // beside the crew resume it leaves exactly as it was. M3: upstream moved that worker out of
+  // beside the crew resume it leaves exactly as it was. M3: that worker lives outside
   // index.ts into approvals/resume-sweep.ts, where the owner check is its `ownedBy`.
   const sweep = readFileSync(
     new URL("../src/approvals/resume-sweep.ts", import.meta.url),

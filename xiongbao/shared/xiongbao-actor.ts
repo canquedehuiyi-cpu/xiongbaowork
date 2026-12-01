@@ -1,3 +1,5 @@
+import { LEGACY_SYSTEM_MARKER_PREFIX } from "./legacy-names";
+
 /**
  * Whether a configuration row's `actor` is XiongBao itself, for a change nobody made.
  *
@@ -19,10 +21,13 @@ export const SYSTEM_MARKER_PREFIX = "xiongbao:";
 
 /**
  * Whether a stored actor or `granted_by` is one of XiongBao's own markers, under either prefix: the
- * rename migration (0240) rewrote the prefix before v0.2.16 in every table but the audit trail, which is
+ * v0.2.16 data-structure migration (0240) rewrote the earlier prefix in every table but the audit trail, which is
  * append-only and keeps it as written. Kept for good: the activity page reads those audit rows for as
  * long as they are kept.
  */
 export function isSystemMarker(actor: string): boolean {
-  return actor.startsWith(SYSTEM_MARKER_PREFIX) || actor.startsWith("openbot:");
+  return (
+    actor.startsWith(SYSTEM_MARKER_PREFIX) ||
+    actor.startsWith(LEGACY_SYSTEM_MARKER_PREFIX)
+  );
 }

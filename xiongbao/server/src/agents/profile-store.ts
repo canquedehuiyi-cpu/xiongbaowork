@@ -721,7 +721,7 @@ export type AgentRun = {
  * What a duplicate runs on, decided from what the original ran on.
  *
  * WHY THIS IS NOT JUST THE ENDPOINT. Duplicate used to rebuild the copy from `source.endpoint` alone
- * and write `type: "remote_ag_ui"` flat. #328 fixed the half of that a coworker with its own endpoint
+ * and write `type: "remote_ag_ui"` flat. An earlier fix covered the half of that a coworker with its own endpoint
  * saw. The other half is a coworker that has no endpoint because it is not supposed to have one: a
  * `built_in` Bot's configuration is `{ systemPrompt }`, so the endpoint read came back null, the copy
  * fell through to the managed Bot, and the prompt was dropped on the floor.

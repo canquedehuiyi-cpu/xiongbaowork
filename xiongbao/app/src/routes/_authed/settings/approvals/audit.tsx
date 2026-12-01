@@ -15,7 +15,7 @@ import { guardSubpage } from "@/lib/settings/audience";
  * 和个人版的 `/settings/activity`（U49）都转到这里。
  *
  * `bot` narrows the trail to one employee, which is how an employee's own activity page links here.
- * 上游 main 的 `AuditPage`（提问框、筛选标签、每行的「为什么？」、按动作合并行、事件搜索）；操作录制在
+ *  `AuditPage`（提问框、筛选标签、每行的「为什么？」、按动作合并行、事件搜索）；操作录制在
  * 审批与安全的「记录与导出」一节，这里不重复画。
  */
 export const Route = createFileRoute("/_authed/settings/approvals/audit")({

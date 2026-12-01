@@ -5,9 +5,9 @@ import postgres from "postgres";
 import { applyRelease, MIGRATIONS_FOLDER } from "../scripts/migrate";
 import { readMigrationFolder } from "../src/db/migration-reach";
 import {
-  PRE_RENAME_CREDENTIAL_KID,
-  RENAME_MIGRATIONS,
-  RENAMED_ROLES,
+  PRE_MIGRATION_CREDENTIAL_KID,
+  SCHEMA_MIGRATIONS_V0216,
+  MIGRATED_ROLES,
   readUpgradeFacts,
   type UpgradeFacts,
   UpgradeRefusedError,
@@ -23,7 +23,7 @@ import {
 } from "./support/v0216-history";
 
 /**
- * This release is reached only from v0.2.16. A database that has not been through v0.2.16's rename is
+ * This release is reached only from v0.2.16. A database that has not been through v0.2.16's migration is
  * refused before any migration runs (`src/db/upgrade-gate.ts`), and keeps every row it had; a new one
  * migrates straight through.
  *
@@ -36,7 +36,7 @@ import {
  * history, before the baseline is adopted (`src/db/baseline-adoption.ts`): a new database and one
  * already on the baseline are never asked.
  */
-const renamed: UpgradeFacts = {
+const migrated: UpgradeFacts = {
   applied: 242,
   missingMigrations: [],
   oldRoles: [],
@@ -52,7 +52,7 @@ describe("the decision", () => {
     expect(
       upgradeRefusal({
         applied: 0,
-        missingMigrations: RENAME_MIGRATIONS.map(([tag]) => tag),
+        missingMigrations: SCHEMA_MIGRATIONS_V0216.map(([tag]) => tag),
         oldRoles: [OLD_APP_ROLE],
         oldCredentials: 3,
       }),
@@ -60,22 +60,22 @@ describe("the decision", () => {
   });
 
   test("a database through v0.2.16 is not refused", () => {
-    expect(upgradeRefusal(renamed)).toBeUndefined();
+    expect(upgradeRefusal(migrated)).toBeUndefined();
   });
 
   test("each fact on its own refuses, says what it found and that nothing changed", () => {
     const cases: [UpgradeFacts, string][] = [
       [
-        { ...renamed, missingMigrations: ["0240_rebrand_names"] },
-        "迁移记录里没有 v0.2.16 的改名迁移（0240_rebrand_names）",
+        { ...migrated, missingMigrations: ["0240_rebrand_names"] },
+        "迁移记录里没有 v0.2.16 的数据结构迁移（0240_rebrand_names）",
       ],
       [
-        { ...renamed, oldRoles: [OLD_WRITER_ROLE] },
-        `应用角色仍是改名前的名字（${OLD_WRITER_ROLE}）`,
+        { ...migrated, oldRoles: [OLD_WRITER_ROLE] },
+        `应用角色仍是 v0.2.16 之前的名字（${OLD_WRITER_ROLE}）`,
       ],
       [
-        { ...renamed, oldCredentials: 2 },
-        `还有 2 条 v0.2.16 之前格式（kid ${PRE_RENAME_CREDENTIAL_KID}）的凭据`,
+        { ...migrated, oldCredentials: 2 },
+        `还有 2 条 v0.2.16 之前格式（kid ${PRE_MIGRATION_CREDENTIAL_KID}）的凭据`,
       ],
     ];
     for (const [facts, says] of cases) {
@@ -89,7 +89,7 @@ describe("the decision", () => {
   test("a v0.2.15 database is refused for every reason at once", () => {
     const refusal = upgradeRefusal({
       applied: 240,
-      missingMigrations: RENAME_MIGRATIONS.map(([tag]) => tag),
+      missingMigrations: SCHEMA_MIGRATIONS_V0216.map(([tag]) => tag),
       oldRoles: [OLD_APP_ROLE, OLD_WRITER_ROLE],
       oldCredentials: 5,
     });
@@ -100,7 +100,7 @@ describe("the decision", () => {
 });
 
 test("the old application roles are recognised by the digests of the names v0.2.16's history created", () => {
-  // 0054 created the application role, 0109 the role writer, under the names before v0.2.16's rename.
+  // 0054 created the application role, 0109 the role writer, under their names before v0.2.16.
   const created = [
     "xiongbao/server/drizzle/0054_app_role.sql",
     "xiongbao/server/recovery/recovery-20261018-v1/sql/0109_role_writer_authority.sql",
@@ -114,12 +114,12 @@ test("the old application roles are recognised by the digests of the names v0.2.
     if (!name) throw new Error(`${path} creates no role`);
     return createHash("sha256").update(name).digest("hex");
   });
-  expect(RENAMED_ROLES.map(([digest]) => digest)).toEqual(created);
+  expect(MIGRATED_ROLES.map(([digest]) => digest)).toEqual(created);
 });
 
-test("the rename migrations are recognised by the hashes v0.2.16 recorded for them", () => {
+test("v0.2.16's two migrations are recognised by the hashes v0.2.16 recorded for them", () => {
   // The files as v0.2.16 shipped them, read from the commit it was released from.
-  for (const [tag, hash] of RENAME_MIGRATIONS) {
+  for (const [tag, hash] of SCHEMA_MIGRATIONS_V0216) {
     const file = spawnSync(
       "git",
       [
@@ -204,11 +204,11 @@ afterAll(async () => {
     for (const name of created)
       await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
     /*
-     * A database stood at v0.2.15's schema on a cluster whose roles another database had already renamed
+     * A database stood at v0.2.15's schema on a cluster whose roles another database had already migrated
      * recreates the old roles (0054, 0109). Nothing references them once these databases are gone; drop
      * them so a known-password login does not outlive the suite. Ones another database still uses stay.
      */
-    const digests = RENAMED_ROLES.map(([digest]) => digest);
+    const digests = MIGRATED_ROLES.map(([digest]) => digest);
     const old = await admin<{ rolname: string }[]>`
       select rolname from pg_roles
        where encode(sha256(convert_to(rolname, 'UTF8')), 'hex') in ${admin(digests)}`;
@@ -265,7 +265,7 @@ describe.skipIf(!owner)("migrating with the check", () => {
         version: 2,
         alg: "A256GCM",
         bind: "credential",
-        kid: PRE_RENAME_CREDENTIAL_KID,
+        kid: PRE_MIGRATION_CREDENTIAL_KID,
         iv: "AAAAAAAAAAAAAAAA",
         ciphertext: "AAAA",
       });
@@ -282,7 +282,7 @@ describe.skipIf(!owner)("migrating with the check", () => {
       );
       expect(refused).toBeInstanceOf(UpgradeRefusedError);
       expect((refused as Error).message).toContain(
-        `还有 1 条 v0.2.16 之前格式（kid ${PRE_RENAME_CREDENTIAL_KID}）的凭据`,
+        `还有 1 条 v0.2.16 之前格式（kid ${PRE_MIGRATION_CREDENTIAL_KID}）的凭据`,
       );
       expect((refused as Error).message).not.toContain("迁移记录里没有");
       expect(await journalSize(client)).toBe(before);
@@ -315,7 +315,7 @@ describe.skipIf(!owner)("migrating with the check", () => {
       await applyRelease(client, MIGRATIONS_FOLDER);
       const adopted = await appliedHashes(client);
       expect(adopted).toEqual(await folderHashes());
-      // The rename migrations are no longer in the ledger; the baseline is, so the check does not run.
+      // v0.2.16's two migrations are no longer in the ledger; the baseline is, so the check does not run.
       await applyRelease(client, MIGRATIONS_FOLDER);
       expect(await appliedHashes(client)).toEqual(adopted);
     } finally {

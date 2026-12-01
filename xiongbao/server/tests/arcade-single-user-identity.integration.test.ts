@@ -24,7 +24,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { seedPeople } from "./support/people";
 
 /**
- * 上游 #927 的 Arcade 一半（`arcade-single-user-identity.integration.test.ts` 的要点，按 fork 路由重写）：
+ * 单用户身份的 Arcade 一半：
  * 单用户安装的那个人在 Arcade 那边用这台安装自己的名字。
  *
  * 为什么钉这些：Arcade 按发来的 `user_id` 存授权。授权尝试、回程验证、兄弟应用对账里任何一处仍用

@@ -2,7 +2,7 @@
 
 日期：2026-11-14 · 状态：待用户确认
 设计稿（可点击）：https://claude.ai/artifact/2DL9zxBwSH4YSKx3C8tB7g （v2，用户确认「方向可以，按这个写详细设计」）；同一份源文件存在仓库 `docs/specs/assets/2026-11-14-chat-workbench-mock.html`，颜色、圆角、阴影的具体数值以其中 `:root` 变量为准。
-前置：依赖召唤员工分支（PR #596 设计稿对应的 `feat/summon`）先合入——工号函数 `employeeNumber`、人才市场、`summonKind/summoned` 都来自那里。
+前置：依赖召唤员工分支（`feat/summon`）先合入——工号函数 `employeeNumber`、人才市场、`summonKind/summoned` 都来自那里。
 
 ## 为什么做
 

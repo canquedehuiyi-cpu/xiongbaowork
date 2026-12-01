@@ -7,7 +7,7 @@ import { parseAllDocuments } from "yaml";
 /**
  * A release installed before v0.2.17 with the bundled database keeps its database name.
  *
- * `postgresql.auth.database` moved to `xiongbao` in v0.2.17, and PostgreSQL never renames the database
+ * `postgresql.auth.database` moved to `xiongbao` in v0.2.17, and PostgreSQL never changes the name of the database
  * an existing volume was created with, so an upgrade with the new default would point the migrations
  * Job and the API at a database that does not exist. `templates/validation.yaml` refuses that upgrade,
  * naming the name the database's StatefulSet was created with, and the README says how to read it where

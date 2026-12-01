@@ -11,8 +11,8 @@
 // error fails the build from today, and the existing ones get fixed on their own schedule.
 //
 // THE DEBT IS PAID, AND THE BASELINE IS STILL HERE ON PURPOSE. It held 197 entries when the check
-// landed and is empty as of 2026-11-18, cleared in three batches by root cause (#673 197→128,
-// #674 128→36, #675 36→0). An empty baseline is not the same as no baseline: keeping the file
+// landed and is empty as of 2026-11-18, cleared in three batches by root cause (197→128,
+// 128→36, 36→0). An empty baseline is not the same as no baseline: keeping the file
 // means the mechanism that let the check land green is still the mechanism that would record a
 // deliberate decision if pre-existing debt were ever surfaced again. `--update` writes it; the next
 // reader reads every line as debt rather than as "fine". Do not delete the file to "simplify".

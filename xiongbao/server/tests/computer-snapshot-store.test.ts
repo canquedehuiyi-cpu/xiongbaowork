@@ -68,7 +68,7 @@ describe("the in-memory snapshot store", () => {
   });
 
   test("an older snapshot arriving late does not overwrite the newer one", async () => {
-    // The property #46 established, asked of this store rather than of the table. A test that reaches
+    // The property established earlier, asked of this store rather than of the table. A test that reaches
     // for the in-memory store because it has no database must not be told a different story about
     // when a save wins: two snapshots of one computer can complete out of order here too, and the
     // generation is what decides between them in both implementations.

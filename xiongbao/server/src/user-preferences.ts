@@ -124,7 +124,7 @@ function withDefaults(stored: StoredPreferences): StoredUserPreferences {
   // The run-end switches and the quiet hours have their own reads; the general one keeps its old shape.
   const { runEndNotice: _own, quietHours: _quiet, ...general } = stored;
   const preferences = { ...DEFAULT_USER_PREFERENCES, ...general };
-  // A row saved before the rename holds the old default's name; it reads as the new one.
+  // A row may hold a skin id this build does not ship; it reads as the default.
   return {
     ...preferences,
     skin: normalizeSkinId(String(preferences.skin)),

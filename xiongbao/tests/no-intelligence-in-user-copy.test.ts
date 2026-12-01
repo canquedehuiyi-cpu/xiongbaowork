@@ -23,7 +23,7 @@ const WORD = /\bIntelligence\b/;
 const NOT_SHOWN: { file: string; text: string; why: string }[] = [];
 
 /**
- * Text that names Intelligence and is shown only to an administrator. Upstream counts every screen
+ * Text that names Intelligence and is shown only to an administrator. A stricter rule would count every screen
  * in; this tree's copy rule lets an admin read exact names (.claude/skills/xiongbao-copy, "Admin is
  * allowed exact names"), and its brand allowlist keeps the third-party service an admin has to sign
  * up for (app/tests/brand-leak-allowlist.json, category third-party-name). Each entry must still

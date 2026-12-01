@@ -125,7 +125,7 @@ export const mcpServers = pgTable(
      * example `api://hr-api/.default`. Set, each call goes out with a token Entra issues for that
      * person through the on-behalf-of exchange (`auth/entra.ts`); null, the server is reached on the
      * one credential the deployment holds for it, as every server added by URL always was.
-     * 上游 #931，fork 迁移 0186。
+     * 迁移 0186。
      */
     entraScope: text("entra_scope"),
     /** What the deployment last heard back from it. `null` until the first successful listing. */
@@ -134,7 +134,7 @@ export const mcpServers = pgTable(
     lastError: text("last_error"),
     /**
      * 这台应用的工具是按哪一版的清单读法存下的：每次存下工具的刷新都写 `plugins/store.ts` 里的
-     * `LISTING_REVISION`，这一列出现之前存的行是 0（迁移 0152，上游 0080）。
+     * `LISTING_REVISION`，这一列出现之前存的行是 0（迁移 0152）。
      *
      * 同一份 vendor 清单，XiongBao 记下的东西会随版本变：0146 开始把 Composio 什么标签都没给的动作
      * 记为 `unclassified`，之前记的是普通写操作。存下的行分不清这两种，所以不改写，而是重新列：
@@ -167,11 +167,11 @@ export const mcpServers = pgTable(
      */
     catalogueKey: text("catalogue_key"),
     /**
-     * broker 应用用谁的账号：`personal` 是每个人自己的账号，`shared` 是部署的一个团队账号（上游 0052，
-     * fork 迁移 0180）。由 `plugins/shared-accounts.ts` 的 `accountFor` 读，只有管理员经
+     * broker 应用用谁的账号：`personal` 是每个人自己的账号，`shared` 是部署的一个团队账号（
+     * 迁移 0180）。由 `plugins/shared-accounts.ts` 的 `accountFor` 读，只有管理员经
      * `plugins/account-mode.ts` 切换。
      *
-     * 默认 `personal`，而上游是 NULL 再回填：fork 在这一列出现之前每个 broker 应用都是个人账号，默认值就是
+     * 默认 `personal`，不是 NULL 再回填：在这一列出现之前每个 broker 应用都是个人账号，默认值就是
      * 那个既有行为，不需要谁重新决定。NOT NULL；`accountFor` 对读不懂的值仍拒绝而不是猜。
      * 对不需要账号的应用（`NO_AUTH`）与非 broker 行，这一列不被读取。
      */
@@ -185,7 +185,7 @@ export const mcpServers = pgTable(
      * 团队账号的连接状态，与 {@link composioConnections} 一个人的那一行是同一组事实：何时连接、谁连接的、
      * 是否经过检查、最后一次检查花在哪个动作上（读法见 {@link composioConnections.probeAction}）。
      *
-     * 记在应用行上而不是另开一张「团队连接」表，是 fork 的取舍：应用行已经是 `team` 标记，任何人的帧都能读
+     * 记在应用行上而不是另开一张「团队连接」表，是本产品的取舍：应用行已经是 `team` 标记，任何人的帧都能读
      * （成员的调用要知道团队账号是否已连接），只有带管理员能力的请求能写（只有管理员能连接团队账号）。另开
      * 一张共享表需要新的 `team_*` 策略，而 0122 固定了共享表的集合。
      */
@@ -197,7 +197,7 @@ export const mcpServers = pgTable(
     sharedVerifiedAt: timestamp("shared_verified_at", { withTimezone: true }),
     sharedProbeAction: text("shared_probe_action"),
     /**
-     * 谁可以把这个应用给员工（X3，迁移 0197，上游 0064）：员工的主人（`any`）或只有管理员（`admin`）；
+     * 谁可以把这个应用给员工（X3，迁移 0197）：员工的主人（`any`）或只有管理员（`admin`）；
      * NULL 用按账号的默认值，见 `plugins/app-access.ts` 的 `ownerGrantsOf`。只有管理员写。
      */
     ownerGrants: text("owner_grants").$type<"any" | "admin">(),
@@ -210,7 +210,7 @@ export const mcpServers = pgTable(
       withTimezone: true,
     }),
     /**
-     * 上一次存下清单时，因为名字不能交给模型而略过的动作，照厂商的拼法（迁移 0198，上游 0059）。是对一次
+     * 上一次存下清单时，因为名字不能交给模型而略过的动作，照厂商的拼法（迁移 0198）。是对一次
      * 成功刷新的提醒，不是失败，所以不是 `lastError`：一个一直列出带点名字的服务器否则会在插件列表上永远
      * 显示成坏的。NULL 和空数组都是没有。
      */
@@ -329,7 +329,7 @@ export const mcpTools = pgTable(
      */
     version: text("version"),
     /**
-     * 厂商执行这个动作用的名字，与 {@link mcpTools.name} 不同时才有（X5，上游 0057）。Arcade 的
+     * 厂商执行这个动作用的名字，与 {@link mcpTools.name} 不同时才有（X5）。Arcade 的
      * `qualified_name` 是 `Gmail.ListEmails`，点号不能出现在模型工具名里，所以 `name` 记 `ListEmails`、
      * 这里记原名，调用时发这里的。NULL 表示与 `name` 相同（迁移 0192 不回填）。
      */
@@ -513,7 +513,7 @@ export const composioConnections = pgTable(
       .notNull()
       .default("composio"),
     /**
-     * 这条连接在厂商那边记在哪个名字下（迁移 0200，上游 #927）。NULL 表示就是 `userId` 本身：这之前的
+     * 这条连接在厂商那边记在哪个名字下（迁移 0200）。NULL 表示就是 `userId` 本身：这之前的
      * 每一行、以及要登录的部署今后的每一行都是。只有单用户安装的那个人写入别的值（`brokered_identities`
      * 里的那个名字）；启动时据此把仍记在共享名字下的行退役（`plugins/single-user-identity.ts`）。
      */
@@ -730,7 +730,7 @@ export const skillTools = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.skillId, table.ref] }),
-    // Answering "which skills want this tool" without scanning, for the withdrawal question in #106.
+    // Answering "which skills want this tool" without scanning, for the withdrawal question.
     index("skill_tools_ref_idx").on(table.ref),
   ],
 );
@@ -797,7 +797,7 @@ export const pluginGrants = pgTable(
       .references(() => agents.id, { onDelete: "cascade" }),
     grantedBy: text("granted_by"),
     /**
-     * 谁做的这条授予（X3，迁移 0197，上游 0064）：管理员（`admin`，NULL 也是），或员工的主人把自己的应用
+     * 谁做的这条授予（X3，迁移 0197）：管理员（`admin`，NULL 也是），或员工的主人把自己的应用
      * 给了自己的员工（`owner`）。主人做的授予在 Team Bot 上永远用提问人自己的账号，见
      * `team-bots/team-bots.ts` 的 `credentialActorFor`。
      */
@@ -820,7 +820,7 @@ export const pluginGrants = pgTable(
  * A component authored in the browser rather than compiled into the build.
  *
  * This is not a column on `components`. That table governs components the build ships: its rows
- * describe something the code already owns, and a fork that deletes the React file leaves a row the
+ * describe something the code already owns, and a deployment that deletes the React file leaves a row the
  * Admin page reports as missing. A sandboxed component has no React file and never will, so the
  * source is the row. Putting the source on the same table would mean every compiled component
  * carried three permanently empty columns, and "is this row backed by code" would become a question
@@ -878,7 +878,7 @@ export const sandboxedComponents = pgTable("sandboxed_components", {
 });
 
 /**
- * 一次进行中的 Arcade 授权：回程验证拿它核对回来的浏览器（X5，上游 0057，迁移 0192）。
+ * 一次进行中的 Arcade 授权：回程验证拿它核对回来的浏览器（X5，迁移 0192）。
  *
  * `actor_id` 是会话主体（`users.id`），从不是 Team Bot 的 `credentialActorId`：验证路由按回来的浏览器的
  * 会话找这一行。键只有发起人，所以一个人同时最多一次；过期（15 分钟）或已结束的行可被新的发起接管。
@@ -934,7 +934,7 @@ export const pendingAuthorizations = pgTable(
 );
 
 /**
- * 一个人在一个连接应用提供商那边被记在哪个名字下（迁移 0200，上游 0074，#927）。
+ * 一个人在一个连接应用提供商那边被记在哪个名字下（迁移 0200）。
  *
  * 只有单用户安装的那一个人（`dev-local-user`）有行，由 `ensureSingleUserIdentity` 在启动时写一次、永不
  * 替换，所以每次重启、每个副本都是同一个名字。行落在那个人自己的租户里（`tenant_id = user_id`），

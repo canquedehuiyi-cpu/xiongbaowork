@@ -1,8 +1,8 @@
-// 上游 server/tests/arcade-completion-transaction.integration.test.ts 按 fork 改写（X5）：个人连接在
+// Arcade 授权完成的事务（X5）：个人连接在
 // `composio_connections`（provider = arcade），团队账号在应用行的 `shared_*` 列（X1），一个人只能完成到
 // 自己的 vendor id 下（「再连一个 Arcade 账号」不在 X5）。
 import { describe, expect } from "bun:test";
-// fork 的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
+// 本产品的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
 import { afterAll, beforeAll, test } from "./support/platform-frame";
 import { randomUUID } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
@@ -143,7 +143,7 @@ const toolkit = (name: string) => `tk-${name}-${suite}`;
 
 /** A claimed attempt carrying a minted `ar_...`, which is what a callback arrives against. */
 const attemptWith = async (actorId: string, authId: string) => {
-  // fork 评审 M1：尝试落在发起人自己的租户里，认领在发起人的帧里做。
+  // 评审 M1：尝试落在发起人自己的租户里，认领在发起人的帧里做。
   const claimed = await runAsTenant(actorId, () =>
     store.claimAuthorizationAttempt({
       actorId,

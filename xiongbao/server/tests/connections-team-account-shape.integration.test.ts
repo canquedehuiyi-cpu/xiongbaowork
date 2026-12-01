@@ -16,10 +16,9 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * `GET /api/plugins/connections?shared=1`：在本人自己的连接旁边，把每个 Shared 应用的团队账号也列出来
- * （上游 `shared-brokered-routes.test.ts` 的 `GET /connections`，按 fork 接口改写）。
+ * `GET /api/plugins/connections?shared=1`：在本人自己的连接旁边，把每个 Shared 应用的团队账号也列出来。
  *
- * 团队账号那一行带 `holder: "deployment"`、`connected`、`displayName`、`connectedBy`，是上游前端
+ * 团队账号那一行带 `holder: "deployment"`、`connected`、`displayName`、`connectedBy`，是前端
  * `PluginConnection` 读的四样；带参数时本人自己的行带 `holder: "person"`。
  *
  * 只在带 `shared=1` 时才列，是因为不带参数的答案被现有的页面当作「每一行都是我自己的连接」来读：多出
@@ -28,8 +27,8 @@ import { bindTestRoleWriter } from "./support/role-writer";
  * 谁能看到什么：
  * - 团队账号那一行任何登录的人都看得到：成员要知道这个应用有没有连上。
  * - 它是哪个账号（`displayName`，厂商给的名字，常常就是一个邮箱，小团队里往往是管理员自己的）和谁连接的
- *   （`connectedBy`，管理员的邮箱）只告诉持有能力的管理员；成员两样都是 null，也不为成员去问厂商。上游对
- *   每个登录的人都给。会话里还写着管理员、角色已被收回的人按成员对待。
+ *   （`connectedBy`，管理员的邮箱）只告诉持有能力的管理员；成员两样都是 null，也不为成员去问厂商。
+ *   会话里还写着管理员、角色已被收回的人按成员对待。
  * - 团队账号在厂商那边的身份从不出去。
  * - 别人自己的连接从不出现在这个人的列表里；本人自己账号的名字本人照旧看得到。
  */

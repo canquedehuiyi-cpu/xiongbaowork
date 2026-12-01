@@ -90,7 +90,7 @@ export function StandingInstructionsRow() {
 }
 
 /**
- * The fork's settings page draws the instructions as a section of their own rather than as upstream's
+ * This product's settings page draws the instructions as a section of their own rather than as a
  * row and dialog; both are kept so the page can use either.
  */
 export function StandingInstructions() {

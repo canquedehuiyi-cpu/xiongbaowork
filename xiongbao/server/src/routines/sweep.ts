@@ -18,7 +18,7 @@
  *
  * NO CLAIM OR LEASE MACHINERY HERE, and none on the routines table. `server/src/work/queue.ts`
  * already owns `for update skip locked`, leases named on the database's clock and an attempt count.
- * A second half-right copy grown next to it is the duplicated firing mechanism #235 exists to
+ * A second half-right copy grown next to it is the duplicated firing mechanism the sweep exists to
  * prevent.
  */
 

@@ -788,7 +788,7 @@ test("puts the server beside the database and the Bots, and the worker beside th
 });
 
 /**
- * The whole start-up chain, as the server checks it (audit #633 M1, C1).
+ * The whole start-up chain, as the server checks it (audit M1), C1).
  *
  * Only `migrate` holds the owner: it creates the roles and sets the role writer's password, which a
  * data privilege cannot. The server and the worker connect as `xiongbao_app`, which row-level security
@@ -855,7 +855,7 @@ test("leaves neither the server nor the worker an RLS opt-out", () => {
 });
 
 /**
- * The worker secret has no default (audit #633 M2): the development value is public and opens the
+ * The worker secret has no default (audit M2): the development value is public and opens the
  * endpoint that fires routines. Unset, Compose still reads the file, so every other command keeps
  * working, and the worker is handed an empty value it refuses to start on (`worker/src/env.ts`).
  */
@@ -1115,12 +1115,12 @@ function deliveryConfig(lines: string[]) {
 /* The delivery file names the image and the port; neither set is the image built from source. */
 test("the delivery file resolves the image and port it names", () => {
   const image = `ghcr.io/example/xiongbaowork@sha256:${"0".repeat(64)}`;
-  const renamed = deliveryConfig([
+  const configured = deliveryConfig([
     `XIONGBAO_IMAGE=${image}`,
     "XIONGBAO_PORT=3780",
   ]);
-  expect(renamed.image).toBe(image);
-  expect(renamed.ports).toContain("127.0.0.1:3780:3001");
+  expect(configured.image).toBe(image);
+  expect(configured.ports).toContain("127.0.0.1:3780:3001");
   // Neither: the image built from source, on the usual port.
   const unset = deliveryConfig([]);
   expect(unset.image).toBe("xiongbao-digital-employee:local");

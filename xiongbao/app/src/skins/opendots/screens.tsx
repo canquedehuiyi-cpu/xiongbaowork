@@ -62,7 +62,7 @@ export function RoutinesScreen() {
 }
 
 /**
- * "Memories": what the person's Bots know about them, as this fork's 信息源与记忆 screen (the same
+ * "Memories": what the person's Bots know about them, as this product's 信息源与记忆 screen (the same
  * one 能力与资源 shows), which holds both remembering a fact and the list. Home where memory isn't
  * offered, as the screen route does for a screen this skin doesn't have (see `offersMemory`).
  */

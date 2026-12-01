@@ -1019,7 +1019,7 @@ async function withPackage(channelId: string, work: () => Promise<void>) {
   }
 }
 
-/** A shared group chat `owner` opened with no order seeded: a crash between upstream's two writes. */
+/** A shared group chat `owner` opened with no order seeded: a crash between the earlier two writes. */
 async function unseededChat(owner: string, agentIds: string[]) {
   const channel = await runAsTenant(owner, () =>
     channelStore.create({ id: owner, role: "user" }, agentIds, {
@@ -1256,7 +1256,7 @@ describe("phase 1: what a crash, a race or a rule leaves", () => {
     });
   });
 
-  test("an adopted orphan gets the order upstream would have seeded", async () => {
+  test("an adopted orphan gets the order the groups service would have seeded", async () => {
     const alice = await person("alice");
     // Positions put the Bot that sorts later by id first: only the seed keeps that order.
     const [first, second] = await twoOutOfIdOrder(alice);

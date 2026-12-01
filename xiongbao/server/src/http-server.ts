@@ -43,7 +43,7 @@ import {
  *
  * Moved out of index.ts verbatim, with what it reads passed in.
  *
- * The fork's own sockets ride on the same handler: a paired machine's runner (`/api/runner/ws`, its
+ * This product's own sockets ride on the same handler: a paired machine's runner (`/api/runner/ws`, its
  * device token in the query), and a person watching a coworker on such a machine, whose frames come up
  * the runner's socket (devices/screen.ts). The live screen's upgrade is answered in the signed-in
  * person's frame (computer/stream-upgrade.ts, G01-E P4).

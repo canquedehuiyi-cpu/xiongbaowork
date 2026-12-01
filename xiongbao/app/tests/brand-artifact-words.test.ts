@@ -6,7 +6,7 @@ import {
 } from "../../scripts/brand/guard/artifact-words";
 import { LIBRARY, OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 
-// The old names, short, from the one place that spells them (words.ts).
+// The protected words, short, from the one place that spells them (words.ts).
 const O = OLD_PRODUCT_LOWER;
 const LP = LIBRARY;
 

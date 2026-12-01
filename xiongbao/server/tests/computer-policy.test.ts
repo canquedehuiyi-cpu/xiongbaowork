@@ -769,7 +769,7 @@ describe("a rule about what started the run", () => {
 
   test("a rule naming the initiator does not refuse an action that has a person", () => {
     /*
-     * The #115 property, for this field. cel-js throws on an unbound identifier and a throw fails
+     * The no-silent-allow property, for this field. cel-js throws on an unbound identifier and a throw fails
      * closed, so a field that were optional-and-sometimes-absent would turn one rule about routines
      * into a deployment that refuses every ordinary click. It is required on the type and neutral
      * everywhere precisely so this stays true.

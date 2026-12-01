@@ -26,15 +26,15 @@ export function isSkinId(value: unknown): value is SkinId {
 }
 
 /**
- * The input this build accepts: the ids it ships. The name the default went by before the rename is not
- * one of them any more, and its window has closed, so it is refused rather than carried along.
+ * The input this build accepts: the ids it ships. Any other id, the legacy default's included, is
+ * refused rather than carried along.
  */
 export function isKnownSkinInput(value: unknown): value is string {
   return isSkinId(value);
 }
 
 /**
- * The id this build draws for a saved one: anything unknown, the old name of the default included,
+ * The id this build draws for a saved one: anything unknown, the legacy default's id included,
  * reads as the default.
  */
 export function normalizeSkinId(id: string): SkinId {

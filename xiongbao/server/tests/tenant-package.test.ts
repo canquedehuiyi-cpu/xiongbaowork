@@ -2162,7 +2162,7 @@ describe("pairing a package's coworkers with its skills", () => {
 });
 
 /**
- * Upstream's starter and upgrade suites, run whole in the catalogue partition the way the
+ * The starter and upgrade suites, run whole in the catalogue partition the way the
  * blank-endpoint test below is: the package they synchronize lands there, and so do the fixtures
  * standing in for what a deployment already held.
  */
@@ -3477,7 +3477,7 @@ test("blank package endpoint disables only its owned agent and restores it when 
 
 /**
  * A personal edition set up under v0.3.1, whose package was then called `personal`, upgraded to the
- * package renamed `xiongbao`.
+ * package whose id is now `xiongbao`.
  *
  * Before `tenant.former_ids`, the upgraded server refused its own Personal Assistant as another
  * package's Bot ("collides with a user-created agent") and stopped at boot, and with DEPLOYMENT_ID
@@ -3545,7 +3545,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
       });
       // v0.3.1: the same package, under the id it had then.
       const v031 = isolate(formerId, []);
-      // This release: renamed, and saying what it used to be called.
+      // This release: the current id, listing the one it had then.
       const upgraded = isolate(currentId, [formerId]);
       const assistant = rename("personal-assistant");
       const packageChannel = rename("personal-assistant");
@@ -3594,8 +3594,8 @@ describe("upgrading a deployment set up under a package's former id", () => {
           .insert(channelMemberships)
           .values({ channelId: conversation.id, userId });
       }
-      // An app the person connected. (This tree's connections are Composio's alone: upstream's
-      // `brokered_connections` and its other brokers are not taken.)
+      // An app the person connected. (This tree's connections are Composio's alone:
+      // no `brokered_connections` and no other brokers.)
       await database.insert(composioConnections).values({
         toolkit: `gmail-${suffix}`,
         userId,
@@ -3644,7 +3644,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
       expect(row.tenantId).toBe(currentId);
       expect(await snapshot()).toEqual(before);
 
-      // The package's Bot and channel are now the renamed package's; the person's Bot is still theirs.
+      // The package's Bot and channel are now the current package's; the person's Bot is still theirs.
       const owners = await database
         .select({ id: agents.id, packageId: agents.packageId })
         .from(agents)

@@ -3,7 +3,7 @@
 - 日期：2026-11-04
 - 状态：**已定稿**（2026-11-04）。第 4 节的待决策项已全部决定，均采纳建议；本文不含代码。
 - 故事：`docs/acceptance/STORIES.md` ROLE1（D07）：角色模板和员工实例分离，智能生成/Markdown/手工 Identity Persona Bible。11-02 的 MVP 决定曾把它移到 v1.0 后，现在拉回范围。
-- 原文出处：`docs/specs/2026-10-06-qoderwake-replica.md:114` 的 D6（人设与角色描述分开维护，"人设可另存为模板复用给新员工"）和 `:110` 的 D2（新建 Waker）；完整要求见 `docs/plans/2026-10-10-完整仿制接手.md:58` 的 C4："角色模板与实例分离，Markdown/手工 Identity/Persona/Bible"。
+- 原文出处：初版规格（未随仓库发布）的 D6（人设与角色描述分开维护，"人设可另存为模板复用给新员工"）和同一份规格的 D2（新建 Waker）；完整要求见早期规划的 C4："角色模板与实例分离，Markdown/手工 Identity/Persona/Bible"。
 - 相关：D2、D6、D7（员工装配页）、H1（模型库，智能生成用）、F1（分身是 `built_in`，见 §1.4）。与 WakerFlow 系列、RES2 都不共用文件，可以并行。
 
 ---
@@ -22,7 +22,7 @@
 - `persona_templates`（`coworker.ts:197`）：`tenant_id`、`name`、`persona`，按 `(tenant_id, name)` 唯一。`server/src/personas/store.ts` 按名字 upsert，`/api/personas` 挂在 `server/src/index.ts:4248`。
 - 前端 `app/src/components/agents/agent-dialog.tsx` 的"人设"分区（`:127`、`:771` 起）可以"另存为模板"和"从模板套用"。注释写明"套用的是拷贝，不是引用"（`:774`）。所以套用之后，员工**不知道**自己来自哪个模板，模板改了也无从提示。
 - 模板只覆盖人设，不含身份（头衔、职责）。新建员工（`app/src/components/agents/create-agent-dialog.tsx`）不能从模板开始。
-- 租户包 `examples/qoderwake/agents.yaml` 里的种子角色卡（后端工程师、代码审核员等）是直接写好的员工，不是可复用的模板。
+- 租户包 `examples/xiongbao/agents.yaml` 里的种子角色卡（后端工程师、代码审核员等）是直接写好的员工，不是可复用的模板。
 
 ### 1.3 休眠的角色表（迁移 `0082`，已 FORCE，没有代码读写）
 

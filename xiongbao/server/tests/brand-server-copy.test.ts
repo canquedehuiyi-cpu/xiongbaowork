@@ -23,7 +23,7 @@ import {
 import { type SetupFacts, setupRows } from "../src/setup/checklist";
 import { createVoiceProvider } from "../src/voice/provider";
 
-// A deliberately non-default brand: copy that still says the old product's name or the default name would show
+// A deliberately non-default brand: copy that still says a protected word or the default name would show
 // up here as a leak instead of passing by coincidence.
 beforeEach(() => setBrand({ productName: "甲", englishName: "Jia" }));
 afterEach(() => resetBrand());
@@ -236,7 +236,7 @@ describe("server copy a customer can read takes its name from the brand", () => 
       "ARCADE_API_KEY",
       "OPENTAG_SHARED_SECRET",
     ]);
-    // What the browser receives: no link at all, rather than one to the upstream's repository.
+    // What the browser receives: no link at all, rather than one to another repository.
     const sent: Record<string, unknown>[] = JSON.parse(JSON.stringify(bare));
     expect(sent.map((fix) => "docsUrl" in fix)).toEqual([
       false,

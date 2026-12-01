@@ -139,7 +139,7 @@ test("a trajectory binds to one person, by its UUID, and names no Bot", async ()
     .from(recorderTrajectoryBindings)
     .where(eq(recorderTrajectoryBindings.trajectoryId, trajectoryId));
   expect(row).toMatchObject({ trajectoryId, userId: alice });
-  // The fork stamps every row with its tenant for row security (G01): the only column added.
+  // Every row is stamped with its tenant for row security (G01): the only column added.
   expect(Object.keys(row ?? {}).sort()).toEqual([
     "createdAt",
     "tenantId",

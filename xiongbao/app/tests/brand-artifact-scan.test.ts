@@ -9,17 +9,20 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { segmentWords } from "../../scripts/brand/guard/artifact-words";
 import {
   LIBRARY,
   LIBRARY_LOWER,
   OLD_ENV_PREFIX,
+  OLD_NAME,
   OLD_PRODUCT,
   OLD_PRODUCT_LOWER,
 } from "../../scripts/brand/guard/words";
 import {
   BUILD_PATH,
   canonical,
+  readWordList,
   scanDeb,
   scanImageConfig,
   scanImageFiles,
@@ -30,7 +33,7 @@ import {
   verdict,
 } from "../../scripts/brand/scan-artifact";
 
-// The old names, short, from the one place that spells them (words.ts).
+// The protected words, short, from the one place that spells them (words.ts).
 const E = OLD_ENV_PREFIX;
 const P = OLD_PRODUCT;
 const O = OLD_PRODUCT_LOWER;
@@ -94,12 +97,11 @@ describe("scan-artifact", () => {
 
   test("the lists in the repo match the committed baselines' shape", () => {
     for (const name of ["web", "runner"]) {
-      const list = JSON.parse(
-        readFileSync(
+      const list = readWordList(
+        fileURLToPath(
           new URL(`./brand-artifacts/${name}.json`, import.meta.url),
-          "utf8",
         ),
-      ) as { word?: string; prefix?: string; category: string }[];
+      );
       expect(list.length).toBeGreaterThan(0);
       expect(
         list.filter((e) => e.prefix && e.category !== "dependency"),
@@ -244,15 +246,30 @@ describe("image and deb scans (Task 5)", () => {
     expect(scan.found.has(`${O}`)).toBe(true);
   });
 
-  test("the new baselines are committed as JSON lists", () => {
-    for (const name of ["image-files", "image-config", "image-logs", "deb"]) {
-      const list: unknown = JSON.parse(
-        readFileSync(
-          new URL(`./brand-artifacts/${name}.json`, import.meta.url),
-          "utf8",
-        ),
+  test("every word list is committed encoded, so the list itself names no protected word", () => {
+    for (const name of [
+      "docs",
+      "web",
+      "runner",
+      "image-files",
+      "image-config",
+      "image-logs",
+      "deb",
+    ]) {
+      const path = fileURLToPath(
+        new URL(`./brand-artifacts/${name}.json`, import.meta.url),
       );
-      expect(Array.isArray(list), name).toBe(true);
+      const stored = JSON.parse(readFileSync(path, "utf8"));
+      expect(stored.encoding, name).toBe("rot13");
+      expect(Array.isArray(stored.entries), name).toBe(true);
+      expect(OLD_NAME.test(readFileSync(path, "utf8")), name).toBe(false);
+      // What the scan compares is the decoded list: a word in it names a protected word, or is the build path.
+      for (const entry of readWordList(path))
+        expect(
+          OLD_NAME.test(entry.word ?? entry.prefix ?? "") ||
+            entry.word === BUILD_PATH,
+          `${name}: ${entry.word ?? entry.prefix}`,
+        ).toBe(true);
     }
   });
 });

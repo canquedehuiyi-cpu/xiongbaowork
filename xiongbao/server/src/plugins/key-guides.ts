@@ -4,8 +4,8 @@ import type { BrokerField, FieldScheme } from "./broker";
 /**
  * Where a person gets the key an app asks for, and the boxes of its form in words they can follow.
  *
- * Ported from upstream #1297 (d38dfbd2). The wording a person reads is Chinese, as everywhere else
- * a person reads this fork; product and menu names stay as the provider spells them, because that
+ * The wording a person reads is Chinese, as everywhere else
+ * a person reads this product; product and menu names stay as the provider spells them, because that
  * is what the person will see on the provider's own page.
  *
  * WHY THIS EXISTS. Most of the broker's catalogue has no sign-in it can send somebody to: of 1,723
@@ -17,7 +17,7 @@ import type { BrokerField, FieldScheme } from "./broker";
  *
  * THE LINK COMES FROM THE BROKER FIRST. Composio publishes an `auth_hint_url` on a connection mode
  * and an `auth_guide_url` on the app. Both are empty for nearly every app, so the map below is what
- * most key apps get. Every link in it was opened upstream on 2026-11-08 and lands on the provider's
+ * most key apps get. Every link in it was opened on 2026-11-08 and lands on the provider's
  * own page for making the key, or on its documentation for it.
  *
  * THE MAP IS THE MOST-USED KEY-ONLY APPS, NOT ALL OF THEM. An app missing from it still gets the
@@ -308,7 +308,7 @@ export const GUIDE_LINK_TIMEOUT_MS = 5_000;
 
 /**
  * The guide the key form's first press answers with: the broker asked for its own link, and any
- * failure or delay there read as "no link" (upstream #1297 swallows it the same way).
+ * failure or delay there read as "no link".
  *
  * NOTHING ABOUT THE FAILURE IS SAID OR KEPT. The person came for the form, and an operator has
  * every other vendor call on this route to learn the key is wrong from; this one is a link.

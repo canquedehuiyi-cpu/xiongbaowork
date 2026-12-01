@@ -70,7 +70,7 @@ const ALLOWED: readonly { readonly why: string; readonly pattern: RegExp }[] = [
    * 抠掉 `GitHub` 还剩三个词，照样是违规，这正是应该被抓的那种。
    *
    * `waker` / `wakerflow` 是本产品自己的功能名，界面上一向按原样写（侧栏的「@Waker」、能力的「WakerFlow」
-   * 页签），和上游品牌同一类，不算没翻的文案。
+   * 页签），和第三方品牌同一类，不算没翻的文案。
    *
    * `xiongbao(?:\s+work)?` 是**两词写法**：产品英文名是 `XiongBao Work`（`appConfig.brand.englishName`），
    * `/desktop-return` 三处都画着它。只列 `xiongbao` 的话，抠掉前半截还剩一个 `Work`，整行会被判成

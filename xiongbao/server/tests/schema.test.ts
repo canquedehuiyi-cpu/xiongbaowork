@@ -299,7 +299,7 @@ describe("XiongBao database schema", () => {
         hasDefault: false,
         primary: false,
       },
-      // Off unless the owner asked for a computer of its own and is allowed one. Declared after the fork's
+      // Off unless the owner asked for a computer of its own and is allowed one. Declared after this product's
       // model columns (M3).
       {
         name: "isolated",

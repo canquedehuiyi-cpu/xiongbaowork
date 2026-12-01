@@ -1,5 +1,5 @@
 /*
- * 侧栏的「会话 · 员工 · 群组」：上游的全部会话列表照旧（默认），熊宝 v0.2.7 的员工 / 群组名册找回来——单聊从
+ * 侧栏的「会话 · 员工 · 群组」：全部会话列表照旧（默认），熊宝 v0.2.7 的员工 / 群组名册找回来——单聊从
  * 员工进，群聊和群组合成「群组」一节——顶部「新对话」旁边有「新建群组」。
  */
 import {
@@ -294,7 +294,7 @@ test("「新建群组」 sits beside 「新对话」 at the top and opens the �
   );
 });
 
-test("the switch opens on 会话, upstream's whole list, with 员工 and 群组 beside it", async () => {
+test("the switch opens on 会话, the whole list, with 员工 and 群组 beside it", async () => {
   const { view } = renderSidebar("/bots", { groups: [] });
   const switcher = await view.findByRole("group", { name: "侧栏列表" });
   expect(

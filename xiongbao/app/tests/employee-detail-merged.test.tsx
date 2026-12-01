@@ -1,12 +1,12 @@
 /*
- * M5b：员工详情改成上游的结构——`/bots/$agentId` 是员工自己的页面（角色档案、需要你、对你、动态一瞥、
+ * M5b：员工详情改成新的结构——`/bots/$agentId` 是员工自己的页面（角色档案、需要你、对你、动态一瞥、
  * 这位员工的设置、管理），原 `/wakers/$agentId` 一页放下的其余各段拆进 `/bots/$agentId/*` 分页。这里钉住的是
  * 原来那一页的每一段在新结构里都有落点，以及它们的行为没变。
  *
  * (Before M5b: one employee, one detail page — user decision 合并成一个详情页 — that /bots/$agentId
  * redirected to.)
  *
- * M4 brought upstream v1.0.0's Bot page onto it: what the employee waits on the person for (需要你),
+ * M4 brought the Bot page onto it: what the employee waits on the person for (需要你),
  * a glance at its activity with the full lists one row away on /bots/$agentId/activity, the tasks
  * marked done this week, its memory sources and check-ins, and the 运行方式 rows (framework, a
  * computer of its own, the starter's instructions).
@@ -534,7 +534,7 @@ describe("the employee's own page and its pages", () => {
     expect(
       within(connection).getByTestId("coworker-framework").textContent,
     ).toBe("熊宝内置");
-    // Upstream's Setup keeps 独立运行 with 身份, beside 可见性.
+    // The Setup keeps 独立运行 with 身份, beside 可见性.
     const runtime = screen
       .getByRole("heading", { level: 2, name: "身份" })
       .closest("section") as HTMLElement;

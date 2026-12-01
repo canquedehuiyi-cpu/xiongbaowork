@@ -17,7 +17,7 @@ describe("a skin name this build does not ship", () => {
   });
 
   test("normalizeSkinId falls back to the default for a name it does not ship", () => {
-    // The default's name before the rename is one of those: no longer translated, simply unknown, and
+    // The legacy default's id is one of those: not translated, simply unknown, and
     // an unknown name draws the default. The account's stored value is unchanged until the person picks a skin.
     for (const id of SKIN_IDS) expect(normalizeSkinId(id)).toBe(id);
     expect(normalizeSkinId("retired-skin")).toBe(DEFAULT_SKIN);

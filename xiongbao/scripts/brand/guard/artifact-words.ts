@@ -2,7 +2,7 @@ import { LIBRARY, OLD_NAME } from "./words";
 
 const OLD = `(?:${OLD_NAME.source})`;
 
-// What a delivered artifact (page, extension, image, document) says of an old name, as whole words (spec 5.1-C).
+// What a delivered artifact (page, extension, image, document) says of a protected word, as whole words (spec 5.1-C).
 export const WORD = new RegExp(
   `[A-Za-z0-9_.:/@$-]*${OLD}[A-Za-z0-9_.:/@$-]*`,
   "gi",

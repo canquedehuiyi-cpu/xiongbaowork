@@ -20,8 +20,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { removePeople, seedPeople } from "./support/people";
 
 /**
- * fork X5：Arcade 的连接、回程验证与取消，经 fork 的插件路由（上游 `arcade-verify.test.ts`、
- * `arcade-authorize-cancel.test.ts`、`arcade-disconnect-cascade.test.ts` 的要点按 fork 接口重写）。
+ * X5：Arcade 的连接、回程验证与取消，经本产品的插件路由。
  *
  * 安全规则，每一条都有用例：
  * - 用户验证地址不能被冒用：回来的浏览器只能完成「它自己的会话」名下的尝试；厂商确认这个 flow 属于

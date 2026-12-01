@@ -1,6 +1,6 @@
 // server/tests/arcade-attempt-store.integration.test.ts
 import { describe, expect } from "bun:test";
-// fork 的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
+// 本产品的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
 import { afterAll, beforeAll, test } from "./support/platform-frame";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
@@ -69,7 +69,7 @@ const account = (actor: string): AccountRef => ({
   vendorUserId: `v-${actor}`,
 });
 
-// fork 评审 M1：一次尝试只能落在发起人自己的租户里，所以认领在发起人的帧里做（与请求守卫一样）。
+// 评审 M1：一次尝试只能落在发起人自己的租户里，所以认领在发起人的帧里做（与请求守卫一样）。
 const claim = (actorId: string, action = "connect") =>
   runAsTenant(actorId, () =>
     store.claimAuthorizationAttempt({

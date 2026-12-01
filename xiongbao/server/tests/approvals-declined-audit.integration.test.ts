@@ -15,7 +15,7 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * The row a refused action leaves when the person is the one who refuses it (upstream #1106,
+ * The row a refused action leaves when the person is the one who refuses it (
  * `declined`). The code that asks the gate hands in the row; the store writes it, once, in the
  * transaction that saves a denial, in the person's own tenant frame beside the decision row.
  * Real store, real audit table.

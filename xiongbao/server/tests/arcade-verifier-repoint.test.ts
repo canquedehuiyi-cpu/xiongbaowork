@@ -6,8 +6,7 @@ import { BrokerRefusalError } from "../src/plugins/broker";
 import type { AccountRef } from "../src/plugins/shared-accounts";
 
 /**
- * 单用户安装拥有自己的 Arcade 项目，连接之前把项目的用户验证地址指向自己（上游
- * `arcade-verifier-address.integration.test.ts` 的要点，在 adapter 这一层重写）。
+ * 单用户安装拥有自己的 Arcade 项目，连接之前把项目的用户验证地址指向自己。
  *
  * 为什么：同意完成后 Arcade 把浏览器送到项目里填的验证地址。那个地址不是这台安装时，人会落到一个不存在
  * 的页面上，或者落到另一台安装上。单用户安装就是自己项目的管理员，所以每次铸授权之前读一下、不对就改；

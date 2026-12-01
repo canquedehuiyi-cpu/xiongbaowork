@@ -259,7 +259,7 @@ test("check-ins start on, and a person's off is kept without touching the others
 });
 
 test("a page that sends a skin name this build does not ship is refused with the skins it does", async () => {
-  // The default's name before the rename is one of those: no longer translated, simply an unknown
+  // The legacy default's id is one of those: not translated, simply an unknown
   // skin, and an unknown skin is refused without saving anything.
   const { appFor, state } = fixture();
   const refused = await appFor("alice").request(

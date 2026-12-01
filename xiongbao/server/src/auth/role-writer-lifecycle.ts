@@ -44,9 +44,9 @@ const PUBLIC_DEFAULT_DATABASE_PASSWORD = "xiongbao";
 
 /**
  * The public default before v0.2.17 (migration 0054 of the history the baseline replaced created the
- * application role with it, and a SCRAM password survives v0.2.16's rename of the role), as the SHA-256
+ * application role with it, and a SCRAM password survives v0.2.16's migration of the role), as the SHA-256
  * of the word: a role created then still accepts it unless an operator changed it, so it is refused all
- * the same. Kept as a digest so the product's former name is not spelled here.
+ * the same. Kept as a digest so the word is not spelled here.
  */
 const FORMER_PUBLIC_DEFAULT_DATABASE_PASSWORD_SHA256 =
   "55569917dab57c4e2784e97e3846c66d7e782be625d30911f218a227e3751a4d";
@@ -182,7 +182,7 @@ export function reportReadiness(event: ReadinessDiagnostic): void {
 
 /**
  * The server's tenant-isolation preflight, for a process that opens the application's pool and
- * serves nothing: the routines worker's loop and the CronJob's sweep (audit #633 C1).
+ * serves nothing: the routines worker's loop and the CronJob's sweep (audit C1).
  *
  * Both write through that pool (run rows, the work queue, the routines' clocks), so a URL naming the
  * owner or a `BYPASSRLS` role takes the database's layer away from them exactly as it would from the

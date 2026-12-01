@@ -33,8 +33,8 @@ import { settleReactWork } from "./settle-react-work";
  * outside it, so it looked as if nothing had happened. Every way out of the sheet to a page closes
  * it; typing in its search box and opening its menus does not.
  *
- * 熊宝：侧栏已按上游的结构（对话列表、底部主导航、更多、账户菜单）；个人版和账户菜单里的
- * 上游个人版的 Business 版入口有意不收，所以这里用团队版，测熊宝主导航和「更多」里的入口。
+ * 熊宝：侧栏已按新的结构（对话列表、底部主导航、更多、账户菜单）；个人版和账户菜单里的
+ * 个人版的 Business 版入口有意不收，所以这里用团队版，测熊宝主导航和「更多」里的入口。
  */
 
 class OfflineWebSocket extends EventTarget {

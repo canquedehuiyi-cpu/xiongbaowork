@@ -21,9 +21,9 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * A deployment's own OAuth client for a server-to-server app (upstream #950), held in the vault.
+ * A deployment's own OAuth client for a server-to-server app, held in the vault.
  *
- * Upstream reads the pair from environment variables; this fork stores it the way it stores every
+ * Not read from environment variables: This product stores it the way it stores every
  * other OAuth client: an administrator holding the capability writes it, it is sealed to `team` in
  * an envelope bound to its row, no member's frame can see that it exists, nothing of the secret
  * reaches a listing or the trail, and the only place it travels is the authorization config the

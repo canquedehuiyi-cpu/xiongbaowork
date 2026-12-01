@@ -9,7 +9,7 @@ import {
 const read = (file: string) =>
   readFileSync(join(import.meta.dir, "..", file), "utf8");
 
-// What a person's browser or a page's own markup carries must not say the old product's name. The
+// What a person's browser or a page's own markup carries must not say a protected word. The
 // notification tag in lib/notifications/show.ts is checked by component-reply-notice.test.tsx.
 const NAMES = [
   {
@@ -32,7 +32,7 @@ for (const { file, now, before } of NAMES) {
   });
 }
 
-test("computer-view's secret label points at the renamed input", () => {
+test("computer-view's secret label points at the xiongbao-secret input", () => {
   expect(read("src/components/computer/computer-view.tsx")).toContain(
     'htmlFor="xiongbao-secret"',
   );

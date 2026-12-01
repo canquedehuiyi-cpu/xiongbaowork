@@ -434,8 +434,8 @@ This template renders nothing.
   The bundled database's name, on a release that already has one.
 
   PostgreSQL creates the database once, when the volume is empty, under `postgresql.auth.database`;
-  changing the value afterwards renames nothing. Before v0.2.17 the default was the product's former
-  name, and v0.2.17's default is `xiongbao`, so a release installed before it and upgraded with the new
+  changing the value afterwards changes nothing in the database. Before v0.2.17 the default was a
+  different name, and v0.2.17's default is `xiongbao`, so a release installed before it and upgraded with the new
   default would hand the migrations Job and the API a database that does not exist: the pre-upgrade Job
   fails and the upgrade stops. Refused here instead, naming the value to keep, read from the database's
   own StatefulSet (its POSTGRES_DATABASE is the name it was created with, as long as the value is kept).

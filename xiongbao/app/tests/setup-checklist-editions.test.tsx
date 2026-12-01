@@ -35,7 +35,7 @@ import { settleReactWork } from "./settle-react-work";
  * Settings → Setup in each edition, with the server's own setup routes behind `fetch`, so every
  * sentence on the page is the one the server writes.
  *
- * The personal edition has no memory (#1233) and no admin. On Windows its Setup still said the back
+ * The personal edition has no memory and no admin. On Windows its Setup still said the back
  * end "Keeps your conversations and what XiongBao remembers", that people "can connect more apps
  * than the ones an admin adds", and linked the Admin pages by their Admin names, Credentials and
  * Computers, where its Settings call them Keys and Computer. A team deployment keeps its words.

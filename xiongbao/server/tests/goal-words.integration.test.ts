@@ -169,7 +169,7 @@ describe("a goal's triggers, in a conversation", () => {
   test("are offered in a goal's words, pointing at the Goals page", () => {
     const offered = JSON.stringify(TRIGGER_TOOLS);
     expect(offered).not.toMatch(SAYS_RESPONSIBILITY);
-    // M3: the fork's goals live on one Goals page (长期职责), not on each Bot's own page.
+    // M3: This product's goals live on one Goals page (长期职责), not on each Bot's own page.
     expect(offered).toContain("the Goals page");
   });
 });

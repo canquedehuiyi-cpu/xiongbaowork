@@ -122,7 +122,7 @@ export function createTeamBots(options: {
   const listening = new Map<string, TeamBotConsentAsk[]>();
 
   /**
-   * Whether a server is reached on the ASKER'S OWN Microsoft sign-in (`entra_scope`, 上游 #931, X6).
+   * Whether a server is reached on the ASKER'S OWN Microsoft sign-in (`entra_scope`, X6).
    *
    * Such a server has no connection row for anybody, so `connectedServers` never names it — and the
    * rule below read that as "nobody's own account", sending a teammate's call out as the teammate
@@ -325,7 +325,7 @@ export function createTeamBots(options: {
      * the owner connected it. The asker's own account only with a standing or one-time consent;
      * without one the call is refused with the card's marker, and nothing is sent.
      *
-     * NEVER THE OWNER'S FOR A GRANT THE OWNER MADE (X3, upstream owner app grants). Where the owner
+     * NEVER THE OWNER'S FOR A GRANT THE OWNER MADE (X3, owner app grants). Where the owner
      * gave the Bot this action of one of their own apps (`plugin_grants.granted_as = owner`), the
      * owner's connection is not asked about: the call goes on as though the owner had none, which is
      * the asker's own account — with their consent, or refused to connect. An owner giving their Bot

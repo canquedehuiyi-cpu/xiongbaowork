@@ -30,7 +30,7 @@ export function observeModelConnection(
   stream: Observable<BaseEvent>,
   options: {
     /**
-     * M3: the caller says provider refusals in words itself, from the thrown error — upstream's
+     * M3: the caller says provider refusals in words itself, from the thrown error — the
      * `sayingProviderRefusals` (`agents/provider-refusal.ts`), which every runtime site now wraps
      * around this. Converting the error first (audit N3, `provider-error.ts`) left that reader a second
      * `RUN_ERROR`, logged twice, and a refusal it could no longer classify, so such a caller gets the

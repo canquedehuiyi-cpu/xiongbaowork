@@ -51,8 +51,7 @@ export async function startPolicyListener(
    * and it is worse for being intermittent.
    *
    * `onlisten` fires whenever the driver establishes or re-establishes the subscription, so the row
-   * is re-read at exactly the moments this server could have missed something. Thanks to
-   * @NathanTarbert, whose #94 caught this.
+   * is re-read at exactly the moments this server could have missed something.
    */
   await connection.listen(ACTION_POLICY_TOPIC, reread, reread);
 

@@ -33,7 +33,7 @@ const baseEnvironment = {
 const productionEnvironment = {
   ...baseEnvironment,
   NODE_ENV: "production",
-  KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+  KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
 };
 
 const {
@@ -292,7 +292,7 @@ describe("deployment configuration", () => {
   );
 
   /*
-   * The worker secret `scripts/start.sh` falls back to locally (audit #633 M2). It is printed in this
+   * The worker secret `scripts/start.sh` falls back to locally (audit M2). It is printed in this
    * repository, so on a deployed server it opens `/internal/routines/run` to anybody; off production
    * it is the developer's default and only warned about, like the example key above.
    */

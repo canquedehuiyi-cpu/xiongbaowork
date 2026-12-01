@@ -1,11 +1,12 @@
 /*
  * The ratchet: against the branch's merge base, the allowlist and the artifact word lists only shrink.
- * A new entry is a new old name let into the source; a new word is a new old name let into what ships.
+ * A new entry is a new protected word let into the source; a new word is a new protected word let into what ships.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { versionless } from "./artifact-words";
+import { type ArtifactEntry, versionless } from "./artifact-words";
+import { ALLOWLIST_FIELDS, decodeList, WORD_LIST_FIELDS } from "./encoded";
 import { type AllowEntry, CATEGORIES, PRODUCT_DIR, REPO } from "./scan";
 
 export type ArtifactEntryKey = string; // `word` or `prefix:<prefix>`
@@ -99,9 +100,10 @@ const show = (ref: string, path: string): string | undefined => {
 
 const ALLOWLIST = "app/tests/brand-leak-allowlist.json";
 const WORDS_DIR = "app/tests/brand-artifacts";
-const wordKeys = (text: string): ArtifactEntryKey[] =>
-  (JSON.parse(text) as { word?: string; prefix?: string }[]).map((e) =>
-    e.word !== undefined ? versionless(e.word) : `prefix:${e.prefix}`,
+// Both sides decoded (encoded.ts), so a base stored before the encoding compares with a head stored after it.
+const wordKeys = (text: string, base = false): ArtifactEntryKey[] =>
+  decodeList<ArtifactEntry>(JSON.parse(text), WORD_LIST_FIELDS, { base }).map(
+    (e) => (e.word !== undefined ? versionless(e.word) : `prefix:${e.prefix}`),
   );
 
 /**
@@ -112,7 +114,9 @@ export function baseAllowlist(
   text: string | undefined,
 ): AllowEntry[] | undefined {
   if (text === undefined) return undefined;
-  const list = JSON.parse(text) as AllowEntry[];
+  const list = decodeList<AllowEntry>(JSON.parse(text), ALLOWLIST_FIELDS, {
+    base: true,
+  });
   return list.every((entry) => CATEGORIES.includes(entry.category))
     ? list
     : undefined;
@@ -129,11 +133,11 @@ export function loadRatchetInput(base: string): RatchetInput {
   const baseWords: Record<string, ArtifactEntryKey[]> = {};
   for (const name of Object.keys(headWords)) {
     const text = show(base, `${WORDS_DIR}/${name}`);
-    if (text !== undefined) baseWords[name] = wordKeys(text);
+    if (text !== undefined) baseWords[name] = wordKeys(text, true);
   }
   return {
     base: baseAllowlist(show(base, ALLOWLIST)),
-    head: JSON.parse(read(ALLOWLIST)),
+    head: decodeList<AllowEntry>(JSON.parse(read(ALLOWLIST)), ALLOWLIST_FIELDS),
     baseWords,
     headWords,
   };

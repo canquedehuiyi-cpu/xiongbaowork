@@ -193,11 +193,11 @@ import {
   SELECTION_FLOOR,
   selectTools,
 } from "./plugins/selection";
-// M3: the fork's plugins directory is kept as-is, so `refFromToolName` comes from its `store.ts`
-// (upstream moved it to `plugin-store/model.ts`), and `grantedToolGuidance` takes the fork's
+// M3: This product's plugins directory is kept as-is, so `refFromToolName` comes from its `store.ts`
+// (there is no `plugin-store/model.ts`), and `grantedToolGuidance` takes this product's
 // arguments (the tools, the connected vendors, and whether this run holds a browser to search the
-// public web with): upstream's app states (`BotApp`, `loadApps`), its "waiting behind search" wording
-// and `holdsWebSearch` are not in the fork's `plugins/tools.ts` yet.
+// public web with): app states (`BotApp`, `loadApps`), its "waiting behind search" wording
+// and `holdsWebSearch` are not in this product's `plugins/tools.ts` yet.
 import { refFromToolName } from "./plugins/store";
 import {
   BROWSER_SEARCH_TOOLS,
@@ -1112,13 +1112,13 @@ export function builtInAgentConfiguration(
    */
   pickedSkill?: string,
   /*
-   * M3: upstream's `apps` (the apps this Bot holds, as they stand for this person) is not taken: its
-   * `BotApp` type and the `grantedToolGuidance` that reads it are not in the fork's plugins yet.
+   * M3: `apps` (the apps this Bot holds, as they stand for this person) is not taken: its
+   * `BotApp` type and the `grantedToolGuidance` that reads it are not in this product's plugins yet.
    */
   /**
    * The language model this coworker speaks with: the one it was bound to in the tenant's model
    * library, or the deployment model metered for this person. Absent, the runtime builds the
-   * deployment model from `provider/model` itself. After upstream's parameters, because these are
+   * deployment model from `provider/model` itself. After the earlier parameters, because these are
    * positional.
    *
    * It replaces the model and its key together, which is why the `apiKey` arm below is keyed on it:
@@ -1134,7 +1134,7 @@ export function builtInAgentConfiguration(
    */
   runToolNames: readonly string[] = [],
   /**
-   * What this run is, beyond its tools. Appended last (after the fork's `agentModel` and `runToolNames`) for the positional reason
+   * What this run is, beyond its tools. Appended last (after this product's `agentModel` and `runToolNames`) for the positional reason
    * `buildAgents` gives.
    *
    * `mode` says whether anybody is watching (`runModeOf`): a routine or a check-in is told it runs
@@ -1332,10 +1332,10 @@ export function builtInAgentConfiguration(
        * read the untrusted-content envelope every outside result arrives in.
        */
       /*
-       * The asking section is this fork's: XiongBao asks the person before consequential actions, so
-       * the Bot does not ask as well. Worded for this fork's floors (approvals/policy.ts), and the
+       * The asking section is this product's: XiongBao asks the person before consequential actions, so
+       * the Bot does not ask as well. Worded for this product's floors (approvals/policy.ts), and the
        * connected-app bullet only for a run that holds a connected-app tool, as
-       * `CONNECTOR_APPROVAL_GUIDANCE` is; then upstream's closed test. See `builtInAskingGuidance`.
+       * `CONNECTOR_APPROVAL_GUIDANCE` is; then the general closed test. See `builtInAskingGuidance`.
        */
       ...(slim ? slimWorkingGuidance : workingGuidance)({
         untrusted: slim ? SLIM_UNTRUSTED : UNTRUSTED_GUIDANCE,
@@ -1358,7 +1358,7 @@ export function builtInAgentConfiguration(
           ? { answerFormat: false }
           : {}),
       }),
-      // M3: the fork's guidance; see the note on the plugins imports.
+      // M3: This product's guidance; see the note on the plugins imports.
       ...promptSection("apps", holdings),
       /*
        * 联网工具（`web_search`、`web_fetch`、`web_crawl`）怎么用，只对持有的员工说，持有哪个说哪个（期五 B）。
@@ -1562,8 +1562,8 @@ function isComputerTool(tool: { name: string }): boolean {
  * Whether this run was offered a tool that finds sources, which decides how the computer guidance
  * words searching (`ComputerHolding.search`).
  *
- * M3: upstream reads this from the plugins catalogue (`holdsWebSearch` in `plugins/tools.ts`), which
- * the fork's plugins directory does not have yet. The research roles themselves live in
+ * M3: not read from the plugins catalogue (`holdsWebSearch` in `plugins/tools.ts`), which
+ * This product's plugins directory does not have yet. The research roles themselves live in
  * `@xiongbao/shared/research`, so it is read from each tool's offered name, the way `agent-bot` reads it.
  */
 function holdsWebSearch(tools: readonly GrantedTool[]): boolean {
@@ -1735,12 +1735,12 @@ export async function buildAgents(
   botNames: ReadonlyMap<string, string> = new Map(
     agents.map((agent) => [agent.id, agent.name]),
   ),
-  // M3: upstream's `loadApps` (each Bot's apps for the person asking) is not taken; see the note on
+  // M3: `loadApps` (each Bot's apps for the person asking) is not taken; see the note on
   // the plugins imports.
   /**
    * Which model a built-in coworker was bound to in the tenant's model library. Absent means every
    * Bot speaks the deployment model, which is what every deployment did before per-employee binding
-   * existed. After upstream's parameters, because these are positional.
+   * existed. After the earlier parameters, because these are positional.
    */
   resolveAgentModel?: AgentModelResolver,
   /**
@@ -2233,7 +2233,7 @@ async function buildAgent(
   const loaded = await withAppCallsOf(appCalls, () => loadTools(agent.id));
   // Nobody is watching, so the run has to finish on its own: the same reading the prompt is given.
   const unattended = isUnattended(mode);
-  // M3: upstream's `loadApps` (the apps this Bot holds, as they stand) is not taken; see the plugins imports.
+  // M3: `loadApps` (the apps this Bot holds, as they stand) is not taken; see the plugins imports.
 
   /*
    * Whether narrowing can do anything here at all.
@@ -2348,7 +2348,7 @@ async function buildAgent(
     });
     signal?.throwIfAborted();
     /*
-     * M3: upstream reads these from `selected.chosen`, which the fork's `plugins/selection.ts` does
+     * M3: not read from `selected.chosen`, which `plugins/selection.ts` does
      * not return yet. The same set is the offered tools a chosen skill declared.
      */
     const declared = new Set(
@@ -2568,7 +2568,7 @@ async function buildAgent(
    *
    * The refusal is the person's answer; the log line and the audit row are the admin's, because a Bot
    * over the limit fails on every message until somebody looks, and nobody looks at what they cannot
-   * see. Ported from #948, with the limit read from the API the runtime resolves.
+   * see. With the limit read from the API the runtime resolves.
    */
   const limitFor = (runModel: RuntimeModel) =>
     runModel.plan ? null : toolLimitFor(runModel, apiKey ?? undefined);
@@ -3417,7 +3417,7 @@ function remoteAgentWithStandingRole(
    * row the browser sent is read there as conversation data. Absent when the Bot holds no skill.
    * See `picked-skill.ts`.
    *
-   * M3: upstream's `apps` is still not taken; see the note on the plugins imports.
+   * M3: `apps` is still not taken; see the note on the plugins imports.
    */
   pickedSkillFor?: (input: RunAgentInput) => string | undefined,
   /** 它手上握着哪些技能，一行一条。和 `pickedSkillFor` 分开：那份随消息变，这份随 grants 变。 */
@@ -3439,9 +3439,9 @@ function remoteAgentWithStandingRole(
    * Built from the tools this run was offered, so a narrowed run is never told it can call a tool it
    * was not sent. A run the runtime makes for itself is offered nothing, so it is told nothing.
    *
-   * M3: upstream also counts what the Bot holds and was not offered on this turn, marked as such, so
+   * M3: counting also what the Bot holds and was not offered on this turn, marked as such, so
    * it does not tell the person it cannot do something it could on another turn. That marking is a
-   * parameter of upstream's `grantedToolGuidance`, which the fork's plugins directory does not have,
+   * parameter of `grantedToolGuidance`, which this product's plugins directory does not have,
    * and listing those tools unmarked would tell the Bot it can call tools it was not sent.
    */
   const holdingsMessageFor = (offered: GrantedTool[]) => {
@@ -3981,8 +3981,8 @@ export async function resolveRuntimeAgents(
    * positional reason `loadInstructions` gives. Absent, every run uses the deployment's model.
    */
   pickedModel?: PickedModel,
-  // M3: upstream's `loadApps` is not taken; see the note on the plugins imports.
-  /** After upstream's parameters, for the positional reason they give. See {@link buildAgents}. */
+  // M3: `loadApps` is not taken; see the note on the plugins imports.
+  /** After the earlier parameters, for the positional reason they give. See {@link buildAgents}. */
   resolveAgentModel?: AgentModelResolver,
   /** The asker's 分身's information sources. Appended last; see {@link buildAgents}. */
   loadAvatarSources?: LoadAvatarSources,
@@ -4147,8 +4147,8 @@ export function effortProviderOptions(
 /** What one Bot may call, for the person whose request this is. */
 export type LoadToolsForBot = (botId: string) => Promise<GrantedTool[]>;
 
-// M3: upstream's `LoadAppsForBot` (each Bot's apps, as they stand for the person a run is for) is not
-// taken: its `BotApp` type lives in a `plugins/tools.ts` the fork does not have yet.
+// M3: `LoadAppsForBot` (each Bot's apps, as they stand for the person a run is for) is not
+// taken: its `BotApp` type lives in a `plugins/tools.ts` this product does not have yet.
 
 /**
  * Writes the row for a run refused before its model call because it would have sent more tools
@@ -4341,7 +4341,7 @@ function localRunnerOrRefused(
  * The runtime's runner, as one layer the run watchers may patch in place.
  *
  * Product telemetry's Stop mark and the decision waits each wrap a runner's `run` (and
- * `runWithStartupBoundary`) by assigning over it, as upstream does on the runner its runtime builds.
+ * `runWithStartupBoundary`) by assigning over it on the runner its runtime builds.
  * Here that runner is the quota wrapper, a Proxy that answers `run` afresh on every read and sends an
  * assignment through to the runner itself, so a wrap would end up calling itself. And the runner
  * itself is also every headless turn's (`threadRunner`), which those watchers are not about. So a
@@ -4395,7 +4395,7 @@ export type MountedCopilotRuntime = {
 export function mountCopilotRuntime(
   config: DeploymentConfig,
   /**
-   * The one way a Bot is built for a person, shared with every other surface (upstream f4bc60b).
+   * The one way a Bot is built for a person, shared with every other surface.
    * Built by the caller with this deployment's seams — tools, grants, assertions, model binding, the
    * 分身's sources, the current project — so a hop and a chat turn cannot hold different tools.
    */
@@ -4685,7 +4685,7 @@ export function mountCopilotRuntime(
      * `AgentRunnerRunRequest`; every field the delivery sets is one the runner reads, and TypeScript
      * checks that property-shaped function contravariantly, so it refuses the vendor's own type too.
      *
-     * M3: upstream also hands back `runnerConnection` and `stopRecorder`, both read off its
+     * M3: no `runnerConnection` or `stopRecorder` here, which would be read off an
      * Intelligence client. Neither exists for the local runner: a hop runs on this object, and a Stop
      * reaches it through the runner itself.
      */

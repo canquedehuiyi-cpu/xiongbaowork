@@ -71,7 +71,7 @@ class ParallelToolAgent(LangGraphAgent):
 
     def _handle_stream_events(self, input):
         # Upstream run uses a bare async-for. Keep its generator so closing
-        # this wrapper also completes upstream's finally before a later run.
+        # this wrapper also completes the library's finally before a later run.
         self._upstream_stream = super()._handle_stream_events(input)
         return self._upstream_stream
 

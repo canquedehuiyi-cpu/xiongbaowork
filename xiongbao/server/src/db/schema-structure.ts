@@ -21,7 +21,7 @@
  *
  * WHAT IS NOT, because it legitimately differs between two databases with the same structure:
  *  - who owns what, when it is the role reading: objects are created by whichever role runs the
- *    migrations, and that role's name differs between environments (a production volume renamed in
+ *    migrations, and that role's name differs between environments (a production volume migrated by
  *    v0.2.16, an operator's own owner role, CI's superuser). The reader stands for the owner, as `<owner>`
  *    wherever a grant or a policy names it; an object owned by anyone ELSE is listed, by name, because an
  *    application role owning a table would let it step around row-level security.

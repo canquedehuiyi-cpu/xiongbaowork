@@ -37,7 +37,7 @@ export type { ApprovalVia };
  * says (`safetyRequirement` in ./policy). An admin can close each kind further
  * (`ApprovalTeamSettings.actionKinds`).
  *
- * 本部署的审批底线（#398）不随上游 #1394 打开：删除、对外发送、分享、公开发布总是先问且只给
+ * 本部署的审批底线不打开：删除、对外发送、分享、公开发布总是先问且只给
  * 「允许一次」，付款、改凭据、改安全设置交给本人。管理员的设置只能让它更严（交给本人），不能放宽。
  */
 export type ActionKind =
@@ -328,8 +328,8 @@ export type ApprovalCandidate = {
    */
   unattended?: true;
   /**
-   * 调用进的是这个人在该应用上的哪一个账号（按本人认得的地址），只在他有不止一个账号时才有（上游
-   * #1298）。它是「两个动作是不是同一个动作」的一部分：对一个邮箱的调用，永远不会被关于另一个邮箱的
+   * 调用进的是这个人在该应用上的哪一个账号（按本人认得的地址），只在他有不止一个账号时才有。
+   * 它是「两个动作是不是同一个动作」的一部分：对一个邮箱的调用，永远不会被关于另一个邮箱的
    * 批准、拒绝或保存的规则回答。
    */
   account?: string;

@@ -3,6 +3,7 @@ import { electron } from "@better-auth/electron";
 import { expo } from "@better-auth/expo";
 import { scim } from "@better-auth/scim";
 import { sso } from "@better-auth/sso";
+import { LEGACY_NATIVE_APP_SCHEME } from "@xiongbao/shared/legacy-names";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { genericOAuth, okta } from "better-auth/plugins";
@@ -39,12 +40,11 @@ export const LINK_REFUSAL_MESSAGE =
 
 /** What a person sees when SSO is required and they tried another way in. */
 /**
- * The native app's custom scheme (mobile/app.config.ts), plus the one builds from before the rename registered
- * with the phone. Such a build is installed on somebody's phone and cannot be changed from here, so its
- * sign-in return stays accepted for good rather than until a release (a `kept` entry of
- * app/tests/brand-leak-allowlist.json, with the reason).
+ * The native app's custom scheme (mobile/app.config.ts), plus the legacy one earlier builds registered with
+ * the phone. Such a build is installed on somebody's phone and cannot be changed from here, so its
+ * sign-in return stays accepted for good rather than until a release (shared/legacy-names.ts).
  */
-const NATIVE_APP_ORIGINS = ["xiongbao://", "openbotmobile://"];
+const NATIVE_APP_ORIGINS = ["xiongbao://", LEGACY_NATIVE_APP_SCHEME];
 
 export const SSO_REQUIRED_MESSAGE =
   "This deployment requires signing in through your company's identity provider. Enter your work email to continue.";
@@ -481,9 +481,9 @@ export function createAuth(
     /*
      * Email and password, on top of whatever providers this deployment has.
      *
-     * The fork's own front door (ticket 004): a self-serve tenant arrives with nothing but an address
+     * This product's own front door (ticket 004): a self-serve tenant arrives with nothing but an address
      * and a password, and the `user.create` hook below gives them a Free subscription and a 分身 the
-     * same way an OAuth arrival does. The upstream project never had this path, which is why everything
+     * same way an OAuth arrival does. This path came late, which is why everything
      * here assumes a provider vouched for the address first — see the SSO-required refusal inside the
      * create hook, which is what keeps `ssoRequired` a wall rather than a suggestion once this is on.
      *

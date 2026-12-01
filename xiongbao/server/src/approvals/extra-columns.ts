@@ -9,21 +9,21 @@ import { TEAM_TENANT } from "../db/schema/tenant";
 import type { ActionKind, ActionKindPolicy, ApprovalVia } from "./types";
 
 /*
- * 已有审批表上、合并上游后才有的列，用 drizzle 的 `sql` 片段读写，类型在这里声明。
+ * 已有审批表上后加的列，用 drizzle 的 `sql` 片段读写，类型在这里声明。
  *
  * 为什么不放进 `db/schema/approvals.ts`：那份 schema 文件被恢复测试按字节冻结
  * （tests/recovery-ap2-parent-schema-reconcile.test.ts、tests/recovery-approval-exact-input-objects.test.ts），
  * 连同 approvalRequests 的 ORM 元数据，只允许测试里列出的逆向编辑。数据库这一侧由恢复层迁移加列：
  *
- *   approval_rules.kind                       text，可空            0177（上游 #1394）
- *   approval_rules.account                    text，可空            0181（X1，上游 #1298）
- *   approval_team_settings.action_kinds       jsonb，非空，默认 {}  0177（上游 #1394）
- *   approval_team_settings.reviewer_guidance  text，可空            0178（上游 #1397）
+ *   approval_rules.kind                       text，可空            0177
+ *   approval_rules.account                    text，可空            0181（X1）
+ *   approval_team_settings.action_kinds       jsonb，非空，默认 {}  0177
+ *   approval_team_settings.reviewer_guidance  text，可空            0178
  *   approval_team_settings.desktop_action_words  text[]，可空        0202（桌面逐次审批的词）
  *   approval_requests.decided_via             text，可空            0229（审批在哪里决定的，微信 Task 11）
  *
  * 新表 approval_conversation_grants 不受冻结限制，在 db/schema/approval-conversation-grants.ts。
- * approval_requests 的 decision 约束由 0177 改成含 'allow_conversation'；schema 里的 check 保持 fork
+ * approval_requests 的 decision 约束由 0177 改成含 'allow_conversation'；schema 里的 check 保持
  * 原样（drizzle 运行时不检查 check，只有 `generate` 读它），类型由 `ApprovalDecision` 放宽。
  *
  * 以后同类的列照同样的办法加在这里：一个 `SQL<T>` 读片段、并进 `*Columns` 供 select/returning 用，
@@ -58,7 +58,7 @@ export const ruleKind: SQL<ActionKind | null> = columnOf<ActionKind | null>(
 
 /**
  * `approval_rules.account`: which one of the person's accounts in the app the rule is for, or null
- * for the app whichever account (X1, upstream #1298). It holds the account's stable binding
+ * for the app whichever account (X1). It holds the account's stable binding
  * (`ApprovalCandidate.accountBinding`: the address the vendor reports, or the account row's id when
  * it reports none), never a position like 「账号 2」, so a rule does not move to another account
  * when an earlier one is disconnected. What it allows is `ruleMatches` in approvals/policy.ts.

@@ -40,7 +40,7 @@ import { type ResponsibilityStore, whyItRepeats } from "./types";
  * Moved out of index.ts verbatim. `notify` is taken as a function because delivery is assigned after
  * this is created, and a reply reads it when it is posted, never when this is built.
  *
- * The fork's additions ride along, each optional so a test can leave them out: a responsibility run
+ * This product's additions ride along, each optional so a test can leave them out: a responsibility run
  * is board work (ticket 020: `board`, `quota`, `deviceIdOf`), frozen for a banned workspace (spec J5:
  * `accessRevokedOf`), and its computer tools say where they act and what the person disabled
  * (`machine`, `appsFor`, `disabledFor`). The turn runner is the server's (routines/run-turn.ts), so

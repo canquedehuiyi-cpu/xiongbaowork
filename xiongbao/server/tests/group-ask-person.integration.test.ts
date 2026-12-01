@@ -56,7 +56,7 @@ import { afterAll, afterEach, beforeAll } from "./support/platform-frame";
  * access check and outbox, the approval routes, and the group's transcript and turn queue. Only the
  * model is played, as the group's turn runner.
  *
- * Fork (G01): set-up and tear-down run as `platform`; every case runs in the person's own frame,
+ * G01: set-up and tear-down run as `platform`; every case runs in the person's own frame,
  * where their run, their request and their delivery do.
  */
 

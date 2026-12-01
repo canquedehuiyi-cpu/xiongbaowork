@@ -146,7 +146,7 @@ function folderWords(
 }
 
 /**
- * 上游 main 的版本（fork 曾删掉，审批设置画在 inbox.tsx 里），中文化后留给第二阶段的员工详情和管理页接上。
+ * 版本（曾删掉，审批设置画在 inbox.tsx 里），中文化后留给第二阶段的员工详情和管理页接上。
  *
  * One saved rule, as a row: what it matches, and what a Bot does about it. A locked rule — a team
  * rule seen by a member, or a personal rule the team has switched off — states its behaviour and

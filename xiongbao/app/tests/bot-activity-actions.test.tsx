@@ -144,7 +144,7 @@ test("the trail opened for one Bot asks the server for that Bot's rows, and says
   });
   expect(view.container.querySelector("tbody")?.textContent).toContain("a.txt");
   /*
-   * M5b：管理端审计改用上游的 AuditPage（带提问框），只看某位员工画成「员工」筛选标签，
+   * M5b：管理端审计改用 AuditPage（带提问框），只看某位员工画成「员工」筛选标签，
    * 不再是单独的「只看」按钮；去掉标签就回到所有员工。
    */
   const chip = view.container.querySelector("[data-audit-chip=bot]");

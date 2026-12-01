@@ -57,7 +57,7 @@ const HARNESS = "harness-planner";
 const MANAGED_AGENT_TOKEN = "deployment-token";
 
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so each run here goes through it and is read
  * back from its own stream. On that runner the runtime names no conversation (its naming belongs to
  * the Intelligence runtime, `handlers/intelligence/thread-names`), so there is no title run to hold
@@ -528,7 +528,7 @@ afterAll(async () => {
 
 // M3: "naming a new conversation holds none of a built-in Bot's tools", "naming a new conversation
 // never runs somebody's own agent" and "a harness this deployment runs still names its own
-// conversations" are the Intelligence runtime's thread naming, which the fork's local runner does not do.
+// conversations" are the Intelligence runtime's thread naming, which this product's local runner does not do.
 
 test("a turn sends the endpoint the component catalog once, as the guide, and not the browser's envelope as well", async () => {
   namingAsks = false;

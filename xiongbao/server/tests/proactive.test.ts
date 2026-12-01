@@ -163,7 +163,7 @@ describe("proactive read-only restriction", () => {
    * a read if the catalogue says so, like any other connector tool.
    */
   test("a server sitting under the memory tools' id is not the person's memory to a check-in", async () => {
-    // M3: the check-in's reads come from its scope (`proactive/scope.ts`), not upstream's
+    // M3: the check-in's reads come from its scope (`proactive/scope.ts`), not elsewhere's
     // read-only classifier; the server is one the person connected, so only its label decides.
     const scope = createCheckInScope({
       catalogue: {
@@ -1113,7 +1113,7 @@ describe("a check-in reads only what something vouched for", () => {
       ],
     };
     // M3: the check-in's reads are its scope over the catalogue (proactive/scope.ts), as index.ts wires
-    // it; upstream's read-only classifier is that scope here. The server counts as the person's own, so
+    // it; read-only classifier is that scope here. The server counts as the person's own, so
     // only what vouches for each tool decides.
     const scope = createCheckInScope({
       catalogue: checkInCatalogue(

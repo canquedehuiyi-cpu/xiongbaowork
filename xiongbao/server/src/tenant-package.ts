@@ -283,7 +283,7 @@ type TenantAgent = {
    * is always the intersection of the two, so a skill naming a tool its Bot does not hold loads
    * nothing. Seeding an MCP grant would be the opposite, since those reach a person's own account.
    *
-   * Without this a fork boots with the skills its package ships attached to no Bot at all, and the
+   * Without this a deployment boots with the skills its package ships attached to no Bot at all, and the
    * per-run narrowing that skills exist for is switched off until somebody opens the Skills page and
    * pairs them by hand. The pairing is the package's to state: it wrote both files.
    */
@@ -322,7 +322,7 @@ export type TenantPackage = {
    *
    * A deployment set up under one of them holds its Bots and channels under that id, and a package
    * may not take over a Bot another package seeded (see the refusal in
-   * {@link synchronizeTenantPackage}). So a renamed package would stop its own deployments booting.
+   * {@link synchronizeTenantPackage}). So a package whose id changed would stop its own deployments booting.
    * Naming the old id here says those rows are this package's: the synchronise carries them over,
    * and {@link deploymentNameOf} keeps the deployment's name.
    */
@@ -1802,7 +1802,7 @@ export async function synchronizeTenantPackage(
             .update(channelTable)
             .set({ packageId: deploymentPackage.id })
             .where(inArray(channelTable.packageId, formerPackageIds));
-          // The fork's catalogue skills carry their brand too (migration 0074), so they move with it;
+          // This product's catalogue skills carry their brand too (migration 0074), so they move with it;
           // a person's own copies of the channels move in that person's scope, after this transaction.
           await transaction
             .update(skillTable)
@@ -2224,7 +2224,7 @@ export async function synchronizeTenantPackage(
          */
         /*
          * Everything the package declares, not only what this boot seeds: the bundled personal package
-         * seeds its starter once and then leaves it to the person (upstream `personalStarterSeed`), and
+         * seeds its starter once and then leaves it to the person (`personalStarterSeed`), and
          * a starter left alone is still declared, so it must not read as retired here.
          */
         const declaredAgentIds = [
@@ -2234,7 +2234,7 @@ export async function synchronizeTenantPackage(
         ];
         /*
          * M3: never for the bundled personal package. Its starter is seeded once and then the
-         * person's (upstream `personalStarterSeed`): an existing installation keeps the Bots it has,
+         * person's (`personalStarterSeed`): an existing installation keeps the Bots it has,
          * a customized general-assistant from an earlier desktop and a picked Bot left without an
          * endpoint (which keeps its last connection) among them. There is no brand to switch away from.
          */
@@ -2642,7 +2642,7 @@ export async function synchronizeTenantPackage(
                *
                * What would break it is a deployment loading MORE THAN ONE package into one database.
                * That is not a supported shape here -- `TENANT_PACKAGE_DIR` is one directory -- but it is
-               * a thing a later fork could do, and the rival-workspace test below is the tripwire that
+               * a thing a later customisation could do, and the rival-workspace test below is the tripwire that
                * says so: it asserts another package's *attributed* skill survives, which stays true in
                * either world.
                */
@@ -2955,12 +2955,12 @@ export async function synchronizeTenantPackage(
  * the deployment was set up under one of the package's former ids, in which case that one.
  *
  * The name goes into every thread id the deployment mints (channels/thread-identity.ts) and into the
- * vendor identity of an account made Shared, so it has to outlive a package rename. Read from the
+ * vendor identity of an account made Shared, so it has to outlive a change of package id. Read from the
  * former package rows the synchronise keeps, in the order the package lists them.
  *
  * `digest` is what a thread id's fingerprint is cut from. It is the SHA-256 of `name`, except where
- * the package row itself was renamed in the database (0240 renamed the bundled package's id): that row
- * keeps the digest of the name the deployment had before, and new threads go on carrying the prefix
+ * the package row itself was changed in the database (v0.2.16's migration 0240 changed the bundled
+ * package's id): that row keeps the digest of the name the deployment had before, and new threads go on carrying the prefix
  * the old ones have. A former row named in `formerTenantIds` still wins, as it did before.
  */
 export async function deploymentNameOf(

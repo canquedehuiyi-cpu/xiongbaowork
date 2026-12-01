@@ -51,9 +51,7 @@ if [ ! -s "$DATA/PG_VERSION" ]; then
   ( umask 077; printf '%s' "$PW" > "$PW_FILE" )
   chown postgres:postgres "$PW_FILE"
 
-  # The superuser and the database are both xiongbao. (Until v0.2.17 a new volume was created under the
-  # product's former names, because a migration in the history the baseline replaced granted default
-  # privileges FOR ROLE that superuser, and migrate.sh renamed both after the first migrations.)
+  # The superuser and the database are both xiongbao.
   #
   # initdb reads the superuser password from a file (never an argument, which would show in `ps`), and
   # sets scram for both local and TCP connections. The temp file is removed the moment initdb returns.

@@ -283,8 +283,8 @@ describe("keeping the audit trail to a retention policy", () => {
    * append-only`. So what is asserted here is the product-level promise, which is the one a person
    * cares about: the application cannot empty the trail, and declaring a retention window does not
    * change that. The statement trigger that guards an OPERATOR's truncate is a real second guard and
-   * is only observable from the owner's connection — see the note in
-   * `.scratch/qoderwake-replica/wp31-triage.md`, which names it as the part this file no longer proves.
+   * is only observable from the owner's connection, which this file does not hold: it is the part this
+   * file no longer proves.
    */
   const ROLLED_BACK = "rolled back on purpose, never committed";
 

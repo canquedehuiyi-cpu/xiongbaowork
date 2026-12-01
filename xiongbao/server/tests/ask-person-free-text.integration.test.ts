@@ -51,7 +51,7 @@ async function askPersonTool(threadId: string) {
       send: async () => ({ ok: false, refusal: "No Bot to hand to." }),
     } as never,
     config: loadConfig(testEnvironment()),
-    // The fork filters out tools the person disabled (SEC1 D4); none are disabled here.
+    // The run filters out tools the person disabled (SEC1 D4); none are disabled here.
     approvalService: {
       store: {},
       disabledTools: async () => () => false,

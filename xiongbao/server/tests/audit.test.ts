@@ -291,7 +291,7 @@ describe("the admin trail across people", () => {
     );
 
     expect(response.status).toBe(403);
-    // `requireAdmin`'s words since upstream's copy pass (#820).
+    // `requireAdmin`'s words since the earlier copy pass.
     await expect(response.json()).resolves.toEqual({
       error: "Only an admin can do this.",
     });

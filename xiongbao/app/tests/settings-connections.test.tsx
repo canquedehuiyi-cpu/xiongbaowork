@@ -365,7 +365,7 @@ test(
         (a) => a.textContent?.trim() === "连接与技能",
       );
       expect(back?.getAttribute("href")).toBe("/settings/connections#keys");
-      // X11：fork 页的行为补进上游页。
+      // X11：删掉的那一页的行为补进这一页。
       expect(page.textContent).toContain("连接器");
       expect(page.textContent).not.toContain("connector");
       expect(view.getAllByText("在用")).toHaveLength(3);

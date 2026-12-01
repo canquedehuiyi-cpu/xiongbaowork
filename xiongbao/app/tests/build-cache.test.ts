@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LEGACY_TENANT_PACKAGE_DIRECTORY } from "@xiongbao/shared/legacy-names";
 import {
   buildCacheManifestPath,
   isReusableBuild,
@@ -127,9 +128,11 @@ describe("production build cache", () => {
     });
   });
 
-  test("an old TENANT_PACKAGE_DIR spelling still hashes the renamed package", async () => {
+  test("a legacy TENANT_PACKAGE_DIR path still hashes the current package", async () => {
     // Without the redirect the missing directory hashes as empty and a brand edit would reuse a stale SPA.
-    const env = { TENANT_PACKAGE_DIR: "../examples/qoderwake" };
+    const env = {
+      TENANT_PACKAGE_DIR: `../examples/${LEGACY_TENANT_PACKAGE_DIRECTORY}`,
+    };
     await withProject(async (paths) => {
       const brand = join(paths.rootDir, "examples/xiongbao/brand.yaml");
       await mkdir(join(paths.rootDir, "examples/xiongbao"), {

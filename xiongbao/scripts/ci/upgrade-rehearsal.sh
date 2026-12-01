@@ -8,8 +8,8 @@
 # xb-rehearsal-) before it starts and when it ends: never on a machine that runs anything under those names.
 #
 # The story:
-#   1. v0.2.16 on a new volume (its first boot migrates the history 0000–0241 and renames the superuser and
-#      the database), and a row written the way the service writes one.
+#   1. v0.2.16 on a new volume (its first boot migrates the history 0000–0241 and gives the superuser and
+#      the database their current names), and a row written the way the service writes one.
 #   2. This tree's image on the same volume: the migrator finds the history in the ledger, checks the
 #      database has been through v0.2.16 and has the baseline's structure, and rewrites the ledger to the
 #      baseline's row, keeping the replaced rows beside it, then runs every migration after the baseline

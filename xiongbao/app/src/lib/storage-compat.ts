@@ -1,10 +1,8 @@
 /*
- * Browser storage keys renamed to `xiongbao`.
+ * Browser storage keys under `xiongbao`.
  *
- * THE WINDOW HAS CLOSED. While it was open the name before the rename was still read for two releases, and a
- * value found only there was copied to the new key and left where it was (COPY, NEVER MOVE), so a tab that had
- * not reloaded, or a rollback, still found it. Two releases have since shipped, so only the new name is read,
- * written and cleared; a value that still sits under the old name is dead data, and nothing looks it up.
+ * Only these keys are read, written and cleared. A value that sits under a legacy key is dead data, and
+ * nothing looks it up.
  *
  * Storage itself is still unreliable: it throws in some privacy modes and for a page that may not use it, so
  * every access here stays guarded — a refusal reads as "nothing stored", a failed write is dropped.

@@ -28,8 +28,8 @@ import { bindTestRoleWriter } from "./support/role-writer";
 /**
  * 服务器行上两个原来只能给占位值的字段，现在各有一列记着真值（迁移 0198）：
  *
- * - `skippedTools`：上一次存下清单时，因为名字不能交给模型而略过的动作，照厂商的拼法（上游迁移 0059 的
- *   `skipped_tools`，上游 `plugin-store.integration.test.ts` 里那三条测试按 fork 接口改写）。模型的工具名
+ * - `skippedTools`：上一次存下清单时，因为名字不能交给模型而略过的动作，照厂商的拼法（
+ *   `skipped_tools`，`plugin-store.integration.test.ts` 里那三条测试）。模型的工具名
  *   只能用字母、数字、下划线和连字符，带点的名字存下来，之后每一次带着它的模型请求都会被整个拒绝；所以
  *   它不存，只花掉它自己这一个动作，并且说出来。它是提醒，不是失败：不进 `lastError`，下一次干净的刷新
  *   就清掉。

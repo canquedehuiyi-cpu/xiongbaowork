@@ -111,7 +111,7 @@ const SERVER_FIELD_SCHEMES = [
   "BASIC",
   "BEARER_TOKEN",
   "BASIC_WITH_JWT",
-  // A server-to-server grant on the deployment's own client (upstream #950).
+  // A server-to-server grant on the deployment's own client.
   "S2S_OAUTH2",
   /*
    * AND ONE THE SCREEN HAS NEVER HEARD OF. Composio's catalogue is the vendor's, so it may name a
@@ -299,10 +299,10 @@ type Deployment = {
   refusesFields?: { error: string; status: 400 | 409 | 502 | 503 };
   /**
    * Where the key comes from, as the route answers a first press that asked for it with
-   * `{ guide: true }` (upstream #1297). Left off, the route answers no guide.
+   * `{ guide: true }`. Left off, the route answers no guide.
    */
   guide?: KeyGuide;
-  /** The server's `adminConnectOnly` on this app (upstream #950). False where left off. */
+  /** The server's `adminConnectOnly` on this app. False where left off. */
   adminConnectOnly?: boolean;
   /** Who `/api/me` says is reading. Left off, `/api/me` answers 404 and nobody is known. */
   role?: "admin" | "user";
@@ -592,7 +592,7 @@ function installDeployment(deployment: Deployment): Server {
     if (path.endsWith("/connection/recheck") && method === "POST") {
       /*
        * A CHECK THAT SPENT SOMETHING WRITES; A CHECK THAT SPENT NOTHING WRITES NOTHING, which is
-       * the fork `recheckBrokeredConnection` makes and the reason the verdict cannot be recorded on
+       * This product `recheckBrokeredConnection` makes and the reason the verdict cannot be recorded on
        * its own. A null probe means the app published nothing safe to try, so the store returns
        * early and the row keeps whatever it already held — its old verdict, its old date and its
        * old record. Writing the verdict here regardless would let a press that tried nothing
@@ -881,7 +881,7 @@ test("a deployment with no Composio key names the setting and offers neither act
   });
 
   /*
-   * 管理员的页面（M5b）：个人的「连接」页按上游改成「还没有设置 / 管理员要先打开」，不再对普通成员说环境变量名
+   * 管理员的页面（M5b）：个人的「连接」页改成「还没有设置 / 管理员要先打开」，不再对普通成员说环境变量名
    * （见 composio-unconfigured-account.test.tsx）；能动手设置的管理员页面仍点名这个设置、两个动作都不给。
    */
   const view = renderAdminScreen(queryClient());
@@ -987,7 +987,7 @@ test("a key app asks for what the app asked for, with its own help text", async 
   expect(view.queryByText(/starting with 'pplx-'/)).toBeTruthy();
 });
 
-test("连接表单的第一下要密钥指引，并在表单上方显示步骤和去哪里拿的链接（上游 #1297）", async () => {
+test("连接表单的第一下要密钥指引，并在表单上方显示步骤和去哪里拿的链接", async () => {
   installDeployment({
     authScheme: "API_KEY",
     composioConfigured: true,
@@ -1042,7 +1042,7 @@ test("没有链接的指引只显示步骤，不画一个去不了的链接", as
   expect(view.queryByRole("link", { name: /去哪里拿密钥/ })).toBeNull();
 });
 
-test("只能由管理员连接的应用，普通成员看不到「连接」，只看到需由管理员连接（上游 #950）", async () => {
+test("只能由管理员连接的应用，普通成员看不到「连接」，只看到需由管理员连接", async () => {
   installDeployment({
     adminConnectOnly: true,
     authScheme: "S2S_OAUTH2",
@@ -1383,7 +1383,7 @@ function accountState(overrides: Partial<BrokeredAccount>): BrokeredAccount {
 /** The row with both screens' arguments filled in, so only the account differs between cases. */
 function renderRow(account: BrokeredAccount) {
   /*
-   * 上游起，这一行在已连接时会读这个人在应用上的账号列表（多账号），所以和上游一样包一层
+   * 这一行在已连接时会读这个人在应用上的账号列表（多账号），所以包一层
    * QueryClientProvider。
    */
   return render(

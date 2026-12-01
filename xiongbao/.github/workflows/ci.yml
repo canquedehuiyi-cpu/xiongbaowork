@@ -970,7 +970,7 @@ jobs:
             echo "::endgroup::"
           done < <(jq -r '.[]' .github/published-images.json)
       # Building proves the Dockerfile resolves, not that the image starts. A runtime import of a file
-      # the Dockerfile never copied (../../shared/file-download, from #698) built cleanly and crashed
+      # the Dockerfile never copied (../../shared/file-download) built cleanly and crashed
       # on start. The computer image has no dependencies to start, so it is booted and asked for health.
       - name: The computer image starts
         run: |

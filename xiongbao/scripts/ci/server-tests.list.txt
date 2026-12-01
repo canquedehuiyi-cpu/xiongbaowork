@@ -56,13 +56,13 @@ tests/agent-test-connection-headers.test.ts
 tests/agent-test-connection-managed.test.ts
 tests/agent-tool-call-input.test.ts
 tests/app-access-arcade.integration.test.ts
+tests/app-access-card-and-approve.integration.test.ts
 tests/app-access-connect-before-tools.integration.test.ts
 tests/app-access-requests.integration.test.ts
 tests/app-access-routes.integration.test.ts
 tests/app-access-state.test.ts
 tests/app-access-team-bot-scope.integration.test.ts
 tests/app-access-tool.test.ts
-tests/app-access-upstream.integration.test.ts
 tests/app-discovery.test.ts
 tests/app-grants-describe.integration.test.ts
 tests/app-grants-rules.test.ts
@@ -325,7 +325,7 @@ tests/computer-wire-headers.test.ts
 tests/config-github-app.test.ts
 tests/config.test.ts
 tests/connection-siblings.integration.test.ts
-tests/connections-upstream-shape.integration.test.ts
+tests/connections-team-account-shape.integration.test.ts
 tests/connector-tokens-never-reach-computer.test.ts
 tests/content-compose.test.ts
 tests/content-config.test.ts
@@ -436,7 +436,6 @@ tests/entra-obo-config.test.ts
 tests/entra-obo-servers.integration.test.ts
 tests/entra-obo.integration.test.ts
 tests/entra-profile.test.ts
-tests/env-name-dockerfiles.test.ts
 tests/env-name.test.ts
 tests/evidence-gate-required.test.ts
 tests/external-agents-schema.integration.test.ts
@@ -649,7 +648,7 @@ tests/plugin-store.integration.test.ts
 tests/plugin-tenant-catalogue-row.test.ts
 tests/plugin-user-credential.integration.test.ts
 tests/plugins-mcp-admin.integration.test.ts
-tests/plugins-page-upstream-shape.test.ts
+tests/plugins-page-shape.test.ts
 tests/policy-dry-run.test.ts
 tests/policy-durability.integration.test.ts
 tests/policy-fanout.integration.test.ts
@@ -778,7 +777,7 @@ tests/self-skill-match.test.ts
 tests/server-dockerfile-agent-computer.test.ts
 tests/server-readiness-gates.test.ts
 tests/server-row-recorded-values.integration.test.ts
-tests/server-row-upstream-shape.integration.test.ts
+tests/server-row-shape.integration.test.ts
 tests/server-shims.test.ts
 tests/server-side-tools.integration.test.ts
 tests/settings-instructions-routes.test.ts

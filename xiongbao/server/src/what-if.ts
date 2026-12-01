@@ -52,7 +52,7 @@ import {
   users,
 } from "./db/schema";
 import { catalogueEntry, classifyTool } from "./plugins/catalogue";
-// M5: fork 没有采用插件拆分，这两个在 plugins/store.ts。
+// M5: 本产品没有采用插件拆分，这两个在 plugins/store.ts。
 import { initiatorFromColumns, UNATTRIBUTED_ACTOR } from "./plugins/store";
 import {
   type ModelAnswerSchema,

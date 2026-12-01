@@ -56,7 +56,7 @@ export function ConnectAppCard({
     refetchInterval: waiting ? 2_000 : false,
   });
   /*
-   * Upstream also skips a row whose access was withdrawn (`revoked`); this fork has no withdrawing
+   * No row is skipped as withdrawn (`revoked`): This product has no withdrawing
    * of somebody's access, so every row listed is a live connection.
    */
   const connected = personalConnections(

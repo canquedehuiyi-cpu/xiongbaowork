@@ -28,7 +28,7 @@ import { asPlatform, isPersonTenant, runAsTenant } from "../tenant/context";
  *   channels.waker_group_id  uuid，可空，FK waker_groups ON DELETE SET NULL  0206
  *   channels.created_by      text，可空（0122 加，未进 Drizzle），只读
  *
- * 不写进 db/schema/core.ts（上游文件），同步上游零冲突。DRIZZLE 不知道这两列：任何对照真实数据库
+ * 不写进 db/schema/core.ts。DRIZZLE 不知道这两列：任何对照真实数据库
  * 同步 schema 的做法（例如 `drizzle-kit push`）会把它们当成多余的列删掉。不要对部署的库那样做。
  *
  * 群聊一侧是真相（成员 `channel_agents`、回答顺序 `group_bot_threads`），`waker_group_members` 是
@@ -202,7 +202,7 @@ export type WakerGroupLink = {
    * → 先解除自己招的外部员工（`device_acp`）在这个群的链接（0218 要求删的人仍是成员，所以放在删成员行之前）
    * → 删自己的成员行与 intelligence_channel_mappings → select xiongbao_team_channel_hand_over($1)。
    * 退群被拒（55006）时解链随事务一起回滚。
-   * 读不到、不是 team、或不是创建者时返回 null（交给上游）。55006 时整体回滚，抛 GroupRefusedError("有组团流程正在运行，先停下再退群。")。
+   * 读不到、不是 team、或不是创建者时返回 null（交给群聊服务）。55006 时整体回滚，抛 GroupRefusedError("有组团流程正在运行，先停下再退群。")。
    *
    * `heir`：接手的人；没有人接手时为 null（最后一人离开、聊天已软删，或只剩停用的成员）。
    */
@@ -620,7 +620,7 @@ export function createWakerGroupLink(deps: {
       try {
         return await runAsTenant(owner, () =>
           database.transaction(async (tx) => {
-            // The lock upstream's `lockedBots` takes: a Bot change and a leave line up one by one.
+            // The lock `lockedBots` takes: a Bot change and a leave line up one by one.
             const [row] = (await tx.execute(
               sql`select ${channels.tenantId} as tenant_id, ${channelCreatedBy} as created_by
                     from ${channels}
@@ -707,18 +707,18 @@ type LinkedGroupWrites = Pick<
 >;
 
 /**
- * 4.2 写入口：群聊服务的四个写操作在上游成功之后同步群组。上游的校验（创建者、可用员工、2–20 位）
- * 一条不少地先跑，上游抛错就原样抛出，什么都不同步。同步失败只记日志，不让写操作失败：镜像与名字
+ * 4.2 写入口：群聊服务的四个写操作在它成功之后同步群组。它的校验（创建者、可用员工、2–20 位）
+ * 一条不少地先跑，它抛错就原样抛出，什么都不同步。同步失败只记日志，不让写操作失败：镜像与名字
  * 由 4.5 自愈补齐。
  *
- * create：上游建完后 linkChannel，失败记 {"type":"waker-group-link-failed","channelId","error"}，
+ * create：群聊服务建完后 linkChannel，失败记 {"type":"waker-group-link-failed","channelId","error"}，
  * 返回 null（没有所有者、频道已删或所有者已不是成员）记 {"type":"waker-group-link-skipped","channelId"}；
  * 返回 { ...channel, wakerGroupId?: string }。
- * addBots/removeBots/reorder：上游成功后 reconcile(channel)，失败记
+ * addBots/removeBots/reorder：群聊服务成功后 reconcile(channel)，失败记
  * {"type":"waker-group-reconcile-failed","channelId","error"}。
- * removeMember：创建者本人退共享群（3.1.1 第 2、4.2 条）不走上游（上游不许他在别人还在时退），改由
+ * removeMember：创建者本人退共享群（3.1.1 第 2、4.2 条）不走群聊服务（它不许他在别人还在时退），改由
  * link.leave 在一个事务里退群并移交；有人接手就在接手人帧 reconcile 一次，失败只记日志。别人退群、
- * 创建者移别人、个人频道，或者 leave 认不出（返回 null），都照旧交给上游。其余成员原样透传。
+ * 创建者移别人、个人频道，或者 leave 认不出（返回 null），都照旧交给群聊服务。其余成员原样透传。
  */
 export function withWakerGroupLink<T extends LinkedGroupWrites>(
   groups: T,
@@ -792,8 +792,8 @@ export function withWakerGroupLink<T extends LinkedGroupWrites>(
 
 /**
  * 4.4 改名：经 channelStore.rename 给频道改名的路径（改名对话框 PUT /api/channels/:id/title、
- * propose_group_change 的改名步骤；PATCH /api/waker-groups/:id 已在 Task 4 接入，也走这里），上游成功
- * 之后 link.syncName(channelId)，挂接的群组跟着改名；没挂接的什么都不做。上游的「只有发起人能改」照旧先跑。
+ * propose_group_change 的改名步骤；PATCH /api/waker-groups/:id 已在 Task 4 接入，也走这里），群聊服务成功
+ * 之后 link.syncName(channelId)，挂接的群组跟着改名；没挂接的什么都不做。群聊服务的「只有发起人能改」照旧先跑。
  * 同步失败只记 {"type":"waker-group-name-sync-failed","channelId","error"}，不让改名失败。
  */
 export function withChannelRenameLink(

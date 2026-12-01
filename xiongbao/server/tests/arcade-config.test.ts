@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { loadConfig } from "../src/config";
 
 /**
- * 上游 `config.test.ts` 里「读 Arcade key 和 broker 提供商」那一条（X5 移植），单独成文件，
- * 因为 fork 的 `config.test.ts` 不改。另加一条 fork 的底线：两个变量都不设时，配置对象里
+ * `config.test.ts` 里「读 Arcade key 和 broker 提供商」那一条（X5 移植），单独成文件，
+ * 因为本产品的 `config.test.ts` 不改。另加一条本产品的底线：两个变量都不设时，配置对象里
  * 根本没有这两个字段，与以前一模一样。
  */
 const baseEnvironment = {
@@ -20,7 +20,7 @@ const baseEnvironment = {
 
 test("an Arcade key and a broker provider are read, and an unknown provider is refused", () => {
   const unset = loadConfig(baseEnvironment);
-  // 上游答一个值为 undefined 的属性；fork 不设时根本没有这两个属性（见下一条）。
+  // 不设时根本没有这两个属性，而不是值为 undefined 的属性（见下一条）。
   expect(unset.arcadeApiKey).toBeUndefined();
   expect(unset.brokerProvider).toBeUndefined();
   const set = loadConfig({

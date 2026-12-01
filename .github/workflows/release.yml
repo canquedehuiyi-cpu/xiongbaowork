@@ -466,7 +466,7 @@ jobs:
 
   # Our own registry (Task U3): the verified image is copied there as its linux/amd64 manifest alone,
   # under the release tag. The index around it and its provenance and SBOM attestations stay on GHCR:
-  # they name this repository and the upstream package. Until XB_REGISTRY is set the whole job is
+  # they name this repository and its GHCR package. Until XB_REGISTRY is set the whole job is
   # skipped, so its environment asks for no approval (promote says so in the summary), and
   # github-release accepts that skip. Whether it is set is promote's output, read inside the release
   # Environment: a job-level `vars.XB_REGISTRY` would not see an Environment variable and would skip.

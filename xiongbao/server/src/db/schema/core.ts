@@ -89,7 +89,7 @@ export const users = pgTable("users", {
    * The person's groups, for a group-based rule to be evaluated against.
    *
    * Empty on every row: no sign-in path, claim mapping or admin screen writes this, and nothing
-   * reads it. It is the other half of `channels.allowedGroups`, and #82 is about the pair. Anything
+   * reads it. It is the other half of `channels.allowedGroups`, and the two belong together. Anything
    * that starts deciding access on a group has to populate this first, or it decides on an empty
    * list for everybody.
    */

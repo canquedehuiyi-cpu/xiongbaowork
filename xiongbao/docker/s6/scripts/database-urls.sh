@@ -6,7 +6,7 @@
 #   database-urls.sh <superuser> <database>
 #
 # migrate.sh runs this every boot, last before the API starts and after the database has said which names
-# it answers to (v0.2.16 renames the superuser and the database). Not postgres-init, which runs before the
+# it answers to (xiongbao for both). Not postgres-init, which runs before the
 # database is up and so cannot ask. The passwords are the generated ones on the database volume; they are
 # hex, so they go into a URL as they are. Each file is written whole under a temporary name in the same
 # directory and renamed over the old one: a reader sees the old string or the new one, never half of one.

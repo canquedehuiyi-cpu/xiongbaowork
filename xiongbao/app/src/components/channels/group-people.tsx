@@ -34,7 +34,7 @@ import { useGroupOfChannel } from "@/lib/waker-groups/use-group-of-channel";
  * can take someone out, anyone else can leave, and anyone in it can add a person who has signed in
  * here. Everyone added sees the whole conversation.
  *
- * 熊宝原来把成员和「添加成员」放在输入框上方（group-chat.tsx 的 People / AddPerson），M5b 跟上游挪到顶栏这里。
+ * 熊宝原来把成员和「添加成员」放在输入框上方（group-chat.tsx 的 People / AddPerson），M5b 挪到顶栏这里。
  */
 export function GroupPeopleButton({ channelId }: { channelId: string }) {
   const queryClient = useQueryClient();

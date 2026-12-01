@@ -6,8 +6,6 @@
 
 ## 1. 背景
 
-**上游 #871 的方向与需求相反，不移植。** 上游 #871（9d80da02）把「每个 Bot 一台电脑」改成了「每个人一台电脑，勾选 Isolated 的 Bot 才单独一台」。fork 的基线 63f99cf 早于 #871，配了 supervisor 时本来就是每个 Bot 一台电脑。
-
 **缺口在单容器交付镜像**，也就是京东云正在用的形态（`EMBEDDED_COMPUTER=on`，`AGENT_COMPUTER_URL=http://127.0.0.1:4100`）。这个形态下所有员工、所有租户共用一个 agent-computer 进程：
 
 | 资源 | 现状 |
@@ -16,7 +14,7 @@
 | `/files/*` 文件工具 | **共用** `/workspace`，A 员工能读写 B 员工的文件 |
 | `/exec` 命令 | **共用**：以 pwuser（uid 1001）在 `/workspace` 运行，能读到所有员工的文件、浏览器档案和 `/tmp` |
 
-服务端每次调用都会在请求头里带 `x-openbot-bot-id`（`server/src/computer/client.ts`），所以 agent-computer 知道是哪个员工在调用。
+服务端每次调用都会在请求头里带 `x-xiongbao-bot-id`（`server/src/computer/client.ts`），所以 agent-computer 知道是哪个员工在调用。
 
 ## 2. 目标与非目标
 
@@ -54,7 +52,7 @@
 - `botKey` 等于用户名里的哈希部分，不在路径里暴露原始 botId。
 - `xbcomp` 组只有 pwuser 一个成员，所以 agent-computer 进程（pwuser）能读写每个员工的目录，供文件工具使用。员工用户之间互不在对方的组里，读不到彼此。
 - **双向可写靠默认 ACL**：员工目录设置 `setfacl -d -m u:xb-…:rwx,u:pwuser:rwx,o::---`（镜像加装 `acl` 包）。这样员工命令新建的文件，文件工具能改；文件工具写入的文件，员工命令也能读写。光靠 umask 和 setgid 做不到这一点：文件工具以 pwuser 写入的文件，员工用户只能落在 other 位上。若所在文件系统不支持 ACL，`ensure` 失败，`/health` 报不就绪。
-- 默认员工 `shared` 的根目录仍是 `/workspace` 本身，兼容现有数据；它的命令照旧以 pwuser 运行。规则：**只有带了 `x-openbot-bot-id` 且不等于 `COMPUTER_BOT_ID` 的调用，才走独立用户。**
+- 默认员工 `shared` 的根目录仍是 `/workspace` 本身，兼容现有数据；它的命令照旧以 pwuser 运行。规则：**只有带了 `x-xiongbao-bot-id` 且不等于 `COMPUTER_BOT_ID` 的调用，才走独立用户。**
 
 ### 3.3 受限的 root 辅助程序
 
@@ -108,7 +106,7 @@ pwuser ALL=(root) NOPASSWD: /usr/local/sbin/xb-bot ensure *, /usr/local/sbin/xb-
   - A 员工 `cat` B 员工的文件得到 Permission denied。
   - A 员工读不到 `/profiles`。
   - TMPDIR 指向员工自己的目录。
-- **镜像级验收**：在 image job 中加一步，起容器后经 HTTP 用两个不同的 `x-openbot-bot-id` 调 `/exec` 和 `/files/write|read`，断言互相读不到。
+- **镜像级验收**：在 image job 中加一步，起容器后经 HTTP 用两个不同的 `x-xiongbao-bot-id` 调 `/exec` 和 `/files/write|read`，断言互相读不到。
 
 ## 5. 风险
 

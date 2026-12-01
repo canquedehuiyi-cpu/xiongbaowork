@@ -236,7 +236,7 @@ describe("the baseline", () => {
   test("is never edited once released: every adopted or new database records exactly this hash", async () => {
     // A database adopted onto the baseline, or built by it, holds its hash in the ledger. Edit the file and
     // that hash no longer names it: the ledger reads as the history, the history check refuses the database
-    // (it lacks v0.2.16's rename migrations) and the service does not start. A change of structure is a
+    // (it lacks v0.2.16's data-structure migrations) and the service does not start. A change of structure is a
     // new migration after the baseline, never an edit to it.
     const [baseline] = await readMigrationFolder(MIGRATIONS_FOLDER);
     expect(baseline?.hash).toBe(BASELINE_SHA256);

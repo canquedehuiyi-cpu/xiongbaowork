@@ -14,8 +14,9 @@ import {
   OLD_PRODUCT,
   OLD_PRODUCT_LOWER,
 } from "../../scripts/brand/guard/words";
+import { readWordList } from "../../scripts/brand/scan-artifact";
 
-// The old names, short, from the one place that spells them (words.ts).
+// The protected words, short, from the one place that spells them (words.ts).
 const E = OLD_ENV_PREFIX;
 const P = OLD_PRODUCT;
 const O = OLD_PRODUCT_LOWER;
@@ -24,8 +25,8 @@ const L = LIBRARY_LOWER;
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const ROOT = join(REPO, "..");
-const DOCS: ArtifactEntry[] = JSON.parse(
-  readFileSync(new URL("./brand-artifacts/docs.json", import.meta.url), "utf8"),
+const DOCS: ArtifactEntry[] = readWordList(
+  fileURLToPath(new URL("./brand-artifacts/docs.json", import.meta.url)),
 );
 const FILES = [
   join(ROOT, "README.md"),
@@ -97,7 +98,7 @@ describe("customer docs", () => {
     expect(compareWords(wordsIn(text), DOCS)).toEqual({ extra: [], stale: [] });
   });
 
-  test("customer docs never point at the upstream", () => {
+  test("customer docs never point at a protected word", () => {
     let rest = text;
     for (const e of DOCS)
       if (e.category === "dependency")

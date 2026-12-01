@@ -244,7 +244,7 @@ const server = readFileSync(
   join(import.meta.dir, "..", "src", "index.ts"),
   "utf8",
 );
-/** M3: upstream moved the approval resume loop out of index.ts, into approvals/resume-sweep.ts. */
+/** M3: the approval resume loop lives in approvals/resume-sweep.ts, not in index.ts. */
 const resumeSweep = readFileSync(
   join(import.meta.dir, "..", "src", "approvals", "resume-sweep.ts"),
   "utf8",

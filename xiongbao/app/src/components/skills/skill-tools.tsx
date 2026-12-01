@@ -50,7 +50,7 @@ import { undeclaredElsewhere } from "@/lib/skills/form";
  */
 
 /**
- * One group of choices: an app, or refs no app here offers. Upstream's web-research roles
+ * One group of choices: an app, or refs no app here offers. Web-research roles
  * (`@research/*`) are left out: this deployment does not resolve them to a research app.
  */
 type ToolGroup = {

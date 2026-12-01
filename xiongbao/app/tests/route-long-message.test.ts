@@ -71,7 +71,7 @@ function serve() {
         endpoint: null,
         hasAuth: false,
         hasCallbackToken: false,
-        // This fork's coworkers also carry a model binding and a persona; none here.
+        // This product's coworkers also carry a model binding and a persona; none here.
         modelRef: null,
         platformModelRef: null,
         persona: null,

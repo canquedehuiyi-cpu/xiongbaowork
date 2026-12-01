@@ -42,7 +42,7 @@ import { backToAppUnlessTeamAdmin } from "@/lib/settings/audience";
  * `$key_` opts this route out of nesting under `$key.tsx`, so the connector page stays a page rather
  * than becoming a layout with an outlet.
  */
-// M4: 待接入 上游 manage/plugin-tool-page.tsx（版式更新）
+// M4: 待接入 manage/plugin-tool-page.tsx（版式更新）
 export const Route = createFileRoute(
   "/_authed/settings/connections/apps/$key_/tools/$tool",
 )({

@@ -39,7 +39,7 @@ export type RoutineInput = {
    * A conversation the person and the Bot share, or `NEW_CONVERSATION` to start one for it.
    * Absent (or `AUTO_CONVERSATION`, the form's 「自动」 choice) lets the server choose.
    *
-   * Optional, unlike upstream (#1406 made it required): 熊宝 lets a routine be made without naming
+   * Optional: 熊宝 lets a routine be made without naming
    * a conversation, and the server then picks the one this person shares with the coworker, and
    * refuses when there is more than one.
    */

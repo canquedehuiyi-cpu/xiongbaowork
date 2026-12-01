@@ -22,10 +22,10 @@ import { builtInAgentConfiguration, standingRoleMessage } from "../src/copilot";
  * as long as the policy really asks about every action the Bot is told it asks about, which is what
  * the second half pins.
  *
- * M3: the guidance is the fork's Chinese wording (`APPROVAL_GUIDANCE` in shared/bot-prompt.ts),
- * written for the fork's floors in approvals/policy.ts, whose `safetyRequirement` names a floor by
- * the fork's source (`destructive_tool`, `outbound_send`, `share_access`, `publish_post`) where
- * upstream names a category (`sending`). An app tool reaches the policy marked `subject.connector`,
+ * M3: the guidance is this product's Chinese wording (`APPROVAL_GUIDANCE` in shared/bot-prompt.ts),
+ * written for this product's floors in approvals/policy.ts, whose `safetyRequirement` names a floor by
+ * its own name (`destructive_tool`, `outbound_send`, `share_access`, `publish_post`) rather than
+ * by a category (`sending`). An app tool reaches the policy marked `subject.connector`,
  * as the plugin store puts it to the gate.
  */
 
@@ -265,7 +265,7 @@ describe("a Bot XiongBao runs leaves the asking to XiongBao", () => {
   });
 
   /*
-   * Which once-only floor answers is the fork's order (`onceOnlyFloor`): its own send floor reads a
+   * Which once-only floor answers is this product's order (`onceOnlyFloor`): its own send floor reads a
    * name first, so a share or a post it already took for a send keeps that source. Either way the
    * call asks, and only once.
    */

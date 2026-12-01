@@ -184,7 +184,7 @@ const routineRunner = createRoutineRunner({
       return channel;
     },
     async recordActivity() {},
-    // The routine runner marks the conversation busy while the firing runs (upstream v1.0.0).
+    // The routine runner marks the conversation busy while the firing runs.
     async signalBusy() {},
   } as unknown as ChannelStore,
   runTurn,

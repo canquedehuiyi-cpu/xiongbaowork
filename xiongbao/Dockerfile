@@ -205,7 +205,7 @@ ARG TARGETARCH
 # checksums s6 publishes with the release (`<name>.sha256`), so a bump changes the version, the
 # three checksums and the three asset ids together.
 #
-# The retries are this fork's longer ones: GitHub's release downloads answered 504 often enough that
+# The retries are longer than the defaults: GitHub's release downloads answered 504 often enough that
 # the image job broke several times in one day, and an outage there has lasted over a minute, so each
 # source keeps retrying for up to five minutes before the next is tried.
 ARG S6_OVERLAY_NOARCH_SHA256=42e038a9a00fc0fef70bf0bc42f625a9c14f8ecdfe77d4ad93281edf717e10c5
@@ -341,10 +341,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # in a directory that is root's, so the Bot cannot change what sudo runs. `sudo xiongbao-apt install
 # jq` is what a model runs here, as pwuser. `sudo apt-get` is refused.
 #
-# THE WINDOW OF THE OLDER NAME HAS CLOSED. A Bot's memory and the skills it learned could say this helper's
-# earlier name, so the image used to carry a root-owned link under that name and name both paths in sudoers (sudo
-# matches a command by its path, so a link needs a rule of its own). Two releases have passed, the link and its rule
-# are gone, and a skill that still says the earlier name fails as "command not found" until it is re-run under this one.
+# Only this path exists and only this path is in sudoers (sudo matches a command by its path). A skill that names
+# the helper under another path fails as "command not found" until it is re-run under this one.
 #
 # The environment stays sudo's to reset (`env_reset` in Ubuntu's /etc/sudoers) and the helper
 # clears it again, so nothing the Bot exports reaches apt-get. DEBIAN_FRONTEND is set by the
@@ -483,7 +481,7 @@ ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2
 # workflow passes none today, so its images report the same unknown identity they always did).
 #
 # NOT ENV: A LINE OF THE DEFAULTS FILE, AND ONLY WHEN SET. An unset argument still becomes an EMPTY
-# variable, and baked into ENV under either name it would stand in for, or be copied over, the
+# variable, and baked into ENV it would stand in for, or be copied over, the
 # identity a deployment supplies at run time. So each argument that is set becomes `BUILD_<X>=<value>`
 # in /etc/xiongbao/defaults.env, which the env-defaults oneshot writes under its XIONGBAO_ name only when
 # the deployment does not set the identity itself; an unset one writes nothing. A value is one line:

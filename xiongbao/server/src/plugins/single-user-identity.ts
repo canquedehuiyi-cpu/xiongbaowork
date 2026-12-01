@@ -13,7 +13,7 @@ import type { ComposioBroker } from "./broker";
 
 /**
  * 给单用户安装在它的连接应用提供商（Composio 或 Arcade）那边一个自己的名字，只给一次，并让它不再用共享的
- * 那个名字行事（上游 #927 的 `ensureSingleUserIdentity`，按 fork 的表改写）。
+ * 那个名字行事（`ensureSingleUserIdentity`）。
  *
  * 为什么需要：两个提供商都把授权记在调用方自选的用户 id 下，这个部署选的是本人的 id。单用户安装的那一个人
  * 在每台安装上都是 `dev-local-user`，所以共用一把 key 的每台安装在厂商那边是同一个用户。Composio 上，一台
@@ -148,7 +148,7 @@ export function vendorNameFor(kept: string | null): VendorNameOf {
 }
 
 /**
- * fork 的 broker 接口里每一个带 `userId` 的方法（`userId` 就是发给厂商的用户 id）。类型上算出来，所以以后
+ * 本产品的 broker 接口里每一个带 `userId` 的方法（`userId` 就是发给厂商的用户 id）。类型上算出来，所以以后
  * 新加一个带 `userId` 的方法而没有在 {@link underOwnName} 里换名，`tsc` 会在下面那张表上报错，而不是让那个
  * 方法悄悄用共享名发出去。
  */

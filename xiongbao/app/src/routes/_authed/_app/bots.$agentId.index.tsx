@@ -9,7 +9,7 @@ import { agentQueryOptions } from "@/lib/agents/queries";
 import { RequestError } from "@/lib/client";
 
 /**
- * 员工自己的页面（`/bots/$agentId`）：上游 main 的 `BotProfile` + `BotSettingsRows` + `ManageSection`，
+ * 员工自己的页面（`/bots/$agentId`）： `BotProfile` + `BotSettingsRows` + `ManageSection`，
  * 熊宝的角色档案、暂停与通知（`BotControls`）、等你处理的事、动态和分身的信息来源都在 `BotProfile` 里。
  * 原 `/wakers/$agentId` 一页放下的其余各段拆进了 `/bots/$agentId/*` 的分页，由「这位员工的设置」里的行打开。
  *

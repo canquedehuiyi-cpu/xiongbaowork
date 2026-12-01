@@ -28,7 +28,7 @@ export const compare = (a: string, b: string): number => {
 /**
  * Any line that means to record a window: the word and a colon, full- or half-width, or the word
  * followed directly by `introducedIn` or `removeIn` — a window whose colon was dropped is
- * still a window, and skipping it would leave the old name with no expiry at all.
+ * still a window, and skipping it would leave that compatibility with no expiry at all.
  */
 const TRIGGER =
   /legacy-compat\s*[：:]|legacy-compat\s*[，,]?\s*(?:introducedIn|removeIn)\b/;
@@ -65,7 +65,7 @@ export function compatProblems(
       );
     else if (compare(removeIn, current) <= 0)
       problems.push(
-        `这个旧名到期了，删掉兼容代码和这条注释：${where}（removeIn ${removeIn}，当前 ${current}）`,
+        `这条兼容到期了，删掉兼容代码和这条注释：${where}（removeIn ${removeIn}，当前 ${current}）`,
       );
   });
   return problems;

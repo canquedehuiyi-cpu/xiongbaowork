@@ -14,15 +14,12 @@ Fill the required values, then run:
 bash scripts/start.sh
 ```
 
-### Setting names before the rename
+### Setting names
 
-Every setting is read under its `XIONGBAO_` name, and only under it. v0.2.16 still read the names a
-deployment wrote before the rename and its upgrade renamed them; this release is reached only from
-v0.2.16, so a setting still spelled only under its name before v0.2.16 is refused rather than read: the
-container's own environment step, the API server, the worker, the supervisor, the computer, the runner,
-the app's dev server, `app/serve.ts` and `scripts/start-local-chrome-computer.ts` stop at start and name
-each such setting (names only, never values). One set under both names is not refused: the `XIONGBAO_`
-value is the one in effect. See docs/deployment-xiongbao.md, section 6.3.
+Every setting is read under its `XIONGBAO_` name, and only under it. A setting still spelled with the
+prefix used before v0.2.16 is not read: it counts as unset, and nothing names it at start. An
+installation upgrading from v0.2.16 rewrites those names to `XIONGBAO_` first, or the settings they
+carry are silently ignored. See docs/deployment-xiongbao.md, sections 6.3 and 6.4.
 
 ## Required API server variables
 
@@ -67,8 +64,8 @@ Where that bites, and who already says `warn`:
   application.
 
 The baseline migration (`server/drizzle/0000_baseline.sql`) creates `xiongbao_app` with the password
-`xiongbao`, which is printed in this repository; a database migrated before v0.2.17 got the product's
-former name as its password instead (migration 0054 of the history the baseline replaced). Migrations
+`xiongbao`, which is printed in this repository; a database migrated before v0.2.17 got a different public
+default as its password instead (migration 0054 of the history the baseline replaced). Migrations
 leave it alone, because PostgreSQL cannot tell a migration whether it was already changed and resetting
 it would lock a running deployment out without a word. Instead, under `NODE_ENV=production` the server
 refuses to start when the password in `DATABASE_URL` is either public default
@@ -1033,8 +1030,8 @@ The helper ignores inherited `PROFILES_DIR` and `WORKSPACE_DIR`. Its defaults ar
 - Windows: `%LOCALAPPDATA%\XiongBao\local-computer`
 - Linux: `${XDG_DATA_HOME:-~/.local/share}/xiongbao/local-computer`
 
-Before v0.2.16 the same folder sat under a directory named for the product's earlier name. The first
-start of v0.2.16 moves it here, profiles and files included, when nothing is here yet; if it cannot be
+Before v0.2.16 the same folder sat under a different directory. The first start of v0.2.16 moves it
+here, profiles and files included, when nothing is here yet; if it cannot be
 moved (a browser still holding it open on Windows, say) the helper uses it where it is for that run
 and tries again next time.
 
@@ -1163,9 +1160,9 @@ cannot reach Docker.
 volume name the supervisor derives, and the supervisor acts only on computers carrying it, so two
 deployments on one Docker host never adopt each other's. Left unset, it is `xiongbao`. A host that ran
 v0.2.16 with only computers from before it kept using the namespace those computers were made under
-(the product's earlier name), and its computers since carry that namespace: this release no longer
-looks at the host, so set `COMPUTER_NAMESPACE` to that earlier name to keep using them and their
-browser logins and files. Computers made before v0.2.16 carry their labels under the earlier prefix,
+and its computers since carry that namespace: this release no longer looks at the host, so set
+`COMPUTER_NAMESPACE` to that namespace to keep using them and their browser logins and files.
+Computers made before v0.2.16 carry their labels under a legacy prefix,
 which this release does not read; they and their volumes stay on the host untouched.
 
 Per-Bot computers belong to the supervisor rather than to Compose, so `docker compose down -v` does
@@ -1440,9 +1437,9 @@ tenant:
 ```
 
 `tenant.id` owns the Bots and channels the package seeds, and names the deployment when
-`DEPLOYMENT_ID` is unset. The bundled packages' id changed in v0.2.16; the upgrade renames the
-package row in the database and keeps a digest of the old name there, so threads made after the
-upgrade carry the same id prefix as before. A package that changes its id lists the ids it had before:
+`DEPLOYMENT_ID` is unset. The bundled packages' id changed in v0.2.16; that upgrade's data-structure
+migration updated the package row in the database and keeps a digest of the earlier id there, so
+threads made after the upgrade carry the same id prefix as before. A package that changes its id lists the ids it had before:
 
 ```yaml
 tenant:

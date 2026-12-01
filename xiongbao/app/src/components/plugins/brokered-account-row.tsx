@@ -75,7 +75,7 @@ const FIELD_SCHEMES = [
   "BEARER_TOKEN",
   "BASIC_WITH_JWT",
   /*
-   * A server-to-server grant on this deployment's own client (upstream #950; Shopify is one): the
+   * A server-to-server grant on this deployment's own client (Shopify is one): the
    * administrator connecting types what the connection names, a store subdomain, and the client is
    * the deployment's. The server's `isFieldScheme` carries it too.
    */
@@ -228,7 +228,7 @@ export type BrokeredAccount = {
    */
   fields: BrokerField[] | null;
   /**
-   * Where the key comes from, as the same answer as {@link fields} said it (upstream #1297), or
+   * Where the key comes from, as the same answer as {@link fields} said it, or
    * null where that answer carried none. Held and cleared with the list, never apart from it.
    */
   guide: KeyGuide | null;
@@ -844,8 +844,8 @@ function accountSentence(input: {
   }
 
   /*
-   * AN APP ON THE DEPLOYMENT'S OWN CLIENT, READ BY SOMEBODY WHO IS NOT AN ADMINISTRATOR (upstream
-   * #950). Not connected: there is nothing for them to press, and the sentence says whose it is.
+   * AN APP ON THE DEPLOYMENT'S OWN CLIENT, READ BY SOMEBODY WHO IS NOT AN ADMINISTRATOR.
+   * Not connected: there is nothing for them to press, and the sentence says whose it is.
    * Connected: the account is one they made while they were an administrator, and every call through
    * it is now refused, so the row says which of the two buttons that is left to anybody ends it.
    */
@@ -962,7 +962,7 @@ function accountSentence(input: {
 }
 
 /**
- * Where the key comes from, above the boxes it goes in (upstream #1297).
+ * Where the key comes from, above the boxes it goes in.
  *
  * The steps are the server's, already in Chinese, and the link is the provider's own page for the
  * key — opened in a new tab, so the form and anything typed into it stay where they are.
@@ -1057,7 +1057,7 @@ export function BrokeredAccountRow({
   /**
    * Which broker's name the sentences that name one use. A NAME, never a key or a capability.
    *
-   * 上游要求必传；fork 这里留成可选：应用页的上半页与它的团队设置一节都传了，但 X7 之前的服务端不下发
+   * 这里留成可选：应用页的上半页与它的团队设置一节都传了，但 X7 之前的服务端不下发
    * `provider`，所以缺省为 `composio`，与这两处原来的文案一致。
    */
   provider?: PluginsProvider;
@@ -1076,8 +1076,8 @@ export function BrokeredAccountRow({
    */
   disconnectedReassurance?: string;
   /**
-   * Whether only an administrator may hold this connection and the person reading is not one
-   * (upstream #950): the server's `adminConnectOnly` on the app, combined by the screen with who is
+   * Whether only an administrator may hold this connection and the person reading is not one:
+   * the server's `adminConnectOnly` on the app, combined by the screen with who is
    * looking. Draws no Connect, and says who connects it instead. Absent is false.
    */
   needsAdmin?: boolean;

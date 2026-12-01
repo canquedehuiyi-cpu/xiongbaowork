@@ -153,7 +153,7 @@ Git Bash 若使用 `docker -v/-w` 的绝对路径，先设置 `MSYS_NO_PATHCONV=
 1. 从 GitHub Releases 下载最新的「熊宝数字员工 设备端」：Windows 用 `.exe` 安装包，Linux 用 `.deb`；
    用 `SHA256SUMS` 核对下载的文件。
 2. 目前是未签名的内测版，Windows 可能弹出 SmartScreen 提示，选「仍要运行」。
-   减少误报的做法见[人工步骤](docs/acceptance/HUMAN-STEPS.md)第 12.7 节。
+   减少误报的做法（签名等人工步骤）在私有运维仓库，不随本仓库发布。
 3. 在网页「设置 › 我的设备」里生成配对码，把服务器地址和配对码分别填进设备端。显示「在线」即可。
 4. 设备端常驻托盘；托盘菜单里可以打开窗口、添加本地文件夹、重新启动设备端服务或退出。
 
@@ -197,10 +197,9 @@ Windows 上不能直接用 `bun` 跑服务端，用镜像或 Linux/WSL。
 | --- | --- |
 | [部署手册](xiongbao/docs/deployment-xiongbao.md) | 单容器、Compose、外接数据库、登录、模型、备份升级、版本校验 |
 | [CHANGELOG](xiongbao/CHANGELOG.md) | 每个版本改了什么、升级要不要做额外的事 |
-| [人工步骤](docs/acceptance/HUMAN-STEPS.md) | 发版、签名、真机验收等需要人来做的步骤和记录 |
-| [功能验收清单](docs/acceptance/STORIES.md) | 每项功能的验收状态 |
+| 人工步骤 | 发版、签名、真机验收等需要人来做的步骤和记录在私有运维仓库，不随本仓库发布 |
 | [对话招员工](xiongbao/docs/staffing.md) | 小管家起草、本人确认的流程和接口 |
-| [设计稿](docs/specs/) 与 [实施计划](docs/plans/) | 各功能的设计和实施记录 |
+| [设计稿](docs/specs/) | 各功能的设计 |
 
 ## 开发者说明
 

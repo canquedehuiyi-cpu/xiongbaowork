@@ -12,7 +12,7 @@ import { removePeople, seedPeople } from "./support/people";
 /*
  * 选用 Arcade 时，一个人已经连好的 Arcade 应用出现在他的连接列表里（`brokeredConnectionsFor`，`/connections`
  * 与记忆采集的授权都读它）。应用行在 `arcade://<Toolkit>`，所以按活动提供商的 scheme 找行，不是拼
- * `composio://`（Codex 对 #434 的意见：X5-3 上还是硬拼的，X5-4 已改成 `${brokered.scheme}`；这里钉住）。
+ * `composio://`（Codex 的意见：X5-3 上还是硬拼的，X5-4 已改成 `${brokered.scheme}`；这里钉住）。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const suite = randomUUID().slice(0, 8).replaceAll("-", "");

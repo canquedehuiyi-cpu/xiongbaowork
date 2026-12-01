@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authed/settings/notifications")({
 /**
  * Your work hours (delivery loop spec §10: when the start and end briefings go out, and outside them
  * nothing is pushed), whether your employees check in for you, and where their updates reach you, for
- * all of them at once (upstream main's three sections). Each employee's own page says how much. The @Waker overview
+ * all of them at once. Each employee's own page says how much. The @Waker overview
  * across every chat app and device stays in the main navigation; this page links to it.
  *
  * 主动与通知（spec §5.3.6，C01）：团队版管理员在页尾多「团队的主动巡检」（`#team-check-ins`，N34–N36，原来的

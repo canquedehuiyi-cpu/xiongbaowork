@@ -767,7 +767,7 @@ policy still decides what a Bot may reach. Turning it on with `networkPolicy.ena
 ### Coming from a release before v0.2.17 with the bundled database: keep its name
 
 `postgresql.auth.database` now defaults to `xiongbao`. PostgreSQL reads it once, when the volume is
-empty, and never renames the database afterwards, so a release installed before v0.2.17 still has its
+empty, and never changes the database's name afterwards, so a release installed before v0.2.17 still has its
 database under the former default. Keep that name, in your values file, for this and every later
 upgrade:
 

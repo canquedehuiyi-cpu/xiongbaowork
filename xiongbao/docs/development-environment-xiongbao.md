@@ -6,7 +6,7 @@
 
 ---
 
-# 部署与本地起服（QoderWake 复刻，全部落 D 盘）
+# 部署与本地起服（全部落 D 盘）
 
 面向"在这台 Windows 机器上把它跑起来并测一遍"的人。`xiongbao/README.md` 与 `xiongbao/docs/deployment.md` 讲的是通用自托管；这一份只讲本仓库改完之后的实际形状，命令都是本会话真跑过的。
 
@@ -27,7 +27,7 @@ docker start xiongbao-postgres-1        # 已存在则直接起；别新建
 | 运行期（服务端、测试用） | `postgres://xiongbao_app:<口令>@127.0.0.1:5433/<库名>`（库名同下一行；口令是基线建角色时的公开默认值 `xiongbao`，或你改过的） |
 | 迁移/清库（需要 owner 权限） | `postgres://xiongbao:xiongbao@127.0.0.1:5433/xiongbao` |
 
-v0.2.17 起超级用户、口令、库名都叫 `xiongbao`（迁移合成基线之后，不再需要改名前的超级用户）。这台机器上 v0.2.17 之前建的数据卷仍是旧超级用户，要删卷重建一次（`docker compose down -v` 后重新起、重新迁移）。
+v0.2.17 起超级用户、口令、库名都叫 `xiongbao`（迁移合成基线之后，不再需要 v0.2.17 之前的超级用户）。这台机器上 v0.2.17 之前建的数据卷仍是旧超级用户，要删卷重建一次（`docker compose down -v` 后重新起、重新迁移）。
 
 `xiongbao_app` 能读写数据，不能在 schema 里建对象（基线只给了 `USAGE`），也**不能 `TRUNCATE`**——清库脚本因此必须用 owner 串跑。RLS 对所有带 `tenant_id` 的表开启 `FORCE`，并且**读和写各自一条策略**（迁移 `0072`）：`FOR SELECT` 允许"本租户 / `system` / `platform`"，所以平台内置目录人人可读；`FOR INSERT`/`UPDATE`/`DELETE` 只认"本租户，或当前处于 `platform` 作用域"，所以拿着别人的 id 也改不动、删不掉平台行。应用层仍然比对 `currentTenant()`（`src/waker-groups/store.ts` 是范例），但那是副防线而不是唯一的防线。
 
@@ -48,7 +48,7 @@ done
 
 手写的迁移只有 DDL。**租户隔离要手工补，形状照 `0072`（不是 `0067`）**：`0067` 及之前那批循环建的是**一条 `FOR ALL` 策略**，读写共用一个表达式——那正是"任何租户可写平台内置行"的来源，别再抄它。`0072` 的循环对每张有 `tenant_id` 的表建**四条**：`FOR SELECT`（本租户 / `system` / `platform`）、`FOR INSERT`（WITH CHECK：本租户或 platform 作用域）、`FOR UPDATE`（USING 与 WITH CHECK 都用写作用域）、`FOR DELETE`（USING 用写作用域）。**没有 `tenant_id` 的子表**（例如 `waker_group_members` 以组为键）循环看不见，必须单独写 `EXISTS (SELECT 1 FROM 父表 …)` 策略并同样分四条，否则它整个在 RLS 之外。末尾给 `xiongbao_app` 授权。
 
-补完要登记三件套，否则 `drizzle-kit generate` 与 `tests/migration-journal.test.ts` 会一起骗人：`meta/_journal.json` 条目的 **`tag` 必须带四位数字前缀**（`0072_rls_command_scopes`，只写后半段会同时红"每个迁移有对应条目"和"条目按自己的 idx 命名"两条断言），`meta/0072_snapshot.json` 必须存在——纯策略迁移不动表/列/索引，所以正解是**复制上一号快照、只换 `id` 并把 `prevId` 接到上一号的 `id`**（`.scratch/qoderwake-replica/seed-snapshots.mjs` 与 `register-0072.mjs` 就是这个做法），`when` 用真实当前时间且必须晚于上一条。
+补完要登记三件套，否则 `drizzle-kit generate` 与 `tests/migration-journal.test.ts` 会一起骗人：`meta/_journal.json` 条目的 **`tag` 必须带四位数字前缀**（`0072_rls_command_scopes`，只写后半段会同时红"每个迁移有对应条目"和"条目按自己的 idx 命名"两条断言），`meta/0072_snapshot.json` 必须存在——纯策略迁移不动表/列/索引，所以正解是**复制上一号快照、只换 `id` 并把 `prevId` 接到上一号的 `id`**（当时本机的 `seed-snapshots.mjs` 与 `register-0072.mjs` 就是这个做法，未入库），`when` 用真实当前时间且必须晚于上一条。
 
 ## 3. 服务端
 
@@ -63,7 +63,7 @@ docker compose up -d postgres   # 或复用已存在的 xiongbao-postgres-1
 | 变量 | 取值 | 作用 |
 | --- | --- | --- |
 | `DATABASE_URL` | 见 §1 运行期串 | 服务端与 RLS 的租户注入都走它 |
-| `TENANT_RUNTIME` | `cloud` \| `device` | `device` 时动作下发到租户自己的设备（runner），无可达设备就**拒绝**而不是悄悄在云端做；`cloud` 走部署自带的 agent-computer。不设这个键时：`NODE_ENV=production` 取 `device`，开发和测试取 `cloud`（F6，canquedehuiyi-cpu/xiongbaowork#169）；服务启动时打印一行 `tenant-runtime` 日志说明取值和原因。已登记进 `.env.example`（2026-10-08 之前只在 `src/config.ts` 里读、示例文件没有它，现已补上） |
+| `TENANT_RUNTIME` | `cloud` \| `device` | `device` 时动作下发到租户自己的设备（runner），无可达设备就**拒绝**而不是悄悄在云端做；`cloud` 走部署自带的 agent-computer。不设这个键时：`NODE_ENV=production` 取 `device`，开发和测试取 `cloud`（F6）；服务启动时打印一行 `tenant-runtime` 日志说明取值和原因。已登记进 `.env.example`（2026-10-08 之前只在 `src/config.ts` 里读、示例文件没有它，现已补上） |
 | `TENANT_PACKAGE_DIR` | 例 `examples/xiongbao` | 品牌包（品牌/员工/技能/渠道/主题），启动时按 checksum 同步 |
 | `XIONGBAO_SINGLE_USER` | `true` 仅限本机单用户 | 关掉才走真实登录与租户隔离 |
 
@@ -194,7 +194,7 @@ done
 ## 10. D1（数字员工页）实测 + 走查工具的本机限制（2026-10-07）
 - **白标那条推广条确实没了**：带上 `XIONGBAO_SELF_HOST_BANNER=false` 重启后，`/wakers` 的结构快照里不再有那条自托管推广条（`complementary`），`/api/capabilities` 也回 `selfHostBanner:false`。**配置生效，不需要改代码**。
 - **D1 成立**：`heading "数字员工"` + 双页签「员工 / 小组」（小组 = D3 的入口已存在）+ 状态筛选带计数「全部 (16) / 运行中 (0) / 待命 (16) / 已停用 (0)」，卡片「打开」链到 `/agents?agent=<id>`（D5 的入口）。
-- **品牌包真的同步进来了**：16 位员工里有 `后端工程师/Backend Engineer`、`代码审核员/Code Reviewer`、`运营助手/Operations`、`测试工程师/QA Engineer`、`我的分身/个人分身`（当时以为是 CONTEXT.md 里 `avatar-<tenant>` 那位；**更正（2026-11-06）**：这张卡其实是品牌包的公共员工 `general-assistant`，它和本人的分身同名。现在它叫「通用助手/General Assistant」，默认对话「我的分身」由本人的 `avatar-<tenant>` 接，见 #283）。
+- **品牌包真的同步进来了**：16 位员工里有 `后端工程师/Backend Engineer`、`代码审核员/Code Reviewer`、`运营助手/Operations`、`测试工程师/QA Engineer`、`我的分身/个人分身`（当时以为是 CONTEXT.md 里 `avatar-<tenant>` 那位；**更正（2026-11-06）**：这张卡其实是品牌包的公共员工 `general-assistant`，它和本人的分身同名。现在它叫「通用助手/General Assistant」，默认对话「我的分身」由本人的 `avatar-<tenant>` 接）。
 - ⚠️ **024 的实证缺口（新found，具体到名字）**：这 16 位里**只有 5 位是中文显示名**，其余 11 位仍是 fintech 示例包的英文名与英文角色标签——`Expense Review / Finance Operations`、`Feedback Digest / Product Research`、`Interview Notes / Recruiting`、`Knowledge / Company Knowledge`、`Meeting Follow-ups / Meetings`、`Onboarding Buddy / People Operations`、`On-call Handover / Reliability`、`Release Notes / Release Communications`、`Research Desk / Briefings`、`Ticket Triage / Support Operations`、`Vendor Review / Procurement`。**下一刀就是这些**：改 `examples/xiongbao/agents.yaml` 的显示名/角色（品牌包路径，不是改界面文案），因为界面是从包读的名字。
 - **走查工具在本机的形状**（省下一轮时间）：`navigate_page` 对 vite dev server **经常 30s 超时**（HMR 长连让 load 事件不结），**但页面其实没导航成功与否要看重试**——原样再调一次通常立刻成功；`take_screenshot` 不可用（`NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，`visibilityState=hidden`），`list_network_requests` 恒返回 `No requests found`，所以**只能靠 `take_snapshot` 的结构树当证据**。SPA 全客户端渲染，`curl` 只能拿到空壳，替代不了浏览器。
 
@@ -202,17 +202,17 @@ done
 上一条说"16 位里 11 位是 fintech 示例包的英文名，下一刀改 `examples/xiongbao/agents.yaml`"。**错了，而且错的方向是危险的**：把一个数据库残留当成了产品缺陷。实测：
 - `grep -rl "Ticket Triage"` 全仓只命中 **`examples/fintech/agents/ticket-triage.yaml`** —— 另一个示例包。
 - `select name, tenant_id, package_id from agents where name in ('Ticket Triage','Vendor Review','Expense Review')` ⇒ 三行都是 `tenant_id='system'`、同一个 `package_id=90f73a05-…`（fintech 包那次同步留下的）。`select tenant_id, count(*) from agents group by 1` ⇒ **16 行全在 `system`**。
-- 所以 qoderwake 品牌包**自己**只声明 5 位（`general-assistant / backend-engineer / code-reviewer / qa-engineer / ops-assistant`，见 `examples/xiongbao/agents.yaml`），这 5 位显示名**都是中文**；它们的 `title` 是英文（`Backend Engineer` 等）是**包里就这么写的**，不是漏翻。
+- 所以当时的品牌包**自己**只声明 5 位（`general-assistant / backend-engineer / code-reviewer / qa-engineer / ops-assistant`，见 `examples/xiongbao/agents.yaml`），这 5 位显示名**都是中文**；它们的 `title` 是英文（`Backend Engineer` 等）是**包里就这么写的**，不是漏翻。
 - 界面上多出来的 11 位是**本机 dev 库的历史行**（早先用 fintech 包跑过一次），走查时会被误读成"本产品有 16 位员工"。**判 D1 之前先清这张库**，或按 `package_id` 过滤再看。
 - **仍然成立的部分**：D1 的骨架证据不受影响（双页签「员工/小组」、带计数的状态筛选、卡片「打开」→ `/agents?agent=<id>`），白标开关生效也不受影响。
 - **教训（写死）**：从**渲染出来的列表**倒推"产品内容"，等于把测试残留当成需求。要看 `tenant_id`/`package_id`/来源文件三样对齐了再下结论——这次我只做了第一样就写了工单级结论。
 
 ## 12. 再更正上一条的定性：这**不是本机脏数据，是产品缺陷**（见工单 029，提交 `889eb34`）
-上一条把 11 位英文员工说成"本机 dev 库的历史残留"。**定性错了，方向反过来才成立**：`deployment_packages` 全库只有 1 行、`source_path` 已经是 `../examples/xiongbao`，而那 11 位员工与 2 个频道**就带着这个 qoderwake 的 `package_id`**。也就是说换包时包行被改写、旧包写下的内容行**没有任何回收路径**（`tenant-package.ts` 的 `omittedAgentIds` 只管"本包内留空 id"，注释里写的是从频道里过滤掉、每次同步禁用再启用，**不删行**）。
+上一条把 11 位英文员工说成"本机 dev 库的历史残留"。**定性错了，方向反过来才成立**：`deployment_packages` 全库只有 1 行、`source_path` 已经是 `../examples/xiongbao`，而那 11 位员工与 2 个频道**就带着换包之前那个包的 `package_id`**。也就是说换包时包行被改写、旧包写下的内容行**没有任何回收路径**（`tenant-package.ts` 的 `omittedAgentIds` 只管"本包内留空 id"，注释里写的是从频道里过滤掉、每次同步禁用再启用，**不删行**）。
 - **谁能碰到**：任何换过品牌包的租户都会，不是我本机的偶然。
 - **不只是难看**：座位配额按行数算（`assertCapacity(tenant,"wakers")`），**11 个幽灵白占 11 席**，Free 档会被顶满并在租户真要建员工时回 402——拒得"看起来合理"，这才是它危险的地方。`/wakers`、@ 派活候选（B1）、装配页（015）读同一批行，三处一起错。
 - 本轮为走查**手工清了本机 dev 库**（`DELETE 11` / profiles `DELETE 11` / channels `DELETE 2`，`docker exec -i` 才收 stdin——第一次不带 `-i` 整段事务**根本没执行**，别踩）。清完 D1 实屏变成「全部 (5) / 待命 (5)」，五位中文名字。
-- **手工清理不等于修好了**：只要不再换包它就不复发，一换包就再来一次。修法与需要先拍的那一件事（人改过的包内员工是"回收"还是"删除"，我建议沿用已有的软删 `agent_profiles.deleted_at`，保住授权/审计外键）都在 **`.scratch/qoderwake-replica/tickets/029-品牌包切换不删除旧内容.md`**。
+- **手工清理不等于修好了**：只要不再换包它就不复发，一换包就再来一次。修法与需要先拍的那一件事（人改过的包内员工是"回收"还是"删除"，我建议沿用已有的软删 `agent_profiles.deleted_at`，保住授权/审计外键）记在当时的本机工单「品牌包切换不删除旧内容」里（未入库）。
 
 ## 13. 走查记录（2026-10-07，清完幽灵之后的干净数据）
 | spec 项 | 屏幕 | 结果 |

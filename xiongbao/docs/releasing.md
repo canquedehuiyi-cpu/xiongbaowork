@@ -1,157 +1,70 @@
 # Releasing
 
-A release is one person choosing a version, and a reviewed pull request doing everything else. No
-step involves a terminal, a tag pushed by hand, or an image built on somebody's laptop.
+A release is a tag on a commit that is already on `main`. Pushing the tag starts
+`.github/workflows/release.yml`, which does everything else. The workflow never creates or moves a
+tag, and no image is built on somebody's laptop.
 
 ## Cutting one
 
 1. Before cutting, [rebuild the changelog from the code](#rebuild-the-changelog-from-the-code).
-2. Check `## Unreleased` in [CHANGELOG.md](../CHANGELOG.md) reads the way you want it to. It is the
-   release notes. Nothing is generated from commit subjects, because a commit subject is written for
-   the person reading the diff and these notes are for the person deciding whether to upgrade.
-3. Run **Create release PR** from the Actions tab, choosing `patch`, `minor` or `major`. Leave
-   `kind` as `stable`. Use `dry_run` first if you want to see the version and the notes without
-   opening anything.
-4. Review the pull request it opens. It updates `package.json`, promotes the changelog's
-   `## Unreleased` heading to `## X.Y.Z`, and moves the Helm chart's `appVersion` to the same
-   version.
-5. Merge it. That is the publish.
+2. In an ordinary pull request into `main`, set `version` in `package.json` to `X.Y.Z`, turn
+   `## Unreleased` in [CHANGELOG.md](../CHANGELOG.md) into `## X.Y.Z`, and set `appVersion` in
+   `charts/xiongbao/Chart.yaml` to the same version (the chart's default image tag is `v` plus
+   `appVersion`). The changelog section is the release notes. Nothing is generated from commit
+   subjects, because a commit subject is written for the person reading the diff and these notes are
+   for the person deciding whether to upgrade.
+3. Merge it once CI is green.
+4. Push the tag `vX.Y.Z` to that merge commit on `main`.
 
-Merging is the trigger, so a release is always a reviewed commit: on `main` for a stable release,
-and on `release/X.Y` for a candidate, beta or final.
-
-Do not push a `v*` tag by hand to release. A tag pushed by a person builds nothing and publishes
+To try the build first, run **熊宝发布** (`release.yml`) from the Actions tab on the tag with
+`dry_run` checked: it builds the image and runs Gate 1 on it, and pushes, tags and publishes
 nothing.
-
-`kind` chooses what the run releases: `stable` (the default), `rc`, `beta` or `final`. A plain
-`patch`, `minor` or `major` from `main` is a `stable` release and works as described above. The
-other three are for a release candidate or beta, and are described under
-[Release candidates and betas](#release-candidates-and-betas) and
-[Finishing a candidate](#finishing-a-candidate).
 
 ### Rebuild the changelog from the code
 
 Entries added to `## Unreleased` since the last release are claims, not evidence, so none is
-trusted as written. Before cutting a release, and before the first candidate or beta of one, go
-through every change since the last release tag (`git log vX.Y.Z..origin/main` and each one's diff),
-check it in the code, and write `## Unreleased` from what the code shows: keep an entry only where
-the code proves it, rewrite one that overstates, understates or misdescribes the change, drop one
-the code does not do, and add one for any change no entry mentions. Land it on `main` as a pull
-request like any other.
+trusted as written. Before cutting a release, go through every change since the last release tag
+(`git log vX.Y.Z..origin/main` and each one's diff), check it in the code, and write `## Unreleased`
+from what the code shows: keep an entry only where the code proves it, rewrite one that overstates,
+understates or misdescribes the change, drop one the code does not do, and add one for any change no
+entry mentions. Land it on `main` as a pull request like any other.
 
-## Release candidates and betas
+## Release candidates
 
-A release candidate or beta is a version people can try before it is the release. It is published
-where testers can find it, and nowhere that would hand it to everybody else.
+A candidate is a tag `vX.Y.Z-rc.N` (N from 1, no leading zeros) on a commit on `main`, with
+`package.json` already at `X.Y.Z` and a non-empty `## X.Y.Z` section in the changelog. It is
+published as a GitHub prerelease, so it is never Latest, and its image is tagged with the version
+and `sha-<commit>`, never `latest`. When it holds up, tag the same version without the suffix.
 
-Run **Create release PR** with `kind` set to `rc` or `beta`. `bump` matters only for the first one,
-because it chooses the version the candidate is heading for. After that the version keeps counting,
-so `0.3.0-rc.1` is followed by `0.3.0-rc.2`.
+## What the tag does
 
-The first run, started from `main`, cuts the branch `release/X.Y` and opens a release PR into it.
-`from` is optional and only applies to this first run. It names the commit on `main` to cut from, as
-a full commit SHA or a branch name, and the default is the tip of `main`. A short SHA does not work.
-The run refuses a commit that is not on `main`.
+`release.yml` runs on a pushed `v*.*.*` or `v*.*.*-rc.*` tag, or by hand for an existing tag. Its
+jobs, in order:
 
-Every later candidate runs from `release/X.Y`, by choosing that branch in **Use workflow from**. A
-second run from `main` is refused, because the branch already exists. A `from` on a later run is
-refused too.
-
-A fix goes onto `release/X.Y` through its own pull request, and then becomes the next candidate.
-Merging the release PR is the publish, the same as for a release from `main`. The publish workflow
-also runs on pushes to `release/**`, and decides from the merged pull request that a push is a
-candidate, as it does for `main`. A stable release is never cut from a release branch.
-
-Each candidate or beta is published as a GitHub prerelease. It is never Latest, so customers who
-check for the latest release do not see it. Its images are tagged with the version and
-`sha-<commit>`, and never `latest`.
-
-A candidate does not promote the changelog. Its notes are what is under `## Unreleased` at that
-moment, and the final promotes them, so
-[rebuild the changelog from the code](#rebuild-the-changelog-from-the-code) on `main` before the
-first candidate is cut.
-
-`release-policy.json` describes one release: the versions it upgrades from, its database transition,
-downtime and recovery, and the version it was written for. Publishing refuses a policy that names
-another version. Its candidates, betas and final share it, so **Create release PR** moves its
-`version` along within one release, `v0.3.0` to `v0.3.0-rc.1` to `v0.3.0`, and changes nothing
-else. A policy written for an earlier release is left alone: write the new release's policy into
-the release PR before merging it. A final may not change the policy beyond its version.
-
-## Finishing a candidate
-
-Run **Create release PR** with `kind` set to `final`, from `release/X.Y`. A final started from
-`main` is refused, with a message telling you to run it from the release branch. `bump` has no
-effect, because the version is the candidate's version without its suffix.
-
-The tip of `release/X.Y` must carry a candidate tag. If the branch has moved on since its last
-candidate, the run stops with "Cut a new candidate first". A final ships what a candidate was
-tested as, so it is cut from the commit a candidate was published from and nothing newer.
-
-The final release PR promotes the changelog and moves the same version files as any release. When
-it merges, the publish workflow compares the release against its candidate before it builds
-anything, and fails if anything else changed. The allowed difference is:
-
-- the `version` in `package.json`
-- `CHANGELOG.md`
-- `appVersion` in `charts/xiongbao/Chart.yaml`
-
-The final is a normal release: it becomes Latest, with its images tagged `latest`, only when no
-newer release already is. A patch from `main` can be released while a newer final is out, and that
-does not move Latest back.
-
-The smoke journey is still required before a final. See
-[The one thing CI cannot do](#the-one-thing-ci-cannot-do). The PR body asks for the result, as it
-does for any stable release.
-
-Afterwards the publish workflow opens a PR titled "Merge release/X.Y back into main". The version,
-the changelog section and every fix made on the release branch exist only there until it merges.
-
-The PR comes from `merge-back/vX.Y.Z`, not from `release/X.Y`. The workflow makes that branch at the
-tip of `release/X.Y`. A push to `merge-back/vX.Y.Z` is not a release.
-
-A PR opened by a workflow does not start CI, so push an empty commit to `merge-back/vX.Y.Z` or close
-and reopen the PR before merging. If the merge conflicts, a person resolves it.
-
-Merge the merge-back PR with a merge commit, not a squash, so main keeps the release branch's
-history and the next merge-back does not conflict.
-
-## What merging does
-
-`publish-release.yml` runs on every push to `main` and to `release/**`, and starts by deciding
-whether the commit is a release at all. It asks the API for the pull request that produced the
-commit, and requires that the head branch matches `release/publish/vX.Y.Z`, with a `-rc.N` or
-`-beta.N` suffix for a candidate or beta, that the branch is in this repository, and that the pull
-request carries the `release` label. A fork can name a branch anything; it cannot add a label.
-
-A version without a suffix merges into `main`, as a `stable` release, or into `release/X.Y`, as a
-final. A candidate or beta merges only into the `release/X.Y` its version names. A labelled release
-PR merged anywhere else fails the run. Cutting a plain `patch`, `minor` or `major` from `main` is
-unchanged. What it publishes also includes the `sha-<commit>` image tag, as listed below.
-
-Then, in order:
-
-- the version in the tree is checked against the branch that is publishing it, and the changelog is
-  checked for a section with that number
-- the commit is checked, as described under [What has to be green](#what-has-to-be-green): the full
-  CI suite, or, when the release PR changed only the release files on a commit main's CI passed,
-  that run and the checks that read the release files
-- one image is built and pushed to `ghcr.io/<owner>/<repository>`, tagged with the version, the
-  commit as `sha-<commit>` and `latest` only when the release becomes Latest (a stable release with
-  no newer release already out). A candidate or beta is never tagged `latest`
-- the services `docker-compose.yml` can build are published too, one image each, at
-  `ghcr.io/<owner>/<repository>-<service>`. Those are `linux/amd64` and `linux/arm64`, built on native
-  runners of each architecture and joined into one manifest list, because the machines pulling them
-  are laptops as well as servers. `.github/published-images.json` is the list, and CI fails if it
-  stops matching the Dockerfiles in the tree
-- a build provenance attestation is signed with the workflow's OIDC identity and pushed alongside
-  every one of them
-- the commit is tagged and a GitHub Release is created, carrying the changelog section as its notes
-  (for a candidate or beta, what is under `## Unreleased`), `container-images.json`, the source
-  archive, the chart and the release manifest as assets. A candidate or beta is marked as a
-  prerelease and never Latest
-- for a final cut from `release/X.Y`, the merge-back PR opens as described under
-  [Finishing a candidate](#finishing-a-candidate)
+- `tag-check`: the tag is `vX.Y.Z` or `vX.Y.Z-rc.N`, it names the commit being built, `package.json`
+  is at `X.Y.Z`, `CHANGELOG.md` has a non-empty `## X.Y.Z` section (it becomes the release notes),
+  and the commit is on `origin/main` (`scripts/ci/release-tag.mjs`)
+- `checks`: the whole of `ci.yml` on the tagged commit, less its own image build. Nothing is built
+  unless it passes
+- `image`: one `linux/amd64` image is built from `xiongbao/` and pushed to
+  `ghcr.io/<owner>/<repository>` by digest only, with SBOM and a build provenance attestation. A
+  re-run for the same commit reuses the digest already built, once its provenance shows
+  `release.yml` built it from that commit
+- `verify-digest`: that digest is pulled and Gate 1 runs on exactly it
+- `promote`: only then does the digest get its tags: the version, `sha-<commit>`, and `latest` for a
+  release that is not a candidate. A version or `sha-` tag that already names another digest is
+  never moved
+- `mirror`: when the `release` Environment sets `XB_REGISTRY`, the image is copied to our own
+  registry (see below); otherwise this job is skipped
+- `github-release`: writes `container-images.json` (the version, the commit, the GHCR image as
+  `ghcr`, and under `images.xiongbao` our registry's copy or, without one, the GHCR image), uploads
+  it with the delivery samples to our download page when one is configured, and publishes the
+  GitHub Release with the changelog section as its notes and `container-images.json` as its asset.
+  A candidate is marked as a prerelease. A Release that already exists for the same tag and commit
+  only gets `container-images.json` uploaded again
+- `g7-linux`: Gate 7 (`clean-deploy.yml`) installs the release the way a customer does, from the
+  public GHCR image, with the embedded database and with a separate one. It fails until the GHCR
+  package has been made public, which a person does once
 
 ## Our own registry: JD Cloud JCR
 
@@ -247,6 +160,8 @@ Environment 的 job（比如 G7 的 `clean-deploy.yml`）读到的是空串。v0
 `github-release` 之前已经成功过时，它不再因为 Release 已存在而失败：先确认标签在 GitHub 上仍指向这个提交、
 Release 上已有的 `container-images.json`（如果有）是这个提交、同一个 GHCR digest 的，再用 `--clobber` 重新上传；
 标签指向别的提交或记录对不上就报错，不动那个 Release。
+对同一标签手动运行时，`dry_run` 默认是勾选的（true），要真的重跑发布，记得取消勾选、改成 false；
+保持勾选只会构建镜像、跑 G1，不推送、不打标签、不发布。
 
 **G7 只测 GHCR。** `clean-deploy.yml` 按 README 原样匿名拉取公开的 GHCR 镜像，核对的是 `container-images.json`
 里的 `ghcr`。JCR 是私有的，匿名拉取只会失败，客户从 JCR 拉取本来就要先登录（部署手册 7.1）；JCR 那份由
@@ -254,31 +169,13 @@ Release 上已有的 `container-images.json`（如果有）是这个提交、同
 
 ## Deploying a release
 
-`container-images.json` pins a digest for every image the release published. Deploy those, not tags:
+`container-images.json` pins the digest of the image the release published. Deploy that, not a tag:
 
 ```sh
 gh release download v0.1.0 --pattern container-images.json
 docker run -p 3001:3001 --env-file .env \
   "$(jq -er '(.ghcr // .images.xiongbao).reference' container-images.json)"
 ```
-
-The same file is how a machine runs the stack without building any of it. Each key under `images`
-is a service, so the references can be read straight out of it:
-
-```sh
-export COMPUTER_IMAGE="$(jq -r '.images["agent-computer"].reference' container-images.json)"
-export SUPERVISOR_IMAGE="$(jq -r .images.supervisor.reference container-images.json)"
-export BOT_IMAGE="$(jq -r '.images["agent-bot"].reference' container-images.json)"
-export LANGGRAPH_IMAGE="$(jq -r '.images["agent-langgraph"].reference' container-images.json)"
-export SERVER_IMAGE="$(jq -r .images.server.reference container-images.json)"
-export IMAGE_PULL_POLICY=missing
-docker compose up -d
-```
-
-`IMAGE_PULL_POLICY=missing` is what turns those names into pulls; without it every one of those
-services builds from source, because a service with a `build` section builds by default whatever
-its image is called. A pull that fails still falls back to building, so a machine with no toolchain
-wants the `build` sections overridden away rather than this variable alone.
 
 A tag can be moved to point at a different image; a digest cannot. The same digest that CI smoke
 tested is the one that runs, and rolling back is the same command with an earlier version.
@@ -290,62 +187,23 @@ Before deploying, you can check an image is the one this repository built. Every
 carries its own attestation:
 
 ```sh
-gh attestation verify oci://ghcr.io/canquedehuiyi-cpu/xiongbaowork:v0.1.0 -R canquedehuiyi-cpu/xiongbaowork
+gh attestation verify oci://ghcr.io/<owner>/<repository>:v0.1.0 -R <owner>/<repository>
 ```
 
 ## What has to be green
 
-Branch protection should require one check, `verify`, which fails unless every other job succeeded.
-A job added to `ci.yml` is covered by it without anybody updating a list.
+`ci.yml` runs on every pull request and every push to `main`, and `release.yml` runs it again on the
+tagged commit, in full except its own image build, before it builds anything. It has no single job
+that sums up the others, so branch protection should list its jobs as required checks, and a job
+added to `ci.yml` is added there too.
 
-| check | what it would catch |
-| --- | --- |
-| `format, lint, types` | the ordinary things, across every workspace including `agent-computer` and the supervisor |
-| `types (agent-computer)`, `types (supervisor)` | a type error in either deployable package, each checked on its own install |
-| `native types` | a type error in the `mobile` app, which installs from its own npm lockfile |
-| `computer (real browser)` | the agent-computer behaviour only a real Chromium shows, such as a password reaching the snapshot a model reads, a session cookie lost on restart, or WebRTC leaving around the egress filter |
-| `tests` | a decision made wrongly, in isolation |
-| `chart` | a Helm values file that renders a server which cannot start, across the self-hosted, EKS, EKS sandbox, GKE and AKS targets |
-| `python harness regressions` | a provider-boundary regression in the Python Bot harnesses |
-| `startup (macos-latest)`, `startup (windows-latest)` | the app's serve-or-build cache deciding wrongly on macOS or Windows |
-| `build` | the app not compiling |
-| `migrations` | a schema change with no migration, or a snapshot that has drifted |
-| `image` | an image that builds but does not boot, or a supervised service that respawns |
-| `component dockerfiles` | a Dockerfile a release would publish that no longer builds, or one the publish list has stopped covering |
+`image` matters more than its position suggests. Everything else can pass on a tree whose image
+never starts, because nothing else runs the thing that ships. It builds the container, boots it and
+runs its checks against the running image. A release builds its own image instead and runs Gate 1
+on the pushed digest.
 
-`image` matters more than its position suggests. Everything above it can pass on a tree whose image
-never starts, because nothing else here runs the thing it ships. It builds the container, boots it
-with embedded PostgreSQL, waits for `/api/capabilities`, and fails if a supervised service is
-respawning.
-
-These checks gate the publish rather than the proposal, which is why the release PR arriving
-without its own checks does not matter: a pull request opened by a workflow does not trigger them.
-When the release PR merges, the publish workflow's `checks needed` job
-(`scripts/release-ci-gate.ts`) decides whether they run again on the
-release commit:
-
-- When the release commit changes nothing but the release files from the commit it merged onto
-  (its first parent), and main's CI passed on that commit, they do not. That commit's tree has been
-  through all of them already. The release files are `CHANGELOG.md` and `release-policy.json`, which
-  may change freely, and the `version` in `package.json` and `appVersion` in
-  `charts/xiongbao/Chart.yaml`, which may change nothing else. Only a run of `ci.yml` for a push to this repository's `main`, at
-  exactly that commit, counts; a pull request's run tests a merge of the PR, not the commit, and
-  skips `image` unless it was labelled. A run still in progress is waited for, up to 40 minutes. In
-  their place the job re-runs the checks that read the files the release did change: formatting and
-  lint, the chart version against `package.json`, and every test that names
-  `CHANGELOG.md` or `release-policy.json`.
-- Otherwise they all run again, as before: when any other path is added, removed, renamed or
-  changed, when a version file changes more than its version, or when main's CI on that commit
-  failed, was cancelled, never ran, could not be read, or was still running after the wait.
-
-The diff is read with renames turned off, so a source file moved onto a release file's name is still
-seen as the source file it removed. Every commit on `main` keeps its own CI run for this (the
-`concurrency` group in `ci.yml` is per commit on `main`), so a commit pushed while another's run was
-in progress still gets a result. A final's parent is its candidate on `release/X.Y`, which main's CI
-never ran on, so a final always runs the full suite.
-
-**No secrets are required to release.** CI and **Create release PR** use only the built-in
-`GITHUB_TOKEN`.
+**No secrets are required to release** beyond the built-in `GITHUB_TOKEN`. The `release`
+Environment's credentials are read only once our own registry or download page is configured.
 
 ## The one thing CI cannot do
 
@@ -361,7 +219,7 @@ the rest of the stack — the Bots, the supervisor, and one real computer per Bo
 starts the container with placeholders precisely because nothing is contacted at start-up, and a
 container brought up that way is not a deployment the journey can be pointed at.
 
-So it is a step a person takes, on a machine with the stack running, before merging the release PR:
+So it is a step a person takes, on a machine with the stack running, before pushing the release tag:
 
 ```sh
 bash scripts/start.sh
@@ -373,5 +231,5 @@ The session is the second half of "the stack running": the routes the journey pr
 are behind `requireUser`, so a run without one answers 401 three times and says nothing about the
 release. See [development.md](development.md#quality-checks) for where the cookie comes from.
 
-The release PR asks for the result in a comment. That is deliberately a person rather than a robot:
-it is the one gate that cannot be automated, so it is the one gate worth naming.
+Record the result on the pull request that sets the version. That is deliberately a person rather
+than a robot: it is the one gate that cannot be automated, so it is the one gate worth naming.

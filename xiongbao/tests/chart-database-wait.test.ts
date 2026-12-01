@@ -226,7 +226,7 @@ describe.skipIf(!helm)("every database reader waits for the database", () => {
       [
         "--set-string",
         "database.url=postgres://xiongbao:pw@db.example:5432/xiongbao?sslmode=require",
-        // The fork's role writer (migration 0109) has a URL of its own beside the API's.
+        // This product's role writer (migration 0109) has a URL of its own beside the API's.
         "--set-string",
         "database.roleWriterUrl=postgres://xiongbao_role_writer:pw@db.example:5432/xiongbao?sslmode=require",
         // The migrations Job runs as the owner, never as the API's role (validation.yaml refuses the URL alone).
@@ -452,7 +452,7 @@ describe.skipIf(!helm || !databaseUrl)("the wait, against PostgreSQL", () => {
     expect(half.output).toContain(`${newest} is not`);
 
     // A fully migrated database is a fresh one migrated end to end. The half-migrated one above stops
-    // before the v0.2.16 rename migrations, which is the shape of a database v0.2.16 has not upgraded;
+    // before v0.2.16's two data-structure migrations, which is the shape of a database v0.2.16 has not upgraded;
     // the migrator refuses to carry such a database forward (upgrade-gate.ts), so it is not reused here.
     const migrated = await scratchDatabase();
     await migrateAll(migrated);

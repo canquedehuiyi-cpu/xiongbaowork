@@ -36,9 +36,9 @@ import {
 } from "./shared-use";
 
 /**
- * 共享使用批准的存储与闸门（上游 `shared-use-store.ts`，按 fork 的租户模型改写）。
+ * 共享使用批准的存储与闸门（`shared-use-store.ts`，按本产品的租户模型改写）。
  *
- * 帧（与上游最大的不同）。三张表的行都属于员工的主人（迁移 0196）。本模块里存储的每个方法都在调用方给的
+ * 帧。三张表的行都属于员工的主人（迁移 0196）。本模块里存储的每个方法都在调用方给的
  * 帧里读写，调用方负责把它放进主人的帧：
  * - 闸门与 {@link SharedAudience.admitsPerson}：经 `agents/bot-owner.ts` 读出员工的主人（那里只有主人的 id
  *   离开 platform），然后在主人的帧里只读批准与员工的开放范围——和 SEC1 读员工安全底线同一种做法
@@ -302,7 +302,7 @@ export function createSharedUseStore(database: Database) {
 
   /**
    * 员工的主人把一个应用规则让主人决定的 Shared 应用给了自己的员工：这次授予设下的受众，写下并答回；不设
-   * 时为 null（上游 `approveOwnerGrant`）。在员工主人的帧里。
+   * 时为 null（`approveOwnerGrant`）。在员工主人的帧里。
    *
    * 受众正是现在能用这位员工的人：私人员工是主人自己，Team Bot 是它发布给的人；从不包括外部输入——一封
    * 邮件或一个 Webhook 驾驶团队账号不是「能用这位员工的人」，仍要管理员批准。它是快照，和管理员的批准
@@ -501,7 +501,7 @@ export function createSharedUseStore(database: Database) {
 
   /**
    * 一个职责的来源：触发器的种类与订阅的来源。读不到这个职责（不在这个帧里、已删除）时答 `unknown`，
-   * 按外部输入处理——闭合的方向（上游读不到时答空，会读成由人驾驶）。
+   * 按外部输入处理——闭合的方向（读不到时不答空，否则会读成由人驾驶）。
    */
   async function sourcesOf(responsibilityId: string): Promise<string[]> {
     const [goal] = await database

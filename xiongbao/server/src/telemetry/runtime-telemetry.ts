@@ -6,7 +6,7 @@ import type { CopilotRuntimeOptions } from "@copilotkit/runtime/v2";
  * `dist/v2/runtime/telemetry/telemetry-client.mjs:61-80`), and the only switches it reads are two
  * environment variables (same file, line 8), one of them the common `DO_NOT_TRACK`, which is the one set here.
  *
- * DECISION (product owner): what this fork ships sends no usage data to any third party, so the
+ * DECISION (product owner): what this product ships sends no usage data to any third party, so the
  * capture scope is replaced UNCONDITIONALLY. That deliberately also overrides the desktop app's
  * "Share usage data" opt-in as far as the runtime's own reports go; `xiongbao/desktop/` is not part of
  * what ships. Do not make this conditional on a user setting without that decision being revisited.

@@ -20,7 +20,7 @@ import { tenantId } from "./tenant";
 const tenantScope = sql`tenant_id = current_setting('app.tenant_id', true) OR current_setting('app.tenant_id', true) = 'platform'`;
 
 /**
- * 自动学习的部署级设置（recovery overlay 0154，上游 0046 重建）。
+ * 自动学习的部署级设置（recovery overlay 0154）。
  *
  * 只有接入托管学习后端的部署读写过（R1 删了读写代码，表先留着）；与 `text_translations` 一样不带租户列、不开行级
  * 安全，写入口只有管理员路由。

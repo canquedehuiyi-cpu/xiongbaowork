@@ -57,7 +57,7 @@ function coordinationForThisBot() {
       send: async () => ({ ok: false, refusal: "No Bot to hand to." }),
     } as never,
     config: loadConfig(testEnvironment()),
-    // The fork drops tools the person disabled (SEC1 D4); nothing is disabled here.
+    // The run drops tools the person disabled (SEC1 D4); nothing is disabled here.
     approvalService: {
       store: {},
       disabledTools: async () => () => false,

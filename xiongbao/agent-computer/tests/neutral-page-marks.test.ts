@@ -20,7 +20,7 @@ import { LOGIN_ATTRIBUTE } from "../src/sign-in";
 
 /**
  * The attributes the computer writes into a third-party page carry no product name (L1-17), and
- * renaming them did not open a hole in the masking: every reader goes through the same constants, so
+ * that does not open a hole in the masking: every reader goes through the same constants, so
  * a password, a supplied secret and a field a person filled are still hidden from the snapshot and
  * masked in the screenshot.
  *
@@ -48,7 +48,7 @@ test("the page mark names carry no product name", () => {
     expect(name).not.toMatch(new RegExp(`${OLD_PRODUCT_LOWER}|xiongbao`, "i"));
 });
 
-test("the masking selectors are built from the renamed attributes", () => {
+test("the masking selectors are built from the data-xb-* attributes", () => {
   expect(SENSITIVE_FIELD_SELECTOR).toContain("input[type=password]");
   expect(SENSITIVE_FIELD_SELECTOR).toContain("[data-xb-secret]");
   expect(HIDDEN_FIELD_SELECTOR).toContain("input[type=password]");
@@ -56,7 +56,7 @@ test("the masking selectors are built from the renamed attributes", () => {
   expect(HIDDEN_FIELD_SELECTOR).toContain("[data-xb-person-filled]");
 });
 
-test("no source spells the old product's data- attribute prefix", () => {
+test("no source spells the legacy data- attribute prefix", () => {
   const spelled: string[] = [];
   for (const entry of readdirSync(SRC, { recursive: true })) {
     const file = String(entry);
@@ -72,7 +72,7 @@ test("no source spells the old product's data- attribute prefix", () => {
 });
 
 describe.skipIf(!asked)(
-  "a password field is still masked after the rename",
+  "a password field is still masked with the data-xb-* attributes",
   () => {
     let browser: Browser;
 
@@ -80,7 +80,7 @@ describe.skipIf(!asked)(
       const { chromium } = await import("playwright");
       browser = await chromium.launch({ channel: "chromium" });
       // One launch for the whole describe, and it cannot be cut: a cold Chromium start on a CI runner
-      // can pass bun's 5000ms default (it did on PR #565), so the hooks get an explicit budget.
+      // can pass bun's 5000ms default (it has in CI), so the hooks get an explicit budget.
     }, BROWSER_HOOK_MS);
 
     afterAll(async () => {
@@ -107,7 +107,7 @@ describe.skipIf(!asked)(
       return tab;
     }
 
-    test("a password field is still masked in the snapshot and the screenshot after the rename", async () => {
+    test("a password field is still masked in the snapshot and the screenshot", async () => {
       const tab = await markedPage();
       try {
         // The marks the page now carries are the neutral ones.

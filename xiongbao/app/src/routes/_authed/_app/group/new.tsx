@@ -10,7 +10,7 @@ import { searchTextEntry } from "@/lib/search-text";
  * chat are made together (`POST /api/waker-groups`), then the chat is opened for its first message.
  * The server refuses any employee this person cannot see, exactly as for a one-employee channel.
  *
- * 熊宝 v0.2.7 的页面，#452 曾把它改成跳到「新对话」（那里在「发给」里选两位以上员工也能开群聊，随第一条消息
+ * 熊宝 v0.2.7 的页面，一次改版曾把它改成跳到「新对话」（那里在「发给」里选两位以上员工也能开群聊，随第一条消息
  * 一起建）。用户找不到入口，所以页面恢复了，侧栏「新建群组」打开这里；新对话页的多选照旧保留。
  */
 export const Route = createFileRoute("/_authed/_app/group/new")({

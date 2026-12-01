@@ -372,7 +372,7 @@ describe("falling back to somebody who can actually answer", () => {
  * Why a message was not routed, as a thing a deployment can count.
  *
  * `fallback` says an inferred match did not happen. It does not say whether the router declined or
- * the router failed, and only one of those is a deployment with something wrong with it. #178 was
+ * the router failed, and only one of those is a deployment with something wrong with it. An earlier bug was
  * exactly that: the router 404'd on every deployment that set `OPENAI_BASE_URL`, and its changelog
  * says untagged messages "silently stopped being routed and nothing said why". These pin the field
  * that answers it.

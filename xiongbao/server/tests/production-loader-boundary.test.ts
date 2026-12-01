@@ -29,7 +29,7 @@ async function runProductionEntry(withRoleWriter: boolean) {
   // The listener stops after the first attempt, so every retry after it is refused. Bun 1.4's SQL
   // client retries a connection the server closed until its 30 second connect timeout, and the
   // shutdown waits for that startup step, so a listener that kept accepting held the entry past
-  // the kill below. A refused port fails at once on every Bun, which is what the upstream version of
+  // the kill below. A refused port fails at once on every Bun, which is what an earlier version of
   // this test relies on; the first attempt is still observed and counted here.
   const boundary = createServer((socket) => {
     databaseConnections += 1;

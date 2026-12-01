@@ -17,8 +17,8 @@
 @source "../node_modules/@streamdown/code/dist/*.js";
 
 /*
- * 熊宝的品牌层，叠在上游 theme.css（shadcn 令牌）之上：同名令牌在这里重新声明，排在 theme.css 之后，
- * 所以熊宝的配色生效；上游新加、这里没有的令牌（如 `--empty-pattern*`）照用 theme.css 的。
+ * 熊宝的品牌层，叠在 theme.css（shadcn 令牌）之上：同名令牌在这里重新声明，排在 theme.css 之后，
+ * 所以熊宝的配色生效；theme.css 新加、这里没有的令牌（如 `--empty-pattern*`）照用 theme.css 的。
  * `@custom-variant dark` 已在 theme.css 里声明，这里不再重复。
  *
  * The root is 15px, as this app's px-measured layouts assume. theme.css instead keeps a 16px root and

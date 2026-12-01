@@ -252,7 +252,7 @@ test("Create fills in what was left blank, then hands over", async () => {
 
   expect(await view.findByText("Expense Review准备好了")).toBeTruthy();
   expect(creates).toHaveLength(1);
-  // Its subtitle says what runs it: this product itself.
+  // Its subtitle says what runs it: This product itself.
   expect(creates[0]).toMatchObject({
     name: "Expense Review",
     title: "由 XiongBao Work 驱动",
@@ -465,7 +465,7 @@ test("custom-agent selection validates the name before advancing", async () => {
 });
 
 test("an agent somebody already runs, picked from the custom agents, goes to its address too", async () => {
-  // fork 原有用例，按上游 main 的流程改：自定义智能体不再列在第一屏，按「连接自定义智能体」进列表再选。
+  // 原有用例，按流程改：自定义智能体不再列在第一屏，按「连接自定义智能体」进列表再选。
   const { view, user } = await customFlow();
   await user.click(
     view.getByRole("button", { name: /^An agent you already run/ }),
@@ -494,7 +494,7 @@ test("without hosting here, Back from the address returns to the list", async ()
   expect(view.queryByLabelText("名称")).toBeNull();
 });
 
-test("personal Bot creation hides team visibility and isolation controls, with no link to the upstream Business edition", async () => {
+test("personal Bot creation hides team visibility and isolation controls, with no link to a Business edition", async () => {
   const view = draw(
     <NewBotSheet open onClose={() => {}} onCreated={() => {}} />,
     "personal",
@@ -502,7 +502,7 @@ test("personal Bot creation hides team visibility and isolation controls, with n
   await view.findByLabelText("名称");
   expect(view.queryByText("谁能看到它")).toBeNull();
   expect(view.queryByRole("checkbox", { name: "独立运行" })).toBeNull();
-  // 熊宝不放上游 Business 版的营销入口（上游这里有一个去上游官网 Business 页的链接）。
+  // 熊宝不放 Business 版的营销入口。
   expect(view.queryByRole("link")).toBeNull();
   const user = userEvent.setup({ document: view.baseElement.ownerDocument });
   const name = view.getByLabelText("名称");

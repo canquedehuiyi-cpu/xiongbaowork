@@ -1118,7 +1118,7 @@ const ALLOW: Allowed[] = [
       '"approve runs the held command exactly once, through the gateway, and the conversation continues with its result"',
     ],
     expression: "expect(first?.result.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/approvals-database-settlement.integration.test.ts",
@@ -1127,7 +1127,7 @@ const ALLOW: Allowed[] = [
       '"two workers resuming at once claim the run in the database once: one command, one continuation"',
     ],
     expression: "expect(continued[0]?.result.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/config.test.ts",
@@ -1137,7 +1137,7 @@ const ALLOW: Allowed[] = [
       '"leaves GitHub off, and out of the provider list, when it is not configured"',
     ],
     expression: "expect(config.auth?.github).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/device-apps.integration.test.ts",
@@ -1146,7 +1146,7 @@ const ALLOW: Allowed[] = [
       '"approved while the device was away with no tool list, the call runs once it is back"',
     ],
     expression: "expect(echoed[0]?.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/device-apps.integration.test.ts",
@@ -1155,7 +1155,7 @@ const ALLOW: Allowed[] = [
       '"approved while the device was away with no tool list, the call runs once it is back"',
     ],
     expression: "expect(written[0]?.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/device-apps.integration.test.ts",
@@ -1164,7 +1164,7 @@ const ALLOW: Allowed[] = [
       '"approved after the tool list expired and the device went away, the call is queued and runs on return"',
     ],
     expression: "expect(told[0]?.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/device-apps.integration.test.ts",
@@ -1173,7 +1173,7 @@ const ALLOW: Allowed[] = [
       '"computer_app_enable asks with 允许员工使用本机应用「fixture」？来源：Claude Desktop 的配置; after approve the app is written, tested and callable at once"',
     ],
     expression: "expect(told[0]?.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/device-apps.integration.test.ts",
@@ -1182,7 +1182,7 @@ const ALLOW: Allowed[] = [
       '"an app the owner switched off on the device after it was enabled is asked about again, not called already enabled"',
     ],
     expression: "expect(told[0]?.error).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/device-queued-results.integration.test.ts",
@@ -1191,14 +1191,14 @@ const ALLOW: Allowed[] = [
       '"a conversation that is mid-run is not interrupted: the result waits and is posted after"',
     ],
     expression: "expect((awaitnoticeOf(target))[0]?.notice).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/model-e2e-workflow.test.ts",
     shape: "b",
     context: [],
     expression: "expect(carrier.env?.MODEL_E2E_LOCAL_MOCK).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/plugin-user-credential.integration.test.ts",
@@ -1209,7 +1209,7 @@ const ALLOW: Allowed[] = [
     ],
     expression:
       "expect(asPlatform(()=>store.callTool({ref,args:{},botId,actorId:askerId}),),).rejects.toThrow(PluginRefusedError)",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/project-context.integration.test.ts",
@@ -1219,7 +1219,7 @@ const ALLOW: Allowed[] = [
       "\"acceptance 1: a bound coworker's write and command reach the machine with the project's root; a root the model forged is dropped\"",
     ],
     expression: "expect(frames[1]?.payload.writable).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/project-context.integration.test.ts",
@@ -1229,7 +1229,7 @@ const ALLOW: Allowed[] = [
       '"acceptance 2: a coworker with no project works in its workspace, as before"',
     ],
     expression: "expect(frames[0]?.payload.root).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/roles.test.ts",
@@ -1240,7 +1240,7 @@ const ALLOW: Allowed[] = [
     ],
     expression:
       'test("PG17 query includes table/column grant options and MAINTAIN without omitting public object kinds",async()=>{const{database}=recordingDatabase();constapp=newProxy(database,{get(target,property,receiver){if(property==="execute")returnasync(statement:SQL)=>{constquery=newPgDialect().sqlToQuery(statement).sql;if(query.includes("FROM pg_catalog.pg_roles")){expect(query).toContain("SELECT WITH GRANT OPTION,INSERT WITH GRANT OPTION,DELETE WITH GRANT OPTION",);expect(query).toContain("SELECT WITH GRANT OPTION,INSERT WITH GRANT OPTION\'",);expect(query).toContain("UPDATE WITH GRANT OPTION,REFERENCES WITH GRANT OPTION",);expect(query).toContain("MAINTAIN WITH GRANT OPTION");expect(query).toContain("UPDATE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN",);for(constinquiryof["has_sequence_privilege","has_function_privilege","has_type_privilege","has_schema_privilege","has_database_privilege",])expect(query).toContain(inquiry);}return[unitRoleFacts];};returnReflect.get(target,property,receiver);},});awaitinitializeRoleWriter(app,withFacts(writerFacts));})',
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/routine-runner.test.ts",
@@ -1250,7 +1250,7 @@ const ALLOW: Allowed[] = [
       '"the ninth failure closes as a plain failure, with no breaker and no switch-off"',
     ],
     expression: "expect(closes[0]?.input.deliverableRef).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/wakerflow-confirm-step.integration.test.ts",
@@ -1260,7 +1260,7 @@ const ALLOW: Allowed[] = [
       '"the run parks on step 2 with the filled question: one pending row, no turn, no card, no quota"',
     ],
     expression: "expect(parked.steps[1]?.approvalId).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/wakerflow-confirm-step.integration.test.ts",
@@ -1270,7 +1270,7 @@ const ALLOW: Allowed[] = [
       '"the run parks on step 2 with the filled question: one pending row, no turn, no card, no quota"',
     ],
     expression: "expect(parked.steps[1]?.runRef).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/wakerflow-confirm-step.integration.test.ts",
@@ -1280,7 +1280,7 @@ const ALLOW: Allowed[] = [
       '"an answer becomes step 2\'s output, step 3 reads it, and a second answer applies nothing"',
     ],
     expression: "expect(run.steps[1]?.question).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/wakerflow-confirm-step.integration.test.ts",
@@ -1290,7 +1290,7 @@ const ALLOW: Allowed[] = [
       '"a skip records step 2 as skipped by the person, and step 3 sees no answer"',
     ],
     expression: "expect(run.steps[1]?.output).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/wakerflow-restart-recovery.integration.test.ts",
@@ -1299,7 +1299,7 @@ const ALLOW: Allowed[] = [
       '"a Flow run whose step 1 was running at the crash is failed with the restart reason, its cards settle failed, and step 2 is never run"',
     ],
     expression: "expect(after.steps[1]?.runRef).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "server/tests/wakerflow-restart-recovery.integration.test.ts",
@@ -1309,7 +1309,7 @@ const ALLOW: Allowed[] = [
     ],
     expression:
       "expect((awaitf.runRow(run.runId)).steps[1]?.runRef).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
     file: "app/tests/agent-dialog-built-in-edit.test.tsx",
@@ -1318,10 +1318,10 @@ const ALLOW: Allowed[] = [
       '"a built-in coworker can be renamed on a deployment whose own Bot lives on localhost"',
     ],
     expression: "expect(updates[0]?.endpoint).toBeUndefined()",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
   {
-    // M5b: restored from upstream main with its own allow entry (round 2 did not find this).
+    // M5b: kept with its own allow entry (round 2 did not find this).
     file: "app/tests/bot-setup.test.tsx",
     shape: "b",
     context: [
@@ -1331,7 +1331,7 @@ const ALLOW: Allowed[] = [
     finding: "NEW (round 2 did not find this)",
   },
   {
-    // M5b: restored from upstream main with its own allow entry (round 2 did not find this).
+    // M5b: kept with its own allow entry (round 2 did not find this).
     file: "app/tests/connected-account-grants.test.tsx",
     shape: "e",
     context: [],
@@ -1345,7 +1345,7 @@ const ALLOW: Allowed[] = [
       '"the connectivity test is sent as a POST to the model\'s own test route"',
     ],
     expression: "expect(answer).toEqual({ok:true,error:undefined})",
-    finding: "M3: a fork test, which predates this guard",
+    finding: "M3: an older test, which predates this guard",
   },
 ];
 

@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { ChatTranscript } from "@/components/channels/chat-transcript";
 import { generativeUiProviderOptions, XIONGBAO_UI } from "@/lib/copilot/a2ui";
 import { codeFence } from "@/lib/copilot/a2ui-markdown";
+import { LIBRARY_SCOPE } from "../../scripts/brand/guard/words";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -373,14 +374,14 @@ test("no run of backticks in the code, and nothing in the language, can close th
  */
 test("everything the SDK's stylesheet sets on headings and buttons is handed back inside interface markdown", async () => {
   const module = Bun.resolveSync(
-    "@copilotkit/react-core/v2/generative-ui",
+    `${LIBRARY_SCOPE}react-core/v2/generative-ui`,
     import.meta.dir,
   );
   expect(readFileSync(module, "utf8")).toContain(
     "style.textContent = STANDARD_CSS;",
   );
   const { STANDARD_CSS: sdk } = (await import(
-    Bun.resolveSync("@copilotkit/shared/generative-ui", dirname(module))
+    Bun.resolveSync(`${LIBRARY_SCOPE}shared/generative-ui`, dirname(module))
   )) as { STANDARD_CSS: string };
   expect(sdk).toContain(".a2ui-surface");
 

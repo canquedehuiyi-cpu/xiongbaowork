@@ -377,7 +377,7 @@ const resumeTick = (
 const resumeApproval = resumeTick();
 
 const app = new Hono<{ Variables: AppVariables }>();
-// M3: upstream's bot task routes are `createBotTaskRoutes` at /api/bot-tasks here; the fork's /api/tasks
+// M3: bot task routes are `createBotTaskRoutes` at /api/bot-tasks here; This product's /api/tasks
 // is the task board.
 app.route(
   "/api/bot-tasks",
@@ -789,8 +789,8 @@ describe("where a task stands", () => {
     ).toBe("pending");
 
     // The same send in the person's own conversation with the Bot asks too, as every send to other
-    // people does whatever the switch says: on the send floor (M3: the fork's `outbound_send`, where
-    // upstream says `safety`), not as the task's.
+    // people does whatever the switch says: on the send floor (M3: This product's `outbound_send`, where
+    // the policy says `safety`), not as the task's.
     const asked = await runTurn({
       ownerUserId: owner.id,
       routineId: `${prefix}-own-${randomUUID()}`,

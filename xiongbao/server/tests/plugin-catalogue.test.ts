@@ -550,7 +550,7 @@ describe("which credential a curated server is given", () => {
   /**
    * A synthetic entry, because the catalogue holds one vendor today and it is `user-oauth`.
    *
-   * The shared-token branch is the one a fork re-enables when it puts a removed vendor back, which
+   * The shared-token branch is the one a deployment re-enables when it puts a removed vendor back, which
    * is the case this rule exists for, so it is exercised here rather than left to be discovered
    * then. The other side of the same argument is why the entry is written out in full rather than
    * spread from a real one: what is under test is the auth kind deciding the answer.
@@ -740,12 +740,12 @@ describe("what a check-in may read", () => {
 });
 
 /*
- * 目录的只读名单：Notion 的原样取自上游 v1.0.0；三个内置应用（Drive、百度网盘、Routines）的工具
+ * 目录的只读名单：Notion 的名单原样固定；三个内置应用（Drive、百度网盘、Routines）的工具
  * 定义就在本仓库里，名单按代码里每个工具的实际行为列出。列了名单，名单外的名字都是写，所以内置
  * 应用广播的每个工具都得在读名单或写名单里，不能漏。
  */
 describe("reviewed read lists for Notion and the built-in apps", () => {
-  test("Notion's read list is upstream v1.0.0's, word for word", () => {
+  test("Notion's read list is the pinned one, word for word", () => {
     const notion = catalogueEntry("notion");
     expect(notion?.readTools).toEqual([
       "notion-search",
@@ -866,7 +866,7 @@ describe("reviewed read lists for Notion and the built-in apps", () => {
 });
 
 /*
- * 上游 v1.0.0 的 Routines 还带着目标（goal）的六个写工具。整合分支上还没有这些工具，但目录先把它们
+ * Routines 还带着目标（goal）的六个写工具。整合分支上还没有这些工具，但目录先把它们
  * 列成写：等它们并进来、被广播出去时，不管 Routines 有没有读名单，都不会被当成读。
  */
 describe("the goal tools Routines will carry are writes", () => {

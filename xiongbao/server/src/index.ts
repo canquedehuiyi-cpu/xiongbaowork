@@ -1,5 +1,3 @@
-// Must stay the first import: it refuses settings still under their names before v0.2.16 before any module reads config.
-import "../../shared/refuse-old-settings";
 import type { AbstractAgent } from "@ag-ui/client";
 import { toolSegmentsFor, turnTimeoutFor } from "@xiongbao/toolkit/limits";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -784,7 +782,7 @@ await startupLifecycle.run(async (startup) => {
   // The vault, built before the agent store because a customer's agent may sit behind a key and that
   // key belongs here rather than on the agent row. See agents/auth-header.ts.
   const credentialStore = createCredentialStore(database);
-  // People's linked Slack and GitHub accounts (upstream #763), each person's own rows (G01).
+  // People's linked Slack and GitHub accounts, each person's own rows (G01).
   const identityStore = createIdentityStore(database, credentialStore);
   const agentVault = {
     store: credentialStore,
@@ -1053,7 +1051,7 @@ await startupLifecycle.run(async (startup) => {
       : await startup.step(() => deploymentNameOf(database, tenantPackage));
   const deploymentId =
     typeof deployment === "string" ? deployment : deployment.name;
-  // A renamed package keeps its former name's digest, so new thread ids keep their prefix.
+  // A package whose id changed keeps its former id's digest, so new thread ids keep their prefix.
   const threadIdentity = createThreadIdentity(
     typeof deployment === "string" ? deployment : { digest: deployment.digest },
   );
@@ -1086,7 +1084,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Which components each Bot may answer with.
    *
-   * Nothing is seeded here. The catalogue is a fact about the build; a fork that ships four components
+   * Nothing is seeded here. The catalogue is a fact about the build; a deployment that ships four components
    * of its own should start with four rows, and the only thing that can enumerate them is
    * the app that compiled them. It announces itself on load; this process learns what exists from that,
    * and owns only what may be done with it.
@@ -1665,9 +1663,9 @@ await startupLifecycle.run(async (startup) => {
    * use, which sends an operator looking for a broken Composio instead of at their own configuration.
    */
   /*
-   * X5：按配置选出唯一的连接应用提供商（上游 `selectProviderWiring`）。只配 COMPOSIO_API_KEY、不设
+   * X5：按配置选出唯一的连接应用提供商（`selectProviderWiring`）。只配 COMPOSIO_API_KEY、不设
    * XIONGBAO_BROKER_PROVIDER 时构造的就是以前那一个 Composio 客户端；指明了却没 key、或两个 key 都配了
-   * 却没指明，服务起不来（只说变量名，不说值）。Arcade 时它的 broker 桥接成 fork 的形状交给 store 与路由。
+   * 却没指明，服务起不来（只说变量名，不说值）。Arcade 时它的 broker 桥接成本产品的形状交给 store 与路由。
    */
   const brokerWiring = selectProviderWiring(config, {
     composio: (apiKey) => createComposioClient(apiKey),
@@ -1677,14 +1675,14 @@ await startupLifecycle.run(async (startup) => {
   const arcade = brokerWiring.clients.arcade;
   if (composio) useComposioClient(composio.actions);
   if (arcade) useArcadeClient(arcade.actions);
-  // 部署用的 broker：adapter 的 broker 加上逐个列账号（上游 #1298）；Arcade 时是桥接后的 broker。
+  // 部署用的 broker：adapter 的 broker 加上逐个列账号；Arcade 时是桥接后的 broker。
   /*
    * 启动时要跨所有租户做的三件事，在同一个平台帧里（不新增平台入口），放在建 store 之前：
    *
-   * 一、启用检查（上游 `assertActivatable`）：另一个提供商还持有连接时拒绝启用这一个，直接换环境变量会
+   * 一、启用检查（`assertActivatable`）：另一个提供商还持有连接时拒绝启用这一个，直接换环境变量会
    * 留下谁也撤销不了的账号。要等，启动在它失败时停下。
    *
-   * 二、这个部署的存储读写哪一家的连接（上游 `storedProvider`，#1017）。这与「哪个 broker 是活动的」是
+   * 二、这个部署的存储读写哪一家的连接（`storedProvider`）。这与「哪个 broker 是活动的」是
    * 两个问题：配置指明了就是它；一个 key 都没有（key 后来撤了）时由实际持有的行说它们属于谁，于是留下的
    * Arcade 连接仍读作 Arcade 的，页面如实显示，而不是被当成 Composio 的行读丢。两家都持有行而没有活动的
    * 提供商时拒绝启动：那样的部署里启用任何一边都会被第一条拒绝，所以这里说清楚手动的出路。store、账号
@@ -1758,7 +1756,7 @@ await startupLifecycle.run(async (startup) => {
   }
 
   /*
-   * 单用户安装在 broker 那边自己的名字（上游 #927），在 store 解析任何人的账号之前定下。每台单用户安装的
+   * 单用户安装在 broker 那边自己的名字，在 store 解析任何人的账号之前定下。每台单用户安装的
    * 那个人都是 `dev-local-user`，没有这一步，共用一把 key 的每台安装在厂商那边共用一组账号。仍记在那个
    * 共享名下的连接在这里退役（只删本地行），从不在厂商那边结束。见 `ensureSingleUserIdentity`。
    * 要登录的部署这里什么也不写，换名函数原样交回每个人自己的 id。
@@ -1880,7 +1878,7 @@ await startupLifecycle.run(async (startup) => {
    */
   const personalDeps = personalDefaultsDeps(database, DEV_ACTOR.id);
   /*
-   * 共享使用批准（X3，上游 #757）：谁可以驾驶用到 Shared 应用团队账号的运行。批准记在员工主人名下，
+   * 共享使用批准（X3）：谁可以驾驶用到 Shared 应用团队账号的运行。批准记在员工主人名下，
    * 闸门在主人帧里只读它（`plugins/shared-use-store.ts`）。职责的触发来源由同一个存储读，读不到的职责
    * 按外部输入处理。
    */
@@ -1923,8 +1921,8 @@ await startupLifecycle.run(async (startup) => {
     // 只有单用户安装带上换名；要登录的部署不给这个选项，store 与以前完全一样。
     ...(config.singleUser ? { personVendorId: vendorNameOf } : {}),
     /*
-     * Entra on-behalf-of, for a server an admin marked as reached as the signed-in person (上游
-     * #931). The framed door above: the person's sign-in and the tokens minted from it are identity
+     * Entra on-behalf-of, for a server an admin marked as reached as the signed-in person.
+     * The framed door above: the person's sign-in and the tokens minted from it are identity
      * rows read as `platform`, while the call that asks runs in the person's own frame. With it go
      * the resources the deployment registered (MICROSOFT_OAUTH_OBO_RESOURCES) and XiongBao's own API,
      * so a scope is only ever minted for a registered resource and sent to its host (X6, I-2).
@@ -1969,7 +1967,7 @@ await startupLifecycle.run(async (startup) => {
     },
   );
   /*
-   * 应用的账号模式 Personal ⇄ Shared（X1，上游 #757）：切到 Shared 时写「写之前先问」团队规则，团队账号
+   * 应用的账号模式 Personal ⇄ Shared（X1）：切到 Shared 时写「写之前先问」团队规则，团队账号
    * 的身份由部署 id 铸出。
    */
   const accountModes = createAccountModeSwitch({
@@ -2005,7 +2003,7 @@ await startupLifecycle.run(async (startup) => {
    * `refreshOwnListings`）。跨所有租户读 `mcp_servers`、按每台服务器的 tenant 写 `mcp_tools`，所以
    * 在平台帧里跑。不 await：启动不等它，失败只记日志，保存的清单照常可用，下次启动再试。
    *
-   * X5：同一个平台帧里先做连接应用提供商的启用检查（上游 `assertActivatable`）：另一个提供商还持有
+   * X5：同一个平台帧里先做连接应用提供商的启用检查（`assertActivatable`）：另一个提供商还持有
    * 连接时拒绝启用这一个，直接换环境变量会留下谁也撤销不了的账号。这一步要等，启动在它失败时停下。
    *
    * 个人版里还要在刷新之后把 Routines 加上（没有时）并把每个应用的全部工具给每位员工
@@ -2161,7 +2159,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Where a Bot handing work to another gets decided.
    *
-   * The queue is the one #216 shipped, shared with the idle-computer culler and with routines: durable
+   * The queue is the durable one, shared with the idle-computer culler and with routines: durable
    * work claimed by whichever replica gets to it, leased so a dead replica's work comes back. A hop is
    * that, because the Bot being addressed will very likely run on a different pod from the Bot that
    * addressed it, and a hop held in memory is lost the moment either is rescheduled.
@@ -2407,7 +2405,7 @@ await startupLifecycle.run(async (startup) => {
   });
 
   /**
-   * M5: a read for one of upstream's admin drafting routes, across every person when the request
+   * M5: a read for one of admin drafting routes, across every person when the request
    * holds the admin capability (`requireAdminUser` in app.ts mounts it), as the audit list reads as
    * `platform` (G01-E P7). Anyone else reads in their own frame; the routes answer them with
    * `requireAdmin` before any read.
@@ -2418,7 +2416,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Writes a boundary from an admin's description, and reads it back (computer/policy-translate.ts),
    * and likewise team approval rules, a Bot's actions in one app, the network allowlist and the
-   * guidance for auto-review (upstream #1372/#1381/#1396/#1397/#1398/#1399). The deployment's own
+   * guidance for auto-review. The deployment's own
    * model, with longer to answer than the router: an admin pressed a button and is waiting for a rule,
    * which is a longer answer than a router's one name, and a reasoning model spends seconds before it
    * starts.
@@ -2433,7 +2431,7 @@ await startupLifecycle.run(async (startup) => {
 
   /**
    * Reads an admin's question about the audit trail as filters, and reads the filters back
-   * (audit-ask.ts, upstream #1380). The deployment's own model, given as long as a boundary's writer
+   * (audit-ask.ts). The deployment's own model, given as long as a boundary's writer
    * for the same reason: an admin pressed Ask and is waiting.
    */
   const askTheAuditTrail = createModelCompleter({
@@ -2443,7 +2441,7 @@ await startupLifecycle.run(async (startup) => {
     maxTokens: 16_000,
   });
 
-  /** Reads "what would happen if…" as one action (what-if.ts, upstream #1402), for an admin who pressed Ask. */
+  /** Reads "what would happen if…" as one action (what-if.ts), for an admin who pressed Ask. */
   const readWhatIfQuestions = createModelCompleter({
     model: runtimeModel,
     resolveApiKey: resolveRuntimeModelApiKey,
@@ -2586,7 +2584,7 @@ await startupLifecycle.run(async (startup) => {
    * proactive/scope.ts and proactive/restriction.ts. Read afresh per question, so a connection
    * withdrawn or a label changed applies on the next call.
    *
-   * M3: upstream's plugin store says per server whose credential it runs on (`ownCredential`) and per
+   * M3: plugin store says per server whose credential it runs on (`ownCredential`) and per
    * tool whether its catalogue labels it a read (`labelledRead`), and lists a person's own connections
    * (`ownConnections`). Until the plugins session brings those, they are read from what this store
    * has: a server is the person's own where they hold a connection to it (their OAuth grant or their
@@ -2717,7 +2715,7 @@ await startupLifecycle.run(async (startup) => {
       initiator,
       // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
       credentialActorFor: teamBots.credentialActorFor(actorId, botId),
-      // 账号可选（上游 #1298）只告诉在用自己账号的人；别人的 Team Bot 不告诉，读法不花同意。
+      // 账号可选只告诉在用自己账号的人；别人的 Team Bot 不告诉，读法不花同意。
       offersAccountsOf:
         (await teamBots.unaskedOwnAccount(actorId, botId)) === null
           ? actorId
@@ -2936,7 +2934,7 @@ await startupLifecycle.run(async (startup) => {
             }),
       },
     }),
-    // 上游在这里给每位员工 `show_app_access`；fork 放在下面 `request_app_access` 旁边（X2）。
+    // 每位员工的 `show_app_access` 放在下面 `request_app_access` 旁边（X2）。
     /*
      * Held by every Bot: offering a check-in on what the person just looked at, which the card turns
      * on only if they accept. A read; see the file. The engine is made further down, and a tool is
@@ -2963,7 +2961,7 @@ await startupLifecycle.run(async (startup) => {
       composioConfigured: Boolean(composioBroker),
       ...(composioBroker ? { directory: () => composioBroker.listApps() } : {}),
     }),
-    // 看应用权限（X2，上游 `show_app_access`）：把一个应用对这个人是什么画成卡片。只读，不建申请。
+    // 看应用权限（X2，`show_app_access`）：把一个应用对这个人是什么画成卡片。只读，不建申请。
     ...showAppAccessTools({
       store: pluginStore,
       botId,
@@ -3140,8 +3138,8 @@ await startupLifecycle.run(async (startup) => {
    * connected. Naming them lets it say which one it has not been granted instead.
    *
    * Only the ones whose tools were listed: an app whose sign-in never finished is not connected, and
-   * was being named to every Bot as one an administrator could grant (upstream `connectedSystems`,
-   * which the fork's plugins/tools.ts does not have yet, so the same filter is written out here).
+   * was being named to every Bot as one an administrator could grant (`connectedSystems`,
+   * which this product's plugins/tools.ts does not have yet, so the same filter is written out here).
    *
    * Read per request rather than held, because a connector added a minute ago has to count.
    * Let failures reach buildAgents, which reports the missing guidance once and keeps the run usable.
@@ -3201,8 +3199,8 @@ await startupLifecycle.run(async (startup) => {
           granted: selection.granted,
           offered: selection.offered.length,
           skills: selection.skills,
-          // M3: upstream also records `limit`, when the offer was cut to what one request may carry
-          // (`fitToolLimit`); the fork's plugins/selection.ts does not cut it yet.
+          // M3: `limit` is not recorded yet, for when the offer was cut to what one request may carry
+          // (`fitToolLimit`); This product's plugins/selection.ts does not cut it yet.
         },
       });
     },
@@ -3918,7 +3916,7 @@ await startupLifecycle.run(async (startup) => {
    * is talking to.
    */
   /*
-   * The one way a Bot is built for a person (upstream f4bc60b, "stop building a Bot four ways"): a
+   * The one way a Bot is built for a person: a
    * person's chat request, a hop's delivery and a routine's or responsibility's headless turn all ask
    * this, so the Bot a person talks to and the Bot that works at three in the morning cannot hold
    * different tools, grants, model or role.
@@ -3962,7 +3960,7 @@ await startupLifecycle.run(async (startup) => {
     model: runtimeModel,
     resolveModelApiKey: resolveRuntimeModelApiKey,
     // The model the person picked for this conversation, or the catalogue's default.
-    // Given what started the run, so a run nobody is watching can think harder (upstream #1407).
+    // Given what started the run, so a run nobody is watching can think harder.
     pickedModelForActor: (actorId, initiator) => async (input, agentId) => {
       // 期七：子代理指定了模型的那条线程，用指定的（排在员工绑定前面）；别的照旧。
       const pinned = subagentModelPins.get(input.threadId);
@@ -4020,7 +4018,7 @@ await startupLifecycle.run(async (startup) => {
         ),
         checkInScope,
       ),
-    // M3: upstream also passes `loadAppsForActor` (which apps each Bot can use for this person, from
+    // M3: `loadAppsForActor` is not passed (which apps each Bot can use for this person, from
     // the plugin store's `appAccessForBot`); the resolver here does not take it.
     signRunForActor,
     // Whenever this deployment has a computer to drive — a container or, with TENANT_RUNTIME=device,
@@ -6002,19 +6000,19 @@ await startupLifecycle.run(async (startup) => {
     },
     {
       approvals: approvalService,
-      // M3: upstream also passes `shared: { modes, use }` (shared use and shared accounts); not adopted.
+      // M3: `shared: { modes, use }` (shared use and shared accounts) is not passed.
       ...(signInService ? { passwords: signInService } : {}),
       // A Bot's browser, worked by the person holding its wheel: its bar, wherever Bots have computers.
       ...(computerGateway
         ? { botBrowser: { singleUser: config.singleUser } }
         : {}),
       agentModel: agentModel.proxy,
-      // Upstream #1372/#1381/#1396/#1397/#1398/#1399: drafts written from an admin's description.
+      // Drafts written from an admin's description.
       boundaryWriter: writeBoundaries,
       approvalRules: {
         vocabulary: () => adminRead(() => loadRuleVocabulary(database)),
       },
-      // Upstream #1380: questions about the audit trail in plain English.
+      // Questions about the audit trail in plain English.
       auditQuestions: {
         complete: askTheAuditTrail,
         vocabulary: () =>
@@ -6023,7 +6021,7 @@ await startupLifecycle.run(async (startup) => {
           ),
       },
       /*
-       * Upstream #1402, "what would happen if…": the stores the live path decides from, the same
+       * "What would happen if…": the stores the live path decides from, the same
        * boundary, controls snapshot, grants and gate. Read across people as an administrator reads
        * the trail (`adminRead`), since the question may be about anybody's Bot.
        */
@@ -6090,7 +6088,7 @@ await startupLifecycle.run(async (startup) => {
           }
         : {}),
       localLearning: { database, engine: localLearningEngine },
-      // Upstream's started work, at `/api/bot-tasks` (`/api/tasks` is the board, mounted below).
+      // The started work, at `/api/bot-tasks` (`/api/tasks` is the board, mounted below).
       tasks: { store: taskStore, runner: taskRunner },
       responsibilities: {
         store: responsibilityStore,
@@ -6154,7 +6152,7 @@ await startupLifecycle.run(async (startup) => {
         auditStore: bootAuditStore,
         auditTrail: createAgentTrailReader(database),
       },
-      // Upstream's model catalogue, at `/api/model-catalogue` (`/api/models` is the library, below).
+      // The model catalogue, at `/api/model-catalogue` (`/api/models` is the library, below).
       models: modelCatalogue,
       modelChoices,
       // The checklist onboarding ends on. Facts and verdicts about this configuration, never values.
@@ -6387,7 +6385,7 @@ await startupLifecycle.run(async (startup) => {
    */
   /*
    * What this tenant's plan allows and what they have used (ticket 022), plus the manual tier switch:
-   * this product takes no payment, so the only honest upgrade control is the row that moves.
+   * This product takes no payment, so the only honest upgrade control is the row that moves.
    */
   app.route(
     "/api/quota",

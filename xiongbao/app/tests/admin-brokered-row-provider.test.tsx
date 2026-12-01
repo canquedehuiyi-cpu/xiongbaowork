@@ -25,7 +25,7 @@ import { Route as AdminPluginRoute } from "@/routes/_authed/settings/connections
  * the sentence is pinned as an exact string. 应用页与管理员插件页合成一页（Task 22）以后，管理员在应用页
  * 上方自己的账号那一行读到的仍是这一句（点名要设置的变量），而不是成员读到的「请联系管理员」。
  *
- * 熊宝版只有 Composio 一个中转，也没有共享账号，所以上游按 Arcade、共享账号行和只能共享的应用写的用例不收。
+ * 熊宝版只有 Composio 一个中转，也没有共享账号，所以按 Arcade、共享账号行和只能共享的应用写的用例不收。
  */
 
 beforeAll(() => GlobalRegistrator.register());

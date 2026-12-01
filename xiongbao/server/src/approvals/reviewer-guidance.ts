@@ -257,7 +257,7 @@ export function guidanceSample(
     if (!reviewable(request.action)) continue;
     /*
      * M5: what a built-in requirement decided is not the reviewer's. Read from the action, and from
-     * the verdict it was asked with: fork's floors that read an app tool by where it came from
+     * the verdict it was asked with: This product's floors that read an app tool by where it came from
      * (sending, deleting, sharing, posting) need the call site's `subject`, which a saved action
      * never keeps, so the request's own source (`outbound_send`, …) is what says so.
      */

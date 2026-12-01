@@ -1,5 +1,5 @@
 # The upgrade from the last release to this tree, rehearsed before the release: the published v0.2.16 image
-# builds a database volume (its whole migration history, its renamed superuser), then this tree's image
+# builds a database volume (its whole migration history and its superuser), then this tree's image
 # takes it over (xiongbao/scripts/ci/upgrade-rehearsal.sh): the ledger taken onto the baseline the history
 # was squashed into, a second start doing nothing, the way back to v0.2.16, and a volume whose structure
 # was changed by hand refused with the difference printed. See that script for what it asserts.

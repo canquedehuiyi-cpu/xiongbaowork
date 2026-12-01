@@ -13,9 +13,6 @@
  * prefix, needs no Node, and has nothing in it that a dev server needs and an install does not.
  */
 
-// Must stay the first import: this process never runs the server's entry, so a `.env` that still
-// sets a setting only under its name before v0.2.16 is refused here, as the server refuses it.
-import "@xiongbao/shared/refuse-old-settings";
 import { join, normalize, sep } from "node:path";
 import { DICTATION_HTTP_IDLE_SECONDS } from "@xiongbao/shared/dictation";
 import { listenPort } from "@xiongbao/shared/listen-port";

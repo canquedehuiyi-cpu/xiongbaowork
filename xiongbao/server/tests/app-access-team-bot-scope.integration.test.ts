@@ -31,7 +31,7 @@ import { bindTestRoleWriter } from "./support/role-writer";
 /**
  * 申请访问在 Team Bot 上的批准范围（X2 评审 M3，在 X3 处理）。
  *
- * 队友为一位已发布的 Team Bot 申请授予，管理员批准后授予写在员工身上，整个 Team Bot 都拿到它——这是上游的
+ * 队友为一位已发布的 Team Bot 申请授予，管理员批准后授予写在员工身上，整个 Team Bot 都拿到它——这是既定的
  * 设计，行为不改。这里断言的是管理员看得到这一点：收件箱的条目与批准的响应都说明批准对整个 Team Bot 生效
  * （`appliesTo`、`scopeNote`），并标明申请人是员工的主人还是 Team Bot 的队友（`requesterRole`）。
  */

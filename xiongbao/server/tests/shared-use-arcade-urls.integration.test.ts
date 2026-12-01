@@ -21,11 +21,11 @@ import { asPlatform, runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 共享使用按应用的地址认应用，Arcade 的地址也一样（上游 `shared-use-arcade-urls.test.ts`，按 fork 的租户
+ * 共享使用按应用的地址认应用，Arcade 的地址也一样（`shared-use-arcade-urls.test.ts`，按本产品的租户
  * 改写；X3 原来只认 `composio://`，X5 合入后按地址自己的提供商解析）。
  *
  * 同一个地址上两行是同一个应用，id 小的那一行应答；员工经 id 大的那一行被授予，列出的仍是应答行；应用的锁
- * 对两行是同一把；管理员不再让主人决定时，在任何一行上改都撤回记在应答行上的主人受众。fork 没有上游的
+ * 对两行是同一把；管理员不再让主人决定时，在任何一行上改都撤回记在应答行上的主人受众。本产品没有
  * `botsHolding`，第三条换成撤回。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);

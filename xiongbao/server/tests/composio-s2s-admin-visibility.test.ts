@@ -6,7 +6,7 @@ import type { PluginStore } from "../src/plugins/store";
 import { testEnvironment } from "./support/environment";
 
 /**
- * 部署专属客户端（#950）的两处服务端补充，供前端直接渲染：
+ * 部署专属客户端的两处服务端补充，供前端直接渲染：
  * - 应用目录带出「在等客户端」的应用（awaitingClient），管理员不用手填应用名；
  * - 插件页每个服务器带上针对请求者的 canConnect，前端不必自己拿 adminConnectOnly 和角色拼。
  */

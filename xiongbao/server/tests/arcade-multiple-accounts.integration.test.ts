@@ -33,8 +33,8 @@ import { removePeople, seedPeople } from "./support/people";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 一个人在同一个应用上的第二个 Arcade 账号（上游 `arcade-multiple-accounts.integration.test.ts`，
- * 按 fork 的路由与 X1 的多账号改写）。
+ * 一个人在同一个应用上的第二个 Arcade 账号（`arcade-multiple-accounts.integration.test.ts`，
+ * 按本产品的路由与 X1 的多账号改写）。
  *
  * Arcade 按「用户 id + 认证提供商」只存一个账号，所以一个人的第二个 Gmail 记在他自己的另一个 id 下
  * （`<他的 id>~<随机后缀>`）。要钉住的：

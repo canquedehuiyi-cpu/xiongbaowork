@@ -37,7 +37,7 @@ import { testEnvironment } from "./support/environment";
 
 const ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so the runs here go through it.
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -237,7 +237,7 @@ test("a run sends a remote Bot its own key, and none of the request's headers", 
       inbound(`/agent/${bot}/run`, runId),
     );
     expect(response.status).toBe(200);
-    // M3: the fork's local runner streams the run back on the response itself, rather than to the
+    // M3: This product's local runner streams the run back on the response itself, rather than to the
     // Intelligence platform, so reading it to the end is the run.
     expect(await response.text()).toContain("RUN_FINISHED");
   }

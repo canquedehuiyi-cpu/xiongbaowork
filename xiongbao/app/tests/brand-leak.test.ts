@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
@@ -15,17 +16,32 @@ import {
   readAllowlist,
   repoPath,
   SIGNING_DOMAINS,
+  scannedFiles,
   scanSources,
   scanTree,
   tenant,
   WIRE_HEADERS,
   walk,
 } from "../../scripts/brand/guard/scan";
-import { OLD_NAME } from "../../scripts/brand/guard/words";
+import {
+  LIBRARY,
+  LIBRARY_LOWER,
+  LIBRARY_SCOPE,
+  OLD_NAME,
+  OLD_PRODUCT,
+  OLD_PRODUCT_LOWER,
+} from "../../scripts/brand/guard/words";
 
 const ALLOWLIST: AllowEntry[] = readAllowlist();
 
-const LICENCE_LINE = "Copyright (c) 2026 CopilotKit";
+// The protected words, short, from the one place that holds them (words.ts): no file here spells them.
+const P = OLD_PRODUCT;
+const O = OLD_PRODUCT_LOWER;
+const LP = LIBRARY;
+const L = LIBRARY_LOWER;
+const S = LIBRARY_SCOPE;
+
+const LICENCE_LINE = `Copyright (c) 2026 ${LP}`;
 const licence: AllowEntry = {
   file: LICENCE_FILE,
   text: LICENCE_LINE,
@@ -42,12 +58,12 @@ const fixture = (files: Record<string, string>, allow: AllowEntry[] = []) =>
   );
 const where = (found: Finding[]) => found.map((f) => `${f.file}:${f.number}`);
 
-describe("one rule: an old name anywhere fails", () => {
+describe("one rule: a protected word anywhere fails", () => {
   test("old word anywhere outside the licence paragraph fails", () => {
     const { findings } = fixture(
       {
-        "app/src/a.ts": "// written for openbot\nexport const a = 1;\n",
-        "server/tests/b.test.ts": 'const handle = "copilotkit";\n',
+        "app/src/a.ts": `// written for ${O}\nexport const a = 1;\n`,
+        "server/tests/b.test.ts": `const handle = "${L}";\n`,
         "docs/c.md": "Plain text.\n",
         [LICENCE_FILE]: `${LICENCE_LINE}\n`,
       },
@@ -63,7 +79,7 @@ describe("one rule: an old name anywhere fails", () => {
     // The same line in any other file, or another old word beside it in its own file, is reported.
     const { findings } = fixture(
       {
-        [LICENCE_FILE]: `${LICENCE_LINE}\nportions from OpenBot\n`,
+        [LICENCE_FILE]: `${LICENCE_LINE}\nportions from ${P}\n`,
         LICENSE: `${LICENCE_LINE}\n`,
         "app/src/about.ts": `const line = "${LICENCE_LINE}";\n`,
       },
@@ -87,10 +103,10 @@ describe("one rule: an old name anywhere fails", () => {
   test("a package specifier is a dependency declaration and passes; the bare name does not", () => {
     const { findings } = fixture({
       "app/src/x.tsx": [
-        'import { thing } from "@copilotkit/react-core/v2";',
-        'mock.module("@copilotkit/runtime", () => ({}));',
-        "const c = CopilotKit;",
-        '"/repo/node_modules/.bun/@copilotkit+react-core@1.70.1/node_modules/x.js",',
+        `import { thing } from "${S}react-core/v2";`,
+        `mock.module("${S}runtime", () => ({}));`,
+        `const c = ${LP};`,
+        `"/repo/node_modules/.bun/@${L}+react-core@1.70.1/node_modules/x.js",`,
       ].join("\n"),
     });
     expect(where(findings)).toEqual(["app/src/x.tsx:3"]);
@@ -100,16 +116,16 @@ describe("one rule: an old name anywhere fails", () => {
     const { findings } = fixture({
       "app/src/x.tsx": [
         "import {",
-        "  CopilotKitProvider as ChatRuntimeProvider,",
+        `  ${LP}Provider as ChatRuntimeProvider,`,
         "  useFrontendTool,",
-        '} from "@copilotkit/react-core/v2";',
-        'import { useCopilotKit as useChatRuntime } from "@copilotkit/react-core/v2";',
-        'import type { CopilotKitProviderProps as ChatRuntimeProviderProps } from "@copilotkit/react-core/v2";',
-        'export { CopilotKitContext as ChatRuntimeContext } from "@copilotkit/react-core/v2";',
-        "const provider = CopilotKitProvider;",
-        "// the hook is useCopilotKit",
+        `} from "${S}react-core/v2";`,
+        `import { use${LP} as useChatRuntime } from "${S}react-core/v2";`,
+        `import type { ${LP}ProviderProps as ChatRuntimeProviderProps } from "${S}react-core/v2";`,
+        `export { ${LP}Context as ChatRuntimeContext } from "${S}react-core/v2";`,
+        `const provider = ${LP}Provider;`,
+        `// the hook is use${LP}`,
         "import {",
-        "  CopilotKitProvider,",
+        `  ${LP}Provider,`,
         '} from "./not-the-library";',
       ].join("\n"),
     });
@@ -125,27 +141,25 @@ describe("one rule: an old name anywhere fails", () => {
       // A statement with no module, then a line that only mentions the library in a string.
       "app/src/a.ts": [
         "export { a };",
-        "const openbot = 1",
-        "const s = \"from '@copilotkit/x'\"",
+        `const ${O} = 1`,
+        `const s = "from '${S}x'"`,
       ].join("\n"),
       // Code after the statement on the same line.
-      "app/src/b.ts":
-        'import { useCopilotKit as useChatRuntime } from "@copilotkit/react-core/v2"; const openbot = 1;',
+      "app/src/b.ts": `import { use${LP} as useChatRuntime } from "${S}react-core/v2"; const ${O} = 1;`,
       // An import written inside a template literal is text, not a statement.
       "app/src/c.ts": [
         "const prompt = `",
-        'import { CopilotKitProvider } from "@copilotkit/react-core/v2";',
+        `import { ${LP}Provider } from "${S}react-core/v2";`,
         "`;",
       ].join("\n"),
       // A path that merely contains the scope is some other module.
-      "app/src/d.ts":
-        'import { CopilotKitProvider as P } from "./vendor/@copilotkit/react-core";',
+      "app/src/d.ts": `import { ${LP}Provider as P } from "./vendor/${S}react-core";`,
       // A line in the middle that is no member of the list gives the whole statement up.
       "app/src/e.ts": [
         "import {",
-        "  CopilotKitProvider as P,",
-        "  openbot = 1,",
-        '} from "@copilotkit/react-core/v2";',
+        `  ${LP}Provider as P,`,
+        `  ${O} = 1,`,
+        `} from "${S}react-core/v2";`,
       ].join("\n"),
     });
     expect(where(findings)).toEqual([
@@ -161,30 +175,83 @@ describe("one rule: an old name anywhere fails", () => {
   test("an entry passes its exact text in its own file only, and an entry nothing needs is reported", () => {
     const entry: AllowEntry = {
       file: "app/src/x.ts",
-      text: "useCopilotKit",
+      text: `use${LP}`,
       category: "dependency",
       reason: "the library's hook",
     };
     const stale: AllowEntry = { ...entry, file: "app/src/gone.ts" };
     const result = fixture(
       {
-        "app/src/x.ts":
-          "const c = useCopilotKit();\nconst d = useCopilotKitChat();\n",
-        "app/src/y.ts": "const c = useCopilotKit();\n",
+        "app/src/x.ts": `const c = use${LP}();\nconst d = use${LP}Chat();\n`,
+        "app/src/y.ts": `const c = use${LP}();\n`,
       },
       [entry, stale],
     );
-    // `useCopilotKitChat` contains the entry's text, so its line passes too: the text is matched as
+    // `use<Library>Chat` contains the entry's text, so its line passes too: the text is matched as
     // written, and an entry is only as narrow as its text.
     expect(where(result.findings)).toEqual(["app/src/y.ts:1"]);
     expect(result.unused).toEqual([stale]);
   });
 });
 
+describe("the guard's own files", () => {
+  test("the word list is exactly the acceptance search words, case-insensitive", () => {
+    // The hash of the search words as the plan writes them: pinned, so a change to the encoded words fails.
+    expect(createHash("sha256").update(OLD_NAME.source).digest("hex")).toBe(
+      "5288042c8110060ea5e1c54a9031fa430092298ddef8363f6d2fef85e599bc1c",
+    );
+    expect(OLD_NAME.flags).toBe("i");
+    for (const word of [
+      O,
+      `${O.slice(0, 4)}-${O.slice(4)}`,
+      `${O.slice(0, 4)}_${O.slice(4)}`,
+      `${O.slice(0, 4)}.${O.slice(4)}`,
+      L,
+      P.toUpperCase(),
+      LP,
+    ])
+      expect(OLD_NAME.test(`x ${word} y`), word).toBe(true);
+    expect(OLD_NAME.test(`${O.slice(0, 4)} ${O.slice(4)}`)).toBe(false);
+  });
+
+  test("nothing is exempt by path: the guard reads its own code, word list and lists like any file", () => {
+    const files = scannedFiles();
+    for (const own of [
+      "scripts/brand/guard/words.ts",
+      "scripts/brand/guard/scan.ts",
+      "scripts/brand/guard/encoded.ts",
+      "app/tests/brand-leak.test.ts",
+      "app/tests/brand-leak-allowlist.json",
+      "app/tests/brand-artifacts/web.json",
+    ])
+      expect(files, own).toContain(own);
+    // A protected word written out in one of them is reported as anywhere else.
+    const { findings } = fixture({
+      "scripts/brand/guard/words.ts": `export const OLD = "${O}";\n`,
+      "app/tests/brand-leak-allowlist.json": `{ "text": "${LP}" }\n`,
+    });
+    expect(where(findings)).toEqual([
+      "scripts/brand/guard/words.ts:1",
+      "app/tests/brand-leak-allowlist.json:1",
+    ]);
+  });
+
+  test("the allowlist is committed encoded and decodes to entries that name a protected word", () => {
+    const stored = readFileSync(
+      join(REPO, "app/tests/brand-leak-allowlist.json"),
+      "utf8",
+    );
+    expect(OLD_NAME.test(stored)).toBe(false);
+    expect(JSON.parse(stored).encoding).toBe("rot13");
+    expect(ALLOWLIST.length).toBeGreaterThan(0);
+    expect(ALLOWLIST.every((entry) => OLD_NAME.test(entry.text))).toBe(true);
+  });
+});
+
 describe("the tree", () => {
   const result = scanTree(ALLOWLIST);
 
-  test("no old name anywhere in the source outside the allowlist", () => {
+  test("no protected word anywhere in the source outside the allowlist", () => {
     expect(
       result.findings.map((f) => `${f.file}:${f.number}: ${f.line}`),
     ).toEqual([]);
@@ -226,7 +293,7 @@ describe("never-change strings survive", () => {
     });
   }
 
-  test("no never-change string or signing domain names the upstream product", () => {
+  test("no never-change string or signing domain names a protected word", () => {
     expect(
       [...NEVER_CHANGE, ...SIGNING_DOMAINS].filter((value) =>
         OLD_NAME.test(value),
@@ -236,9 +303,9 @@ describe("never-change strings survive", () => {
 });
 
 /*
- * The upstream names above are one leak; the current product's own names are the other. Copy that
+ * The protected words above are one leak; the current product's own names are the other. Copy that
  * spells 熊宝 out stays 熊宝 when another tenant package is mounted, so the product would ship under
- * someone else's name. The names come from the delivered package itself, so a renamed package moves
+ * someone else's name. The names come from the delivered package itself, so a different package moves
  * the rule with it. Only app/src and server/src are held to it: the Recorder extension and the Tauri
  * config cannot call the brand exit and keep their own constants by ruling.
  */
@@ -412,7 +479,7 @@ describe("the current product name comes from the brand exit", () => {
   });
 });
 
-describe("desktop-device does not borrow the upstream desktop app", () => {
+describe("desktop-device does not borrow the old desktop app", () => {
   const tauriDir = join(REPO, "desktop-device/src-tauri");
   const sources = [
     ...readdirSync(tauriDir)

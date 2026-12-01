@@ -24,8 +24,8 @@ import captured from "./fixtures/composio-key-apps.json";
  * Every row and detail here is Composio's own answer, captured read-only on 2026-11-08 into
  * `fixtures/composio-key-apps.json`.
  *
- * 移植自上游 #1297（d38dfbd2），按 fork 的接口改写：`appOf`、`connectionOf` 和
- * `buildComposioClient` 都在 fork 的单文件 `composio-adapter.ts` 里；给人看的指引和标签按 fork
+ * `appOf`、`connectionOf` 和
+ * `buildComposioClient` 都在本产品的单文件 `composio-adapter.ts` 里；给人看的指引和标签按本产品
  * 惯例是中文，代替中间商名字的是「熊宝」。
  */
 

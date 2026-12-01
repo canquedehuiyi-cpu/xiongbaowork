@@ -8,12 +8,11 @@ import { createPluginRoutes } from "../src/plugins/routes";
 import type { PluginStore } from "../src/plugins/store";
 
 /**
- * `GET /api/plugins` 的页面响应里，上游前端读而 fork 之前不给的三样（上游 `plugins-page-provider.test.ts`
- * 按 fork 接口改写）：
+ * `GET /api/plugins` 的页面响应里，前端读而此前不给的三样
  *
  * - `provider`：这个部署的连接应用由哪一家提供，是个名字。页面要按它写「浏览 Composio」这类文案，从一行
- *   应用上推不出来。没有接 broker 时答 composio，和上游一样。
- * - `authorizesPerAction`：broker 是不是逐个动作授权。fork 没有并入逐个动作授权的两条路由
+ *   应用上推不出来。没有接 broker 时答 composio，。
+ * - `authorizesPerAction`：broker 是不是逐个动作授权。本产品没有并入逐个动作授权的两条路由
  *   （`GET /servers/:id/grants`、`POST /servers/:id/authorize`），页面按它画出来的按钮背后没有东西，所以
  *   即使 broker 声明了授权流程（Arcade）也答 false。
  * - 目录条目的 `oneStep`：连接之前不用先填任何东西（不需要账号，或 OAuth 客户端由部署自己注册）。个人版的

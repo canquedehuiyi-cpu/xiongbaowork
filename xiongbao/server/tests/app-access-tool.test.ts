@@ -13,12 +13,12 @@ import {
 import { REFUSAL_MARKER } from "../src/plugins/tools";
 
 /**
- * 每位员工都持有的 `show_app_access`（上游 `app-access-tool.test.ts`，按 fork 接口改写，X2）。
+ * 每位员工都持有的 `show_app_access`（X2）。
  *
  * 这个工具只读：问 store 这个应用对这个人、这位员工是什么，回答带卡片的标记（应用、员工、`reason: "access"`）
  * 和一句给模型的话。它从不建申请——按卡片才建，那是人在按。
  *
- * 上游这个文件的后半段（拒绝里的卡片署上员工 `addressedTo`）测的是 `plugins/tools.ts`，那是 M5 留给 X 系列的
+ * 拒绝里的卡片署上员工 `addressedTo` 测的是 `plugins/tools.ts`，那是 M5 留给 X 系列的
  * 位置，等 M5 合入后再带过来。
  */
 

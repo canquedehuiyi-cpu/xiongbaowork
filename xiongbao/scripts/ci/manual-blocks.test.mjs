@@ -479,7 +479,7 @@ test("no gitee.com in the README, deployment manuals or docker files", () => {
 
 // The v0.2.17 upgrade sheet (docs/acceptance/HUMAN-STEPS.md, section 22) is what the JD Cloud server runs,
 // pasted as it is. Every block must extract and parse as bash, and what the blocks spell out by hand must be
-// what the code holds: the hashes of v0.2.16's two rename migrations the upgrade gate recognises, the
+// what the code holds: the hashes of v0.2.16's two data-structure migrations the upgrade gate recognises, the
 // baseline's and 0001's hashes the start-up leaves in the ledger, and the undo of 0001 exactly as
 // scripts/rollback-after-baseline.ts reads it, with the ledger put back the way the CHANGELOG says.
 // Those files never change once released (their hashes are in deployed ledgers), so this holds after
@@ -511,7 +511,7 @@ test("every v0.2.17 upgrade-sheet block parses and carries the code's hashes and
   }
 
   const drizzle = join(product, "server", "drizzle");
-  const { RENAME_MIGRATIONS } = await import(
+  const { SCHEMA_MIGRATIONS_V0216 } = await import(
     "../../server/src/db/upgrade-gate.ts"
   );
   const { readMigrationFolder } = await import(
@@ -520,8 +520,8 @@ test("every v0.2.17 upgrade-sheet block parses and carries the code's hashes and
   const { rollbackBlock } = await import(
     "../../server/scripts/rollback-after-baseline.ts"
   );
-  expect(RENAME_MIGRATIONS.length).toBe(2);
-  for (const [, hash] of RENAME_MIGRATIONS)
+  expect(SCHEMA_MIGRATIONS_V0216.length).toBe(2);
+  for (const [, hash] of SCHEMA_MIGRATIONS_V0216)
     expect(blocks["v0217:check"]).toContain(`'${hash}'`);
 
   const [baseline, corrections] = await readMigrationFolder(drizzle);

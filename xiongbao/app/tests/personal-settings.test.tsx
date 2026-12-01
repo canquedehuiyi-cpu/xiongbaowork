@@ -58,8 +58,8 @@ function clientFor(edition: "team" | "personal" | undefined) {
 }
 
 /*
- * Upstream's personal edition moves pages out of Admin into Settings and makes the Computer page one
- * person's one computer. This deployment has no personal edition, so its tests are gone from here;
+ * A personal edition that moves pages out of Admin into Settings and makes the Computer page one
+ * person's one computer is not this one, so its tests are gone from here;
  * what stays is what the team edition keeps.
  */
 
@@ -67,7 +67,7 @@ function clientFor(edition: "team" | "personal" | undefined) {
 // tests/settings-connections.test.tsx）。
 
 /*
- * Upstream's Computer page (`components/manage/computers-page.tsx`), now the sections of
+ * The Computer page (`components/manage/computers-page.tsx`), now the sections of
  * 设置 › 电脑与设备: 团队的电脑 for a team admin, 你的员工的浏览器 and 这台电脑上的文件夹 in the
  * personal edition. This deployment's own Admin › 电脑 (`routes/_authed/admin/computers.tsx`) was
  * merged into it and deleted (Task 6, X12).
@@ -255,7 +255,7 @@ describe("the Computer page", () => {
   });
 
   /*
-   * Two things this deployment's own Admin › 电脑 did that upstream's page did not, carried over
+   * Two things this deployment's own Admin › 电脑 did that this page did not, carried over
    * when that page was deleted (spec §11).
    */
   test("a waiting folder request says what it is about", async () => {

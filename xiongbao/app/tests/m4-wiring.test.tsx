@@ -1,5 +1,5 @@
 /**
- * M4: upstream v1.0.0's pieces wired into this fork's own screens.
+ * M4: the pieces wired into their own screens.
  *
  * - The connection section of an employee's settings says it needs no key when 熊宝 runs it
  *   (`keyFromXiongBao`), instead of offering a token it does not need.

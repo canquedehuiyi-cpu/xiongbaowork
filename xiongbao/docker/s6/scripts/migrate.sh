@@ -14,7 +14,8 @@ export HOME=/home/apiuser
 
 # s6 starting a long-running service does not mean PostgreSQL has finished crash recovery, so wait for an
 # authenticated query before running migrations: up to 30 seconds for a login as the superuser, xiongbao on
-# every volume (new volumes are created under it, and v0.2.16 renamed the older ones).
+# every volume this release accepts (new volumes are created under it, and v0.2.16's migration gave the
+# older ones that name).
 OWNER_PW="$(cat /var/lib/postgresql/pgpassword)"
 DB_USER=xiongbao
 DB_NAME=xiongbao
@@ -26,7 +27,7 @@ until PGPASSWORD="$OWNER_PW" PGCONNECT_TIMEOUT=2 "$PSQL" -X -q -A -t -w -h 127.0
   if [ "$waited" -ge 30 ]; then
     echo 'migrate: could not log in to the embedded PostgreSQL as xiongbao within 30 seconds. The database said:' >&2
     cat "$LOGIN_ERR" >&2
-    echo 'migrate: 数据库没有就绪，或者这个卷的超级用户与库还不叫 xiongbao（v0.2.16 之前建的卷，或 v0.2.16 首次启动没有做完改名）。这个版本只能从 v0.2.16 升级上来：先换回 v0.2.16 镜像启动一次，等它完成改名升级，再换成这个版本。不迁移、不启动（这一步没有改动任何数据）。' >&2
+    echo 'migrate: 数据库没有就绪，或者这个卷的超级用户与库还不叫 xiongbao（v0.2.16 之前建的卷，或 v0.2.16 首次启动没有做完数据结构迁移）。这个版本只能从 v0.2.16 升级上来：先换回 v0.2.16 镜像启动一次，等它完成数据结构迁移，再换成这个版本。不迁移、不启动（这一步没有改动任何数据）。' >&2
     rm -f "$LOGIN_ERR"
     exit 1
   fi
@@ -35,7 +36,7 @@ until PGPASSWORD="$OWNER_PW" PGCONNECT_TIMEOUT=2 "$PSQL" -X -q -A -t -w -h 127.0
 done
 rm -f "$LOGIN_ERR"
 echo 'migrate: embedded PostgreSQL is ready'
-# This release is reached only from v0.2.16: a volume v0.2.16 began renaming and did not finish is refused
+# This release is reached only from v0.2.16: a volume whose v0.2.16 migration began and did not finish is refused
 # here, before any migration, with the way out (upgrade-gate.sh). The migrator checks the database again,
 # the way every deployment's does (server/src/db/upgrade-gate.ts), and takes a database v0.2.16 left
 # behind onto the baseline the migration history was squashed into, after checking its structure

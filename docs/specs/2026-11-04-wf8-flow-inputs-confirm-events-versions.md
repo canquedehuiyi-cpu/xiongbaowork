@@ -3,7 +3,7 @@
 - 日期：2026-11-04
 - 状态：**已定稿**（2026-11-04）。第 4 节的待决策项已全部决定，均采纳建议；本文不含代码。
 - 故事：`docs/acceptance/STORIES.md` WF8（D10）：输入参数、确认回答与跳过、运行事件及错误恢复、版本定义与回滚。11-02 的 MVP 决定曾把它移到 v1.0 后，现在拉回范围。
-- 原文出处：`docs/specs/2026-10-06-qoderwake-replica.md` 里没有 WF8 的逐条描述（D10 只定义了组团流水线）。功能清单来自 `docs/plans/2026-10-10-完整仿制接手.md:61-67` 对原版 `WorkflowPage` 客户端契约的只读审计："运行 args/idempotencyKey、事件、分页历史、terminate 和 retryFromCorrelationId；确认 answer/skip；定义版本与 rollback；meta.inputSchema 参数输入；Flow 触发器的 args"。该审计的原始证据文件不在本仓库，原版的后台语义也**没有经过付费实测**，所以本文写的是我们自己的语义，不是对原版行为的断言。
+- 原文出处：初版规格（未随仓库发布）里没有 WF8 的逐条描述（D10 只定义了组团流水线）。功能清单来自早期规划对参考产品 `WorkflowPage` 客户端契约的只读审计："运行 args/idempotencyKey、事件、分页历史、terminate 和 retryFromCorrelationId；确认 answer/skip；定义版本与 rollback；meta.inputSchema 参数输入；Flow 触发器的 args"。该审计的原始证据文件不在本仓库，参考产品的后台语义也**没有经过付费实测**，所以本文写的是我们自己的语义，不是对参考产品行为的断言。
 - 一并处理：AUT3 遗留缺口（`STORIES.md:166`）：自动任务启动 WakerFlow 时固定传 `inputs: {}`，自动任务表单也没有填 Flow 输入的地方。
 - 相关：WF7（节点类型，本文之后做）、WF9（会话与分享，最后做）、AUT1–AUT3、WF-F（重启恢复）。
 
@@ -38,7 +38,7 @@
 
 - 一次运行的全部状态就是 `group_task_runs` 的一行：`status`、`cursor` 和 `steps`（jsonb，每步 `state/output/error`）。过程中的状态变化直接覆盖，事后读不到"第 2 步什么时候开始、停过几次、谁跳过的"。
 - 休眠表 `flow_run_events`（`flow-run-coordination.ts:93`：`sequence bigserial`、`run_id`、`correlation_id`、`type`、`payload`）和 `flow_run_retries`（`:160`：`source_run_id`、`source_revision`、`definition_revision`、`node_id`、`new_run_id`、`fingerprint`、`status ∈ prepared|ready|unknown|cancelled`）同样无人读写，同样没有 FORCE。
-- 重启恢复 `server/src/wakerflows/recovery.ts:17-40`（WF-F，#90）：进程中途死掉的运行一律**以失败收尾，不重放**，"由人决定是否重新运行"。但现在"重新运行"只能从第一步开始，前面已经完成、已经花了额度的步骤要再跑一遍。
+- 重启恢复 `server/src/wakerflows/recovery.ts:17-40`（WF-F）：进程中途死掉的运行一律**以失败收尾，不重放**，"由人决定是否重新运行"。但现在"重新运行"只能从第一步开始，前面已经完成、已经花了额度的步骤要再跑一遍。
 
 ### 1.5 版本与回滚：每次保存已经留下了模板版本，但没有完整定义
 

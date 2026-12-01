@@ -6,7 +6,7 @@ import {
 } from "../../server/src/auth/role-writer-lifecycle";
 
 /**
- * The worker runs the server's tenant-isolation preflight before its first tick (audit #633 C1).
+ * The worker runs the server's tenant-isolation preflight before its first tick (audit C1).
  *
  * Two halves. The gate itself, over a database that answers what PostgreSQL would: the same facts and
  * the same RLS_ENFORCE/NODE_ENV rule the server reads. And the entry point, started as the

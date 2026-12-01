@@ -1,4 +1,4 @@
-// 上游 server/tests/provider-undecided.test.ts 的前两组（X5 移植）。第三组（插件路由按存储的提供商读行）随路由一起移植。
+// 提供商未定时的两组（X5）。第三组（插件路由按存储的提供商读行）在路由的测试里。
 /**
  * "Which provider" has THREE ways of having no answer, and none of them is "Composio is active".
  *

@@ -3,9 +3,9 @@
 日期：2026-11-08
 状态：草稿，待用户审阅
 
-上游：
+来由：
 - 子项目一「本机 MCP 桥接」已上线（v0.2.2 / device-v0.2.2-rc.1），见 `docs/specs/2026-11-07-device-mcp-bridge.md`。
-- 子项目二「桌面操控」的规格是 `docs/specs/2026-11-07-desktop-control.md`（#314），与本项目并行推进。
+- 子项目二「桌面操控」的规格是 `docs/specs/2026-11-07-desktop-control.md`，与本项目并行推进。
 
 用户反馈（2026-11-08 真机验收）：
 - 在设备端表单里填「命令 / 参数 / 环境变量」对普通用户太难，而且第一次就失败了。失败原因是 Windows 上用带引号的方式调用 `npx.cmd` 时，`%~dp0` 会取错目录，修复见 `fix/runner-win-cmd-shim-path`。

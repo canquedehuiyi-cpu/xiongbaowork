@@ -1,212 +1,201 @@
-[
-  {
-    "word": "--copilotkit-license-banner-offset",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "..._.copilotkit_action",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": ".__copilotkitMcpResourceReadOnly",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": ".copilotKit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "prefix": ".copilotkit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "/CopilotKit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "/copilotkit_knowledge_base_shell/",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": "@copilotkit/",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "prefix": "CopilotKit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "X-CopilotKit-Telemetry-Id",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "_.__COPILOTKIT_CORE__",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "_.copilotKitInput",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "_.copilotKitInput:focus-within",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": "_.copilotkit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "__copilotkitMcpResourceReadOnly:",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "__copilotkitRequestId:_",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "action:_.copilotkit_action",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "contextSent:_.copilotkit_contextSent",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": "copilotKit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "prefix": "copilotkit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "prefix": "data-copilotkit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "forwardedProps.copilotkit.ui",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": "https://api.cloud.copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "prefix": "https://cdn.copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "https://copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "https://copilotkit.ai/pricing",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "https://dashboard.operations.copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": "https://docs.copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "https://intelligence.copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "prefix": "https://telemetry.copilotkit.ai",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样（含压缩后的变体）"
-  },
-  {
-    "word": "https://www.copilotkit.ai/talk-to-an-engineer",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "isCopilotKitDestination",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "openbot/",
-    "category": "kept",
-    "note": "内置工具引用旧名：审批记录与审计行里 v0.2.16 之前的引用，永久保留（见 brand-leak-allowlist.json 的 kept 条目）"
-  },
-  {
-    "word": "openbot/share_private_information",
-    "category": "kept",
-    "note": "内置工具引用旧名：审批记录与审计行里 v0.2.16 之前的引用，永久保留（见 brand-leak-allowlist.json 的 kept 条目）"
-  },
-  {
-    "word": "openbot:",
-    "category": "kept",
-    "note": "系统来源标记旧前缀：审计记录里 0240 之前写下的，永久保留（shared/xiongbao-actor.ts）"
-  },
-  {
-    "word": "public/icons/copilotkit-kite.svg",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "surfaces:_.copilotkit_surfaces",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "targets:_.copilotkit_targets",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "this.isCopilotKitDestination",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "transport:_.copilotkit_transport",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "useCopilotKit",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  },
-  {
-    "word": "window.__COPILOTKIT_CORE__",
-    "category": "dependency",
-    "note": "第三方库自带的 CopilotKit 字样"
-  }
-]
+{
+  "encoding": "rot13",
+  "about": "word 与 prefix 按 ROT13 存，词表本身不写保护词：bun scripts/brand/guard/encoded.ts <原文> 得到写法，同一条命令也能把写法解回原文。",
+  "entries": [
+    {
+      "word": "--pbcvybgxvg-yvprafr-onaare-bssfrg",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "..._.pbcvybgxvg_npgvba",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": ".__pbcvybgxvgZpcErfbheprErnqBayl",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": ".pbcvybgXvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "prefix": ".pbcvybgxvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "/PbcvybgXvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "/pbcvybgxvg_xabjyrqtr_onfr_furyy/",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": "@pbcvybgxvg/",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "prefix": "PbcvybgXvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "K-PbcvybgXvg-Gryrzrgel-Vq",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "_.__PBCVYBGXVG_PBER__",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "_.pbcvybgXvgVachg",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "_.pbcvybgXvgVachg:sbphf-jvguva",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": "_.pbcvybgxvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "__pbcvybgxvgZpcErfbheprErnqBayl:",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "__pbcvybgxvgErdhrfgVq:_",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "npgvba:_.pbcvybgxvg_npgvba",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "pbagrkgFrag:_.pbcvybgxvg_pbagrkgFrag",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": "pbcvybgXvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "prefix": "pbcvybgxvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "prefix": "qngn-pbcvybgxvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "sbejneqrqCebcf.pbcvybgxvg.hv",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": "uggcf://ncv.pybhq.pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "prefix": "uggcf://pqa.pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "uggcf://pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "uggcf://pbcvybgxvg.nv/cevpvat",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "uggcf://qnfuobneq.bcrengvbaf.pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": "uggcf://qbpf.pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "uggcf://vagryyvtrapr.pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "prefix": "uggcf://gryrzrgel.pbcvybgxvg.nv",
+      "category": "dependency",
+      "note": "第三方库自带的字样（含压缩后的变体）"
+    },
+    {
+      "word": "uggcf://jjj.pbcvybgxvg.nv/gnyx-gb-na-ratvarre",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "vfPbcvybgXvgQrfgvangvba",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "choyvp/vpbaf/pbcvybgxvg-xvgr.fit",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "fhesnprf:_.pbcvybgxvg_fhesnprf",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "gnetrgf:_.pbcvybgxvg_gnetrgf",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "guvf.vfPbcvybgXvgQrfgvangvba",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "genafcbeg:_.pbcvybgxvg_genafcbeg",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "hfrPbcvybgXvg",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    },
+    {
+      "word": "jvaqbj.__PBCVYBGXVG_PBER__",
+      "category": "dependency",
+      "note": "第三方库自带的字样"
+    }
+  ]
+}

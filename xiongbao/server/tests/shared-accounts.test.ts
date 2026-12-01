@@ -9,8 +9,8 @@ import {
 } from "../src/plugins/shared-accounts";
 
 /**
- * 上游 `server/tests/shared-accounts.test.ts`，按 fork 改写：
- * - Arcade 的三条在 X5 并入 Arcade 时带回（fork 现在只有 Composio 一个 broker），这里改为断言 fork 不把
+ * `server/tests/shared-accounts.test.ts`：
+ * - Arcade 的三条在 X5 并入 Arcade 时带回（现在只有 Composio 一个 broker），这里改为断言不把
  *   `arcade` 当作 broker 行。
  * - 拒绝的句子是中文，仍然点出应用名。
  */
@@ -74,7 +74,7 @@ describe("accountFor", () => {
     expect(
       accountFor({ ...brokered("personal"), provenance: "manual" }, "user_a"),
     ).toEqual({ kind: "none" });
-    // X5 起 Arcade 也是 fork 的 broker：它的应用和 Composio 一样有账号。
+    // X5 起 Arcade 也是本产品的 broker：它的应用和 Composio 一样有账号。
     expect(
       accountFor({ ...brokered("personal"), provenance: "arcade" }, "user_a"),
     ).toEqual({ kind: "person", userId: "user_a" });

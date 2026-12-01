@@ -8,7 +8,7 @@ import type { SharedAudience, SharedUseStore } from "./shared-use-store";
 import type { PluginStore } from "./store";
 
 /**
- * 员工的主人把自己的应用给自己的员工，不需要管理员（上游 `owner-grants.ts`，按 fork 改写）。
+ * 员工的主人把自己的应用给自己的员工，不需要管理员（`owner-grants.ts`）。
  *
  * 为什么这不是「管理员的授予去掉检查」。三处不同，每一处都是另外两处安全的理由：
  *

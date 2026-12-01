@@ -50,7 +50,7 @@ const CREDENTIAL_AAD_LABEL = "xiongbao.vault.credential.v2";
  * The label a v2 envelope's additional data starts with, for the kid it carries.
  *
  * The label is the only part of the binding that is not the row's own, so changing it re-binds every
- * envelope. Rows sealed before v0.2.16 were `k1`, under the label before the rename; v0.2.16 rekeyed them
+ * envelope. Rows sealed before v0.2.16 were `k1`, under an earlier label; v0.2.16 rekeyed them
  * all to `k2`, and a database that still holds one is refused before migrating (`db/upgrade-gate.ts`), so
  * no other kid has a label.
  */

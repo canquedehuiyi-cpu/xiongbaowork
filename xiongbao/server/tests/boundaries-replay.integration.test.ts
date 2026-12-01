@@ -33,8 +33,8 @@ import { asPlatform } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧，
- * 所以每个钩子和用例都在平台帧里跑，就像 fork 的 plugin-store.integration.test.ts 那样。
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧，
+ * 所以每个钩子和用例都在平台帧里跑，就像 plugin-store.integration.test.ts 那样。
  */
 type Body = () => unknown;
 const framed = (fn: Body) => () => asPlatform(async () => fn());
@@ -72,7 +72,7 @@ const NO_CRM_WRITES = `mcp.server == "${APP}" && mcp.effect == "write"`;
 
 let live: ActionPolicy = ALLOW_ALL;
 const plugins = createPluginStore({
-  // M5: fork 的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
+  // M5: 本产品的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
   database,
   auditStore,
   credentials: createCredentialStore(database),
@@ -114,7 +114,7 @@ function app() {
     async () => false,
     undefined,
     auditReader,
-    undefined, // M5: fork 在这里多一个 adminScope 参数
+    undefined, // M5: 本产品在这里多一个 adminScope 参数
     undefined,
     auditStore,
   );

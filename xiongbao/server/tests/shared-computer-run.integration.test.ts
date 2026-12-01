@@ -200,7 +200,7 @@ describe("a Bot on the one shared computer, against the table", () => {
 
   test("within one run an older snapshot still does not overwrite a newer one", () =>
     asPerson(async () => {
-      // The control, and the property #46 established. Ordering across runs that stopped ordering
+      // The control, and the property established earlier. Ordering across runs that stopped ordering
       // within one would let two replicas snapshotting the same computer land in whichever order
       // Postgres happened to see them.
       const computer = sharedComputer();

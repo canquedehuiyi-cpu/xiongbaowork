@@ -49,7 +49,7 @@ import { newId } from "../../../../lib/new-id";
  * or more are a group (群聊), answering in the order they were picked. The first employee stays in
  * the URL so profile links and reloads preserve the pending recipient without creating an empty
  * channel; the whole To: field, in order, is in the history entry's state (`newConversationTo`), so
- * coming Back to this draft brings a group back too. (M5b: 跟上游一样在这里多选；熊宝自己的「新建群聊」页
+ * coming Back to this draft brings a group back too. (M5b: 在这里多选；熊宝自己的「新建群聊」页
  * `/group/new` 也在，先建空群聊再说话。)
  */
 /** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
@@ -509,7 +509,7 @@ function NewConversation({
         </Combobox>
       </div>
       {/*
-       * The fork's own new-employee wizard (the one 员工 › 新建员工 opens), rather than upstream's New Bot
+       * This product's own new-employee wizard (the one 员工 › 新建员工 opens), rather than a separate New Bot
        * sheet, so an employee made here has the same persona, model and portrait steps.
        */}
       <CreateAgentDialog

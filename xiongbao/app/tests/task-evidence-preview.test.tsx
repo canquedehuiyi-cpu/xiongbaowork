@@ -10,8 +10,8 @@ import { settleReactWork } from "./settle-react-work";
 
 /*
  * 任务页「交付物与证据」的工作区文件也能预览（v0.2.17 验收 1b）：和对话里的交付卡同一个「预览」按钮、
- * 同一个预览面板，范围是这张卡（`task=`）。服务器按 #845 的 `deliverable_ref.seat` 找文件所在的电脑，
- * 旧卡没有座位时按 #845 的回退；页面只管带上 `task`。程序行照旧在新标签页打开，不进面板。
+ * 同一个预览面板，范围是这张卡（`task=`）。服务器按 `deliverable_ref.seat` 找文件所在的电脑，
+ * 旧卡没有座位时按服务器的回退；页面只管带上 `task`。程序行照旧在新标签页打开，不进面板。
  */
 
 const originalFetch = globalThis.fetch;

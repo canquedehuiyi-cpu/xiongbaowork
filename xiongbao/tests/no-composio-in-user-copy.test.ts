@@ -27,7 +27,7 @@ const VENDOR_NAME =
   /^(BROKERED_PROFILE\[[^\]]+\]\.vendor|activeVendor|profile\.vendor|vendor)$/;
 
 /**
- * Text that names Composio and is answered only to an administrator. Upstream counts the admin's
+ * Text that names Composio and is answered only to an administrator. A stricter rule would count the admin's
  * screens in (the header above); this tree's copy rule lets an admin read exact names (.claude/skills/xiongbao-copy, "Admin is allowed exact names"), and its brand
  * allowlist keeps third-party names an admin has to act on (app/tests/brand-leak-allowlist.json,
  * category third-party-name). Each entry is a route behind `requireAdmin` in
@@ -161,7 +161,7 @@ function shown(): string[] {
     ...["app/src", "shared"].flatMap((root) => [
       ...files(join(REPO, root), /\.tsx?$/),
     ]),
-    // This tree keeps the plugin routes and the plugin store as one file each, where upstream split
+    // This tree keeps the plugin routes and the plugin store as one file each rather than splitting
     // them into route-groups/ and plugin-store/.
     join(REPO, "server/src/plugins/routes.ts"),
     join(REPO, "server/src/plugins/store.ts"),

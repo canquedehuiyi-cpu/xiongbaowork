@@ -17,7 +17,7 @@ import { capabilitiesRouter } from "./capabilities-router";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * 能力（M5b 起照上游的 `/capabilities/*`，熊宝的「资源入口」画法）against the reference's description (6)
+ * 能力（M5b 起的 `/capabilities/*`，熊宝的「资源入口」画法）against the reference's description (6)
  * as docs/design/ios-studio (05-能力与资源.png) draws it: the entries as one continuous panel of cells
  * instead of a text tab row — the open one marked, with its line of description read as its
  * description — the other three as the small links on the 「资源入口」 title line, every one of them

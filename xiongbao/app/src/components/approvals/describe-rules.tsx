@@ -8,6 +8,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { LEGACY_TOOL_REF_PREFIX } from "@xiongbao/shared/legacy-names";
 import type { AuditEvent } from "@/components/audit/audit-cells";
 import {
   type ReplayRow,
@@ -297,7 +298,7 @@ export function mediaOf(toolRef: string): ReplayRow["media"] {
   if (toolRef.startsWith("xiongbao/"))
     return { icon: <IconLock />, label: "私密信息" };
   // v0.2.16 之前的审批记录与审计行里的引用，永久保留：审批记录的动作摘要覆盖它、审计只追加，都不能改写。
-  if (toolRef.startsWith("openbot/"))
+  if (toolRef.startsWith(LEGACY_TOOL_REF_PREFIX))
     return { icon: <IconLock />, label: "私密信息" };
   return { icon: <IconPlug />, label: "应用调用" };
 }

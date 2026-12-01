@@ -1,5 +1,5 @@
 # 钉住版本；升级 PostgreSQL 要显式改这里并跑全量
-# GitHub only discovers workflows here; xiongbao/.github/workflows does not execute.
+# GitHub only discovers workflows in this directory.
 name: 熊宝交付 CI
 
 on:
@@ -33,14 +33,10 @@ env:
   # a branch: a moving baseline turns 「新增失败」into "whatever main was when this job started", and the
   # comparison then says nothing about the change under test.
   #
-  # 2026-11-18: moved from 2aacf0f19f (2026-11-04, before the product directory rename and before
-  # examples/xiongbao existed) to e63acdfb51 (run 44264063700, 46/46). Two things came from that staleness:
-  # the baseline had to be located under its old product directory, and the app baseline had to be generated with TENANT_PACKAGE_DIR=../examples/qoderwake, a
-  # package this tree no longer carries. Both allowances are gone below; the pin now needs neither.
-  # Also: 03df9efa... (an even earlier value) does not exist in this repository — prepare-baseline.sh now
-  # says so by name instead of failing inside `git worktree add`.
-  # 2026-11-27 (R4 Task 26): moved to 28bd45bd25 (run 45944300793, green), past migration 0240, so the
-  # baseline's database has the application roles under their current names like head's.
+  # A pinned commit that is not in this repository's history (a repository started after the pin) has
+  # no baseline to compare with: prepare-baseline.sh says so in one line, the comparison is skipped and
+  # only the zero-fail gate on the head decides. A shallow clone missing it is still an error. Move the
+  # pin to a green commit of this repository to bring the comparison back.
   DELIVERY_BASELINE_SHA: 28bd45bd2532c661f7a43fd62c18af26e992b969
 
 jobs:
@@ -83,9 +79,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck:tests
 
-  # The Helm chart, rendered for real. xiongbao/.github's chart job is the upstream copy and does not
-  # run here, so nothing rendered the chart in this fork. Lint plus a few `helm template` renders,
-  # no cluster: see scripts/ci/chart-check.sh for what each check stands for.
+  # The Helm chart, rendered for real: nothing else renders the chart in this repository. Lint plus a
+  # few `helm template` renders, no cluster: see scripts/ci/chart-check.sh for what each check stands for.
   chart:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -144,9 +139,9 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      # The Bots are not root workspaces and each keeps its own lockfile (as upstream CI installs them).
-      # Restored upstream suites spawn agent-bot and import agent-mastra's receiver (R0, learning).
-      # egress-policy-delivery (upstream v1.0.0) starts the real agent-computer, which runs from its own
+      # The Bots are not root workspaces and each keeps its own lockfile (as the image installs them).
+      # Some server suites spawn agent-bot and import agent-mastra's receiver (R0, learning).
+      # egress-policy-delivery starts the real agent-computer, which runs from its own
       # lockfile (playwright, web-bot-auth, xterm), as the image installs it.
       - run: bun install --frozen-lockfile --ignore-scripts
         working-directory: xiongbao/agent-computer
@@ -154,35 +149,41 @@ jobs:
         working-directory: xiongbao/agent-bot
       - run: bun install --frozen-lockfile
         working-directory: xiongbao/agent-langgraph
-      - run: bun install
+      - run: bun install --frozen-lockfile
         working-directory: xiongbao/agent-mastra
       - name: Prepare frozen baseline and separate databases
         run: |
           bash scripts/ci/prepare-baseline.sh --with-bots
-          baseline="$(bash scripts/ci/baseline-dir.sh)"
-          psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE xiongbao_b_base OWNER xiongbao'
+          # Empty when the pinned baseline is not in this repository's history (prepare-baseline.sh said so
+          # and skipped it): the head's databases are still made below, the baseline's are not.
+          baseline="$(bash scripts/ci/baseline-dir.sh 2>/dev/null || true)"
           DATABASE_URL=postgres://xiongbao:ci-owner@127.0.0.1:5432/xiongbao_b_head bun run --cwd server scripts/migrate.ts
-          # The frozen baseline predates the migrations being squashed into one baseline (R4 Task 26): it
-          # migrates through the history, whose 0054 grants default privileges FOR ROLE the superuser
-          # every database was migrated by until v0.2.16 renamed it. So its database is migrated by a
-          # role of that name, read from the baseline's own 0054 (history-owner.sh), made here for it.
-          # Once the pin moves past Task 26 the script prints nothing and the baseline migrates as
-          # xiongbao like head.
-          history_owner="$(bash scripts/ci/history-owner.sh "$baseline/server")"
-          baseline_owner=xiongbao
-          if [ -n "$history_owner" ]; then
-            psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE \"$history_owner\" SUPERUSER LOGIN PASSWORD 'ci-owner'"
-            baseline_owner=$history_owner
+          # A frozen baseline from before the migrations were squashed into one baseline migrates through
+          # the history, whose 0054 grants default privileges FOR ROLE the superuser of that time. So its
+          # database is migrated by a role of that name, read from the baseline's own 0054
+          # (history-owner.sh), made here for it. A baseline with the squashed migrations prints nothing
+          # and migrates as xiongbao like head.
+          if [ -n "$baseline" ]; then
+            psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE xiongbao_b_base OWNER xiongbao'
+            history_owner="$(bash scripts/ci/history-owner.sh "$baseline/server")"
+            baseline_owner=xiongbao
+            if [ -n "$history_owner" ]; then
+              psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE \"$history_owner\" SUPERUSER LOGIN PASSWORD 'ci-owner'"
+              baseline_owner=$history_owner
+            fi
+            DATABASE_URL="postgres://$baseline_owner:ci-owner@127.0.0.1:5432/xiongbao_b_base" bun run --cwd "$baseline/server" scripts/migrate.ts
           fi
-          DATABASE_URL="postgres://$baseline_owner:ci-owner@127.0.0.1:5432/xiongbao_b_base" bun run --cwd "$baseline/server" scripts/migrate.ts
           psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE xiongbao_continuation_template OWNER xiongbao'
           DATABASE_URL=postgres://xiongbao:ci-owner@127.0.0.1:5432/xiongbao_continuation_template bun run --cwd server scripts/migrate.ts
           psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c "ALTER ROLE xiongbao_app WITH PASSWORD 'ci-app' NOSUPERUSER NOBYPASSRLS"
           psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c "ALTER ROLE xiongbao_role_writer WITH PASSWORD 'ci-role-writer'"
           psql -h 127.0.0.1 -U xiongbao -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE xiongbao_fixture LOGIN PASSWORD 'ci-fixture' NOSUPERUSER BYPASSRLS IN ROLE xiongbao_app"
           printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
-          printf 'DATABASE_URL=postgres://xiongbao_app:ci-app@127.0.0.1:5432/xiongbao_b_base\n' > "$baseline/.env"
+          if [ -n "$baseline" ]; then
+            printf 'DATABASE_URL=postgres://xiongbao_app:ci-app@127.0.0.1:5432/xiongbao_b_base\n' > "$baseline/.env"
+          fi
       - name: Baseline tests (same head shard file list, own database)
+        if: env.DELIVERY_BASELINE_PRESENT != '0'
         continue-on-error: true
         # Every database the baseline tree touches is its own, the writer too. `initializeRoleWriter`
         # refuses an application and a writer that are not on the same database (it compares database,
@@ -248,13 +249,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bash scripts/ci/prepare-baseline.sh
       - name: Baseline app tests (the frozen tree's own tenant package)
+        if: env.DELIVERY_BASELINE_PRESENT != '0'
         continue-on-error: true
-        # No TENANT_PACKAGE_DIR override: the baseline is now the last green main commit, so it carries
-        # examples/xiongbao and generates its own app config. The override existed because the previous
-        # baseline (2aacf0f) predated examples/xiongbao: `generate:app-config` exited 1 there, `set -e`
-        # stopped the script, and base.log held no `Ran … tests` line, so the comparison was empty on
-        # every run since the baseline was pinned. That commit's own CI used ../examples/qoderwake; it is
-        # not in this tree any more, which is why the refresh and this removal had to land together.
+        # No TENANT_PACKAGE_DIR override: the baseline is a green main commit that carries examples/xiongbao
+        # and generates its own app config.
         run: bash scripts/ci/run-tests.sh "$(bash scripts/ci/baseline-dir.sh)" app "$RUNNER_TEMP/base.log" "${{ matrix.shard }}" "$PWD"
       - name: Generate configuration and run app tests (this shard)
         run: bash scripts/ci/run-tests.sh "$PWD" app "$RUNNER_TEMP/head.log" "${{ matrix.shard }}" "$PWD"
@@ -658,7 +656,7 @@ jobs:
         run: |
           sh docker/tests/env-defaults.test.sh
           docker run --rm --user root --entrypoint /bin/sh -v "$PWD:/repo:ro" xiongbao:trackb /repo/docker/tests/env-defaults.test.sh
-      # The check that refuses a volume v0.2.16 never finished renaming (its in-progress record, or names
+      # The check that refuses a volume whose v0.2.16 migration never finished (its in-progress record, or names
       # other than xiongbao), in the image's own shell: as root, as migrate.sh runs it, and as the image's
       # postgres user. The upgrade of a v0.2.16 volume itself is rehearsed with v0.2.16's real image in
       # upgrade-rehearsal.yml; a new volume's first and second boot are in image-smoke.sh.
@@ -721,8 +719,8 @@ jobs:
         include:
           # Own bun.lock, outside the root workspaces, so installed and typechecked on their own.
           # supervisor's docker.integration suite runs because the hosted runner has a Docker socket.
-          # Both also need the root install before their tests, as upstream and the image install them:
-          # agent-computer's source reaches `shared` (zod since upstream v1.0.0), and both take
+          # Both also need the root install before their tests, as the image installs them:
+          # agent-computer's source reaches `shared` (zod), and both take
           # `@types/bun` from the root.
           - pkg: agent-computer
             own-lockfile: true
@@ -730,13 +728,13 @@ jobs:
           - pkg: supervisor
             own-lockfile: true
             root-install: true
-          # Root workspace since upstream v1.0.0 (its own package.json: zod, happy-dom for the
+          # Root workspace (its own package.json: zod, happy-dom for the
           # rule tests), so it needs the root install like worker and runner.
           - pkg: shared
             own-lockfile: false
             root-install: true
           # Root workspace (typechecked by static). Its source imports `@xiongbao/shared` by the
-          # workspace name (upstream #784), which only the root install links.
+          # workspace name, which only the root install links.
           - pkg: worker
             own-lockfile: false
             root-install: true
@@ -894,7 +892,7 @@ jobs:
   # the aria snapshot hides a password's value and the screenshot paints the marked fields over under
   # the neutral attribute names (L1-17, neutral-page-marks.test.ts), the private sign-in types only on
   # its own origin and is not read back (sign-in.test.ts), a field a person filled reads as filled
-  # (person-filled.test.ts), and session cookies survive a restart under the renamed file
+  # (person-filled.test.ts), and session cookies survive a restart under the current file name
   # (session-cookies.test.ts). They are asked for by name and skipped by the plain workspace run above,
   # so this job also fails on any skip: a misspelt variable would otherwise make the proof a silent pass.
   computer-browser:
@@ -997,7 +995,7 @@ jobs:
   # drive the hosted runner's Google Chrome against fixture pages the probe serves itself on
   # 127.0.0.1 (read, type, click, navigate, scroll, cancel, restart, refused addresses). Headless,
   # because the box has no desktop. This is not a user's device: pairing, offline reconnect and the
-  # approval loop on real hardware stay a person's step (docs/acceptance/HUMAN-STEPS.md, section 11).
+  # approval loop on real hardware stay a person's step (the manual steps, kept in the private operations repository).
   g5-browser-probe:
     name: G5 runner browser probe (real Chrome, ubuntu-latest)
     runs-on: ubuntu-latest
@@ -1048,7 +1046,7 @@ jobs:
 
   # The same G5 probe on a Windows machine, with Chrome headed (no --headless): the hosted
   # windows-latest image runs an interactive desktop session. Not a user's device; the real-hardware
-  # part stays a person's step (docs/acceptance/HUMAN-STEPS.md).
+  # part stays a person's step (the manual steps, kept in the private operations repository).
   g5-browser-probe-windows:
     name: G5 runner browser probe (real Chrome, windows-latest)
     runs-on: windows-latest
@@ -1085,7 +1083,7 @@ jobs:
           name: g5-browser-probe-windows-log
           path: ${{ runner.temp }}/g5-browser-windows.log
 
-  # Desktop control phase 2 (plan docs/plans/2026-11-12-desktop-write.md, Task 10): the runner's own
+  # Desktop control phase 2: the runner's own
   # desktop.windows and desktop.snapshot through the pinned agent-desktop binary, against a real
   # editor on each hosted runner (Notepad, TextEdit, gedit under Xvfb with an AT-SPI bus). Read only.
   # A runner without accessibility permission or a session bus fails the probe; it is never skipped.

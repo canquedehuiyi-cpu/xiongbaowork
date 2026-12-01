@@ -1,6 +1,6 @@
 // server/tests/support/arcade-double.ts
 //
-// 一个按 vendor 用户 id 分开授权的 Arcade 替身，给经 fork 插件路由跑的 Arcade 测试共用。
+// 一个按 vendor 用户 id 分开授权的 Arcade 替身，给经插件路由跑的 Arcade 测试共用。
 //
 // 它替的是 `ArcadeBroker`（adapter 之上的那一层）：谁被铸了授权、哪个 flow 属于谁、谁在哪个认证提供商下
 // 有连接、哪些被撤销，都记在 `state` 里，测试据此断言「厂商被问了什么、以谁的名字问的」。

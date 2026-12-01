@@ -39,7 +39,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 员工的主人把自己的应用给自己的员工（上游 `owner-app-grants.integration.test.ts`，按 fork 的路由、租户和
+ * 员工的主人把自己的应用给自己的员工（`owner-app-grants.integration.test.ts`，按本产品的路由、租户和
  * Team Bot 改写）。
  *
  * 断言的安全规则：只能给自己的员工、只能给管理员打开并对主人开放的应用；给的只是只读动作，标为主人的；
@@ -293,7 +293,7 @@ describe("an owner giving their own app to their own Bot", () => {
       needsConnect: false,
       granted: false,
     });
-    // 不按主人视角读时（对话卡片、申请），仍是 fork 原来的「没授予、可以向管理员申请」。
+    // 不按主人视角读时（对话卡片、申请），仍是 原来的「没授予、可以向管理员申请」。
     expect(
       (
         (await (

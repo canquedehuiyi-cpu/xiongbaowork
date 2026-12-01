@@ -6,7 +6,7 @@ import {
 import { legacyWakersTarget } from "@/lib/agents/legacy-routes";
 
 /**
- * 员工管理（`/wakers`）搬进了上游的「员工」页（`/bots`，M5b）：员工墙的卡片、工具栏和群组页签都在
+ * 员工管理（`/wakers`）搬进了「员工」页（`/bots`，M5b）：员工墙的卡片、工具栏和群组页签都在
  * `components/bots/bots-page.tsx` 与 `components/bots/bot-roster.tsx`。
  *
  * 地址保留成重定向：侧栏旧链接、书签和旧消息里的链接都还指着这里。筛选、排序、群组页签和新建员工照带过去，

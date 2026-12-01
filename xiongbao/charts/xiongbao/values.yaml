@@ -353,12 +353,12 @@ computers:
 
   # Who the browser and the Bot's shell run as.
   #
-  # KUBERNETES ONLY, and that is the scope rather than the whole of #261. The chart runs the
+  # KUBERNETES ONLY, and that is the scope rather than the whole of the non-root work. The chart runs the
   # all-in-one image, whose `Dockerfile` creates `pwuser`, chowns `/workspace` and `/profiles` to
   # it, leaves `/app` root's, and drops to it through s6. A computer pod overrides the command to
   # run the browser process alone, so it never reaches s6 and ran as uid 0. The Compose and
   # supervisor paths run `agent-computer/Dockerfile`, which builds no such user and is still uid 0;
-  # that is the rest of #261's residual and is not this.
+  # that is the rest of that work and is not this.
   #
   # WHAT IT BUYS, honestly. It is not a containment boundary against a Bot's own shell: the image
   # grants `pwuser` passwordless sudo for `xiongbao-apt`, which installs packages by name and refuses
@@ -391,7 +391,7 @@ computers:
   #
   # Set `computers.podSecurityContext: null` to go back to running as root.
   #
-  # NOTHING ELSE IS SET HERE ON PURPOSE. A capability drop was proposed in #262 and declined,
+  # NOTHING ELSE IS SET HERE ON PURPOSE. A capability drop was proposed and declined,
   # because gVisor is the sandbox boundary this ships and `apt-get` in a Bot's shell needs CHOWN,
   # DAC_OVERRIDE, FOWNER, SETUID and SETGID. `allowPrivilegeEscalation: false` is the same question
   # wearing a different hat: it is `no_new_privs`, which turns off the setuid bit `sudo xiongbao-apt`
@@ -644,7 +644,7 @@ postgresql:
     # so migrate as the administrative role the provider gives you (it can create roles).
     username: postgres
     # Read once, when the volume is empty: PostgreSQL creates the database under this name and never
-    # renames it. A release installed before v0.2.17 has the database under the former default, and
+    # changes it. A release installed before v0.2.17 has the database under the former default, and
     # must keep that name here on every upgrade (the chart refuses an upgrade that changes it; README,
     # Upgrades). `xiongbao` is for new installs.
     database: xiongbao

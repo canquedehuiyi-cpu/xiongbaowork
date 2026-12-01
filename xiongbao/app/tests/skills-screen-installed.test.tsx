@@ -208,7 +208,7 @@ test("no 未安装 is claimed when the employee list fails to load", async () =>
 });
 
 /*
- * Codex 评审（PR #607）：本人隐藏了的员工也是本人的员工。默认的员工列表不带它们（`hiddenAt IS NULL`），所以技能页
+ * Codex 评审：本人隐藏了的员工也是本人的员工。默认的员工列表不带它们（`hiddenAt IS NULL`），所以技能页
  * 要连 `?hidden=true` 一起读，否则只装在隐藏员工身上的技能会说「未安装」。
  */
 test("a skill granted only to an employee of mine I hid still counts it", async () => {
