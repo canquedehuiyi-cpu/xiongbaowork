@@ -582,7 +582,7 @@ export function PluginPage({
 
   const auth = connectionKindFor(server, entry?.auth);
   /* What the catalogue calls this vendor's credential, for one placed somewhere other than a header. */
-  const credentialLabel = entry?.credentialLabel ?? "访问令牌";
+  const credentialLabel = entry?.credentialLabel ?? "访问密钥";
   const title = zh(entry?.title ?? server?.title ?? key);
 
   /* Bound once because the brokered row below is told it twice — once inside the whole
@@ -825,12 +825,15 @@ export function PluginPage({
    * that name" apart from "the plugin list could not be read", and a request that never came back
    * is no evidence for the first. Nothing on this page survives the failure: the title, the tools
    * and the grants are all that one response.
+   *
+   * 整页只有个人版会画（应用页路由在团队版画 `AppConnectionPage`，管理员的部分用 `part="team"`，上面已经
+   * 返回了），所以下面两种情况只有个人版的说法。
    */
   if (!plugins.data) {
     return (
       <PageShell backButton={paths.pluginsBack()} title={paths.pluginsLabel}>
         <p className="mt-12 text-destructive text-sm" role="alert">
-          {personal ? "读不到你的应用。请刷新页面。" : "读不到插件。"}
+          读不到你的应用。请刷新页面。
         </p>
       </PageShell>
     );
@@ -839,17 +842,10 @@ export function PluginPage({
     return (
       <PageShell
         backButton={paths.pluginsBack()}
-        description={
-          personal
-            ? "没有叫这个名字的应用。"
-            : "这个部署没有叫这个名字的插件，目录里也没有。"
-        }
-        title={personal ? "不是应用" : "不是插件"}
+        description="没有叫这个名字的应用。"
+        title="不是应用"
       >
-        <PageEmpty
-          icon={IconPuzzle}
-          title={personal ? "找不到这个应用" : "找不到这个插件"}
-        >
+        <PageEmpty icon={IconPuzzle} title="找不到这个应用">
           没有可配置的。
         </PageEmpty>
       </PageShell>
@@ -1100,7 +1096,7 @@ export function PluginPage({
                   ? /* The row below says how, at length. This says whose account it is, which is the part that decides what an admin has to do here — which is nothing. */
                     brokeredConnectionDescription(provider, brokeredApp)
                   : auth === "person-entra"
-                    ? "这个服务器按提问者的身份回应。每次调用都带着 Microsoft Entra 为这个人签发的令牌，所以员工只能看到这个人能看到的东西。"
+                    ? "这个服务器按提问者的身份回应。每次调用都用这个人自己的 Microsoft 登录，所以员工只能看到这个人能看到的东西。"
                     : personal
                       ? `${shortName()}向 ${title} 出示的密钥。你的员工都用它。`
                       : `${paths.deploymentName}向服务商出示的密钥。一份密钥，所有人共用。`
@@ -1193,7 +1189,7 @@ export function PluginPage({
                   <ItemTitle>如何连接</ItemTitle>
                   <ItemDescription>
                     以提问者本人的身份，通过他的 Microsoft
-                    登录访问。不需要粘贴令牌。
+                    登录访问。不需要粘贴密钥。
                   </ItemDescription>
                   <code className="mt-1 block break-all font-mono text-muted-foreground text-xs">
                     {server?.entraScope}
@@ -1218,8 +1214,8 @@ export function PluginPage({
                   <ItemTitle>{credentialLabel}</ItemTitle>
                   <ItemDescription>
                     {entry?.credentialHint
-                      ? `${entry.credentialHint}管理员录入一次，所有人共用；部署按服务商要求放进请求，不会显示或记录。`
-                      : "每次调用这个服务商时作为 Bearer 令牌发送。"}
+                      ? `${entry.credentialHint}管理员录入一次，所有人共用；${shortName()}按服务商要求放进请求，不会显示或记录。`
+                      : "每次调用这个服务商时都会带上它。"}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>

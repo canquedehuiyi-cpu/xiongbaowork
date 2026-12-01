@@ -266,3 +266,35 @@ export function mountSharedUseRoutes(options: {
     return context.json(outcome.done);
   });
 }
+
+/**
+ * 没配连接应用服务（Composio、Arcade 都没有）时的共享使用读路由：没有 broker 就没有 Shared 应用，也就没有
+ * 团队账号可以申请或批准，所以两条读都回答空记录。原来这时路由不挂，读的人拿到 Hono 的纯文本 404，前端只能
+ * 写「读不到」（终审 #53）。
+ *
+ * - 收件箱和配好时一样只给持有能力的管理员，别人得到同一句拒绝。
+ * - 一位员工的记录回答给任何登录的人，不分是不是员工的主人。配好时这条路由经 `asOwnerOrAdmin` 把关（非主人、
+ *   又没有管理能力的人得到 403），这里不把关：没有存储就查不了员工的主人，而回答恒为空记录，谁读、读哪个
+ *   botId（包括不存在的）都得到同一个空答案，不透露任何东西。两种部署的把关口径不同是有意的。
+ *   **以后要往这里加任何真数据，必须先接上和配好时同样的主人校验。**
+ * - 原来配过 broker、后来去掉 key 的部署，库里已有的共享批准和申请在这里读成没有：没有 broker 就用不了团队
+ *   账号，那些记录此时不起作用。
+ *
+ * 写路由（申请、批准、驳回、撤销）不挂：没有存储，写不下，也无从申请。
+ */
+export function mountEmptySharedUseReads(options: {
+  routes: Hono<{ Variables: AppVariables }>;
+  capable: MiddlewareHandler<{ Variables: AppVariables }>;
+  decisionRefusal: (context: { var: AppVariables }) => string | null;
+}) {
+  const { routes, capable, decisionRefusal } = options;
+  routes.get("/shared-use", capable, (context) => {
+    const refusal = decisionRefusal(context);
+    if (refusal) return context.json({ error: refusal }, 403);
+    return context.json({ requests: [] });
+  });
+  // 不做主人校验，只因为回答恒为空（见上）。往这里加真数据之前先接上 `asOwnerOrAdmin` 那样的把关。
+  routes.get("/shared-use/bot/:botId", capable, (context) =>
+    context.json({ apps: [], pending: [] }),
+  );
+}

@@ -19,7 +19,7 @@ const CASES: [string, string][] = [
   ["/tasks", "work"],
   ["/autonomous", "work"],
   ["/reachability", "work"],
-  ["/capabilities/skills", "work"],
+  ["/capabilities/knowledge", "work"],
   ["/settings/connections", "me"],
   ["/settings/connections/apps", "me"],
   // 应用页、工具页、目录页搬进连接子页下面（Task 22）：和连接子页一样亮「我」。

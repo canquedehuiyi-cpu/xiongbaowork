@@ -423,6 +423,10 @@ describe("技能子页 /settings/connections/skills", () => {
       expect(row.textContent).toContain("看正文");
       // 两组叫「我的」「团队的」，管理员页以外的说法里没有「部署」。
       expect(groupNames(container).slice(0, 2)).toEqual(["我的", "团队的"]);
+      // 两组各是一个读屏读得出组名的区域，组名不带条数（终审 #47）。
+      const mine = page.getByRole("region", { name: "我的" });
+      expect(within(mine).getByText("营销文案写作")).toBeTruthy();
+      expect(page.getByRole("region", { name: "团队的" })).toBeTruthy();
       // 管理员自己写的技能只在「我的」里出现一次，只有那一个删除入口（同数据只留一个控制，规格 15.1）。
       expect(page.getAllByText("营销文案写作")).toHaveLength(1);
       // 团队的技能：团队管理员的一节，在你的技能后面。

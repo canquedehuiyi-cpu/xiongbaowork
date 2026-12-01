@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { appSources, stripComments } from "./i18n-accessible";
 
 /*
@@ -121,7 +123,7 @@ const KEPT: readonly Kept[] = [
   },
   {
     file: "app/src/components/resources/projects-section.tsx",
-    text: "地址里不要带密码或令牌。私有仓库请在这台设备上配置 SSH 密钥或 Git 登录信息，代码由设备拉取，服务器不会连接仓库。",
+    text: "地址里不要带密码或密钥。私有仓库请在这台设备上配置 SSH 密钥或 Git 登录信息，代码由设备拉取，服务器不会连接仓库。",
     reason: "提醒仓库地址里别带密码这样东西，不是页名",
   },
   {
@@ -413,5 +415,34 @@ describe("界面字符串里没有旧名", () => {
     ).map((kept) => `${kept.file}: ${kept.text}`);
     expect(stale).toEqual([]);
     expect(KEPT.every((kept) => kept.reason.trim().length > 0)).toBe(true);
+  });
+});
+
+/*
+ * 服务器和前端共用的两份说法（审计记录的「做了什么」、新建项目时仓库地址的报错）成员也看得到，但不在
+ * `app/src` 里，上面扫不到。管理员页以外不出现「凭据」「令牌」：两份都改成了「密钥」（终审 #38）。
+ */
+describe("前后端共用的说法里没有凭据、令牌", () => {
+  const SHARED = ["shared/audit-words.ts", "shared/projects.ts"];
+  const strings = SHARED.flatMap((file) =>
+    uiStringsIn(
+      file,
+      readFileSync(join(import.meta.dir, "../..", file), "utf8"),
+    ),
+  );
+
+  test("量具读得出这两份的字（审计词、仓库地址报错都在）", () => {
+    const texts = strings.map((entry) => entry.text);
+    expect(texts).toContain("保存密钥");
+    expect(texts).toContain("仓库地址里不能带密码或密钥。");
+  });
+
+  test("一条也没有", () => {
+    expect(
+      retiredHits(strings, ["凭据", "令牌"]).map(
+        (hit) =>
+          `${hit.file}:${hit.number}: 「${hit.word}」 in 「${hit.text}」`,
+      ),
+    ).toEqual([]);
   });
 });

@@ -512,7 +512,7 @@ function ConnectionSection({ agent }: { agent: AgentProfile }) {
             <IconPlugConnected />
           </ItemMedia>
           <ItemContent>
-            <ItemTitle>{builtIn ? "内置" : "员工地址"}</ItemTitle>
+            <ItemTitle>{builtIn ? "运行位置" : "员工地址"}</ItemTitle>
             <ItemDescription
               className={
                 builtIn ? undefined : "line-clamp-none break-all font-mono"

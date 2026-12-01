@@ -216,8 +216,8 @@ tenant isolation would fall back to the application alone — see `docs/deployme
 Pick a task you know well enough to review. For example, ask a Bot to check a hotel receipt against a travel policy in Drive. Have it show the room rate and tax separately so you can decide whether the claim meets the nightly limit.
 
 - Open `/bot` and ask: `Open news.ycombinator.com and tell me the top story.`
-- Ask the Bot to fill out <https://httpbin.org/forms/post>, then inspect `/admin/audit`.
-- Open `/admin/boundaries`, add a deny rule or preset, and retry the same browser action.
+- Ask the Bot to fill out <https://httpbin.org/forms/post>, then inspect `/settings/approvals/audit`.
+- Open `/settings/approvals/boundaries`, add a deny rule or preset, and retry the same browser action.
 - Create a Bot from `/bots`, give it a standing role, and start a channel with it.
 
 ## What it is
@@ -251,25 +251,22 @@ A Bot is any endpoint speaking [AG-UI](https://github.com/ag-ui-protocol/ag-ui),
 | `/bots/:id/reach`           | Continue a conversation with the Bot in Slack, Microsoft Teams, or by text message. |
 | `/bots/:id/memory`          | Which connected apps feed the Bot facts, and its background research. |
 | `/bots/:id/approvals`       | What the Bot may do without asking you first.                      |
-| `/connections`              | Connect your apps so your Bots can work with them.                 |
-| `/capabilities/skills`      | Create and enable personal skills.                                 |
+| `/settings/connections/apps` | Connect your apps so your Bots can work with them. An admin also configures MCP servers there and grants their tools to Bots. |
+| `/settings/connections/skills` | Create and enable personal skills. An admin also writes the team's skills there and grants them to Bots. |
 | `/capabilities/memory`      | What your Bots remember about you, and facts you tell them.        |
 | `/routines`                 | See the routines that are standing, and stop one.                  |
 | `/settings`                 | User preferences.                                                  |
-| `/settings/passwords`       | Logins you saved when signing a Bot in to a website.               |
+| `/settings/connections/logins` | Logins you saved when signing a Bot in to a website.            |
+| `/settings/connections/keys` | Store write-only encrypted credentials.                           |
 | `/settings/notifications`   | Where updates go, your devices, and recent deliveries.             |
 | `/settings/approvals`       | Whether your Bots ask before acting, and rules for every Bot.      |
-| `/admin/credentials`        | Store write-only encrypted credentials.                            |
-| `/admin/computers`          | View, stop, and reset Bot computers.                               |
-| `/admin/boundaries`         | Configure browser/file/MCP action policy.                          |
-| `/admin/components`         | Publish components and govern which Bots may use them.             |
-| `/admin/playground`         | Draft and publish sandboxed components in the browser.             |
-| `/admin/plugins`            | Configure MCP servers and grant their tools to Bots.               |
-| `/admin/skills`             | Write deployment skills and grant them to Bots.                    |
-| `/admin/people`             | List, promote, demote, and remove people who have signed in.       |
-| `/admin/identity-providers` | Register a company SAML or OIDC provider, routed by email domain.  |
-| `/admin/enterprise`         | What members may use, how Bot computers reach the network, and what is recorded about it. |
-| `/admin/audit`              | Review permitted, refused, and failed actions.                     |
+| `/settings/approvals/boundaries` | Configure browser/file/MCP action policy.                     |
+| `/settings/approvals/audit` | Review permitted, refused, and failed actions.                     |
+| `/settings/devices`         | View, stop, and reset Bot computers.                               |
+| `/settings/models/components` | Publish components and govern which Bots may use them.           |
+| `/settings/models/playground` | Draft and publish sandboxed components in the browser.           |
+| `/settings/team`            | Who may sign in and how, company SAML or OIDC providers routed by email domain, what members may use, how Bot computers reach the network, and what is recorded about it. |
+| `/settings/team/people`     | List, promote, demote, and remove people who have signed in.       |
 
 ## Features
 
@@ -281,13 +278,13 @@ A Bot is any endpoint speaking [AG-UI](https://github.com/ag-ui-protocol/ag-ui),
 - **Take the wheel**: a Bot that hits a login wall or a 2FA prompt asks for help. Control is handed over in the same panel and recorded as `computer.help_requested`, `computer.control_taken` and `computer.control_released`. While a person is driving, Bot actions are refused rather than queued.
 - **Secrets never enter the transcript**: the trail records that a secret was requested and how long it was, not what it said.
 - **Bring your own agent**: any AG-UI endpoint is a Bot, on a framework or hand-written. Endpoints are validated with the same target checks used for browser navigation, and an auth header is stored write-only.
-- **Components instead of prose**: compiled React components live in `app/src/components/gallery/`, sandboxed ones are authored in `/admin/playground` and published with no deployment. Every call asks the server whether the component exists, is published, and is not withheld from that Bot. Data functions are granted per component.
+- **Components instead of prose**: compiled React components live in `app/src/components/gallery/`, sandboxed ones are authored in `/settings/models/playground` and published with no deployment. Every call asks the server whether the component exists, is published, and is not withheld from that Bot. Data functions are granted per component.
 - **Governed MCP**: Google Drive, Notion and the [public-web research providers](docs/web-research.md) Parallel, Exa and Firecrawl ship in the catalogue, and Composio brokers a few hundred more apps behind one account, each reached as the person asking. The catalogue carries only vendors this deployment stands behind, so adding one is a review of that vendor. Custom servers must pass URL checks; unknown tools and custom-server tools are treated as writes, and a catalogue tool the server advertises but does not name as a write classifies as a read. A Bot is told which connectors exist here and which it holds, so it says it has not been granted one rather than browsing to the vendor's website.
 - **Skills are instructions, not capabilities**: personal skills attach only to Bots their author owns, deployment skills are admin-owned, and both are invoked with `/` in the composer. A Bot granted the shipped `skill-creator` skill can write one with you in the conversation, and saves it only when you press the button on the card.
 - **Sign in with what your company already has**: Google, Microsoft or Okta from the environment, or a company's own SAML or OpenID Connect provider registered while the deployment runs and routed by email domain. Any one turns sign-in on; several may be configured at once.
-- **Decide who gets in**: `/admin/people` lists everybody who has signed in, promotes and demotes them, and removes access, which ends the session they are using and stops the next sign-in. Every change is on the audit trail.
-- **An audit trail you can read**: `/admin/audit` lists what was permitted, what was refused and what failed, and every refusal carries the rule that caused it.
-- **Credentials encrypted at rest**: stored through `/admin/credentials`, never returned by an API, and redacted from audit events.
+- **Decide who gets in**: `/settings/team/people` lists everybody who has signed in, promotes and demotes them, and removes access, which ends the session they are using and stops the next sign-in. Every change is on the audit trail.
+- **An audit trail you can read**: `/settings/approvals/audit` lists what was permitted, what was refused and what failed, and every refusal carries the rule that caused it.
+- **Credentials encrypted at rest**: stored through `/settings/connections/keys`, never returned by an API, and redacted from audit events.
 - **Loopback by default**: computers bind to `127.0.0.1` and require a per-container token, so nothing reaches a logged-in browser by knowing its port. The supervisor binds there too, because it holds the Docker socket and its token is a shared secret rather than a network boundary.
 - **Durable threads and memory**: conversations survive restarts in this deployment's own PostgreSQL, and each deployment stamps the threads it owns.
 - **Routines**: ask a Bot to do something on a schedule and it does, running as you, in the channel you asked in. A 15-minute floor and a cap of 20 enabled routines keep a sentence from scheduling more than a person meant, and ten failures in a row switch a routine off rather than burn model spend forever. Needs a worker process, which `scripts/start.sh` starts locally; see [docs/routines.md](docs/routines.md).
@@ -414,11 +411,11 @@ OKTA_OAUTH_ISSUER=https://example.okta.com/oauth2/default
 Restart. Accounts, sessions and roles are stored in the same PostgreSQL database as everything else.
 
 A company's own SAML or OpenID Connect provider is registered while the deployment runs, under
-Admin → Identity providers, and routed by email domain. An OIDC registration needs every host in the
+Settings → Team management → Identity providers (`/settings/team#identity-providers`), and routed by email domain. An OIDC registration needs every host in the
 provider's discovery document listed in `TRUSTED_ORIGINS`, not only the issuer.
 
 - `INITIAL_ADMIN_EMAILS` is required, because it is what grants the first administrator. After that
-  `/admin/people` can promote others, but an address named here stays an administrator and cannot be
+  `/settings/team/people` can promote others, but an address named here stays an administrator and cannot be
   demoted or removed from that screen. It is re-read on every sign-in, so editing it takes effect
   the next time that person signs in. Only a verified address is promoted (an identity provider's,
   or one arriving through a registered SSO connection); an account that signed up with a password is
@@ -461,7 +458,7 @@ runtime and data and opens the relevant connection screen.
 ## Keeping it to your machine
 
 - `agent-computer` drives a browser holding real logins. `docker-compose.yml` binds it to loopback; leave it there.
-- Store credentials through `/admin/credentials`, which encrypts them. Do not put credential values in tenant YAML or in committed files.
+- Store credentials through `/settings/connections/keys`, which encrypts them. Do not put credential values in tenant YAML or in committed files.
 - `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS` lets a Bot reach services on this machine. It ships commented out in `.env.example`, is for a laptop only, and a deployment running with `NODE_ENV=production` refuses to start while it is set.
 - To reach an agent on your own network from a deployment, list its address in `AGENT_ENDPOINT_ALLOWED_HOSTS` instead. That permits the one address, where the switch above permits the network.
 

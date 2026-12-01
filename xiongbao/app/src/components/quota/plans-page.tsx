@@ -180,7 +180,7 @@ export function PlansPage() {
                     <dd className="text-right">
                       {tier.limits.customModels
                         ? "可接入自己的模型"
-                        : "只用部署自带的模型"}
+                        : "只用部署默认模型"}
                     </dd>
                   </dl>
                   {isAdmin ? (

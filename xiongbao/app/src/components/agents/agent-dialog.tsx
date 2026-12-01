@@ -80,6 +80,7 @@ import {
   updateAgentMutationOptions,
 } from "@/lib/agents/mutations";
 import { type AgentProfile, agentQueryOptions } from "@/lib/agents/queries";
+import { shortName } from "@/lib/brand";
 import { isComposing } from "@/lib/composing";
 import {
   modelChoiceName,
@@ -396,7 +397,9 @@ function GeneralSection({
           <Item variant="muted">
             <ItemContent>
               <ItemTitle>系统自带</ItemTitle>
-              <ItemDescription>随部署一起提供，不属于某个人。</ItemDescription>
+              <ItemDescription>
+                {shortName()}自带的员工，不属于某个人。
+              </ItemDescription>
             </ItemContent>
           </Item>
         ) : null}
@@ -608,7 +611,7 @@ function VisibilityItem({
         <ItemDescription>
           {value === "private"
             ? "只有你能看到它、和它开频道。"
-            : "部署里的每个人都能找到并使用它。"}
+            : "所有人都能找到并使用它。"}
         </ItemDescription>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -774,7 +777,7 @@ function ConnectionSection({
   if (!profile.endpoint || profile.builtIn) {
     return (
       <p className="text-sm text-muted-foreground">
-        运行在这个部署自带的员工上。不需要连接、也不需要认证：它调用工具用的是部署自己的密钥。
+        在{shortName()}里运行，不需要连接，也不需要你做任何设置。
       </p>
     );
   }
@@ -1152,7 +1155,7 @@ export function ModelItem({
       ] as const,
   );
   const items: Record<string, string> = {
-    none: "部署自带的模型",
+    none: "部署默认模型",
     ...Object.fromEntries(poolNames),
     ...Object.fromEntries(libraryNames),
   };
@@ -1176,7 +1179,7 @@ export function ModelItem({
         <ItemTitle>模型</ItemTitle>
         <ItemDescription>
           {connected.length === 0 && pool.length === 0
-            ? "还没有可选的模型，所以这位员工用部署自带的模型回答。"
+            ? "还没有可选的模型，所以这位员工用部署默认模型回答。"
             : "可以给每位员工选不同的模型：开发用一个，审核用另一个。"}
         </ItemDescription>
         {error ? (
@@ -1245,7 +1248,7 @@ export function ModelItem({
           </Select>
         ) : (
           <span className="text-sm text-muted-foreground">
-            {items[current] ?? "部署自带的模型"}
+            {items[current] ?? "部署默认模型"}
           </span>
         )}
       </ItemActions>

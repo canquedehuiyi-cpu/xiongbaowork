@@ -13,16 +13,16 @@ Setting it up takes three hands, and none of them can do another's:
 | Who              | Does                                                                       | Where                                                             |
 | ---------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Whoever deploys  | Runs automatic setup or supplies `COMPOSIO_API_KEY`                         | The deployment's environment, or `secrets.composioApiKey` in the Helm chart. There is no screen for it |
-| An administrator | Enables an app                                                             | `/admin/plugins/composio`                                         |
-| An administrator | Grants its actions to a Bot                                                | `/admin/plugins/composio-<slug>`, then that page's per-Bot screen |
-| Each person      | Connects their own account to that app                                     | `/connections`                                    |
-| An administrator | Chooses Personal or Shared for an app, and connects a Shared app's account | `/admin/plugins/composio-<slug>`                                  |
+| An administrator | Enables an app                                                             | `/settings/connections/apps/browse/composio`                                         |
+| An administrator | Grants its actions to a Bot                                                | `/settings/connections/apps/composio-<slug>`, then that page's per-Bot screen |
+| Each person      | Connects their own account to that app                                     | `/settings/connections/apps`                                    |
+| An administrator | Chooses Personal or Shared for an app, and connects a Shared app's account | `/settings/connections/apps/composio-<slug>`                                  |
 | Each person      | Asks for access to an app a Bot needs and only an administrator can fix    | The Bot's page, or the card in a conversation                     |
-| An administrator | Approves or dismisses that request — approving does the change            | `/admin/plugins/composio-<slug>`                                  |
+| An administrator | Approves or dismisses that request — approving does the change            | `/settings/connections/apps/composio-<slug>`                                  |
 
 The key is the row that is easiest to misread, so it is stated twice: it is an environment variable
 and nothing else. No administrator, however permissioned, can turn Composio on from a page, and
-`/admin/plugins/composio` is where a key that is already set gets used rather than where one is set.
+`/settings/connections/apps/browse/composio` is where a key that is already set gets used rather than where one is set.
 
 There is deliberately no way for an administrator to connect an account **as somebody else**. A
 Shared app is a different thing: its account belongs to the deployment, not to any person, the audit
@@ -40,7 +40,7 @@ at boot to find out, so the first real request is what says whether it works. `c
 is how an operator asks that question deliberately rather than by watching somebody else fail.
 
 Unset is a supported state. What is on screen with no key is exactly
-one row, on `/admin/plugins` under the **More
+one row, on `/settings/connections/apps` under the **More
 apps** heading, titled *Composio* and reading *Add your Composio key to enable a catalogue of tools.
 Set COMPOSIO_API_KEY on this deployment.* It has no chevron and it is not a link, because there is
 nowhere to go until the key is set. It names the setting rather than hiding the feature, so an
@@ -72,7 +72,7 @@ carry the app, both stop the run with the vendor's own sentence. The connection 
 person. What it does not separate is the authorization config — an app no administrator has enabled
 here has no config for anybody to connect against, so it reads exactly like a person who never
 finished consenting, and the no-connection line says so rather than blaming the person. Check the
-app's page under `/admin/plugins` to tell those two apart; enabling an app is what creates the
+app's page under `/settings/connections/apps` to tell those two apart; enabling an app is what creates the
 config. Making the script itself distinguish them would need a read-only auth-config listing on the
 broker seam, which does not exist yet — the seam has `ensureAuthConfig` and `deleteAuthConfig`, both
 of which write, and a read-only diagnostic must not create the object it was asked to look for.
@@ -111,7 +111,7 @@ that finished, `1` for a run that stopped, and `2` for a missing `--user`.
 
 ### 1. Find the app, and read its action count
 
-At `/admin/plugins/composio`, search Composio's directory. The directory is read to its end — page
+At `/settings/connections/apps/browse/composio`, search Composio's directory. The directory is read to its end — page
 by page, following Composio's own cursor — and searched in this process rather than at the vendor,
 so what is on screen is a whole listing and not a page of one.
 
@@ -159,7 +159,7 @@ a grant nobody made is the one thing this codebase is most consistently careful 
 
 ### 3. Grant actions to a Bot
 
-Enabling the app gives no Bot access to it. From the app's page at `/admin/plugins/composio-<slug>`,
+Enabling the app gives no Bot access to it. From the app's page at `/settings/connections/apps/composio-<slug>`,
 open one Bot to get a screen listing every action with a switch each — searchable, split into reads
 and writes, with *turn on every read-only action* as the one bulk action, which says how many tools
 that Bot will then carry before it does it. Every call then checks the grant, evaluates the action
@@ -476,11 +476,11 @@ the deployment's account.
 
 ## What each person does
 
-At `/connections`, a brokered app appears beside the OAuth connectors once an
+At `/settings/connections/apps`, a brokered app appears beside the OAuth connectors once an
 administrator has enabled it. Open it and press **Connect**. On a consent app — and on one whose
 OAuth client registers itself, which is the same trip from here — that leaves XiongBao Work for Composio's
 consent screen and returns to the same page, or, for an administrator who started from the app's own
-page under `/admin/plugins`, back to that page, because leaving a page mid-task and being returned
+page under `/settings/connections/apps`, back to that page, because leaving a page mid-task and being returned
 to a different one is the round trip this exists to remove. On an app whose secret the person
 already holds, **Connect** goes nowhere: it opens a form and asks for it. The rest of this section
 is about the trip; the section above is about the form.
@@ -552,7 +552,7 @@ finds out is refused with a card offering **Reconnect** (below).
 On the Bot's page, Connect opens the app's consent screen in a new tab through the same connect route
 Settings uses, and the row turns ready once the connection is recorded. An app connected with a typed
 key, and Reconnect on a Composio app (whose row has to be disconnected before a new account can be
-attached), go to the app's own page under `/connections` instead.
+attached), go to the app's own page under `/settings/connections/apps` instead.
 
 ### In a conversation
 
@@ -587,7 +587,7 @@ the app does not need. Asking twice answers with the request already waiting: on
 per person, app, Bot and kind, held by a unique index rather than a check, so two replicas cannot
 both file one. A person can withdraw their own.
 
-Requests wait on the app's own page under `/admin/plugins`, and all of them at the top of the
+Requests wait on the app's own page under `/settings/connections/apps`, and all of them at the top of the
 Plugins list, with a count on each app's row — an app nobody has switched on has no page of its own. They
 show who asked and for which Bot — they asked — and nothing about anybody's connections.
 **Approve** does what was asked in the same press:

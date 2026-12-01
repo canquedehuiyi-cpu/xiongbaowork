@@ -795,9 +795,9 @@ number opted out, later messages show `opted_out` in the delivery history instea
 ## Linked accounts
 
 XiongBao Work keeps a record of a person's accounts at outside providers, such as their GitHub account
-or their Slack user. Each provider is a row on `/connections`, beside the apps, listed when the
+or their Slack user. Each provider is a row on `/settings/connections/apps`, beside the apps, listed when the
 person has linked it or this deployment can link it. The row opens the provider's own page
-(`/connections/github`, `/connections/slack`), whose **Your account** section shows the link with a
+(`/settings/connections/apps/github`, `/settings/connections/apps/slack`), whose **Your account** section shows the link with a
 **Disconnect** button, or **Connect** where it can be linked. GitHub's page also lists the
 repositories whose events can start a responsibility, and links to a Composio GitHub app where one is
 enabled, which is then left out of the list so GitHub appears once. Disconnecting removes the link and revokes

@@ -62,7 +62,7 @@ export async function storeMcpToken(
         plaintext: token.trim(),
         metadata: { server: serverId },
       },
-      fallback: "这个令牌没能存下来。",
+      fallback: "这个密钥没能存下来。",
     },
   );
   return credential?.id;

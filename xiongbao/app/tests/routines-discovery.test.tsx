@@ -59,10 +59,17 @@ function routine(overrides: Partial<RoutineRecord>): RoutineRecord {
   };
 }
 
-/** `/api/routines` and `/api/agents` in the shapes the server sends them. */
+/** 每个请求的地址，用来说一页没去读什么。 */
+let requested: string[] = [];
+
+/** `/api/routines` and `/api/agents` in the shapes the server sends them. `/api/plugins` 读不到。 */
 function draw(element: React.ReactNode, page: RoutinesPage) {
+  requested = [];
   global.fetch = (async (input: RequestInfo | URL) => {
     const path = String(input);
+    requested.push(path);
+    if (path.startsWith("/api/plugins"))
+      return Response.json({ error: "服务器出错了。" }, { status: 500 });
     if (path.startsWith("/api/routines")) return Response.json(page);
     if (path.startsWith("/api/agents"))
       return Response.json({
@@ -167,4 +174,34 @@ test("the schedule picker writes the cron it reads back in words", () => {
     expect(cronFrom(schedule)).toBe(cron);
     expect(scheduleSentence(schedule)).toBe(words);
   }
+});
+
+/*
+ * 终审 #59：团队版管理员在这一页下面多一节团队设置，它读应用列表，读不到时整节不画。上半页不读应用列表，所以
+ * 读不到要在这里说一句。没有那一节的人（成员、个人版）不去读应用列表，也就没有这句。
+ */
+test("the team settings below Routines say so when the app list can't be read", async () => {
+  const view = draw(
+    <RoutinesConnectionPage>
+      <span>团队设置一节</span>
+    </RoutinesConnectionPage>,
+    { routines: [routine({})], sweep: SWEEP },
+  );
+  expect(
+    await view.findByText(
+      "读不到这个应用的团队设置。请刷新页面。",
+      {},
+      { timeout: 5000 },
+    ),
+  ).toBeTruthy();
+});
+
+test("without team settings, Routines never reads the app list", async () => {
+  const view = draw(<RoutinesConnectionPage />, {
+    routines: [routine({})],
+    sweep: SWEEP,
+  });
+  expect(await view.findByText("1 条定时任务，开着。")).toBeTruthy();
+  expect(requested.some((path) => path.startsWith("/api/plugins"))).toBe(false);
+  expect(view.queryByText(/读不到这个应用的团队设置/)).toBeNull();
 });

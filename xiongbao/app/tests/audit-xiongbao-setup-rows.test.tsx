@@ -258,12 +258,12 @@ test("Admin keeps routing, a build's components, the computer's start-up and the
       ],
     },
     {
-      what: ["保存凭据", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
+      what: ["保存密钥", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
       who: ["-", "由某个人发起"],
       decision: ["密钥已保存"],
     },
     {
-      what: ["删除凭据", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
+      what: ["删除密钥", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
       who: ["-", "由某个人发起"],
       decision: ["已放行"],
     },

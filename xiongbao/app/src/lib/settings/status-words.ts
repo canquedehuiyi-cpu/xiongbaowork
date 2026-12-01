@@ -101,7 +101,7 @@ export function modelStatusLine(r: AgentReadiness, ctx: ModelCtx): StatusLine {
     case "plan_locked":
       return {
         tone: "blocked",
-        text: "当前套餐只能用部署自带的模型",
+        text: "当前套餐只能用部署默认模型",
         next: { label: "查看套餐", to: linkOptions({ to: "/settings/plans" }) },
       };
     case "device_offline":

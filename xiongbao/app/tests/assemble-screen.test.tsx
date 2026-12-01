@@ -285,7 +285,7 @@ test("a coworker the person cannot manage is shown read-only", async () => {
   );
   // The model is said, not offered as a choice.
   expect(view.queryByRole("combobox")).toBeNull();
-  expect(view.getByText("部署自带的模型")).toBeTruthy();
+  expect(view.getByText("部署默认模型")).toBeTruthy();
   // The persona is shown as written, but cannot be typed into or saved.
   for (const part of ["tone", "principles", "habits"]) {
     const field = view.container.querySelector<HTMLTextAreaElement>(

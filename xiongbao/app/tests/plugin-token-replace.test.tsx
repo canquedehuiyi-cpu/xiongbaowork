@@ -217,7 +217,7 @@ function renderAdmin(key: string) {
 /** Open the token row, type the replacement, and press Save. */
 async function replaceToken(view: ReturnType<typeof render>) {
   const user = userEvent.setup({ document });
-  await user.click(await view.findByText("访问令牌"));
+  await user.click(await view.findByText("访问密钥"));
   const input = await waitFor(() => {
     const field = document.getElementById("access-token");
     if (!field) throw new Error("the token field is not open");

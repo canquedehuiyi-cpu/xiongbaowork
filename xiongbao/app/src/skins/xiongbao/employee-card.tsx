@@ -111,7 +111,7 @@ export function joinedDay(
 }
 
 /**
- * 名片上「模型」那一行：跑在别处的员工是外部托管模型；跑在这里、没绑模型的是部署自带的模型；绑了模型的
+ * 名片上「模型」那一行：跑在别处的员工是外部托管模型；跑在这里、没绑模型的是部署默认模型；绑了模型的
  * 写那个模型的名字（和员工配置里的模型选择同一种写法）。绑的模型在这个人的模型库里找不到（比如别人的
  * 员工绑的是别人的模型库），就不写，免得写错。
  */
@@ -130,7 +130,7 @@ export function modelLabel(
     const row = library?.models.find((model) => model.id === agent.modelRef);
     return row ? modelChoiceName(row) : null;
   }
-  return "部署自带的模型";
+  return "部署默认模型";
 }
 
 /**

@@ -87,7 +87,11 @@ import {
   exposureOf,
   type SharedUseApproval,
 } from "./shared-use";
-import { mountSharedUseRoutes, sharedGrantApproval } from "./shared-use-routes";
+import {
+  mountEmptySharedUseReads,
+  mountSharedUseRoutes,
+  sharedGrantApproval,
+} from "./shared-use-routes";
 import {
   type SharedAudience,
   SharedUseFrameError,
@@ -406,7 +410,10 @@ export function createPluginRoutes(
      */
     provider?: BrokerProvider;
     arcade?: ArcadeBroker;
-    /** 共享使用批准（X3，`./shared-use-store`）。没给时共享使用路由不挂，团队账号照样一律拒绝。 */
+    /**
+     * 共享使用批准（X3，`./shared-use-store`）。没给时只挂两条读路由、回答空记录（`mountEmptySharedUseReads`），
+     * 写路由不挂，团队账号照样一律拒绝。
+     */
     sharedUse?: { store: SharedUseStore; audience: SharedAudience };
   },
   /**
@@ -5382,6 +5389,12 @@ export function createPluginRoutes(
       asBotOwner,
       pendingForAdmin: async (context) =>
         (await pendingForAdmin(context)).sharedUse,
+    });
+  else
+    mountEmptySharedUseReads({
+      routes,
+      capable: signedInWithCapability,
+      decisionRefusal,
     });
 
   mountAppAccessRoutes({

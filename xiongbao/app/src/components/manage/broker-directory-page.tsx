@@ -35,7 +35,7 @@ export function BrokerDirectoryPage({ provider }: { provider: Broker }) {
   if (plugins.isError) {
     return (
       <p className="m-4 text-destructive text-sm" role="alert">
-        读不到插件设置。请刷新页面。
+        读不到应用设置。请刷新页面。
       </p>
     );
   }

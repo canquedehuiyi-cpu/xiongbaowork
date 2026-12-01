@@ -280,7 +280,7 @@ test("the admin page opened by catalogue key shows the connector enabled and its
   });
   await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
   expect(view.getByText("OAuth 客户端")).toBeTruthy();
-  expect(view.queryByText("访问令牌")).toBeNull();
+  expect(view.queryByText("访问密钥")).toBeNull();
 });
 
 test("the admin page opened by row id still finds the catalogue entry", async () => {
@@ -289,7 +289,7 @@ test("the admin page opened by row id still finds the catalogue entry", async ()
   );
 
   expect(await view.findByText("OAuth 客户端")).toBeTruthy();
-  expect(view.queryByText("访问令牌")).toBeNull();
+  expect(view.queryByText("访问密钥")).toBeNull();
   const toggle = view.getByRole("switch", { name: "为这个部署启用 百度网盘" });
   expect(toggle.getAttribute("aria-checked")).toBe("true");
 });

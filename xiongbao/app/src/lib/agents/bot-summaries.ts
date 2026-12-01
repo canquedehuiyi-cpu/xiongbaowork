@@ -40,9 +40,11 @@ export function sharingSummary(
 }
 
 /**
- * Where it runs. The personal edition names what runs it when XiongBao knows: its one person
- * picked that harness at setup, and the address is the container XiongBao started for it, which
- * means nothing to them. A team deployment shows the address, which an admin or owner gave it.
+ * Where it runs. A Bot XiongBao runs itself says so by the product's name, as its setup page does;
+ * 「内置」 named how it was built, a word for the people who build it. The personal edition names
+ * what runs it when XiongBao knows: its one person picked that harness at setup, and the address is
+ * the container XiongBao started for it, which means nothing to them. A team deployment shows the
+ * address, which an admin or owner gave it.
  */
 export function setupSummary(
   agent: {
@@ -52,7 +54,7 @@ export function setupSummary(
   },
   edition: "team" | "personal" = "team",
 ): string {
-  if (agent.builtIn || !agent.endpoint) return "内置";
+  if (agent.builtIn || !agent.endpoint) return `在${shortName()}里运行`;
   if (edition === "personal" && agent.framework)
     return `运行在 ${agent.framework} 上`;
   try {

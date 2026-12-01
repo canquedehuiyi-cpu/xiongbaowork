@@ -444,7 +444,7 @@ function NewProjectForm({
             />
           </label>
           <p className="text-muted-foreground text-xs">
-            地址里不要带密码或令牌。私有仓库请在这台设备上配置 SSH 密钥或 Git
+            地址里不要带密码或密钥。私有仓库请在这台设备上配置 SSH 密钥或 Git
             登录信息，代码由设备拉取，服务器不会连接仓库。
           </p>
           <label className="block text-sm" htmlFor={`${formId}-branch`}>

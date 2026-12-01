@@ -322,7 +322,7 @@ export function replaceServerTokenMutationOptions(queryClient: QueryClient) {
         {
           method: "POST",
           body: { token: input.token },
-          fallback: "令牌没能保存。",
+          fallback: "密钥没能保存。",
         },
       );
     },

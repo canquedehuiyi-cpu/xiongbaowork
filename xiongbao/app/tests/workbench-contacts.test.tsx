@@ -481,8 +481,8 @@ describe("员工名片", () => {
     // 没有人设、没有创建时间、没有技能：这几行都不出现。
     expect(card.queryByText("性格")).toBeNull();
     expect(card.queryByText(/入职第/)).toBeNull();
-    // 没绑模型、跑在这里：部署自带的模型。
-    expect(card.getByText("部署自带的模型")).toBeTruthy();
+    // 没绑模型、跑在这里：部署默认模型。
+    expect(card.getByText("部署默认模型")).toBeTruthy();
     await waitFor(() =>
       expect(card.queryByRole("list", { name: "擅长的技能" })).toBeNull(),
     );
@@ -506,7 +506,7 @@ describe("员工名片", () => {
     await card.findByText("入职第 4 天");
     await settleReactWork();
     expect(card.queryByText("模型")).toBeNull();
-    expect(card.queryByText("部署自带的模型")).toBeNull();
+    expect(card.queryByText("部署默认模型")).toBeNull();
   });
 
   test("名片挂在外壳上（不在主区里），关闭按钮和 Esc 都能关上", async () => {

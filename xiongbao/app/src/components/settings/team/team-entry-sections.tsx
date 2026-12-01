@@ -17,7 +17,10 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { peopleListQueryOptions } from "@/lib/people/queries";
-import { setupChecklistQueryOptions } from "@/lib/setup/queries";
+import {
+  setupChecklistQueryOptions,
+  setupRowsToFix,
+} from "@/lib/setup/queries";
 
 /*
  * 团队管理里只有一行、进子页的三节（spec §5.3.7）：成员、平台、部署设置。摘要照「手里有数就画数」：后台
@@ -93,9 +96,7 @@ export function PlatformSection() {
 export function SetupSection() {
   const checklist = useQuery(setupChecklistQueryOptions());
   const rows = checklist.data?.rows;
-  const toFix = rows?.filter(
-    (row) => row.status === "needs_setup" && row.fix !== null,
-  ).length;
+  const toFix = rows ? setupRowsToFix(rows) : undefined;
   const summary =
     toFix !== undefined
       ? toFix > 0

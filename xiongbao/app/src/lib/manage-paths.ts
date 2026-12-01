@@ -140,20 +140,6 @@ export function atStart(text: string): string {
 export type ManagePaths = ReturnType<typeof managePaths>;
 
 /**
- * Where an app's address goes in the personal edition, given what followed `/plugins` in its old
- * address: the same page under 设置 › 连接与技能 › 连接, with the directories under `browse`. Nothing
- * after it is the list itself (U16, and the last old `/admin/plugins/...` a personal deployment opens).
- */
-export function personalAppsAddress(rest: string): string {
-  const path = rest.replace(/^\/+|\/+$/g, "");
-  if (path === "composio" || path === "arcade")
-    return `/settings/connections/apps/browse/${path}`;
-  return path
-    ? `/settings/connections/apps/${path}`
-    : "/settings/connections/apps";
-}
-
-/**
  * The paths for this deployment. The edition is read once per page load and cached for good, so
  * this is a lookup, not a request; until it answers, the team edition's paths, which are what every
  * deployment from before the switch has.
