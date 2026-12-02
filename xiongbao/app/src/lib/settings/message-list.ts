@@ -22,7 +22,7 @@ export function userPreferencesQueryOptions(userId: string | undefined) {
     queryFn: ({ signal }): Promise<UserPreferences> =>
       client("/api/settings/preferences", "preferences", {
         signal,
-        fallback: "读不到你的偏好设置",
+        fallback: "读不到你的偏好",
       }),
   });
 }
@@ -53,11 +53,11 @@ export function dismissSelfHostBannerMutationOptions(
   const queryKey = userPreferencesQueryOptions(userId).queryKey;
   return mutationOptions({
     mutationFn: (): Promise<UserPreferences> => {
-      if (!userId) throw new Error("登录后才能保存偏好设置。");
+      if (!userId) throw new Error("登录后才能保存偏好。");
       return client("/api/settings/preferences", "preferences", {
         method: "PATCH",
         body: { selfHostBannerDismissed: true },
-        fallback: "偏好设置没能保存",
+        fallback: "偏好没能保存",
       });
     },
     onMutate: () => {
@@ -86,11 +86,11 @@ export function saveUserPreferencesMutationOptions(
     mutationFn: (
       preferences: Partial<UserPreferences>,
     ): Promise<UserPreferences> => {
-      if (!userId) throw new Error("登录后才能保存偏好设置。");
+      if (!userId) throw new Error("登录后才能保存偏好。");
       return client("/api/settings/preferences", "preferences", {
         method: "PATCH",
         body: preferences,
-        fallback: "偏好设置没能保存",
+        fallback: "偏好没能保存",
       });
     },
     onSuccess: (preferences) =>

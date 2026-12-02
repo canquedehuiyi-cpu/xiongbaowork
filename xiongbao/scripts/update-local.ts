@@ -145,9 +145,18 @@ interface ComposeConfiguration {
   services: Record<string, ComposeService>;
   volumes?: Record<string, { name?: string; external?: boolean }>;
 }
-const ACCEPTED = ".openbot-release.json";
-const JOURNAL = ".openbot-update-journal.json";
-const LOCK = ".openbot-update.lock";
+const ACCEPTED = ".xiongbao-release.json";
+const JOURNAL = ".xiongbao-update-journal.json";
+const LOCK = ".xiongbao-update.lock";
+/** The folder the development Compose file mounts into the server for a model sign-in (docker-compose.yml). */
+const MODEL_SIGN_IN = ".xiongbao";
+
+/** The update journal, when there is one. */
+function journalsIn(root: string): { name: string; path: string }[] {
+  return [JOURNAL]
+    .map((name) => ({ name, path: join(root, name) }))
+    .filter(({ path }) => existsSync(path));
+}
 /** Asks a server for its release from inside its own container. `/release` answers only a loopback
  * peer, and a published port or a Service reaches the server from somewhere else. */
 export const RELEASE_FROM_INSIDE = [
@@ -201,11 +210,11 @@ export function acceptedBuildEnvironment(root: string): Record<string, string> {
     JSON.parse(readFileSync(join(root, ACCEPTED), "utf8")),
   );
   return {
-    OPENBOT_BUILD_VERSION: manifest.version,
-    OPENBOT_BUILD_COMMIT: manifest.source.commit,
-    OPENBOT_BUILD_DISTRIBUTION_ID: manifest.distribution.id,
-    OPENBOT_BUILD_REPOSITORY: manifest.distribution.repository,
-    OPENBOT_BUILD_CHANNEL: manifest.distribution.channel,
+    XIONGBAO_BUILD_VERSION: manifest.version,
+    XIONGBAO_BUILD_COMMIT: manifest.source.commit,
+    XIONGBAO_BUILD_DISTRIBUTION_ID: manifest.distribution.id,
+    XIONGBAO_BUILD_REPOSITORY: manifest.distribution.repository,
+    XIONGBAO_BUILD_CHANNEL: manifest.distribution.channel,
   };
 }
 /** What the candidate runs with. A host install builds its own images from the checked-out source
@@ -218,11 +227,11 @@ function candidateEnvironment(
 ): NodeJS.ProcessEnv {
   const result: NodeJS.ProcessEnv = {
     ...env,
-    OPENBOT_BUILD_VERSION: manifest.version,
-    OPENBOT_BUILD_COMMIT: manifest.source.commit,
-    OPENBOT_BUILD_DISTRIBUTION_ID: manifest.distribution.id,
-    OPENBOT_BUILD_REPOSITORY: manifest.distribution.repository,
-    OPENBOT_BUILD_CHANNEL: manifest.distribution.channel,
+    XIONGBAO_BUILD_VERSION: manifest.version,
+    XIONGBAO_BUILD_COMMIT: manifest.source.commit,
+    XIONGBAO_BUILD_DISTRIBUTION_ID: manifest.distribution.id,
+    XIONGBAO_BUILD_REPOSITORY: manifest.distribution.repository,
+    XIONGBAO_BUILD_CHANNEL: manifest.distribution.channel,
   };
   if (topology === "host") return result;
   // `missing`, not `never`: `docker compose pull` skips a service whose policy is `never`, so the
@@ -326,12 +335,12 @@ function protectedPaths(root: string, env: NodeJS.ProcessEnv, extra: string[]) {
     : join(root, "examples", "fintech");
   const paths = [
     ".env",
-    ".openbot",
-    ".openbot-deployment",
+    MODEL_SIGN_IN,
+    ".xiongbao-deployment",
     ACCEPTED,
     JOURNAL,
     LOCK,
-    ".openbot-update-policy.json",
+    ".xiongbao-update-policy.json",
     "docker-compose.override.yml",
     "compose.override.yaml",
     ".logs",
@@ -404,7 +413,7 @@ function preservedState(
     for (const key of [
       "COMPUTER_NAMESPACE",
       "TENANT_PACKAGE_DIR",
-      "OPENBOT_MODEL_OAUTH_FILE",
+      "XIONGBAO_MODEL_OAUTH_FILE",
     ]) {
       const existing = service.environment?.[key];
       if (existing && existing !== after.services[name]?.environment?.[key])
@@ -428,7 +437,7 @@ function requireUniqueOptions(query: URLSearchParams) {
 }
 /** Query options that pick where, as whom or which database a URL connects. libpq (the backup)
  * reads them, but postgres.js, which `server/scripts/migrate.ts` and the server connect with, reads
- * only the URL's authority and path: `postgres://owner@db-a/openbot?host=db-b` is backed up from
+ * only the URL's authority and path: `postgres://owner@db-a/xiongbao?host=db-b` is backed up from
  * db-b and migrated on db-a. Refused, so every reader takes the target from the same place. */
 const ROUTING_OPTIONS = [
   "host",
@@ -446,8 +455,8 @@ function requirePlainRouting(query: URLSearchParams) {
       );
 }
 /** Where a postgres:// URL connects and which database it opens, not who logs in: since the app
- * role split (`0054_app_role.sql`, 0109) the server and the worker log in as `openbot_app`, the
- * server's role writer as `openbot_role_writer`, and migration as the owner, all in one database.
+ * role split (`0054_app_role.sql`, 0109) the server and the worker log in as `xiongbao_app`, the
+ * server's role writer as `xiongbao_role_writer`, and migration as the owner, all in one database.
  * libpq falls back to the user name for an absent dbname, and so does this. A repeated option or one
  * that reroutes the connection throws. Undefined when the URL is not a postgres:// one. */
 export function databaseIdentity(databaseUrl: string | undefined) {
@@ -514,7 +523,7 @@ function hostOwnerDatabaseUrl(env: NodeJS.ProcessEnv) {
   const owner = env.MIGRATION_DATABASE_URL;
   if (!owner)
     throw new Error(
-      "本机（host）更新要用数据库 owner 账号来备份和迁移，但没有找到它：请设置 MIGRATION_DATABASE_URL，填 owner 账号的连接串（例如 postgres://openbot:openbot@localhost:5432/openbot），写进 .env 或在执行更新时作为环境变量传入，然后重新更新。现在还没有停止任何服务。",
+      "本机（host）更新要用数据库 owner 账号来备份和迁移，但没有找到它：请设置 MIGRATION_DATABASE_URL，填 owner 账号的连接串（例如 postgres://xiongbao:xiongbao@localhost:5432/xiongbao），写进 .env 或在执行更新时作为环境变量传入，然后重新更新。现在还没有停止任何服务。",
     );
   const ownerIdentity = databaseIdentity(owner);
   if (env.DATABASE_URL && databaseIdentity(env.DATABASE_URL) !== ownerIdentity)
@@ -565,7 +574,7 @@ async function withCandidateCompose<T>(
     throw new Error(
       "Custom COMPOSE_FILE/COMPOSE_ENV_FILES needs a reviewed integration; this updater preserves the standard Compose file and overrides",
     );
-  const directory = mkdtempSync(join(tmpdir(), "openbot-compose-preflight-"));
+  const directory = mkdtempSync(join(tmpdir(), "xiongbao-compose-preflight-"));
   try {
     const source = await run(["git", "show", `${commit}:docker-compose.yml`], {
       cwd: root,
@@ -700,20 +709,21 @@ async function hostStopped(
 }
 
 export function assertLocalStartAllowed(root: string, operation?: string) {
-  if (!existsSync(join(root, JOURNAL))) return;
-  const journal: { phase?: string; operation?: string } = JSON.parse(
-    readFileSync(join(root, JOURNAL), "utf8"),
-  );
-  if (journal.phase === "accepted") return;
-  if (
-    operation &&
-    operation === journal.operation &&
-    journal.phase === "starting"
-  )
-    return;
-  throw new Error(
-    "Startup is blocked until update recovery is resolved. Inspect .openbot-update-journal.json and its matching backup; starting source against an ambiguous schema is unsafe.",
-  );
+  for (const { name, path } of journalsIn(root)) {
+    const journal: { phase?: string; operation?: string } = JSON.parse(
+      readFileSync(path, "utf8"),
+    );
+    if (journal.phase === "accepted") continue;
+    if (
+      operation &&
+      operation === journal.operation &&
+      journal.phase === "starting"
+    )
+      continue;
+    throw new Error(
+      `Startup is blocked until update recovery is resolved. Inspect ${name} and its matching backup; starting source against an ambiguous schema is unsafe.`,
+    );
+  }
 }
 
 async function ownedHostProcesses(
@@ -806,13 +816,13 @@ async function inspect(
       throw new Error(
         "An update lock exists; inspect the interrupted operation before removing it",
       );
-    if (existsSync(join(root, JOURNAL))) {
+    for (const { name, path } of journalsIn(root)) {
       const previous: { phase?: string } = JSON.parse(
-        readFileSync(join(root, JOURNAL), "utf8"),
+        readFileSync(path, "utf8"),
       );
       if (previous.phase !== "accepted" && previous.phase !== "failed")
         throw new Error(
-          "An interrupted update requires recovery; inspect .openbot-update-journal.json before retrying",
+          `An interrupted update requires recovery; inspect ${name} before retrying`,
         );
     }
     if (options.topology !== "host" && options.topology !== "image")
@@ -835,7 +845,7 @@ async function inspect(
     ).trim();
     if (head !== current.source.commit)
       throw new Error(
-        "Checkout differs from accepted distribution baseline; run scripts/integrate-upstream.ts in an isolated candidate before applying",
+        "Checkout differs from accepted distribution baseline; check out the accepted commit before applying",
       );
     if (
       (
@@ -1015,7 +1025,7 @@ export async function applyLocalUpdate(
     env,
   );
   const operation = randomUUID();
-  candidateEnv.OPENBOT_UPDATE_OPERATION = operation;
+  candidateEnv.XIONGBAO_UPDATE_OPERATION = operation;
   // What a host install's own processes run with: the owner URL is handed only to its backup, its
   // migration and `start.sh`, which takes it out of its environment at once and passes it to its
   // Compose migration alone (an override may interpolate it into `migrate`), never to `bun install`

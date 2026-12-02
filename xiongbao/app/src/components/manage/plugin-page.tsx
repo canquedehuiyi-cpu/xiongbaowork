@@ -25,6 +25,10 @@ import {
 } from "@/components/plugins/brokered-account-row";
 import { SharedApprovalFields } from "@/components/plugins/shared-approval-fields";
 import { SkippedToolsNotice } from "@/components/plugins/skipped-tools-notice";
+import {
+  SettingsPart,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -95,6 +99,7 @@ import {
 } from "@/lib/plugins/shared-use";
 import { toolInWords, toolName } from "@/lib/plugins/tool-words";
 import { toolsListError } from "@/lib/plugins/tools-error";
+import { shows, useSettingsAudience } from "@/lib/settings/audience";
 import { useZh } from "@/lib/translations/queries";
 import { wakerGroupsQueryOptions } from "@/lib/waker-groups/queries";
 
@@ -106,7 +111,8 @@ import { wakerGroupsQueryOptions } from "@/lib/waker-groups/queries";
  * third, and then a grant per tool per Bot. The screen this replaced tried to hold all of that in a
  * list and grew a column per Bot, which is how a grant goes unread.
  *
- * Drawn under Admin in the team edition and under Settings in the personal one: see `manage-paths`.
+ * The whole of the personal edition's app page; in the team edition, the admin's part of the one app
+ * page, as its 团队设置 section (`part="team"`, Task 22). See `manage-paths`.
  */
 
 /** Which of the four dialogs is open, or none. */
@@ -271,15 +277,54 @@ function ConnectionStateUnreadable() {
   );
 }
 
+/** 「团队设置」一节的受众：只有团队版管理员。 */
+const TEAM_ADMIN = { who: "team-admin", edition: "team" } as const;
+
+/**
+ * 整页时是页面上的一节（h2）；作为团队设置时是那一节里的一块（h3 小标题），团队节的受众和首句盖得住它。
+ * 写在模块层而不是组件里：组件里现做的组件每次渲染都是新的，会把里面的行连同输入一起重新挂载。
+ */
+function PluginPart({
+  team,
+  title,
+  description,
+  action,
+  children,
+}: {
+  team: boolean;
+  title: string;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return team ? (
+    <SettingsPart action={action} description={description} title={title}>
+      {children}
+    </SettingsPart>
+  ) : (
+    <PageSection action={action} description={description} title={title}>
+      {children}
+    </PageSection>
+  );
+}
+
 export function PluginPage({
   pluginKey: key,
   startConnect = false,
+  part = "page",
 }: {
   pluginKey: string;
   /** Open the key form on arrival, for an app Browse apps just added that takes a key. */
   startConnect?: boolean;
+  /**
+   * `page`：整页（个人版的应用页，一个人做全部决定）。`team`：只画管理员的部分，作为应用页的「团队设置」
+   * 一节 `#team-app` 和它后面的连接、工具几节（Task 22，N24）——你自己的账号那一行不画，应用页上半页已经有了。
+   */
+  part?: "page" | "team";
 }) {
   const paths = useManagePaths();
+  const team = part === "team";
+  const audience = useSettingsAudience();
   /* 熊宝：目录里的标题、简介和工具说明按界面语言翻成中文（服务端存的仍是原文）。 */
   const zh = useZh();
   // One person: adding and connecting are one step, and nothing here is about other people.
@@ -288,7 +333,15 @@ export function PluginPage({
   // Routines is on for every Bot in every edition and has no off switch. See personal-defaults.ts.
   const alwaysOn = key === ALWAYS_ON_APP;
   const queryClient = useQueryClient();
-  const plugins = useQuery(pluginsPageQueryOptions());
+  /*
+   * 作为团队设置时，应用页上半页已经在读这两个查询（应用列表和你的连接）。挂上来时不再重试一次失败的读取：
+   * 重试会让查询回到「读取中」，上半页收起这一节，读失败后再挂上来又重试，来回不停。读不到时怎么说，由上半页
+   * 和下面 `connectionsUnreadable` 各自负责。
+   */
+  const plugins = useQuery({
+    ...pluginsPageQueryOptions(),
+    retryOnMount: !team,
+  });
   const provider = pluginsProvider(plugins.data);
   /*
    * OPENED BY ROW ID OR BY CATALOGUE KEY（熊宝 G01-E）。A curated connector added for the team is the
@@ -316,7 +369,11 @@ export function PluginPage({
    * answer anywhere on this page without it. Nobody else's connection is readable here — the endpoint
    * only ever returns the caller's, so this cannot become a list of who has connected what.
    */
-  const connections = useQuery(connectionsQueryOptions());
+  const connections = useQuery({
+    ...connectionsQueryOptions(),
+    // 同上面应用列表的读取：作为团队设置挂上来时不重试失败的读取。
+    retryOnMount: !team,
+  });
   const { data: agents } = useQuery(agentListQueryOptions());
   /* The ones this person has hidden, so a grant one of them holds is still on this page. */
   const { data: hiddenAgents } = useQuery(agentListQueryOptions(true));
@@ -470,8 +527,8 @@ export function PluginPage({
     onSuccess: (start) => {
       /*
        * `{ connected: true }`（X8）：厂商已经持有这个应用要的全部权限，路由在这次按下时就记下了连接，
-       * 没有页面要去。不报错、不跳转，重读插件查询，这一页从记下的那一行画出「已连接」。上游把它当成
-       * 这一半看不懂的回答报错；熊宝照实画已连接（服务端这一半本不回它，回了也是真的连上了）。
+       * 没有页面要去。不报错、不跳转，重读插件查询，这一页从记下的那一行画出「已连接」。这一半看不懂的回答
+       * 不报错；熊宝照实画已连接（服务端这一半本不回它，回了也是真的连上了）。
        */
       if (start !== null && "connected" in start) {
         void invalidatePlugins(queryClient);
@@ -525,7 +582,7 @@ export function PluginPage({
 
   const auth = connectionKindFor(server, entry?.auth);
   /* What the catalogue calls this vendor's credential, for one placed somewhere other than a header. */
-  const credentialLabel = entry?.credentialLabel ?? "访问令牌";
+  const credentialLabel = entry?.credentialLabel ?? "访问密钥";
   const title = zh(entry?.title ?? server?.title ?? key);
 
   /* Bound once because the brokered row below is told it twice — once inside the whole
@@ -747,8 +804,19 @@ export function PluginPage({
    * still in flight drew the brokered row with the whole of its state defaulted to "you have never
    * connected this". The personal screen had the identical gap; see its own note.
    */
+  /*
+   * 团队设置一节只给团队版管理员；读的还没回来、读不到、或部署根本没有这个应用时什么都不画，应用页上半页
+   * 已经说了是哪一种。
+   */
+  if (team) {
+    if (!shows(TEAM_ADMIN, audience)) return null;
+    if (plugins.isPending || connections.isPending || !plugins.data) {
+      return null;
+    }
+    if (!(entry || server)) return null;
+  }
   if (plugins.isPending || connections.isPending) {
-    return <PageShell title="插件">{null}</PageShell>;
+    return <PageShell title="应用">{null}</PageShell>;
   }
   /*
    * Gated on the plugin list having ARRIVED, the guard the per-Bot grant screen already keeps
@@ -757,15 +825,15 @@ export function PluginPage({
    * that name" apart from "the plugin list could not be read", and a request that never came back
    * is no evidence for the first. Nothing on this page survives the failure: the title, the tools
    * and the grants are all that one response.
+   *
+   * 整页只有个人版会画（应用页路由在团队版画 `AppConnectionPage`，管理员的部分用 `part="team"`，上面已经
+   * 返回了），所以下面两种情况只有个人版的说法。
    */
   if (!plugins.data) {
     return (
-      <PageShell
-        backButton={{ label: paths.pluginsLabel, linkProps: paths.plugins() }}
-        title={paths.pluginsLabel}
-      >
+      <PageShell backButton={paths.pluginsBack()} title={paths.pluginsLabel}>
         <p className="mt-12 text-destructive text-sm" role="alert">
-          {personal ? "读不到你的应用。请刷新页面。" : "读不到插件。"}
+          读不到你的应用。请刷新页面。
         </p>
       </PageShell>
     );
@@ -773,18 +841,11 @@ export function PluginPage({
   if (!(entry || server)) {
     return (
       <PageShell
-        backButton={{ label: paths.pluginsLabel, linkProps: paths.plugins() }}
-        description={
-          personal
-            ? "没有叫这个名字的应用。"
-            : "这个部署没有叫这个名字的插件，目录里也没有。"
-        }
-        title={personal ? "不是应用" : "不是插件"}
+        backButton={paths.pluginsBack()}
+        description="没有叫这个名字的应用。"
+        title="不是应用"
       >
-        <PageEmpty
-          icon={IconPuzzle}
-          title={personal ? "找不到这个应用" : "找不到这个插件"}
-        >
+        <PageEmpty icon={IconPuzzle} title="找不到这个应用">
           没有可配置的。
         </PageEmpty>
       </PageShell>
@@ -802,24 +863,41 @@ export function PluginPage({
     .filter((bot) => selectedBots.has(bot.id))
     .map((bot) => bot.name);
 
-  return (
-    <PageShell
-      backButton={{ label: paths.pluginsLabel, linkProps: paths.plugins() }}
-      description={zh(entry?.summary ?? server?.summary ?? "") || undefined}
-      title={title}
-    >
+  /*
+   * 整页时是自己的页面；作为团队设置时是应用页里的一节「团队设置」`#team-app`：管理员的全部行都在这一节里，
+   * 带管理员节固定的首句（只有管理员看得到、改动对所有成员生效），原来的几节是节里的小标题（N24）。页头、
+   * 返回按钮都是应用页的。
+   */
+  const frame = (children: React.ReactNode) =>
+    team ? (
+      <SettingsSection audience={TEAM_ADMIN} id="team-app" title="团队设置">
+        {children}
+      </SettingsSection>
+    ) : (
+      <PageShell
+        backButton={paths.pluginsBack()}
+        description={zh(entry?.summary ?? server?.summary ?? "") || undefined}
+        title={title}
+      >
+        {children}
+      </PageShell>
+    );
+  /*
+   * 第一块没有小标题：这是一个决定，标题只会重复那一行自己的名字。作为团队设置时它紧跟节的描述。
+   */
+  const firstSection = (rows: React.ReactNode) =>
+    team ? rows : <PageSection>{rows}</PageSection>;
+
+  return frame(
+    <>
       {error ? (
         <p className="break-words text-destructive text-sm" role="alert">
           {error}
         </p>
       ) : null}
 
-      {/*
-       * No section heading. This is one decision, and a heading over a single row that repeats the
-       * row's own title tells a reader nothing they cannot already see.
-       */}
-      <PageSection>
-        <PageRows className="mt-0">
+      {firstSection(
+        <PageRows className={team ? undefined : "mt-0"}>
           {/*
            * Binary and immediate, which is what the layout skill reserves a Switch for: it takes
            * effect when switched and there is no save. It replaces an "Add to deployment" button and
@@ -905,10 +983,10 @@ export function PluginPage({
                   <ItemDescription>
                     {server.accountMode === "shared"
                       ? server.sharedOnly
-                        ? "所有人共用一个团队账号。它用这个部署自己的应用凭据登录，所以不能改成个人账号。"
+                        ? "所有人共用一个团队账号。它用这个部署自己的应用密钥登录，所以不能改成个人账号。"
                         : "所有人共用一个团队账号。"
                       : server.sharedOnly
-                        ? "它用这个部署自己的应用凭据登录，所以只能作为团队账号连接。"
+                        ? "它用这个部署自己的应用密钥登录，所以只能作为团队账号连接。"
                         : "每个人连接自己的账号。"}
                   </ItemDescription>
                 </ItemContent>
@@ -984,15 +1062,15 @@ export function PluginPage({
               </Item>
             </>
           ) : null}
-        </PageRows>
-      </PageSection>
+        </PageRows>,
+      )}
 
       {/*
        * People asking for this app: to switch it on, give it to a Bot, or connect its shared
        * account. Only when somebody is; the section draws nothing otherwise. Requests name who
        * asked — connections still name nobody.
        */}
-      <AccessRequestsSection app={key} />
+      <AccessRequestsSection app={key} part={team} />
 
       <AccountModeDialog
         names={botNames}
@@ -1004,7 +1082,8 @@ export function PluginPage({
       />
 
       {server ? (
-        <PageSection
+        <PluginPart
+          team={team}
           description={
             /* The personal edition has one person, so each sentence speaks to them and names nobody else. */
             auth === "user-oauth"
@@ -1012,17 +1091,21 @@ export function PluginPage({
                 ? `通过${shortName()}连接你的 ${title} 账号。${shortName()}登记一个 OAuth 客户端，你的员工只看得到你能看到的东西。`
                 : "这个服务商按提问者的身份回应。部署登记一个 OAuth 客户端，每个人连接自己的账号，所以员工只能看到那个人能看到的东西。"
               : auth === "builtin"
-                ? `内置在${paths.deploymentName}里。没有要连的服务商，也没有要保管的凭据——${personal ? "调用以你的身份运行。" : "调用以提问者的身份运行。"}`
+                ? `内置在${paths.deploymentName}里。没有要连的服务商，也没有要保管的密钥——${personal ? "调用以你的身份运行。" : "调用以提问者的身份运行。"}`
                 : auth === "brokered"
                   ? /* The row below says how, at length. This says whose account it is, which is the part that decides what an admin has to do here — which is nothing. */
                     brokeredConnectionDescription(provider, brokeredApp)
                   : auth === "person-entra"
-                    ? "这个服务器按提问者的身份回应。每次调用都带着 Microsoft Entra 为这个人签发的令牌，所以员工只能看到这个人能看到的东西。"
+                    ? "这个服务器按提问者的身份回应。每次调用都用这个人自己的 Microsoft 登录，所以员工只能看到这个人能看到的东西。"
                     : personal
-                      ? `${shortName()}向 ${title} 出示的凭据。你的员工都用它。`
-                      : `${paths.deploymentName}向服务商出示的凭据。一份凭据，所有人共用。`
+                      ? `${shortName()}向 ${title} 出示的密钥。你的员工都用它。`
+                      : `${paths.deploymentName}向服务商出示的密钥。一份密钥，所有人共用。`
           }
-          title="连接"
+          /*
+           * 作为团队设置时不叫「连接」：那是连接列表页的名字，也是应用页返回按钮上的字。这一块说的是部署
+           * 怎么接到这个服务商（凭据、OAuth 客户端、实例地址），叫「接入方式」。
+           */
+          title={team ? "接入方式" : "连接"}
         >
           {/*
            * Rows that DO something, and nothing else — with two admitted exceptions. The layout
@@ -1106,7 +1189,7 @@ export function PluginPage({
                   <ItemTitle>如何连接</ItemTitle>
                   <ItemDescription>
                     以提问者本人的身份，通过他的 Microsoft
-                    登录访问。不需要粘贴令牌。
+                    登录访问。不需要粘贴密钥。
                   </ItemDescription>
                   <code className="mt-1 block break-all font-mono text-muted-foreground text-xs">
                     {server?.entraScope}
@@ -1131,8 +1214,8 @@ export function PluginPage({
                   <ItemTitle>{credentialLabel}</ItemTitle>
                   <ItemDescription>
                     {entry?.credentialHint
-                      ? `${entry.credentialHint}管理员录入一次，所有人共用；部署按服务商要求放进请求，不会显示或记录。`
-                      : "每次调用这个服务商时作为 Bearer 令牌发送。"}
+                      ? `${entry.credentialHint}管理员录入一次，所有人共用；${shortName()}按服务商要求放进请求，不会显示或记录。`
+                      : "每次调用这个服务商时都会带上它。"}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
@@ -1217,7 +1300,12 @@ export function PluginPage({
              * well as begun, and says so; an OAuth one is withdrawn at the vendor and this page
              * offers no button pretending otherwise.
              */}
-            {auth === "brokered" ? (
+            {/*
+             * 作为团队设置时，你自己的账号那一行不画（应用页上半页已经有了，两个「连接」只会让人分不清）；
+             * 团队账号那一行和只能作为团队账号的说明照画，那是管理员的事。
+             */}
+            {auth === "brokered" &&
+            !(team && !shared && !server?.sharedOnly) ? (
               <>
                 <Separator />
                 {connectionsUnreadable ? (
@@ -1284,7 +1372,8 @@ export function PluginPage({
               </>
             ) : null}
 
-            {auth === "user-oauth" &&
+            {!team &&
+            auth === "user-oauth" &&
             (server?.hasCredential || server?.dynamicClient) ? (
               <>
                 <Separator />
@@ -1424,11 +1513,12 @@ export function PluginPage({
               )}
             </div>
           ) : null}
-        </PageSection>
+        </PluginPart>
       ) : null}
 
       {server ? (
-        <PageSection
+        <PluginPart
+          team={team}
           /*
            * Beside the heading rather than on the page's own baseline. Refreshing is about this list
            * and nothing else on the screen — it asks the vendor what it offers now — so it belongs
@@ -1604,7 +1694,7 @@ export function PluginPage({
               </PageRows>
             </>
           ) : null}
-        </PageSection>
+        </PluginPart>
       ) : null}
 
       {/*
@@ -1616,7 +1706,8 @@ export function PluginPage({
        * would make the count above it wrong.
        */}
       {!personal && server && server.withdrawn.length > 0 ? (
-        <PageSection
+        <PluginPart
+          team={team}
           description="服务商已不再列出这些，所以没有员工会知道它们，模型也调用不了。授权仍有记录，服务商重新列出后这些工具会再次提供。如果不想这样，请到员工自己的页面撤销。"
           title="已授权但未提供"
         >
@@ -1643,7 +1734,7 @@ export function PluginPage({
               </React.Fragment>
             ))}
           </PageRows>
-        </PageSection>
+        </PluginPart>
       ) : null}
 
       <Dialog
@@ -1994,6 +2085,6 @@ export function PluginPage({
           </DialogContent>
         </Dialog>
       ) : null}
-    </PageShell>
+    </>,
   );
 }

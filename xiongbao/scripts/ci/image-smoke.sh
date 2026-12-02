@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Only disposable B containers and a new B volume. No env file or real provider key.
 set -euo pipefail
-image=${1:-openbot:trackb}
-name="openbot-trackb-${GITHUB_RUN_ID:-local}-$$"
+image=${1:-xiongbao:trackb}
+name="xiongbao-trackb-${GITHUB_RUN_ID:-local}-$$"
 bad="$name-owner"
 auth="$name-auth"
 volume="$name-data"
@@ -46,9 +46,9 @@ docker volume create "$volume" >/dev/null
 key=$(bun -e 'console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64"))')
 docker run -d --name "$name" -p 127.0.0.1:3772:3001 \
   -v "$volume:/var/lib/postgresql" \
-  -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e COPILOTKIT_TELEMETRY_DISABLED=true \
+  -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e DO_NOT_TRACK=1 \
   -e TENANT_PACKAGE_DIR=../examples/xiongbao \
-  -e OPENBOT_SINGLE_USER=true -e OPENBOT_PUBLIC_URL=http://localhost:3772 \
+  -e XIONGBAO_SINGLE_USER=true -e XIONGBAO_PUBLIC_URL=http://localhost:3772 \
   -e KEY_ENCRYPTION_KEY="$key" "$image" >/dev/null
 deadline=$((SECONDS+60))
 healthy=false
@@ -67,9 +67,12 @@ check test "$(grep -ac 'rls-not-enforced\|rls-role-check-unavailable' "$evidence
 if [ "$healthy" = true ]; then
   check bun scripts/ci/assert-image.mjs http://127.0.0.1:3772 "$evidence_native"
   check docker exec "$name" sh -c 'test "$(stat -c %a /var/lib/postgresql/pgpassword)" = 600 && test "$(stat -c %a /var/lib/postgresql/pgpassword-app)" = 600'
-  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, rolsuper, rolbypassrls from pg_roles where rolname=current_user"')" = 'openbot_app|f|f'
-  check docker exec "$name" sh -c 'PGPASSWORD=openbot /usr/lib/postgresql/16/bin/psql -h 127.0.0.1 -U openbot_app -d openbot -c "select 1" >/dev/null 2>&1; test "$?" -ne 0'
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, rolsuper, rolbypassrls from pg_roles where rolname=current_user"')" = 'xiongbao_app|f|f'
+  check docker exec "$name" sh -c 'PGPASSWORD=xiongbao /usr/lib/postgresql/16/bin/psql -h 127.0.0.1 -U xiongbao_app -d xiongbao -c "select 1" >/dev/null 2>&1; test "$?" -ne 0'
   check docker exec -u apiuser "$name" sh -c 'test ! -r /run/s6/container_environment/MIGRATION_DATABASE_URL'
+  # A new volume is created and migrated under xiongbao (superuser and database alike): the owner URL
+  # names them, and so does the cluster.
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, current_database(), (select rolname from pg_roles where oid = 10)"')" = 'xiongbao|xiongbao|xiongbao'
   # /app is root's and read-only to everyone else (see the Dockerfile): neither the API's user nor a
   # Bot's can rewrite the code the API runs or the app it serves.
   check docker exec "$name" sh -c 'test -z "$(find /app ! -user root -print -quit)" && test -z "$(find /app -perm /022 ! -type l -print -quit)"'
@@ -82,6 +85,7 @@ if [ "$healthy" = true ]; then
     sha256sum /var/lib/postgresql/pgpassword > /var/lib/postgresql/.trackb-owner-hash
     url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL)
     /usr/lib/postgresql/16/bin/psql "$url" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.track_b_delivery_probe (marker text NOT NULL); INSERT INTO public.track_b_delivery_probe VALUES ('"'"'preserved'"'"');" >/dev/null
+    /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select count(*) from drizzle.__drizzle_migrations" > /var/lib/postgresql/.trackb-journal
   '
   # URL stays in a private temporary file, never on stdout or the job summary.
   docker exec "$name" sh -c 'printf "DATABASE_URL=%s\n" "$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL)"' > "$secret_env"
@@ -90,29 +94,43 @@ if [ "$healthy" = true ]; then
   docker rm "$name" >/dev/null
   docker run -d --name "$name" -p 127.0.0.1:3772:3001 \
     -v "$volume:/var/lib/postgresql" \
-    -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e COPILOTKIT_TELEMETRY_DISABLED=true \
-    -e OPENBOT_SINGLE_USER=true -e OPENBOT_PUBLIC_URL=http://localhost:3772 \
+    -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e DO_NOT_TRACK=1 \
+    -e XIONGBAO_SINGLE_USER=true -e XIONGBAO_PUBLIC_URL=http://localhost:3772 \
     -e KEY_ENCRYPTION_KEY="$key" "$image" >/dev/null
   check wait_health "$name"
   check docker exec "$name" sh -c 'sha256sum -c /var/lib/postgresql/.trackb-hashes >/dev/null'
   check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "SELECT marker FROM public.track_b_delivery_probe"')" = preserved
+  # A new volume is created under xiongbao (superuser and database) and keeps the names on the second boot.
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, current_database()"')" = 'xiongbao|xiongbao'
+  # The baseline creates both application roles.
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select count(*) from pg_roles where rolname in ('"'"'xiongbao_app'"'"', '"'"'xiongbao_role_writer'"'"')"')" = 2
   docker logs "$name" > "$evidence/recreated.log" 2>&1
   check test "$(grep -ac 'rls-not-enforced\|rls-role-check-unavailable' "$evidence/recreated.log" || true)" = 0
+  # Credentials are sealed under kid k2 from the first boot, so none is under the kid before v0.2.16 (which
+  # the migrator would refuse on the next start).
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select count(*) from credentials where encrypted_value::jsonb ->> '"'"'kid'"'"' = '"'"'k1'"'"'"')" = 0
+  # A new volume runs the folder once: its ledger holds one row per journal entry (the baseline's under
+  # its own stamp, then each migration after it) and the second boot found nothing left to apply.
+  baseline_when=$(bun -e 'console.log(JSON.parse(require("fs").readFileSync("server/drizzle/meta/_journal.json", "utf8")).entries[0].when)')
+  journal_entries=$(bun -e 'console.log(JSON.parse(require("fs").readFileSync("server/drizzle/meta/_journal.json", "utf8")).entries.length)')
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select count(*) from drizzle.__drizzle_migrations where created_at = '"$baseline_when"'"')" = 1
+  check test "$(docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select count(*) from drizzle.__drizzle_migrations"')" = "$journal_entries"
+  check docker exec "$name" sh -c 'url=$(cat /run/s6/container_environment/MIGRATION_DATABASE_URL); test "$(/usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select count(*) from drizzle.__drizzle_migrations")" = "$(cat /var/lib/postgresql/.trackb-journal)"'
   # Model the upgrade from an older embedded volume which has only an owner secret.
   docker exec "$name" rm /var/lib/postgresql/pgpassword-app
   docker stop "$name" >/dev/null
   auth_secret=$(bun -e 'console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex"))')
   docker run -d --name "$auth" -p 127.0.0.1:3772:3001 \
     -v "$volume:/var/lib/postgresql" \
-    -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e COPILOTKIT_TELEMETRY_DISABLED=true \
-    -e OPENBOT_SINGLE_USER=false -e OPENBOT_PUBLIC_URL=http://127.0.0.1:3772 \
+    -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e DO_NOT_TRACK=1 \
+    -e XIONGBAO_SINGLE_USER=false -e XIONGBAO_PUBLIC_URL=http://127.0.0.1:3772 \
     -e BETTER_AUTH_URL=http://127.0.0.1:3772 -e BETTER_AUTH_SECRET="$auth_secret" \
     -e INITIAL_ADMIN_EMAILS=delivery-admin@example.test \
     -e KEY_ENCRYPTION_KEY="$key" "$image" >/dev/null
   if wait_health "$auth"; then
     check docker exec "$auth" sh -c 'sha256sum -c /var/lib/postgresql/.trackb-owner-hash >/dev/null && test "$(stat -c %a /var/lib/postgresql/pgpassword-app)" = 600'
-    check test "$(docker exec "$auth" sh -c 'url=$(cat /run/s6/container_environment/DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, rolsuper, rolbypassrls from pg_roles where rolname=current_user"')" = 'openbot_app|f|f'
-    check docker exec "$auth" sh -c 'PGPASSWORD=openbot /usr/lib/postgresql/16/bin/psql -h 127.0.0.1 -U openbot_app -d openbot -c "select 1" >/dev/null 2>&1; test "$?" -ne 0'
+    check test "$(docker exec "$auth" sh -c 'url=$(cat /run/s6/container_environment/DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, rolsuper, rolbypassrls from pg_roles where rolname=current_user"')" = 'xiongbao_app|f|f'
+    check docker exec "$auth" sh -c 'PGPASSWORD=xiongbao /usr/lib/postgresql/16/bin/psql -h 127.0.0.1 -U xiongbao_app -d xiongbao -c "select 1" >/dev/null 2>&1; test "$?" -ne 0'
     check bun scripts/ci/assert-tenants.mjs http://127.0.0.1:3772
   else
     echo 'FAIL upgraded/auth container healthy within 60 seconds'
@@ -123,16 +141,16 @@ if [ "$healthy" = true ]; then
   docker stop "$auth" >/dev/null
   docker run -d --name "$bad" --env-file "$secret_env_native" \
     -v "$volume:/var/lib/postgresql" \
-    -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e COPILOTKIT_TELEMETRY_DISABLED=true \
+    -e EMBEDDED_POSTGRES=on -e EMBEDDED_COMPUTER=off -e DO_NOT_TRACK=1 \
     -e TENANT_PACKAGE_DIR=../examples/xiongbao \
-    -e OPENBOT_SINGLE_USER=true -e OPENBOT_PUBLIC_URL=http://localhost:3772 \
+    -e XIONGBAO_SINGLE_USER=true -e XIONGBAO_PUBLIC_URL=http://localhost:3772 \
     -e KEY_ENCRYPTION_KEY="$key" "$image" >/dev/null
   deadline=$((SECONDS+60))
   while [ "$(docker inspect -f '{{.State.Running}}' "$bad")" = true ] && [ "$SECONDS" -lt "$deadline" ]; do sleep 1; done
   check test "$(docker inspect -f '{{.State.Running}}' "$bad")" = false
   check test "$(docker inspect -f '{{.State.ExitCode}}' "$bad")" -ne 0
   docker logs "$bad" > "$evidence/owner.log" 2>&1
-  # The readiness gate's own structured refusal (OPENBOT_RLS_ENFORCE=refuse in the image).
+  # The readiness gate's own structured refusal (XIONGBAO_RLS_ENFORCE=refuse in the image).
   check grep -aq '"type":"rls-not-enforced"' "$evidence/owner.log"
 else
   failures=$((failures+1))

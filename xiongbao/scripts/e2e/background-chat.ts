@@ -38,7 +38,7 @@
  * seconds is shortened to keep the job short; the code path is the same).
  *
  * Environment (all required unless a default is given):
- *   E2E_DATABASE_URL              the API's role (openbot_app, NOSUPERUSER NOBYPASSRLS)
+ *   E2E_DATABASE_URL              the API's role (xiongbao_app, NOSUPERUSER NOBYPASSRLS)
  *   E2E_ROLE_WRITER_DATABASE_URL  the restricted role writer (migration 0109)
  *   E2E_OWNER_DATABASE_URL        the migration owner; used ONLY for the fresh-database check and to
  *                                 read the turn's rows back
@@ -315,7 +315,7 @@ const serverEnv: Record<string, string> = {
   KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
   BETTER_AUTH_URL: ORIGIN,
-  OPENBOT_PUBLIC_URL: ORIGIN,
+  XIONGBAO_PUBLIC_URL: ORIGIN,
   INITIAL_ADMIN_EMAILS: ADMIN_EMAIL,
   INTELLIGENCE_MODE: "local",
   TENANT_PACKAGE_DIR: "../examples/xiongbao",
@@ -333,7 +333,6 @@ const serverEnv: Record<string, string> = {
   AGENT_COMPUTER_URL: COMPUTER_URL,
   COMPUTER_TOKEN,
   AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS: "true",
-  COPILOTKIT_TELEMETRY_DISABLED: "true",
   DO_NOT_TRACK: "1",
 };
 

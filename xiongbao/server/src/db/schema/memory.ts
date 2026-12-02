@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -86,14 +87,21 @@ export const personalMemories = pgTable(
     sourceLink: text("source_link"),
     observedAt: timestamp("observed_at", { withTimezone: true }),
     /**
-     * The memory's id in CopilotKit Intelligence, when this deployment is entitled to Intelligence
-     * memory and the memory has been mirrored there. Intelligence holds the content and does the
-     * recall; this row keeps what Intelligence has no field for (provenance, review, who formed it,
-     * which source and Bot may see it). Null while it is local only.
+     * The memory's id in the hosted back end, from when a deployment could mirror memories there. This
+     * build no longer mirrors or reads it; the column stays until a later release drops it.
      */
     intelligenceMemoryId: text("intelligence_memory_id"),
     /** sha256 of the content last written to Intelligence, so an edit is mirrored exactly once. */
     intelligenceDigest: text("intelligence_digest"),
+    /** 这条是本人纠正员工时抽出来的（迁移 0001_memory_corrections，合进 main 时编号 0242）。 */
+    fromCorrection: boolean("from_correction").notNull().default(false),
+    /** 本人就这件事纠正过几次；不是纠正的为 0。 */
+    correctionCount: integer("correction_count").notNull().default(0),
+    /**
+     * 本人确认后要取代的那条记忆（同一本人的）。没有外键：旧条退役走删除路径（留墓碑），删除时由代码把
+     * 别的行里指向它的引用清空。
+     */
+    replacesId: text("replaces_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

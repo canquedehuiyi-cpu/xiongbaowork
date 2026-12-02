@@ -102,7 +102,7 @@ const TESTS_FURTHER = [
 
 export const REGISTER: MutationEntry[] = [
   /*
-   * 上游这三条守在 server/src/plugins/composio-client/ 上，本仓库没有那个目录：Composio 的账号都在同一个
+   * 这三条原来守在 server/src/plugins/composio-client/ 上，本仓库没有那个目录：Composio 的账号都在同一个
    * id 下（composio-adapter.ts 收的就是厂商 id），「本地 id 还是厂商 id」这个区别在本仓库落在 store.ts
    * 撤第二个账号、查第二个账号的两处调用上。所以前两条改指这两处，第三条改指 composio-adapter.ts。
    */

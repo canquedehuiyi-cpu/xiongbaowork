@@ -13,7 +13,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, render, waitFor, within } from "@testing-library/react";
 import type { UserPreferences } from "@xiongbao/shared/user-preferences";
 import { authKeys } from "@/lib/auth/queries";
 import { userPreferencesQueryOptions } from "@/lib/settings/message-list";
@@ -63,7 +63,6 @@ function preferences(skin: UserPreferences["skin"]): UserPreferences {
   return {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: true,
-    narration: null,
     skin,
     proactive: "on",
   };
@@ -82,7 +81,7 @@ beforeEach(() => {
     ["GET /api/channels", { channels: [], nextCursor: null }],
     ["GET /api/bots/attention", { bots: [], lastPingId: null }],
     // The authed layout's assistant asks what its runtime offers; an empty answer is enough.
-    ["GET /api/copilotkit/info", { version: "test", agents: {} }],
+    ["GET /api/runtime/info", { version: "test", agents: {} }],
   ]);
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -162,15 +161,16 @@ test(
     const settingsNav = within(main).getByRole("navigation", {
       name: "设置导航",
     });
+    // 套餐与用量不再是侧栏的一项，由「账户与外观」认领（spec §5.1 第 4 条），亮的是它。
     expect(
       within(settingsNav)
         .getAllByRole("link")
-        .find((link) => link.getAttribute("href") === "/settings/plans")
+        .find((link) => link.getAttribute("href") === "/settings")
         ?.getAttribute("data-status"),
     ).toBe("active");
     // 套餐页自己的标题。
     expect(
-      await within(main).findByRole("heading", { name: "套餐" }, LOAD),
+      await within(main).findByRole("heading", { name: "套餐与用量" }, LOAD),
     ).toBeTruthy();
     // 原来的侧栏外壳不在。
     expect(view.queryByRole("navigation", { name: "主导航" })).toBeNull();
@@ -179,16 +179,26 @@ test(
 );
 
 test(
-  "管理员打开 /admin/audit 仍在工作台外壳里，亮「工作台」",
+  "管理员打开 /admin/people 落到 设置 › 团队管理 › 成员（U54），仍在工作台外壳里，亮「我」和团队管理",
   async () => {
-    const { view, router } = renderApp("/admin/audit", admin, "xiongbao");
+    const { view, router } = renderApp("/admin/people", admin, "xiongbao");
     await view.findByRole("navigation", { name: "入口" }, LOAD);
-    expect(router.state.location.pathname).toBe("/admin/audit");
-    expect(pressedRails(view)).toEqual(["工作台"]);
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toBe("/settings/team/people"),
+      LOAD,
+    );
+    expect(pressedRails(view)).toEqual(["我"]);
     const main = view.getByRole("main");
+    const settingsNav = within(main).getByRole("navigation", {
+      name: "设置导航",
+    });
     expect(
-      within(main).getByRole("navigation", { name: "管理导航" }),
-    ).toBeTruthy();
+      within(settingsNav)
+        .getAllByRole("link")
+        .find((link) => link.getAttribute("href") === "/settings/team")
+        ?.getAttribute("data-status"),
+    ).toBe("active");
   },
   TEST_MS,
 );

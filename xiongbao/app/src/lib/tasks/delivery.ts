@@ -1,4 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
+import {
+  isBareRunStop,
+  runStopReasonOf,
+  runStopText,
+} from "@xiongbao/shared/run-stop";
 import { OVERDUE_AFTER_DUE_MS } from "../../../../shared/delivery-timing";
 import { client } from "../client";
 
@@ -50,7 +55,7 @@ export type DeliveryLaneKey =
 export const DELIVERY_LANES: { key: DeliveryLaneKey; label: string }[] = [
   { key: "pending_accept", label: "派出 · 待接下" },
   { key: "accepted", label: "已接下 · 在做" },
-  { key: "delivered", label: "已交成果 · 等你验收" },
+  { key: "delivered", label: "已提交 · 待验收" },
   { key: "reviewed", label: "已验收" },
 ];
 
@@ -411,6 +416,57 @@ export function evidenceOf(ref: unknown): EvidenceRow[] {
   return rows;
 }
 
+/**
+ * 服务器交付时复跑员工声明的核对命令，每条的结果（`deliverableRef.reruns`，借鉴改进 PR 5）：
+ * 「复核通过：<命令>」「复核不一致：<命令>」「未复核：<命令>（<原因>）」。不一致那条的原因另放在 `why`。
+ */
+export type RerunRow = {
+  result: "passed" | "mismatch" | "unverified";
+  text: string;
+  why?: string;
+};
+
+const RERUN_RESULTS = new Set(["passed", "mismatch", "unverified"]);
+
+/** 交付记录里的复核结果，一条一行；读不懂的项不念。 */
+export function rerunsOf(ref: unknown): RerunRow[] {
+  if (!ref || typeof ref !== "object") return [];
+  const reruns = (ref as Record<string, unknown>).reruns;
+  if (!Array.isArray(reruns)) return [];
+  return reruns.flatMap((item): RerunRow[] => {
+    if (!item || typeof item !== "object") return [];
+    const { command, result, why } = item as Record<string, unknown>;
+    if (typeof command !== "string" || !command.trim()) return [];
+    if (typeof result !== "string" || !RERUN_RESULTS.has(result)) return [];
+    const reason = typeof why === "string" && why.trim() ? why.trim() : "";
+    if (result === "passed") return [{ result, text: `复核通过：${command}` }];
+    if (result === "mismatch")
+      return [
+        {
+          result,
+          text: `复核不一致：${command}`,
+          ...(reason ? { why: reason } : {}),
+        },
+      ];
+    return [
+      {
+        result: "unverified",
+        text: `未复核：${command}${reason ? `（${reason}）` : ""}`,
+      },
+    ];
+  });
+}
+
+/** 带「复核不一致」的卡，交付详情顶部的那一行。 */
+export const RERUN_WARNING = "复跑结果和员工说的不一致，验收时请留意";
+
+/** 交付记录里有复核不一致的命令时给 {@link RERUN_WARNING}，否则 null。 */
+export function rerunWarningOf(ref: unknown): string | null {
+  return rerunsOf(ref).some((row) => row.result === "mismatch")
+    ? RERUN_WARNING
+    : null;
+}
+
 /** 等你验收的卡上那一行：「交付物：回访名单 · 抽查 5 条电话都能打通」。 */
 export function deliverableLine(ref: unknown): string | null {
   const rows = evidenceOf(ref);
@@ -457,6 +513,8 @@ export type EventLine = {
   rest?: string;
   /** 说不成人话的出错原文：不放在句子里，折叠在「技术细节」下。 */
   technical?: string;
+  /** 失败交接的全文（服务器已脱敏）：折叠在「失败交接」下，点开看。 */
+  handoff?: string;
 };
 
 /**
@@ -563,6 +621,14 @@ export function eventLine(
         return { text: "这一轮被后来的一轮接替了" };
       {
         const raw = text("error");
+        // 被停下（提前结束、步数到顶、超时）不是出错：照常的颜色，说停下和原因。原文不只是停下那一句时
+        // （包了前缀、夹在别的话里），照旧折叠在「技术细节」里，认错了也看得到原文。
+        const stop = raw ? runStopReasonOf(raw) : null;
+        if (raw && stop)
+          return {
+            text: `这一轮被停下了：${runStopText(stop)}`,
+            ...(isBareRunStop(raw) ? {} : { technical: raw }),
+          };
         const plain = plainErrorText(raw);
         return {
           text: "",
@@ -571,6 +637,15 @@ export function eventLine(
           ...(raw && !plain ? { technical: raw } : {}),
         };
       }
+    case "failure_handoff": {
+      // 这一轮没做完，服务器替下一轮记下停在哪、做到哪、留下了什么；下一轮开头会带上它。
+      const stoppedAt = text("stoppedAt");
+      const handoff = text("text");
+      return {
+        text: `给下一轮留了交接${stoppedAt ? `（${stoppedAt}）` : ""}`,
+        ...(handoff ? { handoff } : {}),
+      };
+    }
     case "nudged":
       return {
         text: byUser ? `你催了${agent}一次` : `叫醒${agent}，问进度`,
@@ -715,7 +790,7 @@ export function briefingPieces(
   if (briefing.awaitingReview.length > 0)
     parts.push([
       { text: String(briefing.awaitingReview.length), strong: true },
-      { text: " 件等你验收" },
+      { text: " 件待验收" },
     ]);
   if (briefing.overdue.length === 1) {
     const [only] = briefing.overdue;
@@ -907,13 +982,13 @@ export type DeliveryVerb =
 
 /** 一个动作被服务器拒（409）时，没有中文原话可用的说法。 */
 const REFUSED: Record<DeliveryVerb, string> = {
-  review: "这件活已经不在等你验收了，刷新看看。",
+  review: "这件活已经不是待验收了，刷新看看。",
   cancel: "这件活已经结束了，不用再取消。",
   nudge: "这件活现在不用催（员工不在做它，或在等你处理）。",
-  return: "这件活已经不在等你验收了，不能退回。",
-  extend: "这件活现在不能改预计时间（已交成果或已结束）。",
+  return: "这件活现在不是待验收，不能退回。",
+  extend: "这件活现在不能改预计时间（已提交或已结束）。",
   deny: "这条延期申请已经答复过了。",
-  criteria: "这件活现在不能改验收标准（已交成果或已结束）。",
+  criteria: "这件活现在不能改验收标准（已提交或已结束）。",
   reassign: "这件活现在不能换人。",
   track: "这件活现在不能当作一件活来跟：已经在跟、已经结束，或这位员工不接活。",
 };

@@ -10,12 +10,13 @@ import {
 import { Observable, type Subscription } from "rxjs";
 import { withApprovalContext } from "./continuation";
 import {
+  HEADLESS_WAITING_EVENT,
   HeadlessToolSuspension,
-  OPENBOT_WAITING_METADATA,
+  XIONGBAO_WAITING_METADATA,
 } from "./headless-tools";
 import type { AuditInitiator } from "./initiator";
 
-export { OPENBOT_WAITING_METADATA };
+export { XIONGBAO_WAITING_METADATA };
 
 type NativeRun = {
   input: RunAgentInput;
@@ -53,7 +54,7 @@ export type NativeRunScope = {
   run?: NativeRun;
   /**
    * Every async context the run started in, re-entered with it (`AsyncLocalStorage.snapshot()`).
-   * The same stream that loses the run loses the host's own context too: OpenBot's tenant frame
+   * The same stream that loses the run loses the host's own context too: XiongBao's tenant frame
    * (server/src/tenant/context.ts) was gone by the time a tool ran, and every call was refused with
    * "no tenant frame". Carried the same way as the run, for the same reason.
    */
@@ -184,7 +185,7 @@ class NativeApprovalMiddleware extends Middleware {
           if (subscriber.closed) return;
           subscriber.next({
             type: EventType.CUSTOM,
-            name: "openbot.headless.waiting",
+            name: HEADLESS_WAITING_EVENT,
             value: { ...error.waiting, message: error.message },
           });
           subscriber.next({
@@ -207,7 +208,7 @@ class NativeApprovalMiddleware extends Middleware {
                   // Also on the interrupt: a run relayed through Intelligence arrives without the
                   // CUSTOM event above, and the interrupt is what a headless turn still sees.
                   metadata: {
-                    [OPENBOT_WAITING_METADATA]: {
+                    [XIONGBAO_WAITING_METADATA]: {
                       ...error.waiting,
                       message: error.message,
                     },

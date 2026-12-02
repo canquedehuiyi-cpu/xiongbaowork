@@ -92,3 +92,58 @@ test("migrate.sh waits for the embedded database before it migrates", () => {
   // s6 runs it by path, so it has to be executable in the image the same way migrate.sh is.
   expect(statSync(WAIT).mode & 0o111).toBe(0o111);
 });
+
+test("migrate.sh checks the volume may be migrated once the database is ready, before the migrator", () => {
+  // The check itself (v0.2.16's unfinished migration, a volume under other names) is tested by
+  // docker/tests/upgrade-gate.test.sh; the migrator's half by server/tests/upgrade-gate.test.ts.
+  const migrate = readFileSync(join(SCRIPTS, "migrate.sh"), "utf8");
+  const ready = migrate.indexOf("echo 'migrate: embedded PostgreSQL is ready'");
+  const gate = migrate.indexOf(
+    '"$(dirname "$0")/upgrade-gate.sh" -h 127.0.0.1 -U "$DB_USER" -d "$DB_NAME"',
+  );
+  const migrates = migrate.indexOf("/usr/local/bin/bun scripts/migrate.ts");
+  expect(ready).toBeGreaterThan(-1);
+  expect(gate).toBeGreaterThan(ready);
+  expect(migrates).toBeGreaterThan(gate);
+  // Nothing between the check and the migrator may reach the database on its own.
+  expect(migrate.slice(gate, migrates)).not.toContain("psql");
+  // The v0.2.16 upgrade's own rails are gone with the upgrade code.
+  expect(migrate).not.toContain("PREFLIGHT");
+  expect(statSync(join(SCRIPTS, "upgrade-gate.sh")).mode & 0o111).toBe(0o111);
+});
+
+test("migrate.sh logs in as xiongbao first, and writes the connection strings the API reads last", () => {
+  const migrate = readFileSync(join(SCRIPTS, "migrate.sh"), "utf8");
+  // Every volume's superuser and database are xiongbao: new ones are created under it (postgres-init.sh),
+  // and v0.2.16's migration brought the older ones to it. Nothing changes them any more.
+  expect(migrate).toContain("DB_USER=xiongbao\n");
+  expect(migrate).toContain("DB_NAME=xiongbao\n");
+  // The readiness wait is a login as that superuser, for up to 30 seconds, before the check; a login that
+  // never succeeds says the volume may predate v0.2.16 and stops.
+  const login = migrate.indexOf(
+    '-U "$DB_USER" -d "$DB_NAME" \\\n  -c \'SELECT 1\'',
+  );
+  const gate = migrate.indexOf('"$(dirname "$0")/upgrade-gate.sh" ');
+  expect(login).toBeGreaterThan(-1);
+  expect(gate).toBeGreaterThan(login);
+  expect(migrate).toContain('[ "$waited" -ge 30 ]');
+  expect(migrate).toContain("先换回 v0.2.16 镜像启动一次");
+  // The strings, last, under those names.
+  expect(migrate.trim().split("\n").at(-1)).toBe(
+    '"$(dirname "$0")/database-urls.sh" "$DB_USER" "$DB_NAME"',
+  );
+  expect(migrate.lastIndexOf("psql")).toBeLessThan(
+    migrate.indexOf('"$(dirname "$0")/database-urls.sh" '),
+  );
+  // migrate.sh no longer reads an owner URL postgres-init wrote.
+  expect(migrate).not.toContain("MIGRATION_DATABASE_URL");
+  const init = readFileSync(join(SCRIPTS, "postgres-init.sh"), "utf8");
+  expect(init).not.toContain("/run/s6/container_environment");
+  // A new volume is created under xiongbao, with no extension the baseline does not have.
+  expect(init).toContain(
+    '"$BIN/initdb" -D "$DATA" -A scram-sha-256 -U xiongbao ',
+  );
+  expect(init).toContain('"$BIN/createdb" -h 127.0.0.1 -U xiongbao xiongbao');
+  expect(init).not.toContain("CREATE EXTENSION");
+  expect(statSync(join(SCRIPTS, "database-urls.sh")).mode & 0o111).toBe(0o111);
+});

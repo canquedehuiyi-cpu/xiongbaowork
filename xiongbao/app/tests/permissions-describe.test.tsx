@@ -20,7 +20,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { previewHeadline } from "@/components/admin/controls/describe-capabilities";
 import { decisionText, subjectText } from "@/components/audit/audit-cells";
-import { Route as DescribeRoute } from "@/routes/_authed/admin/permissions_.describe";
+import { Route as DescribeRoute } from "@/routes/_authed/settings/team/permissions.describe";
 import {
   CAPABILITIES,
   CAPABILITY_LABELS,
@@ -38,7 +38,7 @@ import type { AuditEvent, AuditReader } from "../../server/src/audit";
 import recorded from "../../server/tests/fixtures/who-can-recorded.json";
 
 /**
- * Who can do what, described in English, on Admin → Permissions → Describe it in words: the model's
+ * Who can do what, described in English, on 团队管理 › 权限 › 用一句话描述: the model's
  * switch changes land as rows beside their independent reading and whether they check; who they
  * change is shown person by person with what each would lose and their recent use of it; and only
  * Save writes them, with the sentence.
@@ -178,22 +178,24 @@ afterEach(() => {
 
 function open() {
   const root = createRootRoute({ component: Outlet });
-  const permissions = createRoute({
-    path: "/admin/permissions",
+  const team = createRoute({
+    path: "/settings/team",
     getParentRoute: () => root,
     component: () => null,
   });
+  // 守卫（只有团队版管理员）由团队管理的测试管；这里挂在自己的根上，只看这一页。
   const describe = (
     DescribeRoute as unknown as { update: (options: unknown) => never }
   ).update({
-    id: "/admin/permissions_/describe",
-    path: "/admin/permissions/describe",
+    id: "/settings/team/permissions/describe",
+    path: "/settings/team/permissions/describe",
     getParentRoute: () => root,
+    beforeLoad: undefined,
   });
   const router = createRouter({
-    routeTree: root.addChildren([permissions, describe]),
+    routeTree: root.addChildren([team, describe]),
     history: createMemoryHistory({
-      initialEntries: ["/admin/permissions/describe"],
+      initialEntries: ["/settings/team/permissions/describe"],
     }),
   });
   const view = render(
@@ -224,8 +226,9 @@ test("a description lands as switches with their reading, shows who loses and ke
       "通过检查。每条改动都对得上这个部署里的权限、角色或用户组。",
     ),
   ).toBeTruthy();
-  // The switches, in the Permissions page's own words: off for everybody, granted to the other groups.
-  expect(view.getAllByText("Local computer access")).toHaveLength(4);
+  // The switches, in the Permissions section's own words (§5.8): off for everybody, granted to the other groups.
+  expect(view.getAllByText("访问本人的电脑")).toHaveLength(4);
+  expect(view.queryByText("Local computer access")).toBeNull();
   expect(view.getByText("所有人")).toBeTruthy();
   expect(view.getByText("关闭")).toBeTruthy();
   expect(view.getByText("用户组：Field Sales (EMEA)")).toBeTruthy();
@@ -257,7 +260,7 @@ test("a description lands as switches with their reading, shows who loses and ke
   ).toBeTruthy();
   expect(view.getAllByText("最近 30 天没用过。")).toHaveLength(2);
   expect(view.getByText("会被拦下")).toBeTruthy();
-  expect(view.getByText("Cam Contractor，Local computer access")).toBeTruthy();
+  expect(view.getByText("Cam Contractor，访问本人的电脑")).toBeTruthy();
   expect(sent.filter((call) => call.path.endsWith("/batch"))).toHaveLength(0);
 
   const save = view.getByRole("button", { name: "保存改动" });
@@ -296,8 +299,9 @@ test("a description lands as switches with their reading, shows who loses and ke
     authoring: { source: "english", text: TEXT },
   });
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/permissions"),
+    expect(router.state.location.pathname).toBe("/settings/team"),
   );
+  expect(router.state.location.hash).toBe("permissions");
 });
 
 test("removing a change is called out and shows who the rest would change", async () => {

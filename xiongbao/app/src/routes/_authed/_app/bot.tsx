@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
 import { ConversationApprovals } from "@/components/approvals/inline-approval";
-import { TelemetryAssistantMessage } from "@/components/channels/telemetry-assistant-message";
+import { AssistantAnswerMessage } from "@/components/channels/assistant-answer-message";
 import { ComputerChatControls } from "@/components/computer/computer-controls";
 import { ComputerViewPanel } from "@/components/computer/computer-panel";
 import { DetailPanel } from "@/components/layout/detail-panel";
@@ -48,8 +48,8 @@ export const Route = createFileRoute("/_authed/_app/bot")({
  * WHATEVER THIS DEPLOYMENT ACTUALLY HAS. The default used to be a hardcoded `risk-analyst`, a name
  * from a tenant package this one is not: on a clone that ships anything else, opening this screen
  * without naming a Bot took the whole page down to an unstyled error boundary, because the chat
- * throws when asked for an agent the runtime never synced. XiongBao exists to be forked, so a Bot
- * name written into a route is a defect on every fork but the one it came from.
+ * throws when asked for an agent the runtime never synced. Each tenant package names its own Bots, so a Bot
+ * name written into a route is a defect in every deployment but the one it came from.
  *
  * A named Bot that this deployment does not have is answered in a sentence rather than thrown,
  * for the same reason: a mistyped link is not a crash.
@@ -348,7 +348,7 @@ function BotChat({ agentId, name }: { agentId: string; name: string }) {
               agentId={agentId}
               messageView={{
                 ...BOT_CHAT_VIEW,
-                assistantMessage: TelemetryAssistantMessage,
+                assistantMessage: AssistantAnswerMessage,
               }}
               key={`${agentId}:${threadId}`}
               labels={BOT_CHAT_LABELS}

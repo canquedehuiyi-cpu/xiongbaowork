@@ -659,7 +659,7 @@ test("a failed automation read says so with a retry, and the other rows stay", a
 });
 
 /*
- * Request volume (deferred review finding, PR #296). The list endpoint carries no triggers, so the
+ * Request volume. The list endpoint carries no triggers, so the
  * unified list reads each automation's detail once. It must not then poll every detail every five
  * minutes, nor poll 长期职责 every ten seconds the way the /responsibilities page does: a detail is
  * read again only when the list shows that automation changed.

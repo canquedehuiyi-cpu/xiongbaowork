@@ -4,7 +4,7 @@ import type { BrokerConnection } from "./broker";
 /**
  * The OAuth clients this deployment registered itself, for the brokered apps that need one.
  *
- * Ported from upstream #950 (2178a386) and reshaped for this fork's custody of secrets.
+ * Shaped by how this product holds secrets.
  *
  * SERVER-TO-SERVER ONLY, AND THAT IS THE WHOLE OF THE SCOPE. `S2S_OAUTH2` is a client-credentials
  * grant: Composio exchanges the client id and secret for a token at connect time, with no consent
@@ -12,8 +12,8 @@ import type { BrokerConnection } from "./broker";
  * publishes exactly this for a Dev Dashboard app installed on a store its organization owns. An
  * app's ordinary `OAUTH2` still needs a redirect this deployment does not run, and stays refused.
  *
- * HELD IN THE VAULT, NOT IN THE ENVIRONMENT. Upstream reads the pair from
- * `COMPOSIO_<SLUG>_CLIENT_ID` / `_SECRET`. Here an administrator stores it through
+ * HELD IN THE VAULT, NOT IN THE ENVIRONMENT. Not read from
+ * `COMPOSIO_<SLUG>_CLIENT_ID` / `_SECRET`: an administrator stores it through
  * `PUT /api/plugins/composio/clients/:slug`, and it is sealed like every other OAuth client this
  * deployment holds: kind `mcp_oauth_client`, sealed to `team` with a v2 envelope bound to its row,
  * readable only by the store, never returned by any route, never written to the trail. The only
@@ -101,7 +101,7 @@ export function deploymentClientSlug(raw: string): string | null {
  * PERSON'S NAME. Somebody connecting a server-to-server app types only what the connection names,
  * a store subdomain, and the credential Composio exchanges is the client above, so whoever could
  * see the app enabled could hold the store's full access as "their own" account, granted by nobody.
- * Upstream answers this with a Shared account that only an administrator connects; this fork has no
+ * One answer would be a Shared account that only an administrator connects; This product has no
  * shared accounts, so the same line is drawn at the person: only an administrator, who holds the
  * client already, connects such an app. Read by the connect route and the store before anything is
  * sent, and by the screens through `adminConnectOnly` on the listing.

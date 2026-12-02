@@ -20,7 +20,7 @@ export const REQUEST_APP_ACCESS_REF = `app-access/${REQUEST_APP_ACCESS_TOOL}`;
 export const MAX_PENDING_APP_ACCESS_REQUESTS = 20;
 
 /**
- * 每位员工都持有的「申请访问」工具（上游 #814 的申请部分，fork 版）。
+ * 每位员工都持有的「申请访问」工具。
  *
  * 为什么是工具而不是一句话：员工遇到自己没被授予的应用，以前只会说"管理员可以授予"，正确但没用，对方
  * 拿到的只是一个角色的名字，没有办法去找。这个工具替对方把申请直接放进管理员的收件箱，对话里留一张卡片
@@ -28,7 +28,7 @@ export const MAX_PENDING_APP_ACCESS_REQUESTS = 20;
  *
  * 类型由服务端定，不由模型定，与浏览器入口同一个判定（`requestPlanFor`）：按应用对这个人的状态，
  * 已就绪或本人自己能解决的不建申请；应用还没打开（disabled）申请 `enable`；有行但没给这位员工时，已上架
- * （D08）申请 `grant`，还没上架申请 `enable`。批准时走 fork 现有的上架和授予接口，这里不授予任何东西。
+ * （D08）申请 `grant`，还没上架申请 `enable`。批准时走现有的上架和授予接口，这里不授予任何东西。
  *
  * 归为写：它会在本租户里建一条申请，所以后台只读的主动研究拿不到它（`proactive/restriction.ts` 只放行
  * 认定为读的 ref）。但它只写这一条申请，不碰任何应用，也不出本租户，所以不走审批卡片。
@@ -104,7 +104,7 @@ export function appAccessTools(options: {
         if (plan.refused !== undefined)
           return `${nothingToRequest(plan.access)}没有替对方向管理员提申请。请如实告诉对方；不要改用浏览器去打开它的网站。`;
         /*
-         * 类型按状态定；fork 0153 起的一条细化（测试钉住）：应用有行、只是没给这位员工，而它还没上架时，
+         * 类型按状态定；0153 起的一条细化（测试钉住）：应用有行、只是没给这位员工，而它还没上架时，
          * 申请上架（D08，批准后员工的主人自己装），已上架才申请授予。卡片把这条上架申请算作这个状态的申请，
          * 浏览器入口再按时答的就是它。
          */
@@ -147,7 +147,7 @@ export function appAccessTools(options: {
 }
 
 /**
- * 模型读到的话：发生了什么，以及对方眼前的卡片上实际有什么（上游 #1135：告诉模型卡片上真正显示的按钮），
+ * 模型读到的话：发生了什么，以及对方眼前的卡片上实际有什么（告诉模型卡片上真正显示的按钮），
  * 好让回复只是一句话，而不是重复卡片已经写明的步骤。
  */
 function toldTheModel(card: AppAccessRequestCard): string {

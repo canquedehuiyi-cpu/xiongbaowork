@@ -1,8 +1,18 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { CopilotKitProvider, useCopilotKit } from "@copilotkit/react-core/v2";
+import {
+  CopilotKitProvider as ChatRuntimeProvider,
+  useCopilotKit as useChatRuntime,
+} from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { z } from "zod";
+import {
+  type ApprovalInboxData,
+  approvalInboxOptions,
+  HELD_BY_SYSTEM_APPROVAL,
+} from "@/lib/approvals";
 import type { GalleryComponent } from "@/lib/copilot/gallery-registry";
 import {
   useDecisionTool,
@@ -40,7 +50,11 @@ type Registered = {
   type?: string;
   handler: (
     args: unknown,
-    context?: { signal?: AbortSignal; toolCall?: { id?: string } },
+    context?: {
+      signal?: AbortSignal;
+      toolCall?: { id?: string };
+      agent?: unknown;
+    },
   ) => Promise<unknown>;
   render: (props: Record<string, unknown>) => React.ReactNode;
 };
@@ -217,9 +231,9 @@ test("two decisions waiting at once are each answered from their own card", asyn
  * a tool whose `available` is false or "disabled", and the offer for each Bot is decided after it.
  */
 test("a decision is in the tool list a run is sent", () => {
-  let core: ReturnType<typeof useCopilotKit>["copilotkit"] | undefined;
+  let core: ReturnType<typeof useChatRuntime>["copilotkit"] | undefined;
   function Capture() {
-    core = useCopilotKit().copilotkit;
+    core = useChatRuntime().copilotkit;
     return null;
   }
   function Registers() {
@@ -231,10 +245,10 @@ test("a decision is in the tool list a run is sent", () => {
     return null;
   }
   render(
-    <CopilotKitProvider>
+    <ChatRuntimeProvider>
       <Registers />
       <Capture />
-    </CopilotKitProvider>,
+    </ChatRuntimeProvider>,
   );
 
   // The list a run is sent: the SDK builds it with this, privately, for every run it starts.
@@ -242,4 +256,220 @@ test("a decision is in the tool list a run is sent", () => {
     core as unknown as { buildFrontendTools(): { name: string }[] }
   ).buildFrontendTools();
   expect(offered.map((entry) => entry.name)).toContain("askApproval");
+});
+
+/*
+ * 同一个动作已有待处理的系统审批时，员工的「向你确认」卡不画（spec §5.6、§14 问题 4）：处理函数不挂起，
+ * 直接回给员工固定的那句话。「同一个动作」= 同一 threadId，且系统审批的 toolCallId 是这张卡所在助手
+ * 消息里的某个工具调用（含它自己）。收件箱读的是已有的审批收件箱查询（缓存，再读一次最新的）。
+ */
+function pendingOn(threadId: string, toolCallId: string) {
+  return {
+    id: `request-${toolCallId}`,
+    status: "pending",
+    createdAt: "2026-11-28T00:00:00Z",
+    action: {
+      botId: "bot-1",
+      toolRef: "computer/write_file",
+      effect: "write",
+      scope: "*",
+      threadId,
+      toolCallId,
+      args: {},
+      target: {},
+    },
+  };
+}
+
+function inboxOf(
+  ...requests: ReturnType<typeof pendingOn>[]
+): ApprovalInboxData {
+  return { enabled: true, requests, rules: [], teamRules: [], questions: [] };
+}
+
+/** 运行时 agent：这张卡所在的那条助手消息里有哪些工具调用。 */
+function ctx(threadId: string, id: string, siblings: string[]) {
+  return {
+    toolCall: { id },
+    agent: {
+      threadId,
+      messages: [
+        { id: "user-1", role: "user", content: "写个文件" },
+        {
+          id: "assistant-1",
+          role: "assistant",
+          toolCalls: siblings.map((sibling) => ({
+            id: sibling,
+            type: "function",
+            function: { name: "x", arguments: "{}" },
+          })),
+        },
+      ],
+    },
+  };
+}
+
+const realFetch = global.fetch;
+let served: ApprovalInboxData = inboxOf();
+let fetches = 0;
+function serveInbox(data: ApprovalInboxData) {
+  served = data;
+  global.fetch = Object.assign(
+    async () => {
+      fetches += 1;
+      return Response.json(served);
+    },
+    { preconnect: realFetch.preconnect },
+  );
+}
+afterEach(() => {
+  global.fetch = realFetch;
+  fetches = 0;
+});
+
+function registeredWith(cached: ApprovalInboxData | undefined) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  if (cached) client.setQueryData(approvalInboxOptions().queryKey, cached);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const registered: Registered[] = [];
+  const store = createGrantStore();
+  const held = new Map([["askApproval", "d"]]);
+  store.set({ grants: { status: "known", held } });
+  renderHook(
+    () =>
+      useDecisionTool(
+        { ...spec, Component: KeyedDecision },
+        store,
+        held,
+        (tool) => {
+          registered.push(tool as Registered);
+        },
+      ),
+    { wrapper },
+  );
+  return registered.at(-1) as Registered;
+}
+
+const settledWithin = (waiting: Promise<unknown>) =>
+  Promise.race([
+    waiting,
+    new Promise((resolve) => setTimeout(() => resolve("still waiting"), 100)),
+  ]);
+
+test("同一条消息里兄弟调用在等系统审批：不画卡，工具结果是固定那句话", async () => {
+  const data = inboxOf(pendingOn("t1", "call-sibling"));
+  serveInbox(data);
+  const tool = registeredWith(data);
+
+  expect(
+    await tool.handler(
+      { title: "x" },
+      ctx("t1", "call-card", ["call-card", "call-sibling"]),
+    ),
+  ).toBe(HELD_BY_SYSTEM_APPROVAL);
+});
+
+test("缓存还没读到兄弟调用的系统审批：再读一次收件箱，读到了就不再等", async () => {
+  serveInbox(inboxOf(pendingOn("t1", "call-sibling")));
+  const tool = registeredWith(inboxOf());
+
+  const waiting = tool.handler(
+    { title: "x" },
+    ctx("t1", "call-card", ["call-card", "call-sibling"]),
+  );
+
+  expect(await settledWithin(waiting)).toBe(HELD_BY_SYSTEM_APPROVAL);
+  expect(fetches).toBe(1);
+});
+
+test("别的对话里有待处理系统审批：照常画卡并等回答", async () => {
+  keyedAnswers.clear();
+  const data = inboxOf(pendingOn("t2", "call-sibling"));
+  serveInbox(data);
+  const tool = registeredWith(data);
+  const Render = tool.render as (
+    props: Record<string, unknown>,
+  ) => React.ReactNode;
+
+  const waiting = tool.handler(
+    { title: "x" },
+    ctx("t1", "call-card", ["call-card", "call-sibling"]),
+  );
+  render(<Render args={{}} status="executing" toolCallId="call-card" />);
+
+  expect(await settledWithin(waiting)).toBe("still waiting");
+  await act(async () => {
+    await keyedAnswers.get("call-card")?.("approved");
+  });
+  expect(await settledWithin(waiting)).toBe("approved");
+});
+
+test("同一对话里别的消息的调用在等系统审批：照常等回答", async () => {
+  const data = inboxOf(pendingOn("t1", "call-earlier"));
+  serveInbox(data);
+  const tool = registeredWith(data);
+
+  const waiting = tool.handler(
+    { title: "x" },
+    ctx("t1", "call-card", ["call-card", "call-sibling"]),
+  );
+
+  expect(await settledWithin(waiting)).toBe("still waiting");
+});
+
+test("拿不到那条助手消息时只看这张卡自己的调用", async () => {
+  const data = inboxOf(pendingOn("t1", "call-sibling"));
+  serveInbox(data);
+  const tool = registeredWith(data);
+
+  const waiting = tool.handler(
+    { title: "x" },
+    { toolCall: { id: "call-card" }, agent: { threadId: "t1", messages: [] } },
+  );
+  expect(await settledWithin(waiting)).toBe("still waiting");
+
+  const self = inboxOf(pendingOn("t1", "call-self"));
+  serveInbox(self);
+  const own = registeredWith(self);
+  expect(
+    await own.handler(
+      { title: "x" },
+      { toolCall: { id: "call-self" }, agent: { threadId: "t1" } },
+    ),
+  ).toBe(HELD_BY_SYSTEM_APPROVAL);
+});
+
+test("别的决策卡（选项卡）不做这道判定", async () => {
+  const data = inboxOf(pendingOn("t1", "call-card"));
+  serveInbox(data);
+  const client = new QueryClient();
+  client.setQueryData(approvalInboxOptions().queryKey, data);
+  const registered: Registered[] = [];
+  const held = new Map([["askChoice", "d"]]);
+  renderHook(
+    () =>
+      useDecisionTool(
+        { ...spec, name: "askChoice" } as GalleryComponent,
+        createGrantStore(),
+        held,
+        (tool) => {
+          registered.push(tool as Registered);
+        },
+      ),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  const waiting = (registered.at(-1) as Registered).handler(
+    {},
+    ctx("t1", "call-card", ["call-card"]),
+  );
+  expect(await settledWithin(waiting)).toBe("still waiting");
+  expect(fetches).toBe(0);
 });

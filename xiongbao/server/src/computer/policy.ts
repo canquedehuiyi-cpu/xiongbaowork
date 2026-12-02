@@ -1,7 +1,7 @@
 /**
  * Whether a Bot may take one particular action on one particular page.
  *
- * Mirrors the policy engine in CopilotKit's enterprise agent gateway rather than being re-derived, so
+ * Mirrors the policy engine in an upstream enterprise agent gateway rather than being re-derived, so
  * a rule written here means the same thing there. Kept from it: CEL expressions, `dry-run` vs
  * `enforce`, default-deny, and fail-closed evaluation. Added here: a `deny` list, because an
  * allow-only policy can only forbid one thing by withdrawing permission from everything.
@@ -183,7 +183,7 @@ export type PolicyContext = {
    *
    * REQUIRED, not optional, and flattened to two always-present strings. cel-js throws on an
    * unbound identifier and a throw fails closed, so a rule naming this field would have refused
-   * every action built by a call site that forgot it — the failure #115 exists to prevent. `id` is
+   * every action built by a call site that forgot it — the failure this guard exists to prevent. `id` is
    * `""` for `person` and `deployment`, which carry none, the same neutral `mcp.effect` uses.
    */
   initiator: { kind: AuditInitiatorKind; id: string };

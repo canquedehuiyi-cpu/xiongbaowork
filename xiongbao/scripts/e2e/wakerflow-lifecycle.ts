@@ -35,7 +35,7 @@
  * restarted server's own timer runs the production sweep.
  *
  * Environment (all required unless a default is given):
- *   E2E_DATABASE_URL              the API's role (openbot_app, NOSUPERUSER NOBYPASSRLS)
+ *   E2E_DATABASE_URL              the API's role (xiongbao_app, NOSUPERUSER NOBYPASSRLS)
  *   E2E_ROLE_WRITER_DATABASE_URL  the restricted role writer (migration 0109)
  *   E2E_OWNER_DATABASE_URL        the migration owner; used ONLY for the fresh-database check and the
  *                                 recovery-horizon time shift described above
@@ -454,7 +454,7 @@ const serverEnv: Record<string, string> = {
   KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
   BETTER_AUTH_URL: ORIGIN,
-  OPENBOT_PUBLIC_URL: ORIGIN,
+  XIONGBAO_PUBLIC_URL: ORIGIN,
   INITIAL_ADMIN_EMAILS: ADMIN_EMAIL,
   INTELLIGENCE_MODE: "local",
   TENANT_PACKAGE_DIR: "../examples/xiongbao",
@@ -468,7 +468,6 @@ const serverEnv: Record<string, string> = {
   // is one more call to the same mock after the answer, whose prompt quotes the person's message and so can
   // read as a scripted call. It is not what this gate measures, so it pins `off`.
   XIONGBAO_MEMORY_EXTRACT: "off",
-  COPILOTKIT_TELEMETRY_DISABLED: "true",
   DO_NOT_TRACK: "1",
 };
 

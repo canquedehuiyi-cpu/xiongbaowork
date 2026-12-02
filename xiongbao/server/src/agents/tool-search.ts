@@ -15,13 +15,13 @@ import {
 } from "./prompt-slim";
 
 /*
- * M3: upstream reads these two from `../plugins/catalogue` (`researchRoleFor`, the web search and
+ * M3: not read from `../plugins/catalogue` (`researchRoleFor`, the web search and
  * read tools a Bot's computer instructions route to) and `../plugins/personal-defaults`
- * (`isAlwaysOn`, the apps every Bot holds). The fork's plugins have neither: the catalogue keeps no
+ * (`isAlwaysOn`, the apps every Bot holds). This product's plugins have neither: the catalogue keeps no
  * research roles, and the personal edition's always-on apps are not adopted. So no tool plays a
- * research role here. Routines still stays in front, as upstream holds it (the catalogue's
- * `routines` app, which a Bot needs on every step to schedule without searching); upstream spells
- * that rule `isAlwaysOn`, so the same name is kept for it here.
+ * research role here. Routines still stays in front (the catalogue's
+ * `routines` app, which a Bot needs on every step to schedule without searching); the rule is spelled
+ * `isAlwaysOn`, so the same name is kept for it here.
  */
 function researchRoleFor(_ref: string): string | null {
   return null;
@@ -590,7 +590,7 @@ export function searchToolsTool(
     );
   return {
     name: SEARCH_TOOLS,
-    ref: `openbot/${SEARCH_TOOLS}`,
+    ref: `xiongbao/${SEARCH_TOOLS}`,
     description: slim
       ? [
           "Load unlisted tools:",

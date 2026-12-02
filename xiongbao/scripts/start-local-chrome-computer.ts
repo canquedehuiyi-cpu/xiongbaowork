@@ -7,19 +7,48 @@ import {
   type InstalledBrowser,
   installedBrowser,
   NO_INSTALLED_BROWSER,
-} from "../agent-computer/src/person-launch";
+} from "../agent-computer/src/installed-browser";
 
 type Environment = Record<string, string | undefined>;
+
+/** Where this helper keeps its computer's profiles and files, and how it starts that computer. */
+export type LocalChromeConfiguration = {
+  root: string;
+  port: number;
+  env: Environment;
+};
+
+/** The data home directory each platform gives an app called `name` (`linuxName` on Linux). */
+function dataHomeFor(
+  env: Environment,
+  platform: string,
+  userHome: string,
+  name: string,
+  linuxName: string,
+): string {
+  const path = platform === "win32" ? win32 : posix;
+  return platform === "darwin"
+    ? path.join(userHome, "Library", "Application Support", name)
+    : platform === "win32"
+      ? path.join(
+          env.LOCALAPPDATA || path.join(userHome, "AppData", "Local"),
+          name,
+        )
+      : path.join(
+          env.XDG_DATA_HOME || path.join(userHome, ".local", "share"),
+          linuxName,
+        );
+}
 
 /** Resolve only app-owned paths; inherited container or personal-profile paths are never reused. */
 export function localChromeConfiguration(
   env: Environment,
   platform: string = process.platform,
   userHome = homedir(),
-) {
+): LocalChromeConfiguration {
   if (!env.COMPUTER_TOKEN?.trim()) {
     throw new Error(
-      "COMPUTER_TOKEN is required. Use the same secret as the local OpenBot API.",
+      "COMPUTER_TOKEN is required. Use the same secret as the local XiongBao API.",
     );
   }
   if (
@@ -31,23 +60,15 @@ export function localChromeConfiguration(
     );
   }
   const path = platform === "win32" ? win32 : posix;
-  const dataHome =
-    platform === "darwin"
-      ? path.join(userHome, "Library", "Application Support", "OpenBot")
-      : platform === "win32"
-        ? path.join(
-            env.LOCALAPPDATA || path.join(userHome, "AppData", "Local"),
-            "OpenBot",
-          )
-        : path.join(
-            env.XDG_DATA_HOME || path.join(userHome, ".local", "share"),
-            "openbot",
-          );
+  const named = env.XIONGBAO_LOCAL_COMPUTER_DIR?.trim();
   const root =
-    env.OPENBOT_LOCAL_COMPUTER_DIR?.trim() ||
-    path.join(dataHome, "local-computer");
+    named ||
+    path.join(
+      dataHomeFor(env, platform, userHome, "XiongBao", "xiongbao"),
+      "local-computer",
+    );
   if (!path.isAbsolute(root))
-    throw new Error("OPENBOT_LOCAL_COMPUTER_DIR must be an absolute path.");
+    throw new Error("XIONGBAO_LOCAL_COMPUTER_DIR must be an absolute path.");
   const port = env.PORT?.trim() || "4101";
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     throw new Error("PORT must be a whole number between 1 and 65535.");
@@ -62,7 +83,11 @@ export function localChromeConfiguration(
     WORKSPACE_DIR: path.join(root, "workspace"),
   };
   browserRuntimeFromEnv(childEnv, platform);
-  return { root: path.normalize(root), port: Number(port), env: childEnv };
+  return {
+    root: path.normalize(root),
+    port: Number(port),
+    env: childEnv,
+  };
 }
 
 /**
@@ -70,8 +95,8 @@ export function localChromeConfiguration(
  * at Playwright's stable-channel location and never an executable from a tool input.
  *
  * Edge because it ships with Windows, so a machine without Chrome still has a browser Google or
- * Microsoft keeps patched to open a person's own browser in. A Bot's browser here is Chrome, as
- * before: with only Edge installed, a person's browser opens and a Bot's does not.
+ * Microsoft keeps patched. A Bot's browser here is Chrome: with only Edge installed the helper
+ * starts, and a Bot's browser does not open.
  */
 export async function requireInstalledBrowser(
   env: Environment,
@@ -103,6 +128,10 @@ async function main(): Promise<void> {
   const config = localChromeConfiguration(process.env);
   await requireInstalledBrowser(config.env);
   await requireAvailablePort(config.port);
+  await run(config);
+}
+
+async function run(config: LocalChromeConfiguration): Promise<void> {
   await mkdir(config.root, { recursive: true, mode: 0o700 });
   for (const directory of [config.env.PROFILES_DIR, config.env.WORKSPACE_DIR]) {
     if (directory) await mkdir(directory, { recursive: true, mode: 0o700 });

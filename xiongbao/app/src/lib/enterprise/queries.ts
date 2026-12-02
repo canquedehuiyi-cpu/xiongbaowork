@@ -53,8 +53,6 @@ export type EnterpriseSettings = {
   inactiveComputerDays: number;
   modelAllowlist: { enabled: boolean; models: string[] };
   mcpAllowlist: { enabled: boolean; servers: string[] };
-  /** People may open the Skills learned from their recordings to every Bot. Off by default. */
-  skillSharing: boolean;
   /** How many check-ins each Bot may run for one person in a day. 24 by default. */
   proactiveDailyRuns: number;
   /** People may pick the model a built-in Bot answers on, per conversation. Off by default. */
@@ -208,63 +206,7 @@ export const enterpriseKeys = {
    * invalidates this root.
    */
   checkIns: (days: 7 | 30) => ["enterprise", "check-ins", { days }] as const,
-  /* Under the root, so saving a policy, which changes the one in force, asks the replay again. */
-  networkReplay: (candidate: NetworkCandidate) =>
-    ["enterprise", "network-replay", candidate] as const,
 };
-
-/** A network policy as the dialog holds it, not yet saved. */
-export type NetworkCandidate = {
-  scopeKind: "organization" | "group";
-  scopeId: string;
-  mode: NetworkMode;
-  rules: EgressRule[];
-  locked: boolean;
-};
-
-/** One host whose page visits a candidate decides differently from the policy in force. */
-export type NetworkReplayHost = {
-  host: string;
-  /** "block": allowed today, blocked by the candidate. "allow": the other way round. */
-  change: "block" | "allow";
-  visits: number;
-  /** The Bots that made them, by id. */
-  bots: string[];
-  lastVisit: string;
-};
-
-/**
- * Recent page visits replayed under a candidate network policy, beside the policy in force.
- * `covered` is the visits by Bots the candidate would apply to; `undecided` is visits to a named host
- * that only an IP range could allow, which the computer decides with an address the trail doesn't keep.
- */
-export type NetworkReplayReport = {
-  scanned: number;
-  covered: number;
-  wouldBlock: number;
-  wouldAllow: number;
-  undecided: number;
-  unchanged: number;
-  /** Capped by the server; the counts cover every visit, and `sites` every site. */
-  hosts: NetworkReplayHost[];
-  sites: number;
-};
-
-/**
- * What a network policy would change, over the page visits on the trail. Writes nothing. A list the
- * save would refuse is refused here too, with the parser's sentence.
- */
-export function networkReplayQueryOptions(candidate: NetworkCandidate) {
-  return queryOptions({
-    queryKey: enterpriseKeys.networkReplay(candidate),
-    queryFn: (): Promise<NetworkReplayReport> =>
-      client("/api/admin/enterprise/network/replay", "report", {
-        method: "POST",
-        body: candidate,
-        fallback: "没能拿最近的页面访问对照这份名单。",
-      }),
-  });
-}
 
 export function enterpriseOverviewQueryOptions() {
   return queryOptions({
@@ -272,7 +214,7 @@ export function enterpriseOverviewQueryOptions() {
     queryFn: async (): Promise<EnterpriseOverview> =>
       (
         await client("/api/admin/enterprise", {
-          fallback: "读不到企业管控设置",
+          fallback: "读不到团队设置。",
         })
       ).json(),
   });

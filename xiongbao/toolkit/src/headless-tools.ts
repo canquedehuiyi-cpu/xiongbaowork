@@ -9,23 +9,26 @@ import {
   type Tool,
   type ToolCall,
 } from "@ag-ui/client";
-import { OPENBOT_WAITING_METADATA } from "@xiongbao/shared/waiting";
+import {
+  RUN_ENDED_EARLY,
+  SEGMENT_LIMIT_MESSAGE,
+} from "@xiongbao/shared/run-stop";
+import { XIONGBAO_WAITING_METADATA } from "@xiongbao/shared/waiting";
 import { Observable, type Subscription } from "rxjs";
 import { withApprovalContext } from "./continuation";
 import type { AuditInitiator } from "./initiator";
 import { TURN_LIMITS } from "./limits";
 
-/**
- * What a person reads when a Bot's stream ends with neither an answer nor an error.
- *
- * It used to read "Remote agent ended without a terminal event.", in red under the message: seen on
- * OpenBot Desktop when the LangGraph harness died on a provider's refusal it did not catch. The
- * harness now ends every run with an error of its own, so this is for a Bot that still does not.
+/*
+ * The two errors a headless run ends with when it is stopped rather than broken: a stream that ended
+ * without a terminal event (`RUN_ENDED_EARLY`) and a turn that used up its rounds of tool calls
+ * (`SEGMENT_LIMIT_MESSAGE`). They live in `shared/run-stop.ts` with the code that tells a stop from an
+ * error, so the card history in the browser reads the same sentences; re-exported for this package's
+ * importers.
  */
-export const RUN_ENDED_EARLY =
-  "The Bot stopped before it finished answering. Try again.";
+export { RUN_ENDED_EARLY, SEGMENT_LIMIT_MESSAGE };
 
-/** Client tools supplied by OpenBot when the caller has no browser. */
+/** Client tools supplied by XiongBao when the caller has no browser. */
 export type HeadlessTool = {
   definition: Tool;
   /**
@@ -45,7 +48,18 @@ export type HeadlessTool = {
 };
 
 /** Where a suspended run's waiting details ride on its AG-UI interrupt. Shared with the browser. */
-export { OPENBOT_WAITING_METADATA };
+export { XIONGBAO_WAITING_METADATA };
+
+/**
+ * The CUSTOM event a run emits when it stops to wait for a person, carrying the same details as the
+ * interrupt (a run relayed through Intelligence arrives without the interrupt's metadata).
+ */
+export const HEADLESS_WAITING_EVENT = "xiongbao.headless.waiting";
+
+/** Whether a CUSTOM event's name is the waiting event. */
+export function isHeadlessWaitingEvent(name: unknown): boolean {
+  return name === HEADLESS_WAITING_EVENT;
+}
 
 export type HeadlessWaiting = {
   kind: string;
@@ -63,10 +77,6 @@ export class HeadlessToolSuspension extends Error {
     this.name = "HeadlessToolSuspension";
   }
 }
-
-/** What the run's error says when a turn used up its rounds of tool calls. A host may recognise it. */
-export const SEGMENT_LIMIT_MESSAGE =
-  "The headless tool continuation limit was reached.";
 
 /** The light turn's ceiling, unless the turn says otherwise (`TURN_LIMITS.toolSegments`). */
 const MAX_TOOL_SEGMENTS = TURN_LIMITS.toolSegments;
@@ -269,7 +279,7 @@ export class HeadlessToolsMiddleware extends Middleware {
                 };
                 subscriber.next({
                   type: EventType.CUSTOM,
-                  name: "openbot.headless.waiting",
+                  name: HEADLESS_WAITING_EVENT,
                   value: {
                     ...failure.waiting,
                     message: failure.message,
@@ -286,7 +296,9 @@ export class HeadlessToolsMiddleware extends Middleware {
                         toolCallId: call.id,
                         reason: "human_input",
                         message: failure.message,
-                        metadata: { openbotWaiting: failure.waiting },
+                        metadata: {
+                          [XIONGBAO_WAITING_METADATA]: failure.waiting,
+                        },
                       },
                     ],
                   },
@@ -357,7 +369,7 @@ export class HeadlessToolsMiddleware extends Middleware {
           if (subscriber.closed) return;
           subscriber.next({
             type: EventType.RUN_ERROR,
-            code: "OPENBOT_HEADLESS_TOOL_ERROR",
+            code: "XIONGBAO_HEADLESS_TOOL_ERROR",
             message: error instanceof Error ? error.message : String(error),
           });
           subscriber.complete();

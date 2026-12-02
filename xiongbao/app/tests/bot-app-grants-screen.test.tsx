@@ -17,13 +17,14 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { authKeys } from "@/lib/auth/queries";
 import {
   type PluginServer,
   type PluginsPage,
   type PluginTool,
   pluginKeys,
 } from "@/lib/plugins/queries";
-import { Route as BotAppRoute } from "@/routes/_authed/admin/plugins/$key_.bots.$agentId";
+import { Route as BotAppRoute } from "@/routes/_authed/settings/connections/apps/$key_.bots.$agentId";
 
 /**
  * What the per-Bot grant screen draws: which of its three pages a failed read returns, and the one
@@ -160,14 +161,14 @@ async function waitForFailedRefetch(queryClient: QueryClient) {
 }
 
 /*
- * This screen's component calls `useParams({ from: "/_authed/admin/plugins/$key_/bots/$agentId" })`,
+ * This screen's component calls `useParams({ from: "/_authed/settings/connections/apps/$key_/bots/$agentId" })`,
  * which resolves that id against the router's matched routes, so the tree has to produce exactly
  * that id — decoy pathless/static parents are enough, as `agent-roster-error.test.tsx` establishes,
  * and the real ancestors (a session check, the admin shell) are not what this file is about.
  *
- * `routeTree.gen.ts` fixes both halves: id `/plugins/$key_/bots/$agentId` under `/_authed/admin`,
- * path `/plugins/$key/bots/$agentId` — the trailing underscore opts the route out of nesting and
- * never appears in a URL.
+ * `routeTree.gen.ts` fixes both halves: id `/connections/apps/$key_/bots/$agentId` under
+ * `/_authed/settings`, path `/settings/connections/apps/$key/bots/$agentId` — the trailing underscore
+ * opts the route out of nesting and never appears in a URL.
  *
  * Capture and restore of the exported `Route` singleton is that file's scheme verbatim, and for its
  * reason: `.update()` merges into the live object and `createRouter()` derives `_id`/`parentRoute`
@@ -204,6 +205,18 @@ afterEach(() => {
   restoreRouteState(BotAppRoute, botAppRouteSnapshot);
 });
 
+/** 工具页、员工页只给团队版管理员（Task 22 起守卫读当前用户）：以管理员打开。 */
+function asAdmin(client: QueryClient): QueryClient {
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
+  return client;
+}
+
 function renderScreen(queryClient: QueryClient) {
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
@@ -212,19 +225,19 @@ function renderScreen(queryClient: QueryClient) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   // The two Back links this screen can draw. Registered so `Link` has a real route to build an
   // href from; neither is navigated to here.
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
   const appRoute = createRoute({
-    path: "/plugins/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
@@ -233,8 +246,8 @@ function renderScreen(queryClient: QueryClient) {
       update: (options: unknown) => typeof BotAppRoute;
     }
   ).update({
-    id: "/plugins/$key_/bots/$agentId",
-    path: "/plugins/$key/bots/$agentId",
+    id: "/apps/$key_/bots/$agentId",
+    path: "/apps/$key/bots/$agentId",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
@@ -244,8 +257,9 @@ function renderScreen(queryClient: QueryClient) {
   ]);
   const router = createRouter({
     routeTree: tree,
+    context: { queryClient: asAdmin(queryClient) },
     history: createMemoryHistory({
-      initialEntries: [`/admin/plugins/${APP_KEY}/bots/${BOT_ID}`],
+      initialEntries: [`/settings/connections/apps/${APP_KEY}/bots/${BOT_ID}`],
     }),
   });
   return render(
@@ -258,7 +272,7 @@ function renderScreen(queryClient: QueryClient) {
 test("a failed plugin read reports the failure instead of claiming the app is not enabled", async () => {
   const view = renderScreen(failingQueryClient());
 
-  expect(await view.findByText("读不到插件。")).toBeTruthy();
+  expect(await view.findByText("读不到这个应用。请刷新页面。")).toBeTruthy();
 
   // The whole point: an app that may be enabled, with grants on it right now, must never be
   // reported as absent on the evidence of a request that never came back.
@@ -269,7 +283,7 @@ test("a failed plugin read reports the failure instead of claiming the app is no
 test("a failed plugin read draws no switches, so nothing reads as a Bot holding nothing", async () => {
   const view = renderScreen(failingQueryClient());
 
-  await view.findByText("读不到插件。");
+  await view.findByText("读不到这个应用。请刷新页面。");
 
   expect(view.container.querySelectorAll('[role="switch"]').length).toBe(0);
   expect(view.queryByText("打开所有只读动作")).toBeNull();
@@ -290,7 +304,7 @@ test("an answer that genuinely lacks the app still says the app is not enabled",
   expect(
     await view.findByText("这个部署没有启用叫这个名字的应用。"),
   ).toBeTruthy();
-  expect(view.queryByText("读不到插件。")).toBeNull();
+  expect(view.queryByText("读不到这个应用。请刷新页面。")).toBeNull();
 });
 
 test("a failed REFETCH keeps the grant list it already had, not the error", async () => {
@@ -309,7 +323,7 @@ test("a failed REFETCH keeps the grant list it already had, not the error", asyn
   await waitForFailedRefetch(queryClient);
 
   expect(await view.findByText("list_channels")).toBeTruthy();
-  expect(view.queryByText("读不到插件。")).toBeNull();
+  expect(view.queryByText("读不到这个应用。请刷新页面。")).toBeNull();
   expect(view.queryByText("这个部署没有启用叫这个名字的应用。")).toBeNull();
 });
 

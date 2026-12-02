@@ -128,7 +128,7 @@ describe("the markers the server and the transcript both use", () => {
 });
 
 /*
- * 失败和成功分开（上游 #729）。前缀是服务端两道工具门写的：plugins/tools.ts 的
+ * 失败和成功分开。前缀是服务端两道工具门写的：plugins/tools.ts 的
  * "The vendor reported an error:" 和 "That tool could not be called"。拒绝有自己的标记，不算失败。
  */
 describe("telling a failed tool from a successful one", () => {
@@ -161,7 +161,7 @@ describe("telling a failed tool from a successful one", () => {
 });
 
 /*
- * 调用了自己没有的工具（上游 #1153）。只认运行时自己的两种原话：AI SDK 的 NoSuchToolError
+ * 调用了自己没有的工具。只认运行时自己的两种原话：AI SDK 的 NoSuchToolError
  * （本仓库 node_modules 里的 ai 包可查到原文），以及 LangGraph 预置 ToolNode 的报错。
  */
 describe("a Bot asking for a tool it was never offered", () => {
@@ -200,7 +200,7 @@ describe("a Bot asking for a tool it was never offered", () => {
 });
 
 /*
- * 主人拒绝的步骤（上游 #1230）。审批服务给被拒的一步的答复就是写给 Bot 的那句话，不带拒绝标记；
+ * 主人拒绝的步骤。审批服务给被拒的一步的答复就是写给 Bot 的那句话，不带拒绝标记；
  * 被当成工具结果画出来，一次被拒的文件写入就读成了「写好了」。
  */
 describe("a step that was refused or declined", () => {
@@ -244,8 +244,8 @@ describe("a step that was refused or declined", () => {
 });
 
 /*
- * gallery 调用没画出东西（上游 #1132）。三种失败各有标记：Claude Agent SDK 适配器的包装、
- * Claude Code 的 <tool_use_error>、CopilotKit 自己的 "Error: "。
+ * gallery 调用没画出东西。三种失败各有标记：Claude Agent SDK 适配器的包装、
+ * Claude Code 的 <tool_use_error>、运行时库自己的 "Error: "。
  */
 describe("a gallery call that failed instead of drawing", () => {
   test("only the harness's exact wrapper is a flagged failure", () => {

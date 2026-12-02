@@ -1,5 +1,5 @@
 /*
- * 参考站测量脚本：在打开 QoderWake CN 参考实例的浏览器里，把本文件全部内容粘进开发者工具控制台运行。
+ * 参考站测量脚本：在打开参考站的浏览器里，把本文件全部内容粘进开发者工具控制台运行。
  *
  * 输出与 capture.ts 的测量 JSON 同结构（anchors / horizontalOverflow / scrollWidth / innerWidth），
  * 并自动复制到剪贴板，另存为 <out>/reference/<theme>/<宽>x<高>/<路由 slug>.json 即可与我方逐项比对。

@@ -102,7 +102,7 @@ export function invalidatePlugins(queryClient: QueryClient) {
  * between every pair. Anything granting a single one should use the mutation below instead, which
  * carries the refetch with it.
  *
- * `approval` IS HOW A GRANT ON A SHARED APP NARROWS ITS OWN AUDIENCE（上游形状；X7 起服务端收它，之前的
+ * `approval` IS HOW A GRANT ON A SHARED APP NARROWS ITS OWN AUDIENCE（X7 起服务端收它，之前的
  * 服务端忽略这个字段）。Sent only when present: a grant that carries no opinion about audience must not
  * read as one that narrowed it to nothing.
  */
@@ -132,7 +132,7 @@ export function grantPlugin(variables: {
  *
  * `bots` is every Bot currently granted this app's actions when switching to Shared (empty when
  * switching to Personal), each with its exposure now, which is what the switch would approve for it.
- * 按上游形状接（X7 补上 `bots` 与 `approvals`）；X7 合入前的服务端不给 `bots`，读成空数组。
+ * 这样接（X7 补上 `bots` 与 `approvals`）；X7 合入前的服务端不给 `bots`，读成空数组。
  */
 export type AccountModePreview = {
   mode: "personal" | "shared";
@@ -322,7 +322,7 @@ export function replaceServerTokenMutationOptions(queryClient: QueryClient) {
         {
           method: "POST",
           body: { token: input.token },
-          fallback: "令牌没能保存。",
+          fallback: "密钥没能保存。",
         },
       );
     },
@@ -371,7 +371,7 @@ export type RemovedDeploymentClient = {
 };
 
 /**
- * Save this deployment's own OAuth client for one server-to-server app (upstream #950).
+ * Save this deployment's own OAuth client for one server-to-server app.
  *
  * The secret goes into the request body and nowhere else, for the reason
  * {@link connectBrokeredWithFieldsMutationOptions} gives: it is erased from the variables as the
@@ -771,7 +771,7 @@ export type BrokerField = {
 };
 
 /**
- * Where the key an app asks for comes from, in words a person can follow (upstream #1297).
+ * Where the key an app asks for comes from, in words a person can follow.
  *
  * `steps` is Chinese, written by the server from its own map of apps or a sentence that fits any
  * app; `url` is the provider's own page for the key, or null where nobody knows one. Never the
@@ -782,7 +782,7 @@ export type KeyGuide = { steps: string; url: string | null };
 /** What the first press on a key app answers: the boxes, and the guide that goes above them. */
 export type BrokerFieldsAnswer = {
   fields: BrokerField[];
-  /** Null only where the server answered no guide, which a server older than #1297 does. */
+  /** Null only where the server answered no guide, which an older server does. */
   guide: KeyGuide | null;
 };
 
@@ -794,7 +794,7 @@ export type BrokerFieldsAnswer = {
  * values on the second. Nothing is written by this half: it is a question about the app, not about
  * anybody's account, which is why it refetches nothing.
  *
- * ASKED WITH `{ guide: true }` (upstream #1297), which is the fork's spelling of the first press:
+ * ASKED WITH `{ guide: true }`, which is this product's spelling of the first press:
  * the route then answers the same boxes under the same names, labelled for a person, beside a guide
  * saying where the key comes from. A press without it is answered with the vendor's form verbatim,
  * so the second press is checked against the same names either way.

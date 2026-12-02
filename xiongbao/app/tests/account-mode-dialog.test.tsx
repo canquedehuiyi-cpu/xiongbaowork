@@ -101,7 +101,7 @@ describe("switching an app to Shared", () => {
 
   /*
    * 熊宝（X7）：服务端切换时不自己记共享使用批准，所以确认时把预览里每位员工的使用范围作为 `approvals`
-   * 送回；上游前端不送。
+   * 送回。
    */
   test("confirming sends the switch once, with each listed Bot's approval", async () => {
     const view = draw();

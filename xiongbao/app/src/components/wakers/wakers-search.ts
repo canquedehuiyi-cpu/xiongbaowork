@@ -26,7 +26,7 @@ export type WakerEnv = "device" | "unbound";
 /** Only orders the screen can compute from what it already reads. Absent: the roster's own order. */
 export type WakerSort = "name" | "recent" | "tasks";
 
-/** 员工怎么画：卡片（默认，熊宝的员工墙）或列表（上游的员工名单行）。 */
+/** 员工怎么画：卡片（默认，熊宝的员工墙）或列表（员工名单行）。 */
 export type WakerView = "list";
 
 /**

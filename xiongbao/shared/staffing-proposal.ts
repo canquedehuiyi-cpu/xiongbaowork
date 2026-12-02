@@ -38,7 +38,7 @@ export function isStaffingProposalTool(name: string): boolean {
 }
 
 /** 回答第一行的开头，后面紧跟卡片的 JSON。 */
-export const STAFFING_PROPOSAL_MARKER = "<<openbot:staffing-proposal>>";
+export const STAFFING_PROPOSAL_MARKER = "<<xiongbao:staffing-proposal>>";
 
 export const STAFFING_PROPOSAL_KINDS = [
   "employee",

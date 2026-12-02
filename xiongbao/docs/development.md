@@ -3,8 +3,7 @@
 ## Setup
 
 Install Docker, [Bun](https://bun.sh) 1.4+ (the tests need it), `lsof`, `openssl`, and `curl`.
-`scripts/start.sh` uses `openssl` to mint the generated secrets on a first run; connecting the optional
-Intelligence below also needs `npx` (Node).
+`scripts/start.sh` uses `openssl` to mint the generated secrets on a first run.
 
 ```sh
 cp .env.example .env
@@ -14,37 +13,6 @@ bun install
 Nothing is provisioned first. Conversations, memory and skills live in this deployment's own
 PostgreSQL, so there is no platform key to mint and no container to create. Add `OPENAI_API_KEY` to
 `.env` — that is what the shipped Bots answer with.
-
-CopilotKit Intelligence is optional (it only adds Admin → 自动学习's published skills). To connect
-one, provision it after `.env` exists:
-
-```sh
-npx --yes copilotkit@latest login
-npx --yes copilotkit@latest project select
-bun scripts/setup-learning.ts
-```
-
-For fresh managed setup, the helper provisions the selected project's key and creates or reuses
-its `openbot` Learning container. It writes `INTELLIGENCE_API_KEY` and
-`CPK_INTELLIGENCE_LEARNING_CONTAINER_ID` to `.env` only after verifying the container. Existing
-keys and custom targets are preserved. For fresh self-hosted setup, set `INTELLIGENCE_API_URL`
-to the deployment's HTTPS API origin and run only `bun scripts/setup-learning.ts`. Install
-Chrome or Edge first: the helper opens an isolated browser window for the deployment's usual
-sign-in, lets you choose an accessible project, and creates or reuses `openbot` before minting
-its runtime key. Local development may use a loopback HTTP origin. Existing key-only setups
-use authenticated Intelligence administration to create a container and assign it in OpenBot Admin.
-There is no managed licence step.
-
-The same CLI sign-in also prepares Composio on the first `bash scripts/start.sh`;
-`bun run setup:composio` runs that step alone, independently of Learning. A failure
-does not stop the start: OpenBot runs with apps unavailable until a retry succeeds. A supplied
-`COMPOSIO_API_KEY` is preserved.
-The helper saves a stable installation UUID privately before any provisioning request,
-then the CLI saves this installation's Composio project key in `.env`. Keep
-`.env.openbot-installation-id` with the installation when restarting or retrying;
-new installations generate their own file. A compatible published CLI and enabled hosted
-provisioning service must be available before adopting this startup flow. See
-[automatic project setup](plugins/composio.md#automatic-project-setup).
 
 Start the stack:
 
@@ -77,10 +45,10 @@ Ubuntu 26.04.
    sudo usermod -aG docker $USER
    ```
 
-4. Clone into your Ubuntu home directory, for example `~/OpenBot`, and follow [Setup](#setup) from
-   there. `npx --yes copilotkit@latest login` opens the sign-in page in your Windows browser.
+4. Clone into your Ubuntu home directory, for example `~/xiongbaowork`, and follow [Setup](#setup) from
+   there.
 
-5. Keep an Ubuntu terminal open while you use OpenBot. WSL stops Ubuntu shortly after its last
+5. Keep an Ubuntu terminal open while you use XiongBao Work. WSL stops Ubuntu shortly after its last
    terminal closes, and the app, the API server and Docker stop with it.
 
 6. Open the app from your Windows browser at <http://127.0.0.1:3010>. WSL forwards the port, and
@@ -104,7 +72,7 @@ Use `bun run dev` only when you want the app and API server without starting the
 | `supervisor`      | 4500 host / 4300 container |
 | PostgreSQL        | 5432                       |
 
-`start.sh` hands every selected Docker service to `docker compose up -d` on every run, so one whose configuration changed is recreated and an unchanged one is left as it is. It leaves an API server or app that already answers as OpenBot alone, restarts the API server when it refuses the worker's secret or has no routines route, and reports when a port is held by another process.
+`start.sh` hands every selected Docker service to `docker compose up -d` on every run, so one whose configuration changed is recreated and an unchanged one is left as it is. It leaves an API server or app that already answers as XiongBao Work alone, restarts the API server when it refuses the worker's secret or has no routines route, and reports when a port is held by another process.
 
 **Nothing here sweeps staged attachments.** A file dropped into the composer is stored before the
 message is sent, and the only thing that reclaims the ones never sent is
@@ -120,19 +88,43 @@ in the composer deletes it outright, so it takes abandoned drafts rather than or
 
 ## Migrations
 
-After changing the Drizzle schema:
+Migrations live in `server/drizzle/`, listed in `server/drizzle/meta/_journal.json`, and run with:
 
 ```sh
-bun run --filter server db:generate
 bun run --filter server db:migrate
 ```
 
-Review generated migration files before sharing them. `start.sh` applies existing migrations when it starts the stack.
+`start.sh` applies them when it starts the stack.
 
-**Do not hand-edit a generated migration.** It leaves a file that no longer matches what the
-generator produced. If the generated SQL will not work — `ADD COLUMN ... NOT NULL` fails on a table
-that already has rows — split it instead: generate the column nullable, add the data step, then
-generate the constraint.
+**The first one is the baseline, and it is never edited.** v0.2.17 replaced the 222 migrations
+v0.2.16 shipped with one file, `0000_baseline.sql`, which creates v0.2.16's structure. A new database
+runs it. A database v0.2.16 left behind is checked at start, item by item, against
+`meta/0000_baseline_structure.json`, and its ledger is rewritten to the baseline's one row
+(`server/src/db/baseline-adoption.ts`). That ledger row is the baseline file's hash, so editing the file
+makes every adopted database look un-adopted and refuse to start; the structure file is what v0.2.16
+databases are compared with, so regenerating it from a database with later migrations applied refuses
+every one of them at its upgrade. A change of structure is a new migration after the baseline.
+
+**A migration after the baseline:**
+
+- is `server/drizzle/000N_<name>.sql`, N the next number (the first is `0001_memory_corrections`),
+  statements separated by `--> statement-breakpoint`;
+- has an entry appended to `meta/_journal.json`: `"idx": N`, `"tag": "000N_<name>"`, `"version": "7"`,
+  `"breakpoints": true`, and `"when"` the current time in milliseconds — later than the entry before it,
+  and so later than the baseline's `1795757510847`. The migrator only runs stamps newer than the newest
+  a database holds; an older one is refused (see below), never run;
+- says how to undo it in its header comment, under a line `回滚：`, one statement per line indented two
+  spaces past the `*` (see `0001_memory_corrections.sql`). Going back to v0.2.16 means undoing every
+  migration after the baseline first — `bun scripts/rollback-after-baseline.ts` in `server/` prints the
+  SQL, newest first — or the next upgrade finds a structure that is not the baseline's and refuses it;
+- is written by hand. `db:generate` (drizzle-kit) has no snapshot to diff against since the recovery
+  overlay, and would emit the whole schema; write the SQL, and change the Drizzle schema in
+  `server/src/db/schema/` to match. `tests/drizzle-schema-baseline.test.ts` holds the two together.
+
+A test that fails after a migration is added is fixed in the test: the tests that stand for "the
+baseline's structure" build their database from the baseline alone (`tests/support/baseline-folder.ts`).
+
+**Do not change a released migration.** Its hash is in every ledger that ran it.
 
 **A constraint that tightens an existing column belongs to a later release**, not to the release that
 adds the column. A rolling deploy runs the migrations and then serves from old and new replicas at
@@ -141,18 +133,8 @@ failing, so the release that added the column breaks for everybody who lands on 
 not been replaced yet. Ship the column nullable, let the fleet turn over, then tighten it. `issuer`
 on `accounts` is the worked example: the column is nullable and no migration tightens it.
 
-**A data step is its own migration**, created with the flag that exists for it:
-
-```sh
-bun run --filter server db:generate -- --custom --name=backfill_something
-```
-
-A generator diffs schema against schema, so a rule like "the rows whose provider is Google get
-Google's issuer" can never come out of one: it is not in the schema. `--custom` writes an empty file
-registered in the journal, and it is the only migration anybody should be writing by hand.
-
-CI enforces two things about this: `drizzle-kit check` for collisions and gaps between migrations,
-and a generate-and-fail-if-dirty probe that refuses a schema change with no migration written for it.
+**A data step is its own migration**, so that a structure change and the rows it rewrites can be
+reasoned about, and undone, one at a time.
 
 **If `db:migrate` refuses with "the migrator only runs migrations stamped after the row it
 reads"**, your database ran a branch's migrations before that branch was merged. Merging renumbers
@@ -162,11 +144,9 @@ success over the tables they should have created. Nothing is applied; the refusa
 and recreate the database, which is almost always the right answer for a development one; see
 [deployment.md](deployment.md) for how to repair one you have to keep.
 
-**If `drizzle-kit migrate` hangs and then exits non-zero with no error**, the journal names a
-migration file that is not there. A rebase does this: `meta/_journal.json` is a checked-in file, so
-restoring it can reinstate entries for migrations that were renamed. `drizzle-kit check` reports
-"Everything's fine" in that state, because it compares schemas rather than checking that the journal
-and the directory agree. Compare `meta/_journal.json` against `ls server/drizzle/*.sql`.
+**If the journal names a migration file that is not there**, a rebase restored entries for migrations
+that were renamed. `tests/migration-journal.test.ts` says which; compare `meta/_journal.json` against
+`ls server/drizzle/*.sql`.
 
 ## Quality checks
 
@@ -180,9 +160,9 @@ bun run test
 bun run build
 ```
 
-Integration tests expect a PostgreSQL database with pgvector. Point `TEST_DATABASE_URL` at a dedicated database such as `postgres://openbot:openbot@localhost:5432/openbot_test` before running them.
+Integration tests expect a PostgreSQL database with pgvector. Point `TEST_DATABASE_URL` at a dedicated database such as `postgres://xiongbao:xiongbao@localhost:5432/xiongbao_test` before running them.
 
-They refuse to use the application `openbot` database. `DATABASE_URL` is still the application setting, and the database client removes it from the process environment after opening a connection to preserve the Windows Bun connection fix, so tests use `TEST_DATABASE_URL` as their immutable fixture address. Running them against a deployment you are using puts test Bots in its audit trail and its activity reports, so create a separate database and migrate that before running the integration suite.
+They refuse to use the application `xiongbao` database. `DATABASE_URL` is still the application setting, and the database client removes it from the process environment after opening a connection to preserve the Windows Bun connection fix, so tests use `TEST_DATABASE_URL` as their immutable fixture address. Running them against a deployment you are using puts test Bots in its audit trail and its activity reports, so create a separate database and migrate that before running the integration suite.
 
 CI uses `bun run test:ci` to verify the expected test count in addition to normal tests. It runs the suite in shards, one runner each, and the `tests` check passes only when every shard passed and their counts add up to the floor in `scripts/test-floor.ts`. To run one shard the way CI does, pass it to the same script: `bun run test:ci --shard=2/4`.
 
@@ -190,13 +170,13 @@ CI uses `bun run test:ci` to verify the expected test count in addition to norma
 
 ```sh
 bash scripts/start.sh
-export OPENBOT_SMOKE_COOKIE='better-auth.session_token=...'
+export XIONGBAO_SMOKE_COOKIE='better-auth.session_token=...'
 bun run test:smoke
 ```
 
 It drives one journey over HTTP against the running stack, so it covers the joins the rest of the
 suite cannot reach: server to supervisor to computer, the gateway deciding before the browser acts,
-and the audit row landing. Point it elsewhere with `OPENBOT_API_URL`. Without a deployment it is
+and the audit row landing. Point it elsewhere with `XIONGBAO_API_URL`. Without a deployment it is
 skipped by `bun run test` and says what to start when asked for by name.
 
 The session is not optional and not a convenience. Every route the journey proves is behind
@@ -219,7 +199,7 @@ while the browser is still starting, a second connection taking the screen from 
 refusing input from the socket that owns it, and a browser closing by request or by the idle sweep.
 Those need `agent-computer/src/index.ts`, which imports Playwright at module scope, and `playwright`
 is declared only in `agent-computer/package.json`, which `bun install` at the root does not reach. So
-without `OPENBOT_LIVE_SCREEN=1` the files skip before importing anything, which is what keeps
+without `XIONGBAO_LIVE_SCREEN=1` the files skip before importing anything, which is what keeps
 `bun run test` and CI working where that dependency was never installed.
 
 ## Contribution checklist

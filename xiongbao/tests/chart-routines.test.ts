@@ -13,7 +13,7 @@
  *  - nothing ships a fixed value, which would be a credential published in this repository.
  *
  * Kept across upgrades is `lookup`'s job, which needs a cluster: the last block runs against one when
- * OPENBOT_KIND_KUBECONFIG names a disposable cluster (see tests/promote-kubernetes-kind.test.ts).
+ * XIONGBAO_KIND_KUBECONFIG names a disposable cluster (see tests/promote-kubernetes-kind.test.ts).
  */
 import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
@@ -22,8 +22,8 @@ import { join } from "node:path";
 import { parseAllDocuments } from "yaml";
 
 const helm = Bun.which("helm") !== null;
-const kubeconfig = process.env.OPENBOT_KIND_KUBECONFIG;
-const chart = join(import.meta.dir, "../charts/openbot");
+const kubeconfig = process.env.XIONGBAO_KIND_KUBECONFIG;
+const chart = join(import.meta.dir, "../charts/xiongbao");
 const SANDBOX_API = [
   "--api-versions",
   "agents.x-k8s.io/v1beta1/Sandbox",
@@ -57,10 +57,10 @@ function render(...args: string[]): Doc[] {
     [
       "helm",
       "template",
-      "openbot",
+      "xiongbao",
       chart,
       "--namespace",
-      "openbot",
+      "xiongbao",
       "--set-string",
       `secrets.keyEncryptionKey=${randomBytes(32).toString("base64")}`,
       ...SANDBOX_API,
@@ -219,11 +219,11 @@ describe.skipIf(!helm)("routines on a Helm install", () => {
   test("a worker secret named in the store is read from the store, and the chart writes none", () => {
     const docs = render(
       ...values("eks"),
-      // The entry after the five ci/eks-values.yaml names (this fork's has no Intelligence key).
+      // The entry after the four ci/eks-values.yaml names.
       "--set",
-      "externalSecrets.data[5].secretKey=worker-shared-secret",
+      "externalSecrets.data[4].secretKey=worker-shared-secret",
       "--set",
-      "externalSecrets.data[5].remoteRef.key=openbot/worker-shared-secret",
+      "externalSecrets.data[4].remoteRef.key=xiongbao/worker-shared-secret",
     );
     const ref = workerRef(sweep(docs));
     expect(workerRef(server(docs))).toEqual(ref);
@@ -265,7 +265,7 @@ describe.skipIf(!helm)("routines on a Helm install", () => {
  * sweep must present it), and a key in the operator's own Secret must be used rather than replaced.
  */
 describe.skipIf(!helm || !kubeconfig)("routines against a cluster", () => {
-  const namespace = `openbot-routines-${randomBytes(3).toString("hex")}`;
+  const namespace = `xiongbao-routines-${randomBytes(3).toString("hex")}`;
   const kubectl = (args: string[], stdin?: string) => {
     const result = Bun.spawnSync(
       ["kubectl", "--kubeconfig", kubeconfig ?? "", "-n", namespace, ...args],
@@ -316,7 +316,7 @@ describe.skipIf(!helm || !kubeconfig)("routines against a cluster", () => {
           metadata: {
             ...secret?.metadata,
             annotations: {
-              "meta.helm.sh/release-name": "openbot",
+              "meta.helm.sh/release-name": "xiongbao",
               "meta.helm.sh/release-namespace": namespace,
             },
           },

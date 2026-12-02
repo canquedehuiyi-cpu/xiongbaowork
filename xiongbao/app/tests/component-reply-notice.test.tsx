@@ -28,7 +28,7 @@ import {
   channelKeys,
 } from "@/lib/channels/queries";
 import { useChannelEvents } from "@/lib/channels/use-channel-events";
-import { OPENBOT_UI } from "@/lib/copilot/a2ui";
+import { XIONGBAO_UI } from "@/lib/copilot/a2ui";
 import { GALLERY_COMPONENTS } from "@/lib/copilot/gallery-registry";
 import { CopilotProvider } from "@/lib/copilot/provider";
 import { deploymentKeys } from "@/lib/deployment/queries";
@@ -45,7 +45,7 @@ import { settleReactWork } from "./settle-react-work";
  * and no notice came, where the Bot's replies in words always raised one. The turn said nothing, so
  * the conversation told the roster nothing, and the notice is raised off what the roster is told.
  *
- * End to end in the app: the real chat running the turn through the app's own CopilotKit provider,
+ * End to end in the app: the real chat running the turn through the app's own agent SDK provider,
  * against a runtime that streams what the real one does for a drawn interface (the call and the
  * activity the middleware makes of it), and the real roster socket and notifier, with the server's
  * part played at its boundary: what a conversation reports is announced back on the socket, as
@@ -92,7 +92,7 @@ const RENDERED_BUDGET = {
       version: "1.0",
       createSurface: {
         surfaceId: "budget",
-        catalogId: OPENBOT_UI.id,
+        catalogId: XIONGBAO_UI.id,
         dataModel: { transport: 100, lodging: 200, food: 80 },
       },
     },
@@ -279,7 +279,7 @@ function runEvents(input: RunAgentInput): unknown[] {
         content: {
           surfaceId: "budget",
           target: "chat",
-          catalogId: OPENBOT_UI.id,
+          catalogId: XIONGBAO_UI.id,
           operations: RENDERED_BUDGET.operations,
           status: "ready",
           rejected: [],

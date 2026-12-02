@@ -152,7 +152,7 @@ function renderFrame(path: string) {
     routeTree: root.addChildren([
       createRoute({ path: "/", getParentRoute: () => root, component: Home }),
       page("/start/$startId", "占位页内容"),
-      page("/capabilities/skills", "技能页内容"),
+      page("/capabilities/knowledge", "知识库页内容"),
       page("/bots", "人才市场页内容"),
       createRoute({
         path: "/contacts",
@@ -346,7 +346,7 @@ describe("手机宽度", () => {
   });
 
   test.each([
-    ["/capabilities/skills", "技能页内容", "/workbench"],
+    ["/capabilities/knowledge", "知识库页内容", "/workbench"],
     ["/bots", "人才市场页内容", "/contacts"],
     ["/settings/plans", "套餐页内容", "/me"],
   ])(

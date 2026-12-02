@@ -11,18 +11,18 @@ import { type BrokerProvider, toolkitOfFor } from "./access";
 import { type AccountRef, filedUnderPerson } from "./shared-accounts";
 
 /**
- * 进行中的 Arcade 授权（X5，上游 `plugin-store/connections.ts` 的授权尝试部分，按 fork 改写）。
+ * 进行中的 Arcade 授权（X5，`plugin-store/connections.ts` 的授权尝试部分）。
  *
  * 一次授权的生命：发起（`claimAuthorizationAttempt`）→ 厂商给出 mint id 后绑定（`recordAuthorizationMint`）
  * → 人在厂商页面同意 → 浏览器回到 `/api/plugins/arcade/verify`，核对通过后完成（`completeAuthorizationAttempt`，
  * 只成功一次）或结束（失败 / 未对账 / 已撤回 / 取消）。
  *
- * 与上游的差异：
- * - 个人连接写进 fork 的 `composio_connections`（`provider = 'arcade'`），团队账号写进应用行的 `shared_*`
- *   列（X1 的账号模型），而不是上游的 `brokered_connections`。
- * - 一个人「再连一个 Arcade 账号」（上游 `<id>~<suffix>`）：连接行仍在本人自己的名字下，另一个账号记在
+ * 要点：
+ * - 个人连接写进本产品的 `composio_connections`（`provider = 'arcade'`），团队账号写进应用行的 `shared_*`
+ *   列（X1 的账号模型），而不是`brokered_connections`。
+ * - 一个人「再连一个 Arcade 账号」（`<id>~<suffix>`）：连接行仍在本人自己的名字下，另一个账号记在
  *   X1 的账号列表 `brokered_accounts` 里（厂商不给账号 id，所以是空串），调用按那一行的 id 执行。完成时
- *   比上游多核对一条：账号必须就是这次尝试当初为之发起的那个，不能在完成时换成另一个。
+ *   多核对一条：账号必须就是这次尝试当初为之发起的那个，不能在完成时换成另一个。
  */
 export type PendingAuthorization = typeof pendingAuthorizations.$inferSelect;
 
@@ -49,7 +49,7 @@ export function createArcadeAttempts(context: {
   auditStore: AuditStore;
   provider: BrokerProvider;
   /**
-   * 一个人的账号在厂商那边记在哪个名字下（上游 #927）；不给时就是本人的用户 id。完成时据此核对：个人的
+   * 一个人的账号在厂商那边记在哪个名字下；不给时就是本人的用户 id。完成时据此核对：个人的
    * 完成只能记在这个人今天的名字下。
    */
   vendorNameOf?: (userId: string) => string;
@@ -263,7 +263,7 @@ export function createArcadeAttempts(context: {
     }): Promise<{ claimed: boolean }> {
       /*
        * 个人的完成只记在这个人自己的名下：他在厂商那边的名字，或者他「再连一个账号」时铸出的另一个 id
-       * （`<名字>~<后缀>`，上游 #1298 的 Arcade 一半）。别的名字一律不记。
+       * （`<名字>~<后缀>` 的 Arcade 一半）。别的名字一律不记。
        */
       const own =
         input.account.holder === "person"
@@ -353,7 +353,7 @@ export function createArcadeAttempts(context: {
             probeAction: null,
             provider,
             /*
-             * 这次同意记在厂商的哪个名字下（上游 #927）。与本人的用户 id 相同时不写（NULL），所以要登录
+             * 这次同意记在厂商的哪个名字下。与本人的用户 id 相同时不写（NULL），所以要登录
              * 的部署写的行与以前一样；单用户安装记下它自己的名字，启动时的退役不会把这一行当成共享名下的。
              */
             ...(own === input.account.userId ? {} : { vendorUserId: own }),
@@ -642,7 +642,7 @@ export async function connectionsHeldBy(
 /**
  * 这个部署实际持有哪些提供商的连接：个人连接行的 `provider`，加上已连接的团队账号所在应用行的 provenance。
  *
- * 给 `storedProvider` 用（上游 #1017 的第三组）：配置没有指明活动的提供商时，由行自己说它们属于谁。
+ * 给 `storedProvider` 用：配置没有指明活动的提供商时，由行自己说它们属于谁。
  * 与 {@link connectionsHeldBy} 数的是同一批行，所以「启用时另一边还有没有连接」和「没有活动的提供商时
  * 这些行读作谁的」不会是两种数法。跨所有租户读，调用方在平台帧里调用。
  */

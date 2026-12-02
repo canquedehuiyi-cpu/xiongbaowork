@@ -216,7 +216,7 @@ export type ChannelStore = {
    * (a task's, tasks/runner.ts) commits with it or not at all: the conversation is never visible
    * without the record that says what it is for.
    *
-   * M3: the third argument is either that transaction (upstream) or the fork's `ChannelOptions`
+   * M3: the third argument is either that transaction or this product's `ChannelOptions`
    * (a `shared` group). A task's conversation is never a shared group, so the two never meet.
    */
   create(
@@ -345,8 +345,8 @@ function openingOf(text: string) {
 }
 
 /**
- * Whether `create`'s third argument is the transaction to make the conversation on (upstream's
- * task conversations) rather than the fork's `ChannelOptions`. A transaction is the driver's
+ * Whether `create`'s third argument is the transaction to make the conversation on (
+ * task conversations) rather than this product's `ChannelOptions`. A transaction is the driver's
  * object, with the query builder on it; options are a plain record.
  */
 function isChannelTransaction(
@@ -1089,7 +1089,7 @@ export function createChannelStore(
               deletedAt: channels.deletedAt,
               // `created_by` is read by the database's own function rather than declared in the
               // schema (0122): the creator of a shared group who is still in it.
-              creator: sql<boolean>`public.openbot_team_channel_creator(${channels.id})`,
+              creator: sql<boolean>`public.xiongbao_team_channel_creator(${channels.id})`,
             })
             .from(channels)
             .innerJoin(
@@ -1607,7 +1607,7 @@ export async function recordChannelDeleted(
        * the grounds that `audit_events.actor_user_id` has a foreign key into `users` that it would
        * violate. It has no foreign key, and `initializeDevActorUser` writes that row at start-up
        * anyway, so neither half of the reason holds. It matters here more than most: single-user
-       * is the mode `.env.example` ships switched on, so an unattributed row is what a fork sees
+       * is the mode `.env.example` ships switched on, so an unattributed row is what a new deployment sees
        * by default, and "somebody deleted this conversation" is the whole point of the row.
        */
       actorUserId: actor.id,

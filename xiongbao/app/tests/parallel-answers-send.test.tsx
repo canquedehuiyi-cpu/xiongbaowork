@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { Message, RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { type InfiniteData, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor } from "@testing-library/react";
@@ -32,7 +32,7 @@ import {
  * no result: the surface was interrupted before it could answer" for each of the 9, and the Bot told
  * them 9 of its lookups had failed, for no reason it could find.
  *
- * The real chat, its history reader and the CopilotKit core, against a runtime that answers as the
+ * The real chat, its history reader and the agent SDK core, against a runtime that answers as the
  * real one does over SSE. Only the HTTP boundary is a stand-in.
  */
 
@@ -159,9 +159,9 @@ function opened() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider runtimeUrl="http://localhost/api/copilotkit">
+      <ChatRuntimeProvider runtimeUrl="http://localhost/api/runtime">
         <ChannelChat channel={channel} runtimeAgentId={BOT} />
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>,
   );
 }

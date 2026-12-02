@@ -3,7 +3,7 @@
 - 日期：2026-11-04
 - 状态：**已定稿**（2026-11-04）。第 4 节的待决策项已全部决定，均采纳建议；本文不含代码。
 - 故事：`docs/acceptance/STORIES.md` RES2（D08）：公开项目支持名称、简介、本地目录或 Git 仓库和分支，当前设备下共享给全部 Waker，并在任务上下文中可选；员工专属项目具备独立范围。11-02 的 MVP 决定曾把它移到 v1.0 后，现在拉回范围。
-- 原文出处：`docs/specs/2026-10-06-qoderwake-replica.md` 没有 RES2 的逐条描述，F 组（设备执行面，第 124 行起）定义了它依赖的 runner。F1 规格（`docs/specs/2026-11-02-f1-avatar-info-sources.md` 开头的"相关"一行）把它记为"本地目录项目"。
+- 原文出处：初版规格（未随仓库发布）没有 RES2 的逐条描述，F 组（设备执行面，第 124 行起）定义了它依赖的 runner。F1 规格（`docs/specs/2026-11-02-f1-avatar-info-sources.md` 开头的"相关"一行）把它记为"本地目录项目"。
 - **依赖**：F1 阶段 2（runner 只读根目录，`root_ref`）。另一个代理正在做这一阶段（分支 `feat/f1-local-folder-runner`，截至本文还没有提交）。RES2 的"本地目录"**复用这套根目录机制**，不另造一套；RES2 的 runner 阶段必须等它合入后再开始。
 - 相关：F2（runner 打包）、F3（网关下发）、SEC1（危险命令与敏感路径，项目目录可写时必须生效）、`server/src/net/outbound-guard.ts`（服务端出站守卫）。与 WakerFlow 系列、ROLE1 都不共用文件，可以并行。
 

@@ -13,6 +13,7 @@ import {
   collectThirdPartyNotices,
   renderNoticesText,
 } from "../../scripts/brand/third-party-notices";
+import { LICENCE_PARAGRAPH } from "../../shared/licence-paragraph";
 
 const temp = mkdtempSync(join(tmpdir(), "notices-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -39,9 +40,9 @@ describe("third-party notices", () => {
     const root = join(temp, "a");
     install(
       root,
-      "@copilotkit/react-core",
+      "@example/react-core",
       { version: "1.2.3", license: "MIT", dependencies: { zeta: "^1" } },
-      { LICENSE: "copilotkit license text" },
+      { LICENSE: "example license text" },
     );
     install(root, "zeta", { version: "2.0.0", license: "ISC" });
     install(root, "alpha", { version: "0.1.0" });
@@ -49,15 +50,15 @@ describe("third-party notices", () => {
 
     const notices = collectThirdPartyNotices({
       roots: [join(root, "node_modules")],
-      dependencies: ["zeta", "alpha", "@copilotkit/react-core", "zeta"],
+      dependencies: ["zeta", "alpha", "@example/react-core", "zeta"],
     });
 
     expect(notices).toEqual([
       {
-        name: "@copilotkit/react-core",
+        name: "@example/react-core",
         version: "1.2.3",
         license: "MIT",
-        licenseText: "copilotkit license text",
+        licenseText: "example license text",
       },
       { name: "alpha", version: "0.1.0", license: "UNKNOWN" },
       { name: "zeta", version: "2.0.0", license: "ISC" },
@@ -122,6 +123,15 @@ describe("third-party notices", () => {
     ]);
     expect(text).toContain("alpha@0.1.0 (UNKNOWN)");
     expect(text).toContain("zeta@2.0.0 (ISC)\nISC TEXT");
+  });
+
+  test("the MIT notice the licence asks to travel with the code comes first, before any package", () => {
+    const text = renderNoticesText([
+      { name: "alpha", version: "0.1.0", license: "MIT", licenseText: "A" },
+    ]);
+    const paragraph = text.indexOf(LICENCE_PARAGRAPH);
+    expect(paragraph).toBeGreaterThanOrEqual(0);
+    expect(paragraph).toBeLessThan(text.indexOf("alpha@0.1.0 (MIT)"));
   });
 
   test("follows a workspace package's dependencies without listing the workspace itself", () => {

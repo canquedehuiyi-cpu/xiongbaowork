@@ -1,5 +1,6 @@
 import type { BaseEvent } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
+import { runStopReasonOf } from "@xiongbao/shared/run-stop";
 import { generateText, type LanguageModel } from "ai";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import {
@@ -43,7 +44,6 @@ import {
   dailyLimitOf,
   RETRO_PER_DAY_DEFAULT,
 } from "./daily-limit";
-import { RUN_ENDED_EARLY, SEGMENT_LIMIT_MESSAGE } from "./remote";
 import { answerFailed } from "./tool-outcome";
 
 /**
@@ -1112,9 +1112,10 @@ export function runErrorCodeOf(
 export type RunErrorKind = "ended_early" | "segment_limit" | "other";
 
 /**
- * 第一个 `RUN_ERROR` 是哪一类：message 等于 headless 的 `RUN_ENDED_EARLY`（这一轮被停掉、内层流空着结束）是
- * `ended_early`，等于 `SEGMENT_LIMIT_MESSAGE` 是 `segment_limit`，其余（模型调用出错等）是 `other`。没有
- * `RUN_ERROR` 是 undefined。
+ * 第一个 `RUN_ERROR` 是哪一类，和卡片历史同一处认（`shared/run-stop.ts` 的 `runStopReasonOf`）：message 里是
+ * headless 的 `RUN_ENDED_EARLY`（这一轮被停掉、内层流空着结束）是 `ended_early`，是 `SEGMENT_LIMIT_MESSAGE` 是
+ * `segment_limit`，其余（模型调用出错等）是 `other`。超时的停下也记 `other`：日志的这一项只有这三个值，评测
+ * 脚本按它们认。没有 `RUN_ERROR` 是 undefined。
  */
 export function runErrorKindOf(
   events: readonly BaseEvent[],
@@ -1123,8 +1124,10 @@ export function runErrorKindOf(
     | (BaseEvent & { message?: unknown })
     | undefined;
   if (!found) return undefined;
-  if (found.message === RUN_ENDED_EARLY) return "ended_early";
-  if (found.message === SEGMENT_LIMIT_MESSAGE) return "segment_limit";
+  const stop =
+    typeof found.message === "string" ? runStopReasonOf(found.message) : null;
+  if (stop?.reason === "ended_early" || stop?.reason === "segment_limit")
+    return stop.reason;
   return "other";
 }
 

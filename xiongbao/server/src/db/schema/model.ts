@@ -37,6 +37,11 @@ export const modelRegistry = pgTable(
     /** The model's context window in tokens (0216): the sidebar's usage bar divides by it. Null: unknown. */
     contextWindow: integer("context_window"),
     enabled: boolean("enabled").notNull().default(true),
+    /** The latest test (0002): when, whether it passed, the HTTP status, one line of why. Never a body or a key. */
+    lastTestAt: timestamp("last_test_at", { withTimezone: true }),
+    lastTestOk: boolean("last_test_ok"),
+    lastTestStatus: integer("last_test_status"),
+    lastTestReason: text("last_test_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -48,6 +53,10 @@ export const modelRegistry = pgTable(
     check(
       "model_registry_context_window_positive",
       sql`${table.contextWindow} > 0`,
+    ),
+    check(
+      "model_registry_last_test_reason_short",
+      sql`char_length(${table.lastTestReason}) <= 200`,
     ),
     uniqueIndex("model_registry_tenant_model_idx").on(
       table.tenantId,
@@ -76,7 +85,7 @@ export type PlatformPoolTier = (typeof PLATFORM_POOL_TIERS)[number];
  * The name shape `api_key_env` must have (0120). The resolver checks it again before it reads the
  * environment, so a row can only ever name a pool key and never DATABASE_URL or the vault key.
  */
-export const PLATFORM_POOL_KEY_ENV = /^OPENBOT_POOL_[A-Z0-9_]{1,64}$/;
+export const PLATFORM_POOL_KEY_ENV = /^XIONGBAO_POOL_[A-Z0-9_]{1,64}$/;
 
 /**
  * The platform's own experience models (stories H1, K1): what a Free tenant's coworkers may speak
@@ -119,7 +128,7 @@ export const platformModelPool = pgTable(
     ),
     check(
       "platform_model_pool_api_key_env",
-      sql`${table.apiKeyEnv} ~ '^OPENBOT_POOL_[A-Z0-9_]{1,64}$'`,
+      sql`${table.apiKeyEnv} ~ '^XIONGBAO_POOL_[A-Z0-9_]{1,64}$'`,
     ),
     check(
       "platform_model_pool_tiers",

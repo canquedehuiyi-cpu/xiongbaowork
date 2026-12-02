@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { RunAgentInput } from "@ag-ui/client";
-import { BuiltInAgentWithSaneHistory } from "@xiongbao/toolkit/copilotkit/agents";
 import { parametersFor } from "@xiongbao/toolkit/granted-tool";
+import { BuiltInAgentWithSaneHistory } from "@xiongbao/toolkit/runtime/agents";
 import { PlanModel } from "../src/agents/plan-model";
 
 for (const provider of ["chatgpt", "claude"] as const) {
@@ -93,7 +93,7 @@ for (const provider of ["chatgpt", "claude"] as const) {
       ).toBe(true);
       expect(requests[2]?.tools).toEqual([]);
       expect(requests[2]?.forwardedProps).toMatchObject({
-        openbotAnswerOnly: true,
+        xiongbaoAnswerOnly: true,
       });
       expect(JSON.stringify(requests[2]?.messages)).toContain(
         "A collected source.",

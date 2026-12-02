@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { Message } from "@ag-ui/core";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, within } from "@testing-library/react";
@@ -89,9 +89,9 @@ const invited: Message[] = [
 function draw() {
   return render(
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider>
+      <ChatRuntimeProvider>
         <ChatTranscript busy={false} messages={invited} restoring={false} />
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>,
   );
 }
@@ -128,7 +128,7 @@ test("an app's call XiongBao asks about draws its card in the conversation", asy
   expect(card.getByRole("radio", { name: "允许一次" })).toBeTruthy();
   expect(card.getByRole("radio", { name: "拒绝" })).toBeTruthy();
   expect(card.queryByRole("radio", { name: "在这里总是允许" })).toBeNull();
-  // 本部署的底线（#398）：对外发送只能「允许一次」，不跟上游 #1394 打开「在这段对话里都允许」。
+  // 本部署的底线：对外发送只能「允许一次」，不打开「在这段对话里都允许」。
   expect(card.queryByRole("radio", { name: "在这段对话里都允许" })).toBeNull();
 });
 

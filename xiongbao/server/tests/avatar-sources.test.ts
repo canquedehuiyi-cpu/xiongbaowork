@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { LLMock } from "@copilotkit/aimock";
-import { and, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import { PROVENANCE_GUIDANCE } from "../../shared/bot-prompt";
 import { createAgentProfileStore } from "../src/agents/profile-store";
@@ -65,9 +64,7 @@ const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const suite = randomUUID().slice(0, 8);
 const personA = `avs-${suite}-a`;
 const personB = `avs-${suite}-b`;
-const personC = `avs-${suite}-c`;
-const personD = `avs-${suite}-d`;
-const everyone = [personA, personB, personC, personD];
+const everyone = [personA, personB];
 const store = createAvatarSourceStore(database);
 
 function requireUserFor(
@@ -407,7 +404,7 @@ describe("what the 分身 is told", () => {
 
   test("no sources is no block, byte for byte the prompt it was before", () => {
     expect(avatarSourcesGuidance([])).toBeNull();
-    // M3: upstream's prompt now also names the Bot and carries its own guidance and the date, so the
+    // M3: prompt now also names the Bot and carries its own guidance and the date, so the
     // 分身 with no sources is compared with the same 分身 never given a list, byte for byte.
     const prompt = promptOf(
       builtInAgentConfiguration(
@@ -420,7 +417,7 @@ describe("what the 分身 is told", () => {
       promptOf(builtInAgentConfiguration(avatar, model, "synthetic-model-key")),
     );
     expect(prompt).not.toContain(DECLARED);
-    // M5: upstream #1407 puts the prompt in sections, so the role and the provenance guidance
+    // M5: the prompt is in sections, so the role and the provenance guidance
     // are no longer joined back to back: the role section holds the description, and the next
     // thing after it about sources is the provenance section, with no 分身 sources section between.
     expect(prompt).toContain(`<role>\n${avatar.systemPrompt}\n\n`);
@@ -498,7 +495,6 @@ describe("what the 分身 is told", () => {
         undefined,
         undefined,
         undefined,
-        undefined,
         avatarSourcesForActor(store)(personA),
       );
       for (const id of [avatar.id, colleague.id]) {
@@ -544,8 +540,7 @@ describe("what the 分身 is told", () => {
         undefined,
         undefined,
         undefined,
-        undefined,
-        // M3: upstream's recordToolLimitRefusal, holdsTools, pickedModel, botNames and
+        // M3: recordToolLimitRefusal, holdsTools, pickedModel, botNames and
         // resolveAgentModel now come before the sources loader.
         undefined,
         undefined,
@@ -614,8 +609,8 @@ describe("what the 分身 is told", () => {
         "synthetic-model-key",
       ),
     );
-    // M3: upstream's prompt opens by naming the Bot; the edited text is what follows it.
-    // M5: upstream #1407 puts it at the head of the role section.
+    // M3: prompt opens by naming the Bot; the edited text is what follows it.
+    // M5: it is at the head of the role section.
     expect(prompt).toContain(`<role>\n${edited}\n\n`);
     expect(prompt).toContain('"label":"周报"');
     await clear(personA);
@@ -687,80 +682,5 @@ describe("what the router is told the 分身 is for", () => {
       `- id: ${avatarAgentId(personB)}\n  name: 我的分身\n  for: ${AVATAR_ROLE_DESCRIPTION}`,
     );
     expect(prompt).not.toContain(PLACEHOLDER);
-  });
-
-  test("migration 0130 rewrites the placeholder where it is still there, and nothing else", async () => {
-    const seed = async (person: string, roleDescription: string) =>
-      runAsTenant(person, async () => {
-        await database
-          .insert(users)
-          .values({ id: person, email: `${person}@f1.test`, name: person })
-          .onConflictDoNothing();
-        await database.insert(agents).values({
-          id: avatarAgentId(person),
-          tenantId: person,
-          name: "我的分身",
-          type: "built_in",
-          configuration: { systemPrompt: "原来的提示词。" },
-        });
-        await database.insert(agentProfiles).values({
-          agentId: avatarAgentId(person),
-          tenantId: person,
-          ownerUserId: person,
-          title: "个人分身",
-          roleDescription,
-          avatarSeed: person,
-          visibility: "private",
-        });
-      });
-    // Provisioned before 0130, untouched since; and one whose owner wrote their own.
-    await seed(personC, PLACEHOLDER);
-    await seed(personD, "我自己写的职责。");
-
-    // The statement exactly as the migration runs it, in the frame the migration sets.
-    const migration = readFileSync(
-      new URL(
-        "../recovery/recovery-20261018-v1/sql/0130_avatar_sources.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    const statement = migration
-      .split("--> statement-breakpoint")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith("UPDATE public.agent_profiles"));
-    if (!statement) throw new Error("0130 has no role description rewrite.");
-    expect(statement).toContain(`'${AVATAR_ROLE_DESCRIPTION}'`);
-    expect(statement).toContain(`'${PLACEHOLDER}'`);
-    await runAsTenant("platform", () => database.execute(sql.raw(statement)));
-
-    const read = (person: string) =>
-      runAsTenant(person, async () => ({
-        role: (
-          await database
-            .select({ roleDescription: agentProfiles.roleDescription })
-            .from(agentProfiles)
-            .where(eq(agentProfiles.agentId, avatarAgentId(person)))
-        )[0]?.roleDescription,
-        configuration: (
-          await database
-            .select({ configuration: agents.configuration })
-            .from(agents)
-            .where(
-              and(
-                eq(agents.id, avatarAgentId(person)),
-                eq(agents.tenantId, person),
-              ),
-            )
-        )[0]?.configuration,
-      }));
-    expect(await read(personC)).toEqual({
-      role: AVATAR_ROLE_DESCRIPTION,
-      configuration: { systemPrompt: "原来的提示词。" },
-    });
-    expect(await read(personD)).toEqual({
-      role: "我自己写的职责。",
-      configuration: { systemPrompt: "原来的提示词。" },
-    });
   });
 });

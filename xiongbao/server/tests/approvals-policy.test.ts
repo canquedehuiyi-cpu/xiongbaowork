@@ -326,7 +326,7 @@ describe("built-in safety requirements", () => {
       reason: DESTRUCTIVE_TOOL_REASON,
       behaviour: "ask",
     });
-    // Before any rule: an allow rule, the person's or the team's, doesn't answer it. M3: the fork
+    // Before any rule: an allow rule, the person's or the team's, doesn't answer it. M3: This product
     // files it under its delete floor, which offers "allow once" only.
     expect(
       await decideAction({
@@ -339,7 +339,7 @@ describe("built-in safety requirements", () => {
     // The same tool unmarked is an ordinary change.
     const { destructive: _marked, ...unmarked } = destructive;
     expect(safetyRequirement(unmarked)).toBeUndefined();
-    // M3: upstream never asks about a read here; the fork's delete floor does when the app marks the
+    // M3: the delete floor asks about a read here when the app marks the
     // tool destructive, because its read lists are not complete (`destructiveFloor`). Stricter.
     expect(safetyRequirement({ ...destructive, effect: "read" })?.id).toBe(
       "destructive_tool",
@@ -547,7 +547,7 @@ describe("built-in safety requirements", () => {
       shopify("SHOPIFY_UPDATE_ORDER", { id: 123, note: "gift wrap" }),
     ).toBeUndefined();
     // A field left empty is not an argument sent: the billing_address the Bot did not
-    // fill in must not hand the note off as money-moving (#890).
+    // fill in must not hand the note off as money-moving.
     expect(
       shopify("SHOPIFY_UPDATE_ORDER", {
         id: 123,
@@ -2320,7 +2320,7 @@ describe("device app discovery: enabling a local app", () => {
       }),
     ).toMatchObject({
       behaviour: "ask",
-      reason: "A rule asks before this kind of action.",
+      reason: "有一条规则要求这类操作先问你。",
     });
   });
   // --- end app discovery ---
@@ -2727,7 +2727,7 @@ describe("SEC1: disabled tools are not offered to the model (D4)", () => {
 });
 
 /*
- * 删除、归档，以及应用标记为破坏性的工具：一律先问，且只给「允许一次 / 拒绝」（上游 I 包按 fork 的
+ * 删除、归档，以及应用标记为破坏性的工具：一律先问，且只给「允许一次 / 拒绝」（按本产品的
  * 决策顺序重写）。这条底线排在 SEC1 已有的底线之后，任何规则或偏好都不能把它降为 allow。
  */
 describe("destructive tools always ask, once at a time", () => {
@@ -2923,7 +2923,7 @@ describe("destructive tools always ask, once at a time", () => {
     });
     expect(asked.source).toBe("destructive_tool");
     expect(asked.reason).toContain(DESTRUCTIVE_TOOL_REASON);
-    expect(asked.reason).toContain("A rule asks before this kind of action.");
+    expect(asked.reason).toContain("有一条规则要求这类操作先问你。");
     const reviewed = await decideAction({
       ...base,
       candidate: app("gmail/GMAIL_DELETE_MESSAGE"),
@@ -3203,7 +3203,7 @@ describe("outbound sends always ask, once at a time", () => {
     });
     expect(outcome.source).toBe("outbound_send");
     expect(outcome.reason).toContain(OUTBOUND_SEND_REASON);
-    expect(outcome.reason).toContain("A rule asks before this kind of action.");
+    expect(outcome.reason).toContain("有一条规则要求这类操作先问你。");
     expect(offersStandingRule({ policy: outcome })).toBeFalse();
     expect(
       offersStandingRule({
@@ -3316,11 +3316,11 @@ describe("outbound sends always ask, once at a time", () => {
 });
 
 /*
- * 上游审批底线补齐（阶段 2b）：对照上游 #904、#930、#998、#1015、#1109、#1175、#1179、#1187，
- * 按 fork 的决策顺序移植。新增的底线都只给「允许一次 / 拒绝」，规则设为「总是允许」也照样问；
+ * 审批底线补齐（阶段 2b），
+ * 按本产品的决策顺序。新增的底线都只给「允许一次 / 拒绝」，规则设为「总是允许」也照样问；
  * 应用工具一侧只认 `subject.connector`。
  */
-describe("upstream floors: app tools", () => {
+describe("floors: app tools", () => {
   const connector = (
     toolRef: string,
     args: unknown = { id: "51" },
@@ -3351,7 +3351,7 @@ describe("upstream floors: app tools", () => {
     ).toEqual({
       id: "credentials",
       reason:
-        "Changing a password, passcode, two-factor setting, recovery code or other credential is always done by the person.",
+        "改密码、验证码、两步验证、恢复码这类登录信息，总是由你本人来做。",
       behaviour: "hand_off",
     });
     expect(
@@ -3575,7 +3575,7 @@ describe("upstream floors: app tools", () => {
     expect(
       shopify("SHOPIFY_UPDATE_ORDER", { id: 123, note: "gift wrap" }),
     ).toBeUndefined();
-    // 留空的字段不是发出去的参数（上游 #930）。
+    // 留空的字段不是发出去的参数。
     expect(
       shopify("SHOPIFY_UPDATE_ORDER", {
         id: 123,
@@ -3755,10 +3755,10 @@ describe("upstream floors: app tools", () => {
 });
 
 /*
- * 上游审批底线补齐（阶段 2b），电脑工具一侧：网页上的按钮、键盘发送、输入框。按 fork 现有的电脑
+ * 审批底线补齐（阶段 2b），电脑工具一侧：网页上的按钮、键盘发送、输入框。按现有的电脑
  * 工具审批路径：网关给审批门的 `target`（页面地址、元素）和调用处的 `subject.key`。
  */
-describe("upstream floors: computer tools", () => {
+describe("floors: computer tools", () => {
   const allowAll = {
     personal: [rule("allow", { toolRef: "*" })],
     team: [team("allow", { toolRef: "*" })],
@@ -4031,7 +4031,7 @@ describe("upstream floors: computer tools", () => {
         Response.json({ ok: true })) as unknown as typeof fetch,
     });
     await gateway.key(botSeat("bot"), { id: "owner" }, { key: "Meta+Enter" });
-    // M3: the fork's typing names its field (`ActionTarget`); no snapshot is stored, so the gate
+    // M3: This product's typing names its field (`ActionTarget`); no snapshot is stored, so the gate
     // judges the key alone.
     await gateway.type(
       botSeat("bot"),
@@ -4052,10 +4052,10 @@ describe("upstream floors: computer tools", () => {
 });
 
 /*
- * #398 安全评审的修复（I1–I4、M1、M3、M4、M5）：键盘写法、页面级按键、在按钮上按键、中文按钮和
+ * 安全评审的修复（I1–I4、M1、M3、M4、M5）：键盘写法、页面级按键、在按钮上按键、中文按钮和
  * 输入框，以及几处收窄的边界。都在「全部总是允许」之上跑。
  */
-describe("upstream floors: the cases the first port missed", () => {
+describe("floors: the cases the first pass missed", () => {
   const allowAll = {
     personal: [rule("allow", { toolRef: "*" })],
     team: [team("allow", { toolRef: "*" })],
@@ -4385,11 +4385,11 @@ describe("upstream floors: the cases the first port missed", () => {
 });
 
 /*
- * M5（上游 #1394、#1397）：「在这段对话里都允许」、按种类的管理员设置和自动审核指引都收进来，但本部署
- * 的审批底线（#398）不随上游打开：删除、对外发送、分享、公开发布仍只给「允许一次」，付款、改凭据、改
+ * M5：「在这段对话里都允许」、按种类的管理员设置和自动审核指引都收进来，但本部署
+ * 的审批底线不打开：删除、对外发送、分享、公开发布仍只给「允许一次」，付款、改凭据、改
  * 安全设置仍交给本人，审查认出的安全类别仍交给本人。
  */
-describe("M5: upstream's conversation answers and kinds, under this deployment's floors", () => {
+describe("M5: conversation answers and kinds, under this deployment's floors", () => {
   const grant = (
     over: Partial<ApprovalConversationGrant> = {},
   ): ApprovalConversationGrant => ({
@@ -4581,7 +4581,7 @@ describe("M5: upstream's conversation answers and kinds, under this deployment's
     ).not.toContain("ADMIN GUIDANCE");
   });
 
-  test("strictestRule takes the owner's rules or, as upstream calls it, the options fourth", () => {
+  test("strictestRule takes the owner's rules, or an options object, fourth", () => {
     expect(
       strictestRule(candidate(), [], [], { conversation: [grant()] })?.layer,
     ).toBe("conversation");
@@ -4622,7 +4622,7 @@ describe("a delegation nobody asked for", () => {
   test("a run a routine started asks before handing work on", async () => {
     const outcome = await decide({ unattended: true });
     expect(outcome.behaviour).toBe("ask");
-    expect(outcome.reason).toContain("Nobody asked for this run");
+    expect(outcome.reason).toContain("这一轮不是你发起的");
   });
 
   test("a hand-off the person asked for still runs without a card", async () => {
@@ -4649,5 +4649,95 @@ describe("a delegation nobody asked for", () => {
       },
     );
     expect(outcome.behaviour).toBe("allow");
+  });
+});
+
+/*
+ * 审批卡、收件箱和审批详情把 `reason` 原样念给人听（`inline-approval.tsx` 的 caption），所以每一条
+ * 给人看的理由都是中文。v0.2.17 验收时卡面上出现了「You asked to review changes before they happen.」。
+ */
+describe("the reasons a person reads are in Chinese", () => {
+  const chinese = (reason: string) => {
+    expect(reason).toMatch(/[一-鿿]/);
+    // 路径、命令这类插进来的值之外，不该有英文句子。
+    expect(reason).not.toMatch(/[A-Za-z]{3,} [A-Za-z]{3,}/);
+  };
+
+  test("asking before changes says so in Chinese", async () => {
+    const outcome = await decideAction({
+      ...base,
+      candidate: candidate(),
+      askBeforeChanges: true,
+    });
+    expect(outcome).toMatchObject({ behaviour: "ask", source: "default" });
+    expect(outcome.reason).toBe("你设置了改动之前先问你。");
+  });
+
+  test("every rule layer, the defaults and the floors", async () => {
+    const decide = (extra: Partial<Parameters<typeof decideAction>[0]>) =>
+      decideAction({ ...base, candidate: candidate(), ...extra });
+    for (const behaviour of [
+      "allow",
+      "ask",
+      "hand_off",
+      "pre_approved",
+    ] as const)
+      chinese((await decide({ personal: [rule(behaviour)] })).reason);
+    chinese(
+      (
+        await decide({
+          personal: [rule("pre_approved")],
+          messages: said("Email Sam the notes."),
+          model: model({
+            verdict: "proceed",
+            preApproved: true,
+            reason: "Asked for.",
+          }),
+        })
+      ).reason,
+    );
+    chinese((await decide({})).reason);
+    chinese(
+      (
+        await decideAction({
+          ...base,
+          candidate: candidate({
+            toolRef: "bot/message_bot",
+            effect: DELEGATE_EFFECT,
+            scope: "researcher",
+            args: { bot: "researcher", task: "check" },
+            unattended: true,
+          }),
+        })
+      ).reason,
+    );
+    for (const args of [
+      { field: "New password" },
+      { field: "security settings" },
+      { button: "Pay now" },
+    ]) {
+      const floor = safetyRequirement(
+        candidate({ toolRef: "computer_type", args }),
+      );
+      expect(floor).toBeDefined();
+      chinese(floor?.reason ?? "");
+    }
+    // 危险命令、读不懂的命令、可能存有密钥的文件和提到它的命令。
+    for (const asked of [
+      command("rm -rf ~"),
+      command(undefined),
+      command("cat .env"),
+      candidate({
+        toolRef: "computer_read_file",
+        effect: "read",
+        scope: "workspace",
+        args: {},
+        target: { filePath: ".ssh/id_rsa" },
+      }),
+    ]) {
+      const outcome = await decideAction({ ...base, candidate: asked });
+      expect(outcome.behaviour).toBe("ask");
+      chinese(outcome.reason);
+    }
   });
 });

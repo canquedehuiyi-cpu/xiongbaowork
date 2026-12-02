@@ -4,8 +4,8 @@ import {
   IconLink,
 } from "@tabler/icons-react";
 import { Link, type LinkProps, useRouterState } from "@tanstack/react-router";
-import { Component, type ReactNode } from "react";
 import type * as React from "react";
+import { Component, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ButlerButton } from "../app-sidebar/butler-button";
 import { Button } from "../ui/button";
@@ -36,10 +36,21 @@ import { SidebarToggle, useSidebarToggleVisible } from "./sidebar-toggle";
  * `wide` is for pages that are a table you scan, where forcing the prose column would wrap every
  * row. It is not a licence for anything else to be wide.
  *
- * `full` is upstream's frame for the audit log (`page-parts.tsx`): exactly the panel's height, never
+ * `full` is the frame for the audit log (`page-parts.tsx`): exactly the panel's height, never
  * scrolls, so the table inside can be the one thing that scrolls.
  */
 type ShellWidth = "prose" | "wide" | "workbench" | "full";
+
+/**
+ * The Back link above a page. `ariaLabel` is the name it is spoken by, for a page that has another
+ * control whose name is the same word as `label` (an app's page: Back to 连接 beside Connect, 连接);
+ * it contains the visible word, so a voice command naming what is on screen still finds the link.
+ */
+type BackButton = {
+  linkProps: LinkProps;
+  label: string;
+  ariaLabel?: string;
+};
 
 /*
  * `workbench` is the primary pages' frame (docs/design/ios-studio): full width, with a gutter that
@@ -88,10 +99,7 @@ export function PageShell({
   eyebrow?: string;
   title: string;
   width?: ShellWidth;
-  backButton?: {
-    linkProps: LinkProps;
-    label: string;
-  };
+  backButton?: BackButton;
 }) {
   // Asked before any early return, so the hooks run in the same order on every render.
   const showToggle = useSidebarToggleVisible();
@@ -133,6 +141,7 @@ export function PageShell({
       {showToggle ? <SidebarToggle /> : null}
       {!!backButton && (
         <Button
+          aria-label={backButton.ariaLabel}
           variant="ghost"
           render={(props) => <Link {...backButton.linkProps} {...props} />}
         >
@@ -246,7 +255,7 @@ function WorkbenchBar({
   backButton,
 }: {
   title: string;
-  backButton?: { linkProps: LinkProps; label: string };
+  backButton?: BackButton;
 }) {
   const showToggle = useSidebarToggleVisible();
   return (
@@ -265,6 +274,7 @@ function WorkbenchBar({
         {backButton ? (
           <Link
             {...backButton.linkProps}
+            aria-label={backButton.ariaLabel}
             className="inline-flex shrink-0 items-center gap-[6px] rounded-[7px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             <IconChevronLeft aria-hidden="true" className="size-[15px]" />
@@ -332,7 +342,7 @@ function WorkbenchShell({
 }: {
   action?: React.ReactNode;
   art?: React.ReactNode;
-  backButton?: { linkProps: LinkProps; label: string };
+  backButton?: BackButton;
   children: React.ReactNode;
   className?: string;
   crumb: string;

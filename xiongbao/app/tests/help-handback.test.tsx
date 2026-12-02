@@ -8,7 +8,7 @@ import {
 } from "bun:test";
 import type { Message, RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { type InfiniteData, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor } from "@testing-library/react";
@@ -28,7 +28,7 @@ import { settleReactWork } from "./settle-react-work";
 
 /**
  * A Bot asking the person to take over its browser, end to end in the app: the real chat, the real computer tools
- * and the CopilotKit core running them, against a runtime and a computer that answer as the real ones do. The Bot's
+ * and the agent SDK core running them, against a runtime and a computer that answer as the real ones do. The Bot's
  * runs are streamed AG-UI events; its help request is the real frontend tool, which raises the request on the computer
  * and waits on it; handing back completes the request as the computer's own release does; and the Bot's next run is
  * the one the core starts with the tool's answer, stored in the thread as the runtime stores it.
@@ -336,7 +336,7 @@ afterAll(async () => {
 function app(inConversation: boolean) {
   return (
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider runtimeUrl="http://localhost/api/copilotkit">
+      <ChatRuntimeProvider runtimeUrl="http://localhost/api/runtime">
         <ActiveBotProvider>
           <ComputerTools />
           {inConversation ? (
@@ -345,7 +345,7 @@ function app(inConversation: boolean) {
             <p>Settings</p>
           )}
         </ActiveBotProvider>
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>
   );
 }

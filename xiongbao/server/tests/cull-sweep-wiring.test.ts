@@ -62,7 +62,7 @@ test("the routine CronJob runs every phase as the platform", () => {
   for (const phase of [
     "asPlatform(() => offerDueRoutines(options))",
     "asPlatform(() => dispatchClaimedRoutines(options))",
-    // Restart recovery (#16) is one sweep: crew runs, unattended cards and routine runs together.
+    // Restart recovery is one sweep: crew runs, unattended cards and routine runs together.
     "asPlatform(() =>\n      sweepAbandonedWork(",
     "asPlatform(() =>\n    queue.purge(",
   ])

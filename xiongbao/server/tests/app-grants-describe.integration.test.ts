@@ -35,8 +35,8 @@ import { GMAIL_APP_ID, gmailTools } from "./support/gmail-grant-app";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧，
- * 所以每个钩子和用例都在平台帧里跑，就像 fork 的 plugin-store.integration.test.ts 那样。
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧，
+ * 所以每个钩子和用例都在平台帧里跑，就像 plugin-store.integration.test.ts 那样。
  */
 type Body = () => unknown;
 const framed = (fn: Body) => () => asPlatform(async () => fn());
@@ -78,7 +78,7 @@ const MEMBER = {
 const ref = (name: string) => `${APP}/${name}`;
 
 const plugins = createPluginStore({
-  // M5: fork 的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
+  // M5: 本产品的插件仓库没有 brokerProvider（Arcade），留给 X 系列（Arcade）。
   database,
   auditStore,
   credentials: createCredentialStore(database),
@@ -130,7 +130,7 @@ beforeAll(async () => {
     { id: MEMBER.id, email: MEMBER.email, name: MEMBER.name },
   ]);
   await setRole(database, ADMIN.id, "admin");
-  // M5: an app the deployment turned on is the team's in the fork (G01-E), stamped `team`.
+  // M5: an app the deployment turned on is the team's here (G01-E), stamped `team`.
   await database.insert(mcpServers).values({
     id: APP,
     tenantId: TEAM_TENANT,
@@ -151,8 +151,8 @@ beforeAll(async () => {
     })),
   );
   /*
-   * M5: a Bot every member reaches is a shared one in the fork, stamped `team` (G01-E) with its
-   * grants, so the admin's own request frame sees it. Owned by nobody, as upstream's is.
+   * M5: a Bot every member reaches is a shared one here, stamped `team` (G01-E) with its
+   * grants, so the admin's own request frame sees it. Owned by nobody.
    */
   await database.insert(agents).values({
     id: BOT,

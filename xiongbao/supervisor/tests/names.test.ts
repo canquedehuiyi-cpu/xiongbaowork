@@ -3,6 +3,7 @@ import {
   BOT_LABEL,
   DEFAULT_NAMESPACE,
   KIND_LABEL,
+  labelOf,
   legacyNamesFor,
   NAMESPACE,
   NAMESPACE_LABEL,
@@ -53,7 +54,7 @@ describe("the ids a supervisor will accept", () => {
 
   test("ids that could name somebody else's container are refused", () => {
     for (const id of [
-      "openbot-postgres", // starts plausibly, still only ever becomes <namespace>-computer-*
+      "xiongbao-postgres", // starts plausibly, still only ever becomes <namespace>-computer-*
       "../postgres",
       "postgres:latest", // a tag
       "bot id", // whitespace
@@ -93,17 +94,50 @@ describe("the ids a supervisor will accept", () => {
 
   test("the ownership labels are stable", () => {
     // Stop and reset filter on these. Renaming one widens what the supervisor will act on.
-    expect(OWNER_LABEL).toBe("openbot.supervisor");
-    expect(BOT_LABEL).toBe("openbot.bot-id");
-    expect(NAMESPACE_LABEL).toBe("openbot.namespace");
-    expect(KIND_LABEL).toBe("openbot.computer-kind");
-    expect(PERSON_LABEL).toBe("openbot.person-id");
+    expect(OWNER_LABEL).toBe("xiongbao.supervisor");
+    expect(BOT_LABEL).toBe("xiongbao.bot-id");
+    expect(NAMESPACE_LABEL).toBe("xiongbao.namespace");
+    expect(KIND_LABEL).toBe("xiongbao.computer-kind");
+    expect(PERSON_LABEL).toBe("xiongbao.person-id");
   });
 
-  test("the default namespace is the one existing deployments already use", () => {
-    // Containers created before the namespace existed carry no namespace label and are read as this
-    // one, so changing it would orphan every computer a running deployment already owns.
-    expect(DEFAULT_NAMESPACE).toBe("openbot");
+  test("the default namespace is the product's", () => {
+    expect(DEFAULT_NAMESPACE).toBe("xiongbao");
+  });
+
+  describe("the namespace a deployment runs under", () => {
+    test("a namespace the deployment sets is used as it is, and none set is the default", () => {
+      const probe = Bun.spawnSync(
+        [
+          process.execPath,
+          "-e",
+          'const n = await import("./src/names.ts"); console.log(JSON.stringify([n.CONFIGURED_NAMESPACE, n.NAMESPACE]));',
+        ],
+        {
+          cwd: `${import.meta.dir}/..`,
+          env: { ...process.env, COMPUTER_NAMESPACE: "acme" },
+        },
+      );
+      expect(JSON.parse(probe.stdout.toString())).toEqual(["acme", "acme"]);
+      const unset = Bun.spawnSync(
+        [
+          process.execPath,
+          "-e",
+          'const n = await import("./src/names.ts"); console.log(JSON.stringify([n.CONFIGURED_NAMESPACE ?? null, n.NAMESPACE]));',
+        ],
+        {
+          cwd: `${import.meta.dir}/..`,
+          env: { ...process.env, COMPUTER_NAMESPACE: "" },
+        },
+      );
+      expect(JSON.parse(unset.stdout.toString())).toEqual([null, "xiongbao"]);
+    });
+  });
+
+  test("a label is read under its own name only", () => {
+    expect(labelOf({ "xiongbao.bot-id": "b2" }, BOT_LABEL)).toBe("b2");
+    expect(labelOf({ "other.bot-id": "x" }, BOT_LABEL)).toBeUndefined();
+    expect(labelOf(undefined, BOT_LABEL)).toBeUndefined();
   });
 });
 
@@ -172,32 +206,34 @@ describe("whose computer a name is", () => {
  * The address a computer is reached by on a shared network.
  *
  * Docker's network DNS answers for a container name of up to 63 characters, one DNS label, and not a
- * character more. An isolated Bot's name with the default namespace is exactly that long.
+ * character more. An isolated Bot's name with a seven-character namespace is exactly that long, and with
+ * the default namespace one character longer.
  */
 describe("the name a computer is reached by", () => {
   const agent = "agent_3e08c0e4-f039-4595-b096-c6170d552126";
 
   test("a name DNS can carry is used as it is", () => {
-    const container = `openbot-computer-bot-${agent}`;
+    const container = `acme-ns-computer-bot-${agent}`;
     expect(container.length).toBe(63);
     expect(networkHostFor(container, "1dc615a5bf1d")).toBe(container);
     expect(
-      networkHostFor("openbot-computer-person-u-ada", "1dc615a5bf1d"),
-    ).toBe("openbot-computer-person-u-ada");
+      networkHostFor("xiongbao-computer-person-u-ada", "1dc615a5bf1d"),
+    ).toBe("xiongbao-computer-person-u-ada");
   });
 
   test("a longer one is reached by its short id instead", () => {
-    // A namespace one character longer than the default is enough.
+    // The default namespace is already one character too long for an isolated Bot's name.
+    expect(`xiongbao-computer-bot-${agent}`.length).toBe(64);
     expect(
-      networkHostFor(`openbots-computer-bot-${agent}`, "1dc615a5bf1d"),
+      networkHostFor(`xiongbao-computer-bot-${agent}`, "1dc615a5bf1d"),
     ).toBe("1dc615a5bf1d");
     expect(
-      networkHostFor(`acme-openbot-computer-bot-${agent}`, "1dc615a5bf1d"),
+      networkHostFor(`acme-xiongbao-computer-bot-${agent}`, "1dc615a5bf1d"),
     ).toBe("1dc615a5bf1d");
   });
 
   test("without a short id the name is all there is", () => {
-    const container = `acme-openbot-computer-bot-${agent}`;
+    const container = `acme-xiongbao-computer-bot-${agent}`;
     expect(networkHostFor(container, undefined)).toBe(container);
   });
 });

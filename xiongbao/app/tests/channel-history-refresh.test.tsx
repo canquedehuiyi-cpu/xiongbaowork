@@ -8,7 +8,10 @@ import {
 } from "bun:test";
 import type { Message, RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import { CopilotKitProvider, useCopilotKit } from "@copilotkit/react-core/v2";
+import {
+  CopilotKitProvider as ChatRuntimeProvider,
+  useCopilotKit as useChatRuntime,
+} from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { type InfiniteData, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
@@ -32,7 +35,7 @@ import {
   channelKeys,
 } from "@/lib/channels/queries";
 import { applyChannelEvent } from "@/lib/channels/use-channel-events";
-import { generativeUiProviderOptions, OPENBOT_UI } from "@/lib/copilot/a2ui";
+import { generativeUiProviderOptions, XIONGBAO_UI } from "@/lib/copilot/a2ui";
 import { queryClient } from "@/query-client";
 
 type ChannelCache = InfiniteData<ChannelPage>;
@@ -77,10 +80,10 @@ let gatewaySnapshot: readonly Message[] = [];
 let runRequests: { path: string; input: RunAgentInput }[] = [];
 let activityRequests: ActivityRequest[] = [];
 let runEvents: (input: RunAgentInput) => unknown[];
-let core: ReturnType<typeof useCopilotKit>["copilotkit"] | undefined;
+let core: ReturnType<typeof useChatRuntime>["copilotkit"] | undefined;
 
 function CoreProbe() {
-  core = useCopilotKit().copilotkit;
+  core = useChatRuntime().copilotkit;
   return null;
 }
 function stored(messages: unknown[]) {
@@ -184,13 +187,13 @@ afterAll(() => {
 function tree(selected: AgentChannel, generativeUi = false) {
   return (
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider
-        runtimeUrl="http://localhost/api/copilotkit"
+      <ChatRuntimeProvider
+        runtimeUrl="http://localhost/api/runtime"
         {...generativeUiProviderOptions(generativeUi)}
       >
         <CoreProbe />
         <ChannelChat channel={selected} runtimeAgentId="refresh-bot" />
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>
   );
 }
@@ -246,7 +249,7 @@ async function mounted() {
  * A trip form a Bot drew, as its conversation stores it: a committed surface activity whose operations
  * carry the A2UI version they were written in.
  */
-function tripForm(version: string) {
+function tripForm(version: string, catalogId: string = XIONGBAO_UI.id) {
   return {
     id: "channel-trip-form",
     role: "activity",
@@ -254,7 +257,7 @@ function tripForm(version: string) {
     content: {
       surfaceId: "trip",
       target: "chat",
-      catalogId: OPENBOT_UI.id,
+      catalogId,
       status: "ready",
       rejected: [],
       operations: [
@@ -262,7 +265,7 @@ function tripForm(version: string) {
           version,
           createSurface: {
             surfaceId: "trip",
-            catalogId: OPENBOT_UI.id,
+            catalogId,
             dataModel: { destination: "Paris" },
           },
         },
@@ -310,7 +313,7 @@ test("generated UI actions run the actual channel agent and thread with edited v
   await user.type(destination, "Kyoto");
   await user.click(view.getByRole("button", { name: "Confirm trip" }));
   await waitFor(() => expect(runRequests).toHaveLength(1));
-  expect(runRequests[0]?.path).toBe("/api/copilotkit/agent/refresh-bot/run");
+  expect(runRequests[0]?.path).toBe("/api/runtime/agent/refresh-bot/run");
   expect(runRequests[0]?.input.threadId).toBe(channel.threadId);
   expect(runRequests[0]?.input.messages.at(-1)).toMatchObject({
     role: "user",
@@ -337,8 +340,8 @@ test("generated UI actions run the actual channel agent and thread with edited v
   });
 });
 /*
- * CopilotKit 1.83 wrote A2UI 1.0's version as "v1.0", and every interface a Bot drew on it is stored
- * that way. 1.84 reads only "1.0" (CopilotKit #8155), so a conversation from before the upgrade lost
+ * The agent SDK 1.83 wrote A2UI 1.0's version as "v1.0", and every interface a Bot drew on it is stored
+ * that way. 1.84 reads only "1.0" (agent SDK issue #8155), so a conversation from before the upgrade lost
  * its interfaces when it was reopened, and the next run in it took them away again.
  */
 test("an interface a Bot drew before the upgrade draws when its conversation is reopened, and stays through the next run", async () => {
@@ -416,7 +419,7 @@ test.each([
     );
     await user.click(view.getByRole("button", { name: "发送消息" }));
     await waitFor(() => expect(runRequests).toHaveLength(1));
-    expect(runRequests[0]?.path).toBe("/api/copilotkit/agent/refresh-bot/run");
+    expect(runRequests[0]?.path).toBe("/api/runtime/agent/refresh-bot/run");
     expect(runRequests[0]?.input.threadId).toBe(channel.threadId);
     expect(runRequests[0]?.input.messages.slice(0, snapshot.length)).toEqual([
       ...snapshot,
@@ -426,7 +429,7 @@ test.each([
       content: "Later local turn",
     });
     expect(view.getByText(unavailable)).toBeTruthy();
-    expect(view.queryByText(/different CopilotKit project/)).toBeNull();
+    expect(view.queryByText(/different .*project/)).toBeNull();
   },
 );
 
@@ -811,7 +814,7 @@ test("a stalled mount history read releases the send gate and shows unavailable 
 
   await view.findByText(unavailable, {}, { timeout: 4000 });
   await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 4000 });
-  expect(runRequests[0]?.path).toBe("/api/copilotkit/agent/refresh-bot/run");
+  expect(runRequests[0]?.path).toBe("/api/runtime/agent/refresh-bot/run");
   expect(runRequests[0]?.input.threadId).toBe(channel.threadId);
   expect(runRequests[0]?.input.messages.slice(0, -1)).toEqual([initial]);
   expect(runRequests[0]?.input.messages.at(-1)).toMatchObject({

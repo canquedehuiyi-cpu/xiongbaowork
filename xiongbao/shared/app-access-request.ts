@@ -9,7 +9,7 @@
 export const REQUEST_APP_ACCESS_TOOL = "request_app_access";
 
 /** 回答第一行的开头，后面紧跟卡片的 JSON。 */
-export const APP_ACCESS_REQUEST_MARKER = "<<openbot:app-access-request>>";
+export const APP_ACCESS_REQUEST_MARKER = "<<xiongbao:app-access-request>>";
 
 export type AppAccessRequestCard = {
   requestId: string;

@@ -254,7 +254,7 @@ function gateFor(actor: { id: string; email: string }) {
     }),
   );
   app.post(
-    "/api/copilotkit/agent/:id/run",
+    "/api/runtime/agent/:id/run",
     () =>
       new Response(
         'data: {"type":"RUN_STARTED","model":"anthropic/claude-frames"}\n\n',
@@ -290,7 +290,7 @@ const usageFor = (runId: string) =>
 describe("a governed run, inside the person's own frame", () => {
   const gate = gateFor(person);
   const run = (agentId: string, runId: string) =>
-    gate.request(`/api/copilotkit/agent/${agentId}/run`, {
+    gate.request(`/api/runtime/agent/${agentId}/run`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ threadId: `t-${suite}`, runId }),
@@ -562,7 +562,7 @@ describe("a parked crew run, answered", () => {
   });
 
   test("the approval worker asserts the crew's owner and resumes in that frame", async () => {
-    // M3: upstream moved the approval worker out of index.ts into approvals/resume-sweep.ts.
+    // M3: the approval worker lives in approvals/resume-sweep.ts, not index.ts.
     const source = await Bun.file(
       new URL("../src/approvals/resume-sweep.ts", import.meta.url),
     ).text();

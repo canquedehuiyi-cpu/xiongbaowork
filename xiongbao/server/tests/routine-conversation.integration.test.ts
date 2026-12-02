@@ -158,8 +158,8 @@ const pluginStore = createPluginStore({
 /**
  * Routines, added and given to this Bot.
  *
- * M3: upstream's boot adds it and gives every Bot all of its tools (`ensureAlwaysOnApp` in
- * plugins/personal-defaults), which the fork does not adopt. The test adds the catalogue app and
+ * M3: a boot that adds it and gives every Bot all of its tools (`ensureAlwaysOnApp` in
+ * plugins/personal-defaults), which this product does not adopt. The test adds the catalogue app and
  * grants each tool it lists itself, which is what that did for one Bot.
  */
 const ROUTINES_APP = "routines";
@@ -167,9 +167,9 @@ async function giveRoutines(bot: string) {
   // The app is the deployment's, added as the platform.
   await runAsTenant("platform", async () => {
     if (!(await pluginStore.serverAddress(ROUTINES_APP)))
-      await pluginStore.addServer({ key: ROUTINES_APP, by: "openbot:test" });
+      await pluginStore.addServer({ key: ROUTINES_APP, by: "xiongbao:test" });
   });
-  // The app's tools as it lists them: its catalogue row is `team:routines` in the fork (G01-E), and
+  // The app's tools as it lists them: its catalogue row is `team:routines` here (G01-E), and
   // the grants name the app by its catalogue key.
   const listed = await listRoutineTools();
   // Granted in the Bot's owner's frame, where a private Bot's grants belong (G01).
@@ -179,7 +179,7 @@ async function giveRoutines(bot: string) {
         "mcp",
         `${ROUTINES_APP}/${name}`,
         bot,
-        "openbot:test",
+        "xiongbao:test",
       );
   });
 }
@@ -437,7 +437,7 @@ describe("the next run, as the Bot is told it", () => {
       ],
     });
 
-    await ask(ASKED_IN.threadId, { openbotTimeZone: "America/Los_Angeles" });
+    await ask(ASKED_IN.threadId, { xiongbaoTimeZone: "America/Los_Angeles" });
 
     const [made] = await routinesOfOwner();
     expect(made?.nextRunAt.toISOString()).toBe("2026-11-07T17:00:00.000Z");
@@ -468,7 +468,7 @@ describe("a routine asked for by a Bot running its own loop", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-openbot-agent-token": "deployment-wide-agent-token",
+          "x-xiongbao-agent-token": "deployment-wide-agent-token",
         },
         body: JSON.stringify({
           name: "mcp__routines__create_routine",

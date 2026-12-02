@@ -10,7 +10,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { parseReleasePolicy } from "../scripts/release-manifest";
+import {
+  parseReleasePolicy,
+  readReleaseConfiguration,
+} from "../scripts/release-manifest";
 
 // The upgrade policy is reviewed with the release it describes: it lives in the tree, is read from
 // the release commit, and is refused unless it names the version being released and the database
@@ -89,7 +92,7 @@ function publisher(
     migration = policy.compatibility.database.to,
   } = {},
 ) {
-  const repo = mkdtempSync(join(tmpdir(), "openbot-policy-"));
+  const repo = mkdtempSync(join(tmpdir(), "xiongbao-policy-"));
   directories.push(repo);
   git(repo, "init", "-b", "main");
   for (const [version, last] of Object.entries(tags)) {
@@ -109,7 +112,7 @@ function publisher(
   return {
     repo,
     env: {
-      GITHUB_REPOSITORY: "CopilotKit/OpenBot",
+      GITHUB_REPOSITORY: "acme/xiongbao",
       GITHUB_SHA: git(repo, "rev-parse", "HEAD"),
       VERSION: "v0.4.0",
     },
@@ -245,7 +248,7 @@ describe("release policy", () => {
     const { repo, env } = publisher(forVersion("v0.3.0", ["v0.2.0"]));
     const result = validate(repo, {
       ...env,
-      OPENBOT_RELEASE_POLICY: JSON.stringify(forVersion("v0.4.0")),
+      XIONGBAO_RELEASE_POLICY: JSON.stringify(forVersion("v0.4.0")),
     });
     expect(result.exitCode).not.toBe(0);
     expect(result.output).toContain('describes "v0.3.0"');
@@ -309,5 +312,21 @@ describe("release policy", () => {
     const result = validate(repo, env);
     expect(result.exitCode).not.toBe(0);
     expect(result.output).toContain(reason);
+  });
+});
+
+describe("release source", () => {
+  test("a source named in another repository needs its commit, and says which setting", () => {
+    expect(() =>
+      readReleaseConfiguration(
+        {
+          GITHUB_REPOSITORY: "acme/xiongbao",
+          GITHUB_SHA: "a".repeat(40),
+          VERSION: "v0.3.0",
+          XIONGBAO_UPSTREAM_REPOSITORY: "example/source",
+        },
+        root,
+      ),
+    ).toThrow("XIONGBAO_UPSTREAM_COMMIT is required");
   });
 });

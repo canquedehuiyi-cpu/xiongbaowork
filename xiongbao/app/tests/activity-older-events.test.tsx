@@ -10,7 +10,7 @@ import {
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { agentKeys } from "@/lib/agents/queries";
-import { Route as AuditRoute } from "@/routes/_authed/admin/audit";
+import { Route as AuditRoute } from "@/routes/_authed/settings/approvals/audit";
 import { settleReactWork } from "./settle-react-work";
 
 /*
@@ -18,7 +18,7 @@ import { settleReactWork } from "./settle-react-work";
  * 50 events as if that were everything, with no way to see an older one. The server answered
  * `nextCursor` and the page never asked for it.
  *
- * 熊宝版没有个人版的「活动」页，审计记录在管理端 /admin/audit；分页（「更早的记录」）在那一页上测。
+ * 熊宝版没有个人版的「活动」页，审计记录在 设置 › 审批与安全 › 审计记录（/settings/approvals/audit）；分页（「更早的记录」）在那一页上测。
  */
 
 beforeAll(() => GlobalRegistrator.register());

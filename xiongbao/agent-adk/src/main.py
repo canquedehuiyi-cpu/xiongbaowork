@@ -1,7 +1,7 @@
 """Google ADK as a Bot, through `ag_ui_adk`, which AG-UI maintains.
 
 ADK is Gemini-first and model-agnostic after that, so the provider stays the person's choice: ADK
-reads LiteLLM model strings, and OpenBot writes the one it was told.
+reads LiteLLM model strings, and XiongBao writes the one it was told.
 """
 
 from contextlib import aclosing
@@ -33,7 +33,7 @@ from google.adk.models.lite_llm import LiteLlm
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-TOKEN_HEADER = "x-openbot-agent-token"
+TOKEN_HEADER = "x-xiongbao-agent-token"
 
 
 class CompleteToolCallsLiteLlm(LiteLlm):
@@ -73,7 +73,7 @@ SERVER_INSTRUCTION_ID_PREFIXES = ("standing-role:", "granted-tools:")
 # quoted personal-memory records (`PersonalMemoryMiddleware`, server/src/memory/tools.ts) and the
 # learned-skills catalog (server/src/learning/remote.ts). They describe this run, not a point in
 # the conversation, so they go with the turn being answered.
-SERVER_RUN_CONTEXT_ID_PREFIX = "openbot:"
+SERVER_RUN_CONTEXT_ID_PREFIX = ("xiongbao:",)
 
 # Said ahead of system rows that reach the model as part of the conversation.
 CONVERSATION_ENTRIES = (
@@ -362,13 +362,13 @@ async def health():
 
 agent = WholeThreadADKAgent(
     adk_agent=Agent(
-        name="openbot",
+        name="xiongbao",
         tools=[AGUIToolset()],
         model=CompleteToolCallsLiteLlm(model=_model_id()),
         instruction="Answer the question you are asked, briefly and correctly.",
     ),
-    app_name="openbot",
-    user_id="openbot",
+    app_name="xiongbao",
+    user_id="xiongbao",
     # The session is a cache of the thread the server sends every run, never its record. The
     # library forgets a session idle for 20 minutes, but its ledger of messages already seen is
     # keyed by thread and cleared on that delete only when the session id is the thread id. With

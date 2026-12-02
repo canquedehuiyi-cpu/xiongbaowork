@@ -216,3 +216,23 @@ function FittedPreview({
     </div>
   );
 }
+
+/**
+ * 组件页上的预览：管理员读自己的草稿示例参数（只有他们读得到试验台里的记录），别人只看已发布的画法。
+ * `admin` 由调用方按受众给（`shows(TEAM_ADMIN, audience)`）。
+ */
+export function AudienceComponentPreview({
+  admin,
+  kind,
+  name,
+}: {
+  admin: boolean;
+  kind: string;
+  name: string;
+}) {
+  return admin ? (
+    <AdminComponentPreview kind={kind} name={name} />
+  ) : (
+    <ComponentPreview kind={kind} name={name} />
+  );
+}

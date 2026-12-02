@@ -1,13 +1,13 @@
-import { envName } from "../../../shared/env-aliases";
+import { envName } from "../../../shared/env-name";
 import { BROKERED_PROFILE, type BrokerProvider } from "./access";
 import { type ProviderDecision, providerDecision } from "./broker";
 
 /**
- * 入口处的提供商决定（上游 #770 / #1017），厂商构造函数从外面传进来：这个文件不引入任何厂商包，
+ * 入口处的提供商决定，厂商构造函数从外面传进来：这个文件不引入任何厂商包，
  * 测试不用启动服务、不用发请求就能回答。
  *
- * 与上游的差异：fork 的 Composio 工厂除了 `actions` 与 `broker` 还带 `guides`（#1297 密钥指引）和
- * `accounts`（#1298 逐个列账号），所以这里对工厂的返回值是泛型的，原样交回给 `index.ts`。
+ * 要点：本产品的 Composio 工厂除了 `actions` 与 `broker` 还带 `guides`（密钥指引）和
+ * `accounts`（逐个列账号），所以这里对工厂的返回值是泛型的，原样交回给 `index.ts`。
  */
 type ClientFactory<Client, Options = undefined> = (
   apiKey: string,
@@ -34,7 +34,7 @@ export function ownsBrokerProject(c: { singleUser?: boolean }): boolean {
   return c.singleUser === true;
 }
 
-/** 工厂至少交回的两样：传输层的 actions 与 broker。fork 的 Composio 工厂还带别的，原样保留在 `clients` 里。 */
+/** 工厂至少交回的两样：传输层的 actions 与 broker。本产品的 Composio 工厂还带别的，原样保留在 `clients` 里。 */
 type BuiltClient = { actions: unknown; broker: unknown };
 
 export type ProviderWiring<C extends BuiltClient, A extends BuiltClient> = {
@@ -55,7 +55,7 @@ export type ProviderWiring<C extends BuiltClient, A extends BuiltClient> = {
  * 很久以后才表现为功能不工作。拒绝里只说变量名，从不说值。`unconfigured`（一个 key 都没配）
  * 是唯一接到「什么都没有」的情况。
  *
- * 不设 `OPENBOT_BROKER_PROVIDER`、只配 `COMPOSIO_API_KEY` 时，构造的就是以前那一个 Composio 客户端。
+ * 不设 `XIONGBAO_BROKER_PROVIDER`、只配 `COMPOSIO_API_KEY` 时，构造的就是以前那一个 Composio 客户端。
  */
 export function selectProviderWiring<
   C extends BuiltClient,

@@ -194,7 +194,7 @@ describe("editing keeps ownership", () => {
     }));
 
   // M3: "saving over a catalogue skill makes it the deployment's own" waits for the plugins session:
-  // the fork's plugins/store.ts installSkill does not reset `origin` to "yours" (upstream's
+  // plugins/store.ts installSkill does not reset `origin` to "yours" (the
   // plugin-store split is not adopted).
 });
 

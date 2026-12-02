@@ -41,9 +41,9 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 共享使用批准的存储与闸门（上游 `shared-use-store.integration.test.ts`，按 fork 的租户模型改写）。
+ * 共享使用批准的存储与闸门（`shared-use-store.integration.test.ts`，按本产品的租户模型改写）。
  *
- * 上游的库没有租户，这里每一步都在某个人的帧里做，所以多断言了上游没有的那一半：批准写在员工主人名下，
+ * 这里每一步都在某个人的帧里做，所以多断言了一半：批准写在员工主人名下，
  * 闸门在别人的调用里也按主人名下的批准判（只读），队友的调用不往主人名下写申请，别人租户里伪造的批准
  * 行不起作用，管理员不能在自己的帧里替别人的员工写批准。
  */
@@ -130,7 +130,7 @@ beforeAll(async () => {
         provenance: "composio",
         authScheme: "OAUTH2",
         accountMode: "shared",
-        sharedVendorUserId: `openbot-deployment:${suite}:R`,
+        sharedVendorUserId: `xiongbao-deployment:${suite}:R`,
         sharedConnectedAt: new Date(),
         sharedConnectedBy: ADMIN,
         sharedVerified: true,
@@ -476,7 +476,7 @@ describe("where approvals are written", () => {
       plugins.setAccountModeColumns(
         APP,
         "shared",
-        `openbot-deployment:${suite}:R`,
+        `xiongbao-deployment:${suite}:R`,
       ),
     );
     await asPlatform(() =>
@@ -684,7 +684,7 @@ describe("a call through the plugin store", () => {
     const refused = callAs(plugin, NEWHIRE, TEAM_BOT);
     await expect(refused).rejects.toBeInstanceOf(PluginRefusedError);
     await expect(refused).rejects.toThrow(/使用范围不包括/);
-    expect(reached).toEqual([`openbot-deployment:${suite}:R`]);
+    expect(reached).toEqual([`xiongbao-deployment:${suite}:R`]);
     const trail = await asPlatform(() =>
       database
         .select({ payload: auditEvents.payload })
@@ -728,6 +728,6 @@ describe("a call through the plugin store", () => {
     await approve(BOT, { audience: "owner", outsideInput: true, members: [] });
     expect((await callAs(plugin, OWNER, BOT, duty)).isError).toBe(false);
     // 团队账号：vendor 处是部署的团队身份，不是任何人自己的账号。
-    expect(reached).toEqual([`openbot-deployment:${suite}:R`]);
+    expect(reached).toEqual([`xiongbao-deployment:${suite}:R`]);
   });
 });

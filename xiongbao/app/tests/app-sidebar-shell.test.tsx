@@ -1,5 +1,5 @@
 /*
- * 熊宝侧栏，按上游 main 的结构（M5b 第二阶段，用户拍板）：顶部品牌和「新对话」，搜索，全部对话的列表
+ * 熊宝侧栏，按结构（M5b 第二阶段，用户拍板）：顶部品牌和「新对话」，搜索，全部对话的列表
  * （群聊就是列表里的一行，头像叠放），底部是 lib/navigation.ts 的主导航——员工、任务看板、自主工作、
  * @Waker、能力、连接——和「更多」里的组团流程，最下面是账户菜单。旧的员工 / 群组名册和中间栏去掉了。
  * 更细的版式在 app-shell-parity.test.tsx。
@@ -37,7 +37,6 @@ import { agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { avatarSourceKeys } from "@/lib/avatar/sources";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
-import { browserKeys } from "@/lib/browser/queries";
 import { type ChannelSummary, channelKeys } from "@/lib/channels/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import { portraitKeys } from "@/lib/portraits/queries";
@@ -208,7 +207,6 @@ function renderSidebar(
   queryClient.setQueryData(userPreferencesQueryOptions("user").queryKey, {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: false,
-    narration: null,
     skin: "xiongbao",
     proactive: "on",
   });
@@ -248,12 +246,6 @@ function renderSidebar(
     bots: [],
     lastPingId: null,
   });
-  queryClient.setQueryData(browserKeys.state, {
-    available: false,
-    computerId: "",
-    open: false,
-    tabs: [],
-  });
   // Nobody has chosen a 头像 here; seeded so the faces draw without a read the test did not plan.
   queryClient.setQueryData(portraitKeys.all, []);
   if (groups) queryClient.setQueryData(wakerGroupKeys.list(), groups);
@@ -291,7 +283,7 @@ test("the primary navigation lists 熊宝's destinations in the order the user c
   const nav = await view.findByRole("navigation", { name: "主导航" });
   const links = [...nav.querySelectorAll("a")];
   /*
-   * 用户决定找回 #452 去掉的熊宝分组标题：「工作管理」下是任务看板、自主工作、@Waker，「员工资源」下是员工、
+   * 用户决定找回改版时去掉的熊宝分组标题：「工作管理」下是任务看板、自主工作、@Waker，「员工资源」下是员工、
    * 能力、连接（v0.2.7 的两组），所以主导航按组排，六项都在。
    */
   expect(links.map((link) => [textOf(link), hrefOf(link)])).toEqual([
@@ -300,7 +292,7 @@ test("the primary navigation lists 熊宝's destinations in the order the user c
     ["@Waker", "/reachability"],
     ["人才市场", "/bots"],
     ["能力", "/capabilities"],
-    ["连接", "/connections"],
+    ["连接", "/settings/connections/apps"],
   ]);
   const group = (name: string) =>
     [...within(nav).getByRole("list", { name }).querySelectorAll("a")].map(
@@ -332,11 +324,11 @@ test("更多 holds 组团流程; the old pages are not linked from the sidebar",
   ).toEqual([
     ["组团流程", "/pipelines"],
     /*
-     * 用户决定找回 #452 去掉的熊宝直达入口：团队 Bot 和审批收件箱回到「更多」，两页也恢复成页面，所以不再在
+     * 用户决定找回改版时去掉的熊宝直达入口：团队 Bot 和审批收件箱回到「更多」，两页也恢复成页面，所以不再在
      * 下面「只重定向、不该被链接」的清单里。
      */
     ["团队 Bot", "/team-bots"],
-    ["审批", "/approvals"],
+    ["待审批", "/approvals"],
   ]);
   // Each of these redirects to its new place now; the sidebar links the new places only.
   for (const href of [
@@ -359,10 +351,9 @@ test.each([
   ["/bots/agent-1/setup", "人才市场"],
   ["/responsibilities", "自主工作"],
   ["/routines", "自主工作"],
-  ["/capabilities/plugins", "能力"],
+  ["/capabilities/knowledge", "能力"],
   ["/wakerflows", "能力"],
   ["/wakerflows/flow-1", "能力"],
-  ["/connections/github", "连接"],
 ])(
   "on %s the entry that owns it, %s, is marked current",
   async (path, label) => {
@@ -374,6 +365,21 @@ test.each([
     expect(current).toEqual([label]);
   },
 );
+
+// 快捷入口不认领地址：只有它自己那一页（链接本身的精确匹配）亮，话题页和应用页都不归它。应用页搬进
+// /settings/connections/apps/$key 以后（Task 22）它在那里也不亮，亮灯归「我」（入口栏），与连接子页一致。
+test.each([
+  "/settings/connections",
+  "/settings/connections/apps/notion",
+  "/settings/connections/apps/notion/tools/search",
+])("「连接」是快捷入口（Task 21）：在 %s 上它不亮", async (path) => {
+  const view = renderSidebar(path);
+  const nav = await view.findByRole("navigation", { name: "主导航" });
+  const current = [...nav.querySelectorAll('[aria-current="page"]')].map(
+    textOf,
+  );
+  expect(current).not.toContain("连接");
+});
 
 test("the top carries the brand, 新对话 and a search over the conversations", async () => {
   const view = renderSidebar();
@@ -459,7 +465,7 @@ test("the account menu: 我的分身, 套餐与用量 with the plan, 设置, 主
   expect(view.queryByRole("link", { name: "小管家" })).toBeNull();
 });
 
-test("an administrator's menu also offers 管理, after 设置", async () => {
+test("an administrator's menu is the same: no 管理 (管理后台解散, A32)", async () => {
   const view = renderSidebar("/", undefined, { role: "admin" });
   await userEvent.click(
     await view.findByRole("button", { name: "账户：熊宝用户" }),
@@ -469,14 +475,10 @@ test("an administrator's menu also offers 管理, after 设置", async () => {
     "我的分身",
     "套餐与用量专业版",
     "设置",
-    "管理",
     "主题",
     "语言",
     "退出登录",
   ]);
-  expect(hrefOf(within(menu).getByRole("menuitem", { name: "管理" }))).toBe(
-    "/admin",
-  );
 });
 
 test("with no 分身 to open and no sign-in to end, the menu leaves both out", async () => {

@@ -3,13 +3,13 @@
  *
  * Mastra brings its own HTTP server, so unlike the Python harnesses this one is not a FastAPI app
  * with a route bolted on: it is a plain Mastra server, and that is the whole point. Mastra already
- * serves its agents over its own API, and OpenBot dials that API through `@ag-ui/mastra`, the bridge
+ * serves its agents over its own API, and XiongBao dials that API through `@ag-ui/mastra`, the bridge
  * Mastra and AG-UI maintain between them. See `remoteTransport` in server/src/copilot.ts.
  *
- * SO THERE IS NO AG-UI ROUTE HERE, deliberately. An earlier version mounted `registerCopilotKit`
- * from `@ag-ui/mastra/copilotkit`, which serves the CopilotKit Runtime protocol rather than AG-UI:
+ * SO THERE IS NO AG-UI ROUTE HERE, deliberately. An earlier version mounted the runtime-protocol
+ * route `@ag-ui/mastra` ships, which serves the runtime library's own protocol rather than AG-UI:
  * a different wire format that answers a run with a complaint about a missing `method` field. The
- * translation belongs on OpenBot's side, in one place, where every remote Bot is governed the same
+ * translation belongs on XiongBao's side, in one place, where every remote Bot is governed the same
  * way — not in each harness.
  */
 import { Agent } from "@mastra/core/agent";
@@ -80,23 +80,26 @@ async function buildModel() {
 const port = listenPort(process.env.PORT, 4213);
 if (!port.ok) throw new Error(port.reason);
 
-export const openbotBaseInstructions =
+export const xiongbaoBaseInstructions =
   "Answer the question you are asked, briefly and correctly.";
 
-const OPENBOT_CONTEXT_DESCRIPTIONS = [
-  "OpenBot standing role",
-  "OpenBot granted tools guidance",
-  "OpenBot learned skills",
+const XIONGBAO_CONTEXT_DESCRIPTIONS = [
+  "XiongBao standing role",
+  "XiongBao granted tools guidance",
+  "XiongBao learned skills",
 ] as const;
 
-type OpenBotInstructionArgs = {
+/** The prefix of every entry the server writes for this process. */
+const XIONGBAO_PREFIX = "XiongBao ";
+
+type XiongBaoInstructionArgs = {
   requestContext?: {
     get(key: string): unknown;
   };
 };
 
 function agUiContextEntries(
-  requestContext?: OpenBotInstructionArgs["requestContext"],
+  requestContext?: XiongBaoInstructionArgs["requestContext"],
 ) {
   const agUi = requestContext?.get("ag-ui");
   if (
@@ -125,53 +128,53 @@ function isUsableEntry(entry: unknown): entry is ContextEntry {
 }
 
 /**
- * What the model is told: the base line, OpenBot's three model-visible entries in a fixed order,
+ * What the model is told: the base line, XiongBao's three model-visible entries in a fixed order,
  * then whatever the calling surface sent, as `description: value`.
  *
- * Every other `OpenBot …` entry is for this process, not the model: the Bot id, the deployment's
+ * Every other `XiongBao …` entry is for this process, not the model: the Bot id, the deployment's
  * tool list, and the signed run assertion, which is a credential. The server keeps callers out of
  * that namespace (`RESERVED_MASTRA_CONTEXT_DESCRIPTIONS` in server/src/copilot.ts), so the prefix
- * is a safe line to draw. `OpenBot personal memory` is for the model, but as untrusted data, not
+ * is a safe line to draw. `XiongBao personal memory` is for the model, but as untrusted data, not
  * as an instruction: the server sends the same records as a quoted conversation row
  * (`quotedConversationRow` in server/src/copilot.ts), so it stays out of here too. Caller context
  * used to be dropped here altogether, although the server forwards it and every other harness puts
  * it in front of the model.
  */
-export function buildOpenBotInstructions({
+export function buildXiongBaoInstructions({
   requestContext,
-}: OpenBotInstructionArgs = {}) {
+}: XiongBaoInstructionArgs = {}) {
   const contextEntries =
     agUiContextEntries(requestContext).filter(isUsableEntry);
-  const openbotInstructions = OPENBOT_CONTEXT_DESCRIPTIONS.flatMap(
+  const xiongbaoInstructions = XIONGBAO_CONTEXT_DESCRIPTIONS.flatMap(
     (description) =>
       contextEntries
         .filter((entry) => entry.description === description)
         .map((entry) => entry.value.trim()),
   );
   const callerInstructions = contextEntries
-    .filter((entry) => !entry.description.startsWith("OpenBot "))
+    .filter((entry) => !entry.description.startsWith(XIONGBAO_PREFIX))
     .map((entry) =>
       entry.description.trim()
         ? `${entry.description.trim()}: ${entry.value.trim()}`
         : entry.value.trim(),
     );
 
-  const instructions = [...openbotInstructions, ...callerInstructions];
-  if (instructions.length === 0) return openbotBaseInstructions;
-  return [openbotBaseInstructions, ...instructions].join("\n\n");
+  const instructions = [...xiongbaoInstructions, ...callerInstructions];
+  if (instructions.length === 0) return xiongbaoBaseInstructions;
+  return [xiongbaoBaseInstructions, ...instructions].join("\n\n");
 }
 
-const openbot = new Agent({
-  id: "openbot",
-  name: "openbot",
-  instructions: buildOpenBotInstructions,
+const xiongbao = new Agent({
+  id: "xiongbao",
+  name: "xiongbao",
+  instructions: buildXiongBaoInstructions,
   model: await buildModel(),
 });
 
-/** The one header OpenBot's server sends, compared without leaking length through timing. */
+/** The one header XiongBao's server sends, compared without leaking length through timing. */
 function carriesTheServerToken(request: Request): boolean {
   const expected = (process.env.MANAGED_AGENT_TOKEN ?? "").trim();
-  const offered = (request.headers.get("x-openbot-agent-token") ?? "").trim();
+  const offered = (request.headers.get("x-xiongbao-agent-token") ?? "").trim();
   // Unset means unconfigured, not open.
   if (!expected || offered.length !== expected.length) return false;
   let difference = 0;
@@ -182,7 +185,7 @@ function carriesTheServerToken(request: Request): boolean {
 }
 
 export const mastra = new Mastra({
-  agents: { openbot },
+  agents: { xiongbao },
   server: {
     port: port.port,
     host: "0.0.0.0",

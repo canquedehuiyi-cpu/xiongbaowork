@@ -35,7 +35,7 @@ import { seedQuietNeedsYou } from "./quiet-needs-you";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * M5b：员工墙并进了上游的员工页（`/bots`），卡片画在上游的分区里（你的员工、共享给你的……），排序在每个分区
+ * M5b：员工墙并进了员工页（`/bots`），卡片画在分区里（你的员工、共享给你的……），排序在每个分区
  * 里面排；下面的断言跟着新地址和分区走。
  *
  * Parity plan F2, 员工管理 (`/management` in the reference, `/bots` here): the header's new
@@ -480,7 +480,7 @@ test("a deep link carries the filters, and 清除筛选 drops them", async () =>
 });
 
 /*
- * M5b：卡片分在上游的分区里，排序在每个分区里面排（你的员工永远在共享给你的前面，见下一条）。这里三位员工都放进
+ * M5b：卡片分在分区里，排序在每个分区里面排（你的员工永远在共享给你的前面，见下一条）。这里三位员工都放进
  * 「共享给你的」一节来比，排序本身的断言和员工墙时一样。
  */
 test("排序 orders each section by name, by last run, or by task count", async () => {
@@ -594,7 +594,7 @@ test("the detail page's back link returns to the same filtered roster", async ()
   ).toBe("评审");
 });
 
-/* M5b：上游名单里新加的东西 ------------------------------------------------------------------------- */
+/* M5b：名单里新加的东西 ------------------------------------------------------------------------- */
 
 test("卡片 / 列表 is one segmented choice written to ?view=list; a row keeps status, environment and counts", async () => {
   seed();
@@ -939,7 +939,7 @@ test("with only employees still 待召唤, the page shows them rather than an em
 });
 
 /*
- * Codex 评审（PR #607）：召唤成功后名单会先刷新再交回结果。筛选只命中那位预设、而本人那份不命中时（预设不是本人的，
+ * Codex 评审：召唤成功后名单会先刷新再交回结果。筛选只命中那位预设、而本人那份不命中时（预设不是本人的，
  * 算「未绑定设备」；本人那份带着本人设备那一行），名单落到「没有符合筛选条件」的空状态。翻卡动画不能跟着名单一起
  * 卸掉：卸掉了就交不回 onDone，人进不了会话，之后的召唤也一直是禁用的。
  */
@@ -994,7 +994,7 @@ test("a summon whose copy falls outside the filter still plays out and opens the
 });
 
 /*
- * Codex 评审（PR #607）：复制成功、建会话失败时，服务端留下了那份员工（再召唤会找到它），只是回了错误。名单得照样
+ * Codex 评审：复制成功、建会话失败时，服务端留下了那份员工（再召唤会找到它），只是回了错误。名单得照样
  * 刷新：预设不再是待召唤，本人那份出现在已召唤。
  */
 test("a summon that fails after the copy was made still refreshes the roster", async () => {

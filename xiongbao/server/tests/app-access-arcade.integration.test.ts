@@ -18,7 +18,7 @@ import { removePeople, seedPeople } from "./support/people";
  * 所以选用 Arcade 时，broker 目录里的应用（`Dropbox`，大小写保留）从对话卡片申请打开会被答成「没有这个
  * 应用」；已经打开的 Arcade 应用行（`arcade://<Toolkit>`）也读不出是哪个应用，被当成按地址添加的服务器。
  * 现在按活动的提供商起名与校验，已有的行按它自己的提供商读。Composio 部署不变（见
- * `app-access-upstream.integration.test.ts`）。
+ * `app-access-card-and-approve.integration.test.ts`）。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const suite = randomUUID().slice(0, 8).replaceAll("-", "");

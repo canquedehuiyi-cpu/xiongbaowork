@@ -39,20 +39,14 @@ import { Route as BotSetup } from "@/routes/_authed/_app/bots.$agentId.setup";
 import { Route as BotSharing } from "@/routes/_authed/_app/bots.$agentId.sharing";
 import { Route as Bots } from "@/routes/_authed/_app/bots.index";
 import { Route as Briefing } from "@/routes/_authed/_app/briefing";
-import { Route as CapabilitiesComponents } from "@/routes/_authed/_app/capabilities.components";
 import { Route as CapabilitiesKnowledge } from "@/routes/_authed/_app/capabilities.knowledge";
 import { Route as CapabilitiesMemory } from "@/routes/_authed/_app/capabilities.memory";
 import { Route as CapabilitiesMine } from "@/routes/_authed/_app/capabilities.mine";
-import { Route as CapabilitiesModels } from "@/routes/_authed/_app/capabilities.models";
-import { Route as CapabilitiesPlugins } from "@/routes/_authed/_app/capabilities.plugins";
 import { Route as CapabilitiesProjects } from "@/routes/_authed/_app/capabilities.projects";
 import { Route as CapabilitiesRoles } from "@/routes/_authed/_app/capabilities.roles";
-import { Route as CapabilitiesSkills } from "@/routes/_authed/_app/capabilities.skills";
 import { Route as CapabilitiesWakerflows } from "@/routes/_authed/_app/capabilities.wakerflows";
 import { Route as ChannelDetail } from "@/routes/_authed/_app/channel/$channelId";
 import { Route as ChannelNew } from "@/routes/_authed/_app/channel/new";
-import { Route as ConnectionDetail } from "@/routes/_authed/_app/connections.$key";
-import { Route as Connections } from "@/routes/_authed/_app/connections.index";
 import { Route as Contacts } from "@/routes/_authed/_app/contacts";
 import { Route as GroupDetail } from "@/routes/_authed/_app/group/$channelId";
 import { Route as GroupNew } from "@/routes/_authed/_app/group/new";
@@ -65,46 +59,36 @@ import { Route as WakerflowImport } from "@/routes/_authed/_app/wakerflows.impor
 import { Route as WakerflowsIndex } from "@/routes/_authed/_app/wakerflows.index";
 import { Route as WakerflowsNew } from "@/routes/_authed/_app/wakerflows.new";
 import { Route as Workbench } from "@/routes/_authed/_app/workbench";
-import { Route as AdminApprovals } from "@/routes/_authed/admin/approvals";
-import { Route as AdminApprovalsDescribe } from "@/routes/_authed/admin/approvals_.describe";
-import { Route as AdminApprovalsGuidance } from "@/routes/_authed/admin/approvals_.guidance";
-import { Route as AdminBoundaries } from "@/routes/_authed/admin/boundaries";
-import { Route as AdminBoundaryDetail } from "@/routes/_authed/admin/boundaries_.$index";
-import { Route as AdminBoundariesNew } from "@/routes/_authed/admin/boundaries_.new";
-import { Route as AdminComponentDetail } from "@/routes/_authed/admin/components/$name";
-import { Route as AdminComponents } from "@/routes/_authed/admin/components/index";
-import { Route as AdminComputers } from "@/routes/_authed/admin/computers";
-import { Route as AdminCredentials } from "@/routes/_authed/admin/credentials";
-import { Route as AdminCredentialsNew } from "@/routes/_authed/admin/credentials_.new";
-import { Route as AdminIdentityProviders } from "@/routes/_authed/admin/identity-providers";
-import { Route as Admin } from "@/routes/_authed/admin/index";
-import { Route as AdminPermissions } from "@/routes/_authed/admin/permissions";
-import { Route as AdminPermissionsDescribe } from "@/routes/_authed/admin/permissions_.describe";
-import { Route as AdminPlatform } from "@/routes/_authed/admin/platform";
-import { Route as AdminPlayground } from "@/routes/_authed/admin/playground";
-import { Route as AdminPluginDetail } from "@/routes/_authed/admin/plugins/$key";
-import { Route as AdminPluginBots } from "@/routes/_authed/admin/plugins/$key_.bots.$agentId";
-import { Route as AdminPluginTools } from "@/routes/_authed/admin/plugins/$key_.tools.$tool";
-import { Route as AdminPluginsComposio } from "@/routes/_authed/admin/plugins/composio";
-import { Route as AdminPlugins } from "@/routes/_authed/admin/plugins/index";
-import { Route as AdminProviders } from "@/routes/_authed/admin/providers";
-import { Route as AdminSkills } from "@/routes/_authed/admin/skills";
-import { Route as AdminSkillDetail } from "@/routes/_authed/admin/skills_.$slug";
-import { Route as AdminSkillsNew } from "@/routes/_authed/admin/skills_.new";
-import { Route as SettingsComputer } from "@/routes/_authed/settings/_personal/computer";
-import { Route as SettingsCredentials } from "@/routes/_authed/settings/_personal/credentials";
-import { Route as SettingsCredentialsNew } from "@/routes/_authed/settings/_personal/credentials_.new";
-import { Route as SettingsSkills } from "@/routes/_authed/settings/_personal/skills";
-import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/_personal/skills_.$slug";
-import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/_personal/skills_.new";
-import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals";
-import { Route as GalleryDetail } from "@/routes/_authed/settings/components-gallery/$name";
-import { Route as SettingsComponentsGallery } from "@/routes/_authed/settings/components-gallery/index";
+import { Route as SettingsBoundaries } from "@/routes/_authed/settings/approvals/boundaries";
+import { Route as SettingsBoundaryDetail } from "@/routes/_authed/settings/approvals/boundaries_.$index";
+import { Route as SettingsBoundariesNew } from "@/routes/_authed/settings/approvals/boundaries_.new";
+import { Route as SettingsApprovalsDescribe } from "@/routes/_authed/settings/approvals/describe";
+import { Route as SettingsApprovalsGuidance } from "@/routes/_authed/settings/approvals/guidance";
+import { Route as SettingsApprovals } from "@/routes/_authed/settings/approvals/index";
+import { Route as SettingsAppDetail } from "@/routes/_authed/settings/connections/apps/$key";
+import { Route as SettingsAppBots } from "@/routes/_authed/settings/connections/apps/$key_.bots.$agentId";
+import { Route as SettingsAppTools } from "@/routes/_authed/settings/connections/apps/$key_.tools.$tool";
+import { Route as SettingsAppsBrowseComposio } from "@/routes/_authed/settings/connections/apps/browse.composio";
+import { Route as SettingsConnectionsApps } from "@/routes/_authed/settings/connections/apps/index";
+import { Route as SettingsConnections } from "@/routes/_authed/settings/connections/index";
+import { Route as SettingsKeys } from "@/routes/_authed/settings/connections/keys/index";
+import { Route as SettingsKeysNew } from "@/routes/_authed/settings/connections/keys/new";
+import { Route as SettingsLogins } from "@/routes/_authed/settings/connections/logins";
+import { Route as SettingsSkillDetail } from "@/routes/_authed/settings/connections/skills/$slug";
+import { Route as SettingsSkills } from "@/routes/_authed/settings/connections/skills/index";
+import { Route as SettingsSkillsNew } from "@/routes/_authed/settings/connections/skills/new";
 import { Route as SettingsDevices } from "@/routes/_authed/settings/devices";
 import { Route as Settings } from "@/routes/_authed/settings/index";
+import { Route as ModelsComponentDetail } from "@/routes/_authed/settings/models/components/$name";
+import { Route as ModelsComponents } from "@/routes/_authed/settings/models/components/index";
+import { Route as SettingsModels } from "@/routes/_authed/settings/models/index";
+import { Route as ModelsPlayground } from "@/routes/_authed/settings/models/playground";
 import { Route as SettingsNotifications } from "@/routes/_authed/settings/notifications";
-import { Route as SettingsPasswords } from "@/routes/_authed/settings/passwords";
 import { Route as SettingsPlans } from "@/routes/_authed/settings/plans";
+import { Route as SettingsTeam } from "@/routes/_authed/settings/team/index";
+import { Route as SettingsTeamPeople } from "@/routes/_authed/settings/team/people";
+import { Route as SettingsTeamPermissionsDescribe } from "@/routes/_authed/settings/team/permissions.describe";
+import { Route as SettingsTeamPlatform } from "@/routes/_authed/settings/team/platform";
 import { Route as SignInDetail } from "@/routes/_authed/sign-in/$requestId";
 import {
   type RouteReport,
@@ -113,6 +97,7 @@ import {
 } from "../../scripts/acceptance/i18n-scan";
 import { addressOf, SCANNED } from "./i18n-route-table";
 import { settleReactWork } from "./settle-react-work";
+import { seedTeamAdmin } from "./team-admin-client";
 
 /**
  * DoD-7：主路径路由的 DOM 扫描，纯英文文字行 = 0。
@@ -122,7 +107,7 @@ import { settleReactWork } from "./settle-react-work";
  * 1. **每条路由是真的**。挂的是 `routes/` 下的真文件路由，用 `.update()` 重新挂到本文件的根上（和
  *    `capabilities-router.tsx` 一个办法），不是替身组件。所以扫到的是应用真会画出来的那棵树。
  * 2. **地址是应用真的会落到的那一个**。`/capabilities` 的 index 子路由 `redirect` 到
- *    `/capabilities/plugins`（`capabilities.tsx` 自己只是个 `Outlet` 布局），`/routines` 到 `/autonomous`；
+ *    `/capabilities/knowledge`（`capabilities.tsx` 自己只是个 `Outlet` 布局），`/routines` 到 `/autonomous`；
  *    扫的是落地页，不是那个只负责跳转的壳。
  * 3. **三种状态各扫一遍**。「还在读」画的是页头、页签、按钮和骨架；「读完了」在此基础上多出空状态，以及
  *    只有拿到数据才写出来的句子（`/settings/plans` 的「N 位同事 · 每月 N 个任务」就是后者）；「请求
@@ -146,7 +131,7 @@ import { settleReactWork } from "./settle-react-work";
  * `N` 与 `z`），逐条列在报告末尾，可查。
  *
  * 一处取样口径：**代码编辑框里预填的源码不算文字行**（`spellCheck={false}` 的 `textarea`）。
- * `/admin/playground` 的 HTML / CSS / JS / JSON 四个模板就是这一类——十七行 `<div class="card">`、
+ * `/settings/models/playground` 的 HTML / CSS / JS / JSON 四个模板就是这一类——十七行 `<div class="card">`、
  * `.card { font: 14px }`、`"type": "object"`，翻成中文模板就废了。这是「不该翻」，不是「还没翻」。
  * 普通备注、回答框没有这个属性，仍照常量。
  */
@@ -162,58 +147,45 @@ const REVEAL_MS = 400;
  * 「盖到没有」由 `i18n-route-coverage.test.ts` 算账；这里只负责把它们画出来。
  */
 const ROUTES = new Map<string, unknown>([
-  ["/admin", Admin],
-  ["/admin/approvals", AdminApprovals],
-  ["/admin/approvals/describe", AdminApprovalsDescribe],
-  ["/admin/approvals/guidance", AdminApprovalsGuidance],
-  ["/admin/boundaries", AdminBoundaries],
-  ["/admin/boundaries/new", AdminBoundariesNew],
-  ["/admin/components", AdminComponents],
-  ["/admin/computers", AdminComputers],
-  ["/admin/credentials", AdminCredentials],
-  ["/admin/credentials/new", AdminCredentialsNew],
-  ["/admin/identity-providers", AdminIdentityProviders],
-  ["/admin/permissions", AdminPermissions],
-  ["/admin/permissions/describe", AdminPermissionsDescribe],
-  ["/admin/playground", AdminPlayground],
-  ["/admin/platform", AdminPlatform],
-  ["/admin/plugins", AdminPlugins],
-  ["/admin/plugins/composio", AdminPluginsComposio],
-  ["/admin/providers", AdminProviders],
-  ["/admin/skills", AdminSkills],
-  ["/admin/skills/new", AdminSkillsNew],
   ["/approvals", Approvals],
   ["/autonomous", Autonomous],
   ["/bot", Bot],
   ["/bots", Bots],
   ["/briefing", Briefing],
-  ["/capabilities/components", CapabilitiesComponents],
   ["/capabilities/knowledge", CapabilitiesKnowledge],
   ["/capabilities/memory", CapabilitiesMemory],
   ["/capabilities/mine", CapabilitiesMine],
-  ["/capabilities/models", CapabilitiesModels],
-  ["/capabilities/plugins", CapabilitiesPlugins],
   ["/capabilities/projects", CapabilitiesProjects],
   ["/capabilities/roles", CapabilitiesRoles],
-  ["/capabilities/skills", CapabilitiesSkills],
   ["/capabilities/wakerflows", CapabilitiesWakerflows],
   ["/channel/new", ChannelNew],
-  ["/connections", Connections],
   ["/contacts", Contacts],
   ["/group/new", GroupNew],
   ["/pipelines", Pipelines],
   ["/settings", Settings],
   ["/settings/approvals", SettingsApprovals],
-  ["/settings/components-gallery", SettingsComponentsGallery],
-  ["/settings/computer", SettingsComputer],
-  ["/settings/credentials", SettingsCredentials],
-  ["/settings/credentials/new", SettingsCredentialsNew],
+  ["/settings/approvals/boundaries", SettingsBoundaries],
+  ["/settings/approvals/boundaries/new", SettingsBoundariesNew],
+  ["/settings/approvals/describe", SettingsApprovalsDescribe],
+  ["/settings/approvals/guidance", SettingsApprovalsGuidance],
+  ["/settings/models/components", ModelsComponents],
+  ["/settings/models/playground", ModelsPlayground],
+  ["/settings/connections", SettingsConnections],
+  ["/settings/connections/apps", SettingsConnectionsApps],
+  ["/settings/connections/apps/browse/composio", SettingsAppsBrowseComposio],
+  ["/settings/connections/keys", SettingsKeys],
+  ["/settings/connections/keys/new", SettingsKeysNew],
+  ["/settings/connections/logins", SettingsLogins],
+  ["/settings/connections/skills", SettingsSkills],
+  ["/settings/connections/skills/new", SettingsSkillsNew],
   ["/settings/devices", SettingsDevices],
+  ["/settings/models", SettingsModels],
   ["/settings/notifications", SettingsNotifications],
-  ["/settings/passwords", SettingsPasswords],
   ["/settings/plans", SettingsPlans],
-  ["/settings/skills", SettingsSkills],
-  ["/settings/skills/new", SettingsSkillsNew],
+  ["/settings/team", SettingsTeam],
+  ["/settings/team/people", SettingsTeamPeople],
+  ["/settings/team/permissions/describe", SettingsTeamPermissionsDescribe],
+  ["/settings/team/platform", SettingsTeamPlatform],
   ["/tasks", Tasks],
   ["/team-bots", TeamBots],
   ["/wakerflows", WakerflowsIndex],
@@ -234,19 +206,16 @@ const ROUTES = new Map<string, unknown>([
   ["/bots/$agentId/setup", BotSetup],
   ["/bots/$agentId/sharing", BotSharing],
   ["/channel/$channelId", ChannelDetail],
-  ["/connections/$key", ConnectionDetail],
+  ["/settings/connections/apps/$key", SettingsAppDetail],
   ["/group/$channelId", GroupDetail],
   ["/tasks/$taskId", TaskDetail],
   ["/wakerflows/$flowId", WakerflowDetail],
   ["/wakerflows/import/$token", WakerflowImport],
-  ["/admin/boundaries/$index", AdminBoundaryDetail],
-  ["/admin/components/$name", AdminComponentDetail],
-  ["/admin/plugins/$key", AdminPluginDetail],
-  ["/admin/plugins/$key/bots/$agentId", AdminPluginBots],
-  ["/admin/plugins/$key/tools/$tool", AdminPluginTools],
-  ["/admin/skills/$slug", AdminSkillDetail],
-  ["/settings/skills/$slug", SettingsSkillDetail],
-  ["/settings/components-gallery/$name", GalleryDetail],
+  ["/settings/approvals/boundaries/$index", SettingsBoundaryDetail],
+  ["/settings/connections/apps/$key/bots/$agentId", SettingsAppBots],
+  ["/settings/connections/apps/$key/tools/$tool", SettingsAppTools],
+  ["/settings/connections/skills/$slug", SettingsSkillDetail],
+  ["/settings/models/components/$name", ModelsComponentDetail],
   ["/sign-in/$requestId", SignInDetail],
 ]);
 
@@ -257,6 +226,8 @@ const MAIN_PATH = SCANNED.map((one) => ({
   params: one.params,
   states: one.states,
   minLines: one.minLines,
+  audience: one.audience,
+  answers: one.answers,
 }));
 
 /*
@@ -333,7 +304,7 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
   ["/api/plugins/access-requests", "[]"],
   // `pluginsPageQueryOptions`：整页 `PluginsPage`，`marketCards` 直接 `.map` 它的 `catalogue`。
   //
-  // `skills` 是第四轮补的：`/settings/skills/$slug` 与 `/admin/skills/$slug` 都用这一条查询，
+  // `skills` 是第四轮补的：技能详情 `/settings/connections/skills/$slug` 用这一条查询，
   // 而且读的是 `plugins.data.skills.find(…)`——可选链挂在 `data` 上，`skills` 缺了就在 `undefined`
   // 上取 `.find`，整页崩成路由错误组件。`botsMayCallBack` / `redirectUri` 同理，都是 `PluginsPage`
   // 的必填字段。
@@ -341,6 +312,22 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
     "/api/plugins",
     '{"catalogue":[],"servers":[],"plugins":[],"skills":[],"total":0,"botsMayCallBack":false,"redirectUri":null,"teams":[]}',
   ],
+  /*
+   * 企业管控的总览（`enterpriseOverviewQueryOptions`，body 即 `EnterpriseOverview`）：连接子页的 MCP 服务器一节
+   * （Task 21）读 `data.settings.mcpAllowlist` 和 `data.mcpServers`——可选链只到 `data`，两个键缺了整页崩成
+   * 路由错误组件。给出最小的真形状：白名单关着、没有服务器。
+   */
+  [
+    "/api/admin/enterprise",
+    '{"capabilities":[],"settings":{"ssoRequired":false,"actionRecording":false,"inactiveComputerDays":0,"modelAllowlist":{"enabled":false,"models":[]},"mcpAllowlist":{"enabled":false,"servers":[]},"proactiveDailyRuns":24,"modelSelection":false},"groups":[],"network":[],"defaultDestinations":[],"mcpServers":[],"builtInModel":null,"scim":{"configured":false,"connectionId":"","baseUrl":null,"rotating":false},"otel":{"configured":false},"actionRecordRetentionDays":30}',
+  ],
+  /*
+   * 团队管理（Task 27）：成员一行和成员子页读 `PeoplePage`（`people.map`、`people.length`），身份提供方一节
+   * 解 `providers`，部署设置一行解 `checklist`。空对象会让前两处崩成路由错误组件、后一处画出量具自己的诊断。
+   */
+  ["/api/admin/people", '{"people":[],"nextCursor":null}'],
+  ["/api/admin/identity-providers", '{"providers":[]}'],
+  ["/api/setup", '{"checklist":{"audience":"admin","rows":[]}}'],
   // 设备列表：`client("/api/devices", "devices")`，不解信封页面上就会写「设备加载失败：…」。
   ["/api/devices", '{"devices":[]}'],
   /*
@@ -478,6 +465,17 @@ const EMPTY_ANSWER: readonly (readonly [string, string])[] = [
     "/api/approvals/employees/*",
     '{"botId":"agt-scan","editable":false,"ownedByAnother":false,"modes":[],"teamRules":[],"security":{"dangerousCommands":"ask","sensitivePaths":"ask","extraSensitivePaths":[],"disabledDefaultPaths":[]},"defaultSensitivePaths":[],"enforceDangerousCommands":false,"customRulesEnabled":false}',
   ],
+  /*
+   * 连接与技能（Task 25）的三节：已保存的登录那一行数 `data.logins.length`（空对象没有 `logins`，整页崩成
+   * 路由错误组件）；从对话中学习空对象会被读成「这个部署关了」，只画一句；密钥解信封 `credentials`，空对象
+   * 解出 `undefined`，React Query 把自己的英文诊断画上屏。都给最小的真形状：开着、没有内容。
+   */
+  ["/api/passwords", '{"passwordManager":true,"logins":[]}'],
+  [
+    "/api/local-learning",
+    '{"available":true,"enabled":true,"running":false,"nextRunAt":null,"lastRun":null,"pending":[],"reviewed":[]}',
+  ],
+  ["/api/admin/credentials", '{"credentials":[]}'],
   [
     "/api/me",
     '{"user":{"id":"usr-scan","email":"scan@example.com","name":"审计夹具","role":"user","onboarding":null},"version":null}',
@@ -495,14 +493,14 @@ function answerNothing(): void {
   }) as typeof fetch;
 }
 
-/** 一个回答所有读的 API，形状见上。 */
-function answerEmpty(): void {
+/** 一个回答所有读的 API，形状见上；`answers` 是这条路由专用的答案（`Scanned.answers`），先于通用的。 */
+function answerEmpty(answers?: Readonly<Record<string, string>>): void {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL) => {
       const path = new URL(String(input), "http://localhost/").pathname;
       // 补 `EMPTY_ANSWER` 时用得着：`I18N_SCAN_LOG=1` 打出每条路由读了哪些端点。
       if (process.env.I18N_SCAN_LOG === "1") console.error(`[fetch] ${path}`);
-      const body = answerBody(path);
+      const body = answers?.[path] ?? answerBody(path);
       return new Response(body, {
         headers: { "content-type": "application/json" },
         status: 200,
@@ -599,8 +597,8 @@ function fillParams(
  * `/_authed/_app/bots/$agentId/`（尾部斜杠是 TanStack 的 index 写法）。
  *
  * 为什么要单独推 id，而不是拿地址当 id：`routeTree.gen.ts` 里 id 与 path 是两件事，
- * `_authed/settings/_personal/skills_.$slug.tsx` 的 id 是 `…/skills_/$slug`、地址是
- * `/settings/skills/$slug`——多一个 `_`，因为 `skills_` 逃出了 `_personal` 布局。页面里那句
+ * `_authed/settings/connections/apps/$key_.tools.$tool.tsx` 的 id 是 `…/$key_/tools/$tool`、地址是
+ * `/settings/connections/apps/$key/tools/$tool`——多一个 `_`，因为 `$key_` 逃出了应用页的布局。页面里那句
  * `useParams({ from: "/_authed/_app/connections/$key" })` 写死的是 **id**，id 错了就
  * `Invariant failed: Could not find an active match`。生成器怎么拼，这里就怎么拼。
  */
@@ -615,18 +613,22 @@ async function linesOf(
   state: State,
   params?: Readonly<Record<string, string>>,
   file?: string,
+  audience?: "team-admin",
+  answers?: Readonly<Record<string, string>>,
 ): Promise<string[]> {
   if (state === "pending") answerNothing();
   else if (state === "failed") answerFailing();
-  else answerEmpty();
+  else answerEmpty(answers);
   const route = ROUTES.get(at);
   if (!route) throw new Error(`${at} 没有登记路由文件`);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });
+  // 带受众守卫的页：先把团队版管理员放进缓存，守卫立刻放行（见 `Scanned.audience`）。
+  if (audience === "team-admin") seedTeamAdmin(client);
   /*
    * 伪装根 = `_authed` 那一层：真树里 `routes/_authed.tsx` 把 `<Outlet/>` 包在 `CopilotProvider` 里，
-   * 会话页读 CopilotKit 的上下文（`useCopilotKit must be used within CopilotKitProvider`）。不包这一层，
+   * 会话页读运行时库的上下文（缺了外层 Provider 会直接抛错）。不包这一层，
    * 频道/群组两页在「读完了」态崩成路由错误组件——那不是产品的问题，是伪装根比真根浅了一层。
    */
   const root = createRootRoute({
@@ -675,7 +677,7 @@ async function linesOf(
   /*
    * 等页面真的停下来，而不是「这一圈刚好没在取」。
    *
-   * 看过一眼 `isFetching() === 0` 就返回是不够的：`/capabilities/plugins` 的某几块要等另一条查询
+   * 看过一眼 `isFetching() === 0` 就返回是不够的：当时的 `/capabilities/plugins`（已归档）的某几块要等另一条查询
    * 解析完才挂上、才去取自己的东西，于是「安静」会先出现一次再被打断。那一版的账在这页上是
    * 25 到 29 行之间抖的——抖的是**扫没扫到**，不是文案，而一个偶尔少扫四行的量具给出的 0 不能算数。
    *
@@ -690,7 +692,7 @@ async function linesOf(
       client.isFetching() === 0 && client.isMutating() === 0 ? quiet + 1 : 0;
   }
   /*
-   * 再让真实时间走一段。`/capabilities/plugins` 有一块内容是**按计时器**揭示的（不是按查询），
+   * 再让真实时间走一段。当时的 `/capabilities/plugins`（已归档）有一块内容是**按计时器**揭示的（不是按查询），
    * `act` 转圈不会推进计时器，于是那一块有时在、有时不在：同一页的总行数在 25 与 29 之间抖。
    * 抖的是「扫没扫到」，不是文案——一个偶尔少扫四行的量具报出的 0 不能算数。所以给它一段固定
    * 可以盖住这个揭示的等待，再做最后一次 settle。
@@ -711,7 +713,7 @@ function textLines(root: Element): string[] {
     /*
      * 代码/命令编辑框里预填的是**用户要编辑的源码**，不是页面文案。
      *
-     * `/admin/playground` 就是这一类：HTML / CSS / JS / JSON 四个模板原样画在编辑框里，
+     * `/settings/models/playground` 就是这一类：HTML / CSS / JS / JSON 四个模板原样画在编辑框里，
      * `<div class="card">`、`.card { font: 14px }`、`"type": "object"` 十七行全被判成纯英文。
      * 把它们翻成中文，模板就没法用了——这是一个「不该翻」的口径，不是「还没翻」的欠账。
      *
@@ -754,9 +756,11 @@ async function scanOne(
   state: State,
   params?: Readonly<Record<string, string>>,
   file?: string,
+  audience?: "team-admin",
+  answers?: Readonly<Record<string, string>>,
 ): Promise<RouteReport> {
   cleanup();
-  const lines = await linesOf(at, state, params, file);
+  const lines = await linesOf(at, state, params, file, audience, answers);
   if (lines.includes(ROUTER_FALLBACK))
     throw new Error(
       `${at} · ${LABEL[state]} 渲染崩了（错误组件顶上来），这一条没扫到`,
@@ -785,7 +789,7 @@ describe("主路径没有纯英文文字行", () => {
     /*
      * 棘轮，拿**这一遍真扫出来的账**比，不重新渲染一遍。
      *
-     * 双向比的，和 `brand-budget.test.ts` 一样：涨了是新增英文（失败），少了则要求把这个文件改小
+     * 双向比的：涨了是新增英文（失败），少了则要求把这个文件改小
      * （也失败），免得账本慢慢和现实脱钩、变成一句没人再读的数字。不重渲染还有个实际原因：两次渲染
      * 同一页会有细微差别（见 `linesOf` 末尾），比的对象必须是同一个。
      */
@@ -816,10 +820,18 @@ describe("主路径没有纯英文文字行", () => {
     expect(problems).toEqual([]);
   });
 
-  for (const { at, file, params, states, minLines } of MAIN_PATH) {
+  for (const {
+    at,
+    file,
+    params,
+    states,
+    minLines,
+    audience,
+    answers,
+  } of MAIN_PATH) {
     for (const state of states ?? STATES) {
       test(`${at} · ${LABEL[state]}`, async () => {
-        const one = await scanOne(at, state, params, file);
+        const one = await scanOne(at, state, params, file, audience, answers);
         scans.push(one);
         // 逐路由可下调（`Scanned.minLines`），理由写在台账那一条上。可以按状态各配一个。
         const floor =

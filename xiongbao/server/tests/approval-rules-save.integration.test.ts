@@ -26,7 +26,7 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { testEnvironment } from "./support/environment";
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧：
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧：
  * 钩子和用例在平台帧里跑（tests/support/platform-frame）；本人的审批（闸门、回答、自己的设置）在本人
  * 的帧里，和真正的运行一样；部署的应用和共享 Bot 盖 `team` 章（G01-E）；管理员的角色经受限的角色
  * 写入者写入，这样团队规则的保存在数据库的策略里也认得他是管理员。
@@ -78,7 +78,7 @@ beforeAll(async () => {
     url: `composio://salesforce-${suite}`,
     provenance: "composio",
     authScheme: "OAUTH2",
-    // M5: 上游的 accountMode（个人账号/共享账号）留给 X 系列（共享账号）。
+    // M5: accountMode（个人账号/共享账号）留给 X 系列（共享账号）。
   });
   await database.insert(mcpTools).values([
     {

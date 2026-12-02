@@ -1,3 +1,4 @@
+import { ownToolSubject, readToolName } from "@xiongbao/shared/tool-name";
 import { lastMessageIdAfter } from "../../../../shared/delivery-anchor";
 import { nextNoteOrder } from "../channels/note-order";
 import type { TaskEvent } from "./delivery";
@@ -410,7 +411,7 @@ export function markLine(
         ? `${agentName}申请延到 ${clock(mark.dueAt)}`
         : `${agentName}申请了延期`;
     case "delivered":
-      return `${agentName}已交成果，等${ownerName}验收`;
+      return `${agentName}已提交，待${ownerName}验收`;
     case "bounced":
       return `${agentName}的交付被挡回了`;
   }
@@ -435,4 +436,76 @@ export function bounceText(reason: string): string {
   if (!first || /[A-Za-z_]{3,}/.test(outside) || !/[一-鿿]/.test(first))
     return "交的东西没过核对";
   return first;
+}
+
+/*
+ * 「本轮结束，任务受阻」（spec §5.7.5）：在跟的活最近一轮是服务器判的失败（`run_failed`，不是换人、不是被后来的
+ * 一轮接替），之后再没有下文。只读卡片流水里本来就有的行，不改事件：
+ * - 一轮失败时服务器写 `run_failed`，接着写一行 `failure_handoff`（`server/src/tasks/failure-handoff.ts`），
+ *   正文里每次工具调用一行「序号. 工具名（参数摘要）：成功 / 没成」。最后成功的一步从这里读。
+ * - 下一轮带着交接开工写 `failure_handoff_carried`，叫醒员工写 `nudged`，又跑完一轮写 `run_ended`，交了写
+ *   `delivered`……这些都是下文，有了就不再是「受阻」。提醒、逾期、改预计时间、批复延期这类行不算下文。
+ * - 人在单聊里发消息开的新一轮不写任何行，由对话自己说（`ConversationWorkingContext`，调用方看）。
+ */
+
+/** 一轮收尾以后、不算下文的行：它们不说明员工又动了。 */
+const NOT_A_SEQUEL = new Set([
+  "failure_handoff",
+  // 你批复了延期申请：是你的决定，员工没有因此再动。
+  "extension_granted",
+  "extension_denied",
+  "notified",
+  "nudge_skipped",
+  "overdue",
+  "edited",
+]);
+
+/** 交接正文里的一次工具调用：「2. computer_write_file（{…}）：成功」。参数摘要可能被截短，带「…」。 */
+const HANDOFF_STEP = /^\d+\. ([^\s（：]+)(?:（(.*)）)?：(成功|没成)$/;
+
+/**
+ * 交接正文里最后一次成功的工具调用，用对话里工具行同样的说法（`readToolName`、`ownToolSubject`）：
+ * 「保存了文件 invoices.csv」。参数摘要截短了、读不出文件名时只写动作，不猜；一步都没成、读不出时为 null。
+ */
+export function lastSucceededStep(text: string): string | null {
+  const steps = text
+    .split("\n")
+    .map((line) => HANDOFF_STEP.exec(line.trim()))
+    .filter((found): found is RegExpExecArray => found !== null);
+  const last = steps.findLast((found) => found[3] === "成功");
+  if (!last) return null;
+  const tool = last[1] ?? "";
+  const label = readToolName(tool).label;
+  const subject = last[2] ? ownToolSubject(tool, last[2]) : undefined;
+  return subject ? `${label} ${subject}` : label;
+}
+
+/**
+ * 这件活是不是停在一轮失败上：是就给出最后成功的一步（读不出为 null），不是为 null。流水按时间正序。
+ * 卡此刻在不在员工手上（`running`）由调用方看：等你处理、已交、已结束的卡不说「受阻」。
+ */
+export function blockedRound(
+  history: readonly Pick<TaskEvent, "kind" | "detail">[],
+): { lastStep: string | null } | null {
+  const at = history.findLastIndex((line) => !NOT_A_SEQUEL.has(line.kind));
+  const ended = history[at];
+  if (ended?.kind !== "run_failed") return null;
+  const reason = ended.detail?.reason;
+  if (reason === "reassigned" || reason === "superseded") return null;
+  /*
+   * 交接和 `run_failed` 在同一个事务里写，时刻相同，同一时刻的先后服务器按 id（随机）排，所以交接可能排在
+   * 前面：按 `runId` 在整条流水里找。老数据没有 `runId` 时只认它后面的那一行。
+   */
+  const runId = ended.detail?.runId;
+  const handoff =
+    typeof runId === "string"
+      ? history.findLast(
+          (line) =>
+            line.kind === "failure_handoff" && line.detail?.runId === runId,
+        )
+      : history.slice(at + 1).find((line) => line.kind === "failure_handoff");
+  const text = handoff?.detail?.text;
+  return {
+    lastStep: typeof text === "string" ? lastSucceededStep(text) : null,
+  };
 }

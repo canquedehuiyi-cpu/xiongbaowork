@@ -37,7 +37,7 @@
  *   GITHUB_ACTIONS=true                  the gate, or MODEL_E2E_LOCAL_MOCK=1 (local only)
  *   MODEL_E2E_MODEL                      the model name (mock mode: default `g4-real-mock`)
  *   MODEL_E2E_BASE_URL                   the provider's https base URL (ignored in mock mode)
- *   E2E_DATABASE_URL                     the API's role (openbot_app, NOSUPERUSER NOBYPASSRLS)
+ *   E2E_DATABASE_URL                     the API's role (xiongbao_app, NOSUPERUSER NOBYPASSRLS)
  *   E2E_ROLE_WRITER_DATABASE_URL         the restricted role writer (migration 0109)
  *   E2E_ARTIFACTS_DIR                    where the server log goes (default ./e2e-artifacts); never printed
  *   E2E_SERVER_PORT                      default: a free port
@@ -303,14 +303,13 @@ const serverEnv: Record<string, string> = {
   KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
   BETTER_AUTH_URL: ORIGIN,
-  OPENBOT_PUBLIC_URL: ORIGIN,
+  XIONGBAO_PUBLIC_URL: ORIGIN,
   INITIAL_ADMIN_EMAILS: ADMIN_EMAIL,
   INTELLIGENCE_MODE: "local",
   TENANT_PACKAGE_DIR: "../examples/xiongbao",
   // The deployment's model is the stub: nothing may reach it (asserted at the end).
   OPENAI_BASE_URL: `http://127.0.0.1:${deploymentStub.port}/v1`,
   OPENAI_API_KEY: "g4-deployment-stub-not-a-secret",
-  COPILOTKIT_TELEMETRY_DISABLED: "true",
   DO_NOT_TRACK: "1",
   // The mock provider listens on loopback over plain http; development-only switch (audit defect
   // #6). Mock mode only: against the real provider the SSRF guard stays fully on.

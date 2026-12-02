@@ -8,7 +8,7 @@ import type { AuditInitiator } from "../audit";
 import { englishName } from "../brand";
 import { HeadlessToolSuspension } from "../computer/headless-tools";
 import { markUntrusted } from "../untrusted-content";
-// M5: 上游这里还引入了 app-access（应用卡片），留给 X 系列（app-access）。
+// M5: app-access（应用卡片）留给 X 系列。
 import { withAccountArgument } from "./account-argument";
 import { appCallsOfRun, sameArguments } from "./run-calls";
 import type { SelectableSkill } from "./selection";
@@ -75,7 +75,7 @@ export function vendorAnswer(result: { text: string; isError: boolean }) {
 
 /*
  * The tool shape and the schema conversion are the toolkit's (`@xiongbao/toolkit/granted-tool`), as
- * upstream has them: one `GrantedTool` for the built-in runtime and the plugins, and one
+ * as two: one `GrantedTool` for the built-in runtime and the plugins, and one
  * `parametersFor`, which cuts every app's schema down to what the model providers accept
  * (`providerSafeSchema` in `@xiongbao/toolkit/tool-schema`). Re-exported for this module's callers.
  */
@@ -100,7 +100,7 @@ export const CONNECTOR_APPROVAL_GUIDANCE = connectorApprovalGuidance();
 
 /**
  * 应用标为破坏性的工具（MCP 的 `destructiveHint`、Composio 的破坏性标签），提供给模型时追加在
- * 描述末尾。它的名字不一定看得出会删除什么，所以在工具本身上写明。用上游的那一句
+ * 描述末尾。它的名字不一定看得出会删除什么，所以在工具本身上写明。用这一句
  * （shared/bot-prompt.ts），内置员工的 `APPROVAL_GUIDANCE` 说的也是这个标记。
  */
 export { DESTRUCTIVE_TOOL_NOTE };
@@ -238,7 +238,7 @@ export function grantedToolGuidance(
           "Use them for anything about those systems. Do NOT browse to one of their websites instead: your",
           "browser is signed in as nobody, so it sees less than these tools do and will meet a sign-in wall",
           "that connecting an account has already solved.",
-          // M5: 上游这句按 waiting/later/个人版分开说，留给 X 系列（个人版、app-access）；这里保留 fork 原句（tests/browser-search-guidance.test.ts 逐字钉住）。
+          // M5: 按 waiting/later/个人版分开说留给 X 系列（个人版、app-access）；这里保留原句（tests/browser-search-guidance.test.ts 逐字钉住）。
           "If one of these systems is involved and no tool above covers the part you need, that is a",
           "missing grant and not something to work around. Say so plainly, name the capability you would",
           "need, and say an administrator can grant it on that connector. Do not reach for the browser, do",
@@ -276,7 +276,7 @@ export function grantedToolGuidance(
           "administrator can grant it on that connector. Do NOT browse to its website: that is not the",
           "same thing, your browser is signed in as nobody, and it will meet a sign-in wall that the",
           "connector exists to avoid. Do not ask the person to sign in there either.",
-          // M5: 上游这里换成 show_app_access 卡片和应用显示名，留给 X 系列（app-access）。
+          // M5: 换成 show_app_access 卡片和应用显示名留给 X 系列（app-access）。
         ]
       : []),
   ].join("\n");
@@ -297,7 +297,7 @@ export async function grantedTools(options: {
   /** Whose account a call reaches, when not the asker's; see `callTool`'s `credentialActorId`. */
   credentialActorFor?: (ref: string) => Promise<string>;
   /**
-   * 告诉模型谁的账号可以选（上游 #1298）：默认是提问者。Team Bot 用它主人的账号时传 null，模型就不会被
+   * 告诉模型谁的账号可以选：默认是提问者。Team Bot 用它主人的账号时传 null，模型就不会被
    * 告知任何账号可选，调用进主人的默认账号（store 也拒绝队友点名账号）。不在这里调用
    * `credentialActorFor`：它会花掉一次性的同意，只能在真正调用时问。
    */
@@ -342,7 +342,7 @@ export async function grantedTools(options: {
     name: tool.toolName,
     ref: tool.ref,
     // An app's tools arrive by the hundred, so past the floor they wait behind `search_tools`
-    // (`agents/tool-search.ts`), as upstream offers them.
+    // (`agents/tool-search.ts`).
     searchable: true as const,
     ...(tool.read ? { reads: true as const } : {}),
     initiator,
@@ -392,7 +392,7 @@ function failedCall(error: unknown): string {
     error instanceof PluginRefusedError ||
     error instanceof ApprovalRefusedError
   ) {
-    // M5: 上游在这里给拒绝里的应用卡片署上 Bot（addressedTo），留给 X 系列（app-access）；fork 原样转述拒绝。
+    // M5: 给拒绝里的应用卡片署上 Bot（addressedTo）留给 X 系列（app-access）；这里原样转述拒绝。
     return `${REFUSAL_MARKER} ${error.message}`;
   }
   /*

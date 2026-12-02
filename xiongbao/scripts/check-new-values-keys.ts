@@ -50,7 +50,7 @@ async function lastReleaseTag(): Promise<string> {
     .map((line) => line.trim())
     .filter(Boolean)) {
     const has = Bun.spawnSync(
-      ["git", "cat-file", "-e", `${tag}:charts/openbot/values.yaml`],
+      ["git", "cat-file", "-e", `${tag}:charts/xiongbao/values.yaml`],
       { stdout: "pipe", stderr: "pipe" },
     );
     if (has.exitCode === 0) return tag;
@@ -83,10 +83,10 @@ function paths(value: unknown, prefix = ""): string[] {
 
 const before = new Set(
   paths(
-    parse(await run(["git", "show", `${since}:charts/openbot/values.yaml`])),
+    parse(await run(["git", "show", `${since}:charts/xiongbao/values.yaml`])),
   ),
 );
-const now = paths(parse(await Bun.file("charts/openbot/values.yaml").text()));
+const now = paths(parse(await Bun.file("charts/xiongbao/values.yaml").text()));
 /*
  * A key whose parent is also new is covered by nulling the parent, and nulling both is the same
  * test twice. The parent is the harsher of the two, because that is what --reuse-values actually
@@ -122,7 +122,7 @@ if (added.length === 0) {
 /** Render, and say what came out. */
 function render(
   extra: string[],
-  chart = "charts/openbot",
+  chart = "charts/xiongbao",
 ): { ok: boolean; out: string; err: string } {
   const result = Bun.spawnSync(
     [
@@ -198,30 +198,23 @@ if (!baseline.ok) {
 const alreadyEmpty = emptyKeys(baseline.out);
 
 /*
- * Keys whose absence is refused, by name, rather than survived.
- *
- * `intelligence` is a subchart's whole values block, and Helm switches a dependency ON when its
- * condition key is missing, so a release from before it would install an Intelligence on that
- * chart's bare defaults beside the one it already uses, and render cleanly doing it. There is no
- * absent-safe reading of that, so validation.yaml refuses it with a message saying what to set. What
- * is asserted is that the refusal is that one, and not some nil dereference on the way.
+ * Keys whose absence is refused, by name, rather than survived: none today. A key listed here is
+ * asserted to be refused with that message, and not by some nil dereference on the way.
  */
-const refusedWhenAbsent: Record<string, string> = {
-  intelligence: "this release's values have no `intelligence` key",
-};
+const refusedWhenAbsent: Record<string, string> = {};
 
 /*
  * A key under a dependency's block is taken out of a copy of values.yaml rather than nulled, so the
  * dependency's own default stays beneath it, as it does on an upgrade (chart-reuse-values.ts).
  */
 const dependencies = dependencyKeys(
-  await Bun.file("charts/openbot/Chart.yaml").text(),
+  await Bun.file("charts/xiongbao/Chart.yaml").text(),
 );
 
 let bad = 0;
 for (const path of added) {
   const attempt = underDependency(path, dependencies)
-    ? await withoutChartDefault("charts/openbot", path, (copy) =>
+    ? await withoutChartDefault("charts/xiongbao", path, (copy) =>
         render([], copy),
       )
     : render(["--set", `${path}=null`]);
@@ -294,7 +287,7 @@ function renderedValue(out: string, variable: string): string | undefined {
  * runs in a job with no Helm — and a test that shells out to a binary which is not there returns
  * undefined rather than failing.
  */
-const rawChartValues = await Bun.file("charts/openbot/values.yaml").text();
+const rawChartValues = await Bun.file("charts/xiongbao/values.yaml").text();
 const chartValues = parse(rawChartValues) as {
   config?: { handoff?: Record<string, number> };
 };
@@ -530,7 +523,7 @@ if (!baseline.out.includes("name: COMPUTER_SEPARATE_WORKSPACES")) {
     `${valuesFile} runs no shared computer, so its settings are not checked here`,
   );
 } else {
-  const scratch = await mkdtemp(join(tmpdir(), "openbot-values-"));
+  const scratch = await mkdtemp(join(tmpdir(), "xiongbao-values-"));
   try {
     for (const { path, variable, whole } of computerSettings) {
       const zero = render(["--set", `${path}=0`]);

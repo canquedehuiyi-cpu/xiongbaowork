@@ -36,7 +36,7 @@ import { settleReactWork } from "./settle-react-work";
  * they were on. There are three steps at most: Welcome, where the person's 分身 finds their material
  * (你的资料, which carries its own ways forward), and the name, which is left out once the name is
  * known. The last step's way forward is the way out: it completes onboarding, plays its finish and
- * opens the app. Upstream's Book a demo step (a sales calendar) is left out of this deployment.
+ * opens the app. A Book a demo step (a sales calendar) is left out of this deployment.
  */
 
 beforeAll(() => GlobalRegistrator.register({ url: "http://localhost:3010" }));
@@ -338,7 +338,7 @@ test("Welcome asks to set up permissions, with Always ask before making changes 
   const permissions = view.getByRole("heading", { name: "设置权限" });
   expect(permissions.tagName).toBe("H2");
   const ask = await view.findByRole("switch", {
-    name: "做任何改动前都先问我",
+    name: "改动前先问我",
   });
   // A real control: with the words, and nowhere inside the inert illustration.
   expect(ask.closest("[data-onboarding-intro]")).not.toBeNull();
@@ -360,7 +360,7 @@ test("Welcome says what always asks before the switch, and the switch says it co
   await heading(view, WELCOME);
 
   const ask = await view.findByRole("switch", {
-    name: "做任何改动前都先问我",
+    name: "改动前先问我",
   });
   const always = view.getByText(
     /^员工在你的应用或网站上删除、发送、分享或发布内容之前，总会先征得你的同意。/,
@@ -374,7 +374,7 @@ test("Welcome says what always asks before the switch, and the switch says it co
   ).toBeTruthy();
 
   const row = ask.closest("[data-slot='item']");
-  expect(row?.textContent).toContain("做任何改动前都先问我");
+  expect(row?.textContent).toContain("改动前先问我");
   expect(row?.textContent).toContain(
     "对你的应用、网站和文件的每一处改动都要先经你同意，日常的编辑和更新也不例外。",
   );
@@ -399,7 +399,7 @@ test("switching Always ask before making changes on Welcome saves it, and moves 
   await heading(view, WELCOME);
 
   const ask = await view.findByRole("switch", {
-    name: "做任何改动前都先问我",
+    name: "改动前先问我",
   });
   await waitFor(() => expect(ask.hasAttribute("data-disabled")).toBe(false));
   expect(ask.getAttribute("aria-checked")).toBe("false");
@@ -410,7 +410,7 @@ test("switching Always ask before making changes on Welcome saves it, and moves 
   await waitFor(() =>
     expect(
       view
-        .getByRole("switch", { name: "做任何改动前都先问我" })
+        .getByRole("switch", { name: "改动前先问我" })
         .getAttribute("aria-checked"),
     ).toBe("true"),
   );
@@ -540,14 +540,14 @@ test("a step that isn't one is ignored", async () => {
 });
 
 /*
- * Upstream's Book a demo step kept the number 2. This deployment leaves the step out, so neither its
+ * A Book a demo step would hold the number 2. This deployment leaves the step out, so neither its
  * id in the address nor its number on the server opens anything but the start, and 2 is never saved.
  */
 test.each([
   ["in the address", "/onboarding?step=selfhost", 0],
   ["saved", "/onboarding", 2],
 ])(
-  "upstream's Book a demo step %s opens Welcome, and saves that",
+  "a Book a demo step %s opens Welcome, and saves that",
   async (_label, path, stored) => {
     saved = stored;
     const view = open(path);

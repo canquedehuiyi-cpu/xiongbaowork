@@ -1,8 +1,8 @@
 /*
- * fork X5 移植自上游 server/src/plugins/arcade-adapter.ts（#770、#927、#1017、#1177、#1264、#1277）。
- * 与上游的差异：broker 的类型叫 `ArcadeBroker`（fork 的 `ComposioBroker` 仍是 Composio 的形状），
- * 并多一个 `asComposioBroker`，把它桥接到 fork store 与路由使用的 `{ userId }` 形状。
- * 这里的英文句子只给运维/管理员看；会到达普通成员的句子在路由里换成不点名提供商的中文（#1223）。
+ * Arcade 的传输层与 broker（X5）。
+ * broker 的类型叫 `ArcadeBroker`（本产品的 `ComposioBroker` 仍是 Composio 的形状），
+ * 并多一个 `asComposioBroker`，把它桥接到 store 与路由使用的 `{ userId }` 形状。
+ * 这里的英文句子只给运维/管理员看；会到达普通成员的句子在路由里换成不点名提供商的中文。
  */
 import Arcade, { APIError } from "@arcadeai/arcadejs";
 import { englishName, productName } from "../brand";
@@ -2230,9 +2230,9 @@ export function createArcadeClient(
 }
 
 /**
- * 把 Arcade 的 broker 桥接成 fork store 与路由使用的 {@link ComposioBroker} 形状（fork X5）。
+ * 把 Arcade 的 broker 桥接成 store 与路由使用的 {@link ComposioBroker} 形状（X5）。
  *
- * fork 的 `userId` 就是发给厂商的用户 id（个人是本人的用户 id，团队账号是部署的 vendor id，见 X1），
+ * 本产品的 `userId` 就是发给厂商的用户 id（个人是本人的用户 id，团队账号是部署的 vendor id，见 X1），
  * 而 Arcade adapter 只读 `account.vendorUserId`，所以这里只需把它包成一个 {@link AccountRef}。
  * `accountsOf` 一并给出；Arcade 的授权流程、逐动作授权与认证提供商另由 `arcade` 字段带着，
  * 路由用它们走回程验证（`/arcade/verify`），而不是 Composio 的确认。

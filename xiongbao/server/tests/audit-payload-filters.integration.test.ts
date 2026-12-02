@@ -16,7 +16,7 @@ import { createDatabase } from "../src/db/client";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { testEnvironment } from "./support/environment";
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧，
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧，
  * 所以每个钩子和用例都在平台帧里跑（tests/support/platform-frame）。
  */
 import { afterAll, beforeAll, test } from "./support/platform-frame";

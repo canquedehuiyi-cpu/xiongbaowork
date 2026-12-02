@@ -4,6 +4,7 @@ import { ComposioMultipleConnectedAccountsError } from "@composio/core";
 import { and, eq, inArray } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { z } from "zod";
+import { OLD_PRODUCT } from "../../scripts/brand/guard/words";
 import { equivalenceOf } from "../src/approvals/service";
 import type { ApprovalCandidate, ApprovalGate } from "../src/approvals/types";
 import { createAuditStore } from "../src/audit";
@@ -31,17 +32,16 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 一个人有两个 Gmail，Bot 可以用其中任一个（上游 `brokered-multiple-accounts.integration.test.ts`，
- * #1298，按 fork 改写）。
+ * 一个人有两个 Gmail，Bot 可以用其中任一个。
  *
  * 断言：应用页面按 Composio 报出的地址列出两个账号；明确要求「再连一个账号」时铸一个要求另一个账号的
  * 链接；点名第二个地址的调用进第二个账号的 id；点名这个人没有的地址（包括别人的）在问 vendor 之前就被
  * 拒绝；不点名的进默认账号。账号被列出之前建立的连接，调用和以前完全一样。
  *
- * 与上游的差异：
- * - fork 的连接行在 `composio_connections`，一个人的账号行落在他自己的租户帧；每个请求在本人的帧里跑。
- * - 平常按 Connect 仍被「已经连接」拒绝（fork 既有测试固定了它）；再连一个账号要 `?another=1`。
- * - Team Bot 的队友用主人的账号时不能点名账号（fork 更严）。
+ * 要点：
+ * - 本产品的连接行在 `composio_connections`，一个人的账号行落在他自己的租户帧；每个请求在本人的帧里跑。
+ * - 平常按 Connect 仍被「已经连接」拒绝（既有测试固定了它）；再连一个账号要 `?another=1`。
+ * - Team Bot 的队友用主人的账号时不能点名账号（更严）。
  * - 拒绝的句子是中文。
  *
  * 真实的路由、store、Composio adapter 与 transport；只有 Composio 的客户端是替身，它的 connected account
@@ -143,7 +143,13 @@ function composioHolding(toolkit: string, accounts: HeldAccount[]) {
       list: async (query: { toolkit?: string }) => ({
         items:
           query.toolkit === toolkit
-            ? [{ id: config, name: `${toolkit} (OpenBot)`, status: "ENABLED" }]
+            ? [
+                {
+                  id: config,
+                  name: `${toolkit} (${OLD_PRODUCT})`,
+                  status: "ENABLED",
+                },
+              ]
             : [],
         nextCursor: null,
       }),

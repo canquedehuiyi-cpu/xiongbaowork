@@ -38,7 +38,7 @@ import {
 } from "../routing/model";
 import { capabilityFor } from "../tenant/context";
 import { STALE_ADMIN_REFUSAL } from "./admin-session-gate";
-// M5: fork 没有采用插件拆分，这些在 ./store。
+// M5: 本产品没有采用插件拆分，这些在 ./store。
 import {
   APP_CALL_EVENT_TYPES,
   type PluginStore,

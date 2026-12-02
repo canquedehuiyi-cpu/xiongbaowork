@@ -349,13 +349,22 @@ describe("a card handed in is a piece of work done", () => {
     });
   });
 
-  test("runErrorKindOf tells the kinds apart by the headless constants and has nothing without an error", () => {
+  test("runErrorKindOf reads the stop through shared/run-stop (a wrapped stop still counts, a timeout is other) and has nothing without an error", () => {
     const err = (message: string) =>
       [{ type: EventType.RUN_ERROR, message }] as unknown as BaseEvent[];
     expect(runErrorKindOf(err(RUN_ENDED_EARLY))).toBe("ended_early");
     expect(runErrorKindOf(err(SEGMENT_LIMIT_MESSAGE))).toBe("segment_limit");
     expect(runErrorKindOf(err("provider 529 overloaded"))).toBe("other");
     expect(runErrorKindOf([])).toBeUndefined();
+    // 和卡片历史同一处认（shared/run-stop）：包了一层前缀也认得出；超时的停下在日志里记 other。
+    expect(
+      runErrorKindOf(
+        err(`The subagent did not finish: ${SEGMENT_LIMIT_MESSAGE}`),
+      ),
+    ).toBe("segment_limit");
+    expect(
+      runErrorKindOf(err("The routine's turn was stopped after 1500s.")),
+    ).toBe("other");
   });
 
   const cardRound = (

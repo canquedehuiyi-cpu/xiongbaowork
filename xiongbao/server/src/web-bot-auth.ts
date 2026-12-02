@@ -7,7 +7,7 @@ import {
 import { component, createSignature } from "http-message-sig";
 import { generateNonce, HTTP_MESSAGE_SIGNATURES_DIRECTORY } from "web-bot-auth";
 import { signerFromJWK } from "web-bot-auth/crypto";
-import { envName } from "../../shared/env-aliases";
+import { envName } from "../../shared/env-name";
 
 /**
  * Web Bot Auth: a Bot's browser says, cryptographically, which deployment it browses for.
@@ -51,7 +51,7 @@ function derivedSeed(keyEncryptionKey: string): Buffer {
       "sha256",
       Buffer.from(keyEncryptionKey, "base64"),
       Buffer.alloc(0),
-      Buffer.from("openbot web-bot-auth ed25519 v1"),
+      Buffer.from("xiongbao web-bot-auth ed25519 v1"),
       32,
     ),
   );
@@ -129,7 +129,7 @@ function httpsOrigin(url: string | undefined): string | undefined {
  *
  * Off unless `WEB_BOT_AUTH=on`. A signed request names the deployment's URL to every site a Bot
  * visits, and an XiongBao deployment is private by design, so signing is the operator's deliberate
- * choice, never inferred from the address. `on` needs an https `OPENBOT_PUBLIC_URL` (else
+ * choice, never inferred from the address. `on` needs an https `XIONGBAO_PUBLIC_URL` (else
  * `BETTER_AUTH_URL`) that is not this machine, because that is where verifiers fetch the key; it is
  * refused for plain http or loopback rather than signing with a directory nobody can read.
  *

@@ -48,7 +48,7 @@ const auditStore = createAuditStore(database);
 const KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 const person = {
   id: `personal-folders-${randomUUID().slice(0, 8)}`,
-  email: "dev@openbot.local",
+  email: "admin@xiongbao.local",
   role: "admin" as const,
 };
 const bot = "personal-assistant";
@@ -222,7 +222,7 @@ describe("the personal edition with XiongBao Desktop", () => {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-openbot-agent-token": "legacy-agent-tool-token",
+        "x-xiongbao-agent-token": "legacy-agent-tool-token",
       },
       body: JSON.stringify({
         name: "host_read_file",

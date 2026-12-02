@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authed/_app/bots/$agentId/approvals")({
 });
 
 /**
- * 审批与权限：上游的审批规则（哪些动作不用问你），加上熊宝每个工具的权限（直接 / 询问 / 禁用，原
+ * 审批与权限：审批规则（哪些动作不用问你），加上熊宝每个工具的权限（直接 / 询问 / 禁用，原
  * `/wakers/$agentId` 上的「权限」）。审批底线由服务端判定，这里放不宽。
  */
 function ApprovalRulesPage() {

@@ -188,8 +188,6 @@ test("the create dialog previews a seed, rerolls it with 换一个, and creates 
   expect(writes).toEqual([]);
 
   await user.type(view.getByLabelText("名字"), "报销专员");
-  await user.type(view.getByLabelText("头衔"), "财务运营");
-  await user.type(view.getByLabelText("角色"), "审核票据。");
   // The preview names the coworker once it has a name, and keeps the same face.
   expect(view.getByRole("img", { name: "报销专员的头像" })).toBeTruthy();
   expect(previewSeed(view.getByTestId("create-agent-avatar-preview"))).toBe(
@@ -198,6 +196,8 @@ test("the create dialog previews a seed, rerolls it with 换一个, and creates 
 
   await user.click(view.getByRole("button", { name: "下一步" }));
   expect(await view.findByText("第 2 步，共 3 步")).toBeTruthy();
+  await user.type(view.getByLabelText("头衔"), "财务运营");
+  await user.type(view.getByLabelText("角色"), "审核票据。");
   await user.click(view.getByRole("button", { name: "下一步" }));
   expect(await view.findByText("第 3 步，共 3 步")).toBeTruthy();
 
@@ -218,5 +218,8 @@ test("the create dialog previews a seed, rerolls it with 换一个, and creates 
     visibility: "private",
     avatarSeed: rerolled,
   });
+  // 建好以后留在成功页，点「完成」才交给调用方。
+  expect(created).toEqual([]);
+  await user.click(await view.findByRole("button", { name: "完成" }));
   expect(created).toEqual([CREATED.id]);
 });

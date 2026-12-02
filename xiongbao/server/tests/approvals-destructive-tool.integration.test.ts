@@ -49,7 +49,7 @@ const server = `dtool${suite}`;
 const RESET = `${server}/reset_pipeline`;
 /** 把内容发给别人的应用工具：对外发送底线一律先问。 */
 const SEND = `${server}/send_email`;
-/** 给别人加访问权限的应用工具：分享底线一律先问（上游 #998）。 */
+/** 给别人加访问权限的应用工具：分享底线一律先问。 */
 const SHARE = `${server}/add_collaborator`;
 /**
  * 管理员按 URL 添加、起名撞上内部前缀的自定义服务器（官方参考实现 server-memory 就叫 memory）。

@@ -14,8 +14,8 @@ import {
   childEnv,
   connectApp,
   launchSpec,
-  type McpConnection,
   McpAppError,
+  type McpConnection,
   resolveWindowsCommand,
 } from "../src/mcp-client";
 import { startFakeHttpMcp } from "./fixtures/fake-mcp-http";
@@ -28,7 +28,7 @@ import { startFakeHttpMcp } from "./fixtures/fake-mcp-http";
 const fixture = join(import.meta.dir, "fixtures", "fake-mcp-stdio.ts");
 const open: McpConnection[] = [];
 const stops: Array<() => void> = [];
-const scratch = mkdtempSync(join(tmpdir(), "openbot-runner-mcp-"));
+const scratch = mkdtempSync(join(tmpdir(), "xiongbao-runner-mcp-"));
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -399,7 +399,7 @@ test("launchSpec: a bundled entry starts the bundled runtime with x --bun on win
     runtime: "bundled" as const,
   };
   const runtime = {
-    command: "C:\\Device\\openbot-runner.exe",
+    command: "C:\\Device\\xiongbao-runner.exe",
     prefix: ["x", "--bun"],
     env: { BUN_BE_BUN: "1" },
   };
@@ -413,7 +413,7 @@ test("launchSpec: a bundled entry starts the bundled runtime with x --bun on win
       () => runtime,
     );
     expect(spec).toEqual({
-      command: "C:\\Device\\openbot-runner.exe",
+      command: "C:\\Device\\xiongbao-runner.exe",
       args: ["x", "--bun", "@scope/server", "a b"],
       env: { BUN_BE_BUN: "1" },
     });

@@ -22,7 +22,6 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
-import { browserKeys } from "@/lib/browser/queries";
 import { type ChannelSummary, channelKeys } from "@/lib/channels/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import { userPreferencesQueryOptions } from "@/lib/settings/message-list";
@@ -34,8 +33,8 @@ import { settleReactWork } from "./settle-react-work";
  * outside it, so it looked as if nothing had happened. Every way out of the sheet to a page closes
  * it; typing in its search box and opening its menus does not.
  *
- * 熊宝：侧栏已按上游的结构（对话列表、底部主导航、更多、账户菜单）；个人版和账户菜单里的
- * 上游个人版的 Business 版入口有意不收，所以这里用团队版，测熊宝主导航和「更多」里的入口。
+ * 熊宝：侧栏已按新的结构（对话列表、底部主导航、更多、账户菜单）；个人版和账户菜单里的
+ * 个人版的 Business 版入口有意不收，所以这里用团队版，测熊宝主导航和「更多」里的入口。
  */
 
 class OfflineWebSocket extends EventTarget {
@@ -125,7 +124,6 @@ function renderNarrowApp(start = "/channel/models") {
   queryClient.setQueryData(userPreferencesQueryOptions("dana").queryKey, {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: true,
-    narration: null,
     skin: "xiongbao",
     proactive: "on",
   });
@@ -149,14 +147,6 @@ function renderNarrowApp(start = "/channel/models") {
   queryClient.setQueryData(botLifecycleKeys.attention, {
     bots: [],
     lastPingId: null,
-  });
-  // XiongBao can run a browser here, so 教员工做事 is in the sidebar, after the main destinations.
-  queryClient.setQueryDefaults(browserKeys.state, { refetchInterval: false });
-  queryClient.setQueryData(browserKeys.state, {
-    available: true,
-    computerId: "",
-    open: false,
-    tabs: [],
   });
   queryClient.setQueryData(channelKeys.list(), {
     pages: [
@@ -219,8 +209,7 @@ test.each([
   ],
   ["人才市场", "link", /^人才市场/, "/bots"],
   ["任务看板", "link", /^任务看板/, "/tasks"],
-  ["连接", "link", /^连接/, "/connections"],
-  ["教员工做事", "link", /^教员工做事/, "/browser"],
+  ["连接", "link", /^连接/, "/settings/connections/apps"],
   // A link drawn as a button: it still goes somewhere.
   ["新对话", "button", /^新对话$/, "/channel/new"],
 ] as const)(

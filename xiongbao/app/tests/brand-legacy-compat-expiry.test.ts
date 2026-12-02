@@ -8,7 +8,7 @@ import {
 
 /*
  * The compat windows written as source comments (see compat-comments.ts), held to their `removeIn`
- * the way brand-expiry holds the allowlist's entries to theirs.
+ * so a compatibility point cannot outlive the release it was meant to end in.
  *
  * The examples are built from parts so this file does not spell a window itself; the tree check
  * skips tests anyway, but a reader grepping for live windows should not land here.
@@ -33,7 +33,7 @@ describe("judging one file", () => {
   test("an expired window is reported, with the file and line", () => {
     const source = ["const a = 1;", window("0.2.9", "0.2.11")].join("\n");
     expect(compatProblems("a.ts", source, "0.2.11")).toEqual([
-      "这个旧名到期了，删掉兼容代码和这条注释：a.ts:2（removeIn 0.2.11，当前 0.2.11）",
+      "这条兼容到期了，删掉兼容代码和这条注释：a.ts:2（removeIn 0.2.11，当前 0.2.11）",
     ]);
     expect(compatProblems("a.ts", source, "0.3.0")).toHaveLength(1);
   });
@@ -82,7 +82,7 @@ describe("judging one file", () => {
 });
 
 describe("the tree", () => {
-  // The current version, read as brand-expiry reads it.
+  // The current version, from the root package.json.
   const { version } = JSON.parse(
     readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
   ) as { version: string };

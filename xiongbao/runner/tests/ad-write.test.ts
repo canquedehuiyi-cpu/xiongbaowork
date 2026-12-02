@@ -2693,7 +2693,7 @@ describe("desktop writes: the final review, round 2", () => {
 });
 
 /*
- * Reads (final review, round 2: Qoder P1 on #494). A wait can take 30 seconds and a snapshot a
+ * Reads (final review, round 2: a P1 finding). A wait can take 30 seconds and a snapshot a
  * while too: the title is read again after them, with the same words, and a window that turned
  * sensitive meanwhile throws away what was read.
  */

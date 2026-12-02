@@ -27,7 +27,7 @@ function toCommand(
      * The chip stays, one token wide, and is sent as `/<command>` at the start of the message (the
      * `/` menu only opens there, and `toDraft` flattens the chip to its command). The server finds
      * it there and gives the Bot the skill's stored instructions, only for a skill that Bot holds
-     * (server/src/plugins/picked-skill.ts, upstream #1226). The browser sends no instruction of its
+     * (server/src/plugins/picked-skill.ts). The browser sends no instruction of its
      * own: a system row it wrote would not be read as one. Nothing is hidden by this that was not
      * already: the instruction is the skill's own text, visible on the skills page, and a skill is
      * an instruction rather than a capability — it can only ask for tools the Bot already holds.

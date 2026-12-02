@@ -11,11 +11,11 @@ import {
   type LocalSkillCandidateSummary,
 } from "@xiongbao/shared/local-learning";
 import { Fragment, useId, useState } from "react";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import {
-  PageEmpty,
-  PageRows,
-  PageSection,
-} from "@/components/layout/page-shell";
+  SettingsPart,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -104,8 +104,11 @@ function slugProblem(slug: string): string | null {
 }
 
 /**
- * 设置里「学习」页最上面的一块：从对话中学习的开关、上次学习的结果、「现在学一次」，
- * 以及员工从对话里提出的技能草案。草案在这里批准后，技能才会存进技能库并交给员工。
+ * 连接与技能的「从对话中学习」一节（spec §5.3.4 `#learning`，G01–G04；原来的 设置 › 学习 页，旧地址由 U31
+ * 带来）：从对话中学习的开关、上次学习的结果、「现在学一次」，以及员工从对话里提出的技能草案（节里的一块）。
+ * 草案在这里批准后，技能才会存进技能库并交给员工。所有人都有，两个版本一样。
+ *
+ * 读取中也画出节的标题和说明：旧地址带着 `#learning` 来（U31）时，锚点一开始就在页上。
  */
 export function LocalLearningSection() {
   const [started, setStarted] = useState<StartedLocalLearning | null>(null);
@@ -117,24 +120,38 @@ export function LocalLearningSection() {
   const [open, setOpen] = useState<LocalSkillCandidateSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  if (overview.isPending) return null;
+  if (overview.isPending) {
+    return (
+      <SettingsSection
+        description={DESCRIPTION}
+        id="learning"
+        title="从对话中学习"
+      >
+        {null}
+      </SettingsSection>
+    );
+  }
   if (overview.error) {
     return (
-      <PageSection description={DESCRIPTION} title="从对话中学习">
+      <SettingsSection
+        description={DESCRIPTION}
+        id="learning"
+        title="从对话中学习"
+      >
         <p className="mt-4 text-destructive text-sm" role="alert">
           {overview.error.message}
         </p>
-      </PageSection>
+      </SettingsSection>
     );
   }
   const data = overview.data;
   if (!data.available) {
     return (
-      <PageSection title="从对话中学习">
+      <SettingsSection id="learning" title="从对话中学习">
         <p className="mt-1 text-pretty text-muted-foreground text-sm">
           管理员关闭了从对话中学习。
         </p>
-      </PageSection>
+      </SettingsSection>
     );
   }
   // 开关一按就显示新的状态，保存在路上也一样。
@@ -154,74 +171,77 @@ export function LocalLearningSection() {
   };
 
   return (
-    <>
-      <PageSection description={DESCRIPTION} title="从对话中学习">
-        <PageRows>
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconMessages />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>从对话中学习</ItemTitle>
+    <SettingsSection
+      description={DESCRIPTION}
+      id="learning"
+      title="从对话中学习"
+    >
+      <PageRows>
+        <Item size="sm">
+          <ItemMedia variant="icon">
+            <IconMessages />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>从对话中学习</ItemTitle>
+            <ItemDescription>
+              {enabled
+                ? `${shortName()}每天读一次你和员工最近的对话。`
+                : `${shortName()}不会读你的对话来整理技能。`}
+            </ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Switch
+              aria-label="从对话中学习"
+              checked={enabled}
+              data-setting-key="learning.enabled"
+              disabled={setEnabled.isPending}
+              onCheckedChange={(checked) => setEnabled.mutate(checked)}
+            />
+          </ItemActions>
+        </Item>
+        <Separator />
+        <Item size="sm">
+          <ItemMedia variant="icon">
+            <IconHistory />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>{lastRunText(data)}</ItemTitle>
+            {enabled && data.nextRunAt && !data.running && (
               <ItemDescription>
-                {enabled
-                  ? `${shortName()}每天读一次你和员工最近的对话。`
-                  : `${shortName()}不会读你的对话来整理技能。`}
+                下次学习：{relativeTime(data.nextRunAt)}。
               </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Switch
-                aria-label="从对话中学习"
-                checked={enabled}
-                disabled={setEnabled.isPending}
-                onCheckedChange={(checked) => setEnabled.mutate(checked)}
-              />
-            </ItemActions>
-          </Item>
-          <Separator />
-          <Item size="sm">
-            <ItemMedia variant="icon">
-              <IconHistory />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>{lastRunText(data)}</ItemTitle>
-              {enabled && data.nextRunAt && !data.running && (
-                <ItemDescription>
-                  下次学习：{relativeTime(data.nextRunAt)}。
-                </ItemDescription>
-              )}
-            </ItemContent>
-            <ItemActions>
-              <Button
-                disabled={!enabled || data.running || learn.isPending}
-                onClick={learnNow}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                {data.running || learn.isPending ? "正在学习…" : "现在学一次"}
-              </Button>
-            </ItemActions>
-          </Item>
-        </PageRows>
-        {setEnabled.error && (
-          <p className="mt-4 text-destructive text-sm" role="alert">
-            {setEnabled.error.message}
-          </p>
-        )}
-        {learn.error && (
-          <p className="mt-4 text-destructive text-sm" role="alert">
-            {learn.error.message}
-          </p>
-        )}
-        {notice && (
-          <p className="mt-4 text-muted-foreground text-sm" role="status">
-            {notice}
-          </p>
-        )}
-      </PageSection>
+            )}
+          </ItemContent>
+          <ItemActions>
+            <Button
+              disabled={!enabled || data.running || learn.isPending}
+              onClick={learnNow}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {data.running || learn.isPending ? "正在学习…" : "现在学一次"}
+            </Button>
+          </ItemActions>
+        </Item>
+      </PageRows>
+      {setEnabled.error && (
+        <p className="mt-4 text-destructive text-sm" role="alert">
+          {setEnabled.error.message}
+        </p>
+      )}
+      {learn.error && (
+        <p className="mt-4 text-destructive text-sm" role="alert">
+          {learn.error.message}
+        </p>
+      )}
+      {notice && (
+        <p className="mt-4 text-muted-foreground text-sm" role="status">
+          {notice}
+        </p>
+      )}
 
-      <PageSection
+      <SettingsPart
         description="批准一条草案，技能就会存进你的技能库，并交给提出它的员工。"
         title="技能草案"
       >
@@ -298,7 +318,7 @@ export function LocalLearningSection() {
             </PageRows>
           </details>
         )}
-      </PageSection>
+      </SettingsPart>
 
       {open && (
         <CandidateDialog
@@ -311,7 +331,7 @@ export function LocalLearningSection() {
           }}
         />
       )}
-    </>
+    </SettingsSection>
   );
 }
 

@@ -60,7 +60,7 @@ export function WorkHoursSection() {
 
   return (
     <PageSection
-      description="开工和收工时各发你一次清点：还有几件没收、几件等你验收、有没有逾期。作息外不推送提醒，也不催员工，提醒攒到下一次开工清点。没有在跟的活就不发。"
+      description="开工和收工时各发你一次清点：还有几件没收、几件待验收、有没有逾期。作息外不推送提醒，也不催员工，提醒攒到下一次开工清点。没有在跟的活就不发。"
       title="作息"
     >
       {preferences.isPending ? null : preferences.error ? (

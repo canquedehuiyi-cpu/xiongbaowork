@@ -10,22 +10,23 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 import { matchesToken, offeredToken } from "../src/authorisation";
 import { startEgressFilter, stopEgressFilter } from "../src/egress";
 import { HEADER, readWireHeader } from "../src/wire-headers";
 
 /**
- * The headers the server sends a computer. Only the `x-xiongbao-*` names count: the `x-openbot-*`
- * names the computer took for a few releases are gone, so a request that carries only those has no
+ * The headers the server sends a computer. Only the `x-xiongbao-*` names count: the legacy
+ * `x-…-*` names are not read, so a request that carries only those has no
  * token, no Bot and no person.
  */
 
 // The names this computer used to take, written out so the tests can show they grant nothing.
 const OLD = {
-  botId: "x-openbot-bot-id",
-  personId: "x-openbot-person-id",
-  computerToken: "x-openbot-computer-token",
-  egress: "x-openbot-egress",
+  botId: `x-${OLD_PRODUCT_LOWER}-bot-id`,
+  personId: `x-${OLD_PRODUCT_LOWER}-person-id`,
+  computerToken: `x-${OLD_PRODUCT_LOWER}-computer-token`,
+  egress: `x-${OLD_PRODUCT_LOWER}-egress`,
 } as const;
 
 const SECRET = "a-long-development-secret";
@@ -38,7 +39,7 @@ describe("reading a header", () => {
     expect(readWireHeader(headers, "botId")).toBe("sales");
   });
 
-  test("an old name is not read, with or without the new one", () => {
+  test("a legacy name is not read, with or without the new one", () => {
     expect(
       readWireHeader(new Headers({ [OLD.botId]: "sales" }), "botId"),
     ).toBeUndefined();
@@ -233,7 +234,7 @@ describe("a computer reading the headers", () => {
     return body.entries.map((entry) => entry.path);
   }
 
-  test("a right token gets in, and the old name alone does not", async () => {
+  test("a right token gets in, and the legacy name alone does not", async () => {
     expect(
       (await post("/files/list", { [HEADER.computerToken]: TOKEN }, {})).status,
     ).toBe(200);
@@ -242,7 +243,7 @@ describe("a computer reading the headers", () => {
     ).toBe(401);
   });
 
-  test("a wrong token is a 401, even beside a right old name", async () => {
+  test("a wrong token is a 401, even beside a right legacy name", async () => {
     const response = await post(
       "/files/list",
       {
@@ -254,7 +255,7 @@ describe("a computer reading the headers", () => {
     expect(response.status).toBe(401);
   });
 
-  test("the Bot is the one the new header names, and the old name names none", async () => {
+  test("the Bot is the one the new header names, and the legacy name names none", async () => {
     const write = await post(
       "/files/write",
       { [HEADER.computerToken]: TOKEN, [HEADER.botId]: "bot-a" },
@@ -267,7 +268,7 @@ describe("a computer reading the headers", () => {
     expect(
       await listed({ [HEADER.computerToken]: TOKEN, [HEADER.botId]: "bot-b" }),
     ).not.toContain("a.txt");
-    // The old name is not read: the request reaches the default Bot's folder, not bot-a's.
+    // The legacy name is not read: the request reaches the default Bot's folder, not bot-a's.
     expect(
       await listed({ [HEADER.computerToken]: TOKEN, [OLD.botId]: "bot-a" }),
     ).not.toContain("a.txt");

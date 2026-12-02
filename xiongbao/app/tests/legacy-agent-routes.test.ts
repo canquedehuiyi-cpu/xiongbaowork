@@ -4,8 +4,6 @@ import {
   LEGACY_RESOURCE_TABS,
   legacyAgentsTarget,
   legacyAssembleTarget,
-  legacyConnectedAccountsTarget,
-  legacyConnectedAccountTarget,
   legacyResourcesTarget,
   legacyResponsibilitiesTarget,
   legacySkillsTarget,
@@ -37,18 +35,21 @@ test("creating wins over opening, as it did on /agents", () => {
   expect(legacyAgentsTarget({ new: true, agent: "agent_1" }).to).toBe("/bots");
 });
 
+test("LEGACY_PAGES 不再含 /approvals、/team-bots、/group/new（三页都是真页面）", () => {
+  for (const path of ["/approvals", "/team-bots", "/group/new"])
+    expect(Object.keys(LEGACY_PAGES)).not.toContain(path);
+});
+
 test("pages that left the sidebar send people to where their contents went", () => {
   // 熊宝版：/reachability（@Waker）留在主导航，/responsibilities 只在带 ?agent= 时转走，所以都不在这张表里。
   expect(LEGACY_PAGES).toEqual({
-    "/approvals": "/settings/approvals",
     "/memory": "/capabilities/memory",
-    "/group/new": "/channel/new",
-    "/team-bots": "/bots",
     "/knowledge": "/capabilities/knowledge",
     "/role-templates": "/capabilities/roles",
     "/plans": "/settings/plans",
-    "/platform": "/admin/platform",
   });
+  // /platform 由旧地址表转到 设置 › 团队管理 › 平台管理（U60），不在这张表里。
+  expect(Object.keys(LEGACY_PAGES)).not.toContain("/platform");
 });
 
 test("/wakers carries its filters, the groups tab and the create dialog to /bots", () => {
@@ -118,19 +119,21 @@ test("/responsibilities?agent=X opens X's responsibilities; without it the page 
 
 test("each /resources tab has a new home; sources is memory and connectors is Connections", () => {
   expect(LEGACY_RESOURCE_TABS).toEqual({
-    plugins: "/capabilities/plugins",
-    skills: "/capabilities/skills",
-    connectors: "/connections",
+    // 能力 › 插件归档（A52），插件页签的旧地址落在连接（U62、U17）。
+    plugins: "/settings/connections/apps",
+    // 技能搬到 设置 › 连接与技能 › 技能（U62 的技能那一格，Task 24）。
+    skills: "/settings/connections/skills",
+    connectors: "/settings/connections/apps",
     knowledge: "/capabilities/knowledge",
     wakerflows: "/capabilities/wakerflows",
     projects: "/capabilities/projects",
-    models: "/capabilities/models",
-    components: "/capabilities/components",
+    models: "/settings/models",
+    components: "/settings/models/components",
     sources: "/capabilities/memory",
   });
 });
 
-test("/resources without a tab is the plugins tab, with its own parameters", () => {
+test("/resources without a tab was the plugins tab: it lands on 连接 now, keeping only the search (U17)", () => {
   expect(
     legacyResourcesTarget({
       view: "mine",
@@ -139,20 +142,20 @@ test("/resources without a tab is the plugins tab, with its own parameters", () 
       q: "表",
     }),
   ).toEqual({
-    to: "/capabilities/plugins",
-    search: { view: "mine", category: "office", page: 2, q: "表" },
+    to: "/settings/connections/apps",
+    search: { q: "表" },
     replace: true,
   });
   expect(legacyResourcesTarget({})).toEqual({
-    to: "/capabilities/plugins",
+    to: "/settings/connections/apps",
     search: {},
     replace: true,
   });
 });
 
-test("/resources?tab=skills and /skills keep new and edit", () => {
+test("/resources?tab=skills keeps new and edit, on the skills page under 连接与技能", () => {
   const skills = {
-    to: "/capabilities/skills",
+    to: "/settings/connections/skills",
     search: { new: true, edit: "weekly" },
     replace: true,
   } as const;
@@ -173,25 +176,20 @@ test("the searchable tabs keep the search; the others take nothing", () => {
     replace: true,
   });
   expect(legacyResourcesTarget({ tab: "connectors" })).toEqual({
-    to: "/connections",
+    to: "/settings/connections/apps",
     replace: true,
   });
 });
 
-test("old connected-account addresses keep the consent's report on the way to Connections", () => {
-  expect(
-    legacyConnectedAccountsTarget({ connected: "notion", linked: "github" }),
-  ).toEqual({
-    to: "/connections",
-    search: { connected: "notion", linked: "github" },
+test("/resources?tab=models 去 /settings/models#model-library；tab=components 去界面组件", () => {
+  // U62：模型库搬去 员工与模型 › 模型库，组件搬去 员工与模型 › 界面组件；搜索词不带过去（两处都没有搜索）。
+  expect(legacyResourcesTarget({ tab: "models", q: "gpt" })).toEqual({
+    to: "/settings/models",
+    hash: "model-library",
     replace: true,
   });
-  expect(
-    legacyConnectedAccountTarget("github", { action: "send", connect: true }),
-  ).toEqual({
-    to: "/connections/$key",
-    params: { key: "github" },
-    search: { action: "send", connect: true },
+  expect(legacyResourcesTarget({ tab: "components", q: "卡片" })).toEqual({
+    to: "/settings/models/components",
     replace: true,
   });
 });

@@ -82,7 +82,7 @@ export const SCENARIOS: readonly Scenario[] = ["data", "empty"];
 
 /**
  * One answer. `body` is sent as JSON unless `contentType` is given, in which case it must be the raw
- * string to send (used for CopilotKit's server-sent event stream).
+ * string to send (used for the agent SDK's server-sent event stream).
  */
 export type FixtureResponse = {
   status: number;
@@ -1305,7 +1305,7 @@ const CAPABILITIES: CapabilitiesBody = {
 };
 
 /**
- * CopilotKit's runtime identification (`GET /api/copilotkit/info`), the subset of `RuntimeInfo` from
+ * The agent SDK's runtime identification (`GET /api/runtime/info`), the subset of `RuntimeInfo` from
  * `@copilotkit/shared` that `@copilotkit/core` reads. `agents` must be an object: core calls
  * `Object.entries(runtimeInfo.agents)`, which is the "Cannot convert undefined or null to object"
  * error a bare `[]`/`{}` body produces.
@@ -1329,7 +1329,6 @@ const copilotInfo = (agents: AgentProfile[]): CopilotRuntimeInfo => ({
 const PREFERENCES: UserPreferences = {
   messageListEmphasis: "thread",
   selfHostBannerDismissed: true,
-  narration: null,
   skin: "xiongbao",
   proactive: "on",
 };
@@ -1809,7 +1808,7 @@ const FLOW_MODEL_CHOICES: FlowModelChoice[] = [
 ];
 
 /* ------------------------------------------------------------------------------------------------ */
-/* The Bot's conversation (CopilotKit / AG-UI)                                                       */
+/* The Bot's conversation (the agent SDK / AG-UI)                                                       */
 /* ------------------------------------------------------------------------------------------------ */
 
 const BOT_THREAD_ID = "thread-bot-demo";
@@ -1829,7 +1828,7 @@ const BOT_MESSAGES: Message[] = [
 ];
 
 /**
- * What `POST /api/copilotkit/agent/:id/connect` streams for a stored thread: the runtime replays the
+ * What `POST /api/runtime/agent/:id/connect` streams for a stored thread: the runtime replays the
  * thread's history as AG-UI events. Empty scenario: a stream that ends at once, which is what the
  * runtime sends for a thread it has never seen.
  */
@@ -1905,11 +1904,11 @@ const routes: [method: string, pattern: RegExp, handler: Handler][] = [
           : "",
       }),
   ],
-  ["GET", /^\/api\/copilotkit\/info$/, (c) => ok(copilotInfo(list(c, AGENTS)))],
+  ["GET", /^\/api\/runtime\/info$/, (c) => ok(copilotInfo(list(c, AGENTS)))],
   [
-    // CopilotKit's single-route transport: the same identification, asked as `{ method: "info" }`.
+    // The agent SDK's single-route transport: the same identification, asked as `{ method: "info" }`.
     "POST",
-    /^\/api\/copilotkit$/,
+    /^\/api\/runtime$/,
     (c) =>
       (c.body as { method?: unknown } | undefined)?.method === "info"
         ? ok(copilotInfo(list(c, AGENTS)))
@@ -2208,7 +2207,7 @@ const routes: [method: string, pattern: RegExp, handler: Handler][] = [
   ["POST", /^\/api\/threads\/mint$/, () => ok({ threadId: BOT_THREAD_ID })],
   [
     "POST",
-    /^\/api\/copilotkit\/agent\/([^/]+)\/connect$/,
+    /^\/api\/runtime\/agent\/([^/]+)\/connect$/,
     (c) => ({
       status: 200,
       contentType: "text/event-stream",
@@ -2287,6 +2286,29 @@ const routes: [method: string, pattern: RegExp, handler: Handler][] = [
 ];
 
 /**
+ * Who is looking. `admin` is the dataset as written; `member` is the same team deployment seen by a
+ * non-admin (`/api/me` says `role: "user"`); `personal` is the personal edition (capabilities say
+ * `edition: "personal"`).
+ */
+export type FixtureAudience = "admin" | "member" | "personal";
+
+function forAudience(
+  audience: FixtureAudience,
+  method: string,
+  pathname: string,
+  response: FixtureResponse | undefined,
+): FixtureResponse | undefined {
+  if (!response || method !== "GET") return response;
+  if (audience === "member" && pathname === "/api/me") {
+    return { ...response, body: { user: { ...USER, role: "user" } } };
+  }
+  if (audience === "personal" && pathname === "/api/capabilities") {
+    return { ...response, body: { ...CAPABILITIES, edition: "personal" } };
+  }
+  return response;
+}
+
+/**
  * The fixture for one request, or `undefined` when the dataset has no answer for it (the runner then
  * logs the request as unmatched and answers 404 `{ error: "parity fixture missing" }`).
  */
@@ -2295,6 +2317,7 @@ export function resolveFixture(
   pathnameWithSearch: string,
   scenario: Scenario = "data",
   body?: unknown,
+  audience: FixtureAudience = "admin",
 ): FixtureResponse | undefined {
   const url = new URL(pathnameWithSearch, "http://parity.local");
   const upper = method.toUpperCase();
@@ -2302,15 +2325,20 @@ export function resolveFixture(
     if (routeMethod !== upper) continue;
     const match = url.pathname.match(pattern);
     if (!match) continue;
-    return handler({
-      method: upper,
-      url,
-      params: url.searchParams,
-      match,
-      scenario,
-      data: scenario === "data",
-      body,
-    });
+    return forAudience(
+      audience,
+      upper,
+      url.pathname,
+      handler({
+        method: upper,
+        url,
+        params: url.searchParams,
+        match,
+        scenario,
+        data: scenario === "data",
+        body,
+      }),
+    );
   }
   return undefined;
 }

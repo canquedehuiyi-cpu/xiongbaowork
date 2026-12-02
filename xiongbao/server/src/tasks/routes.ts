@@ -20,6 +20,7 @@ import type { Database } from "../db/client";
 import {
   channelAgents,
   channelMemberships,
+  channels,
   groupBotThreads,
   groupTaskRuns,
   intelligenceChannelMappings,
@@ -163,12 +164,33 @@ async function openTargetsFor(
     }
   }
 
+  /*
+   * Which of those conversations still exist. Deleting one is a soft delete (`channels/routes.ts`
+   * `softDelete` only stamps `deleted_at`) and leaves the membership and both mapping tables in place,
+   * so every lookup above still finds a deleted conversation. Its page answers 404, so it is not a
+   * target: the card answers null and the screen says the conversation is gone.
+   */
+  const resolved = [
+    ...new Set([...mine, ...byThread.values(), ...byGroupThread.values()]),
+  ];
+  const live = new Set<string>();
+  if (resolved.length > 0) {
+    for (const row of await database
+      .select({ id: channels.id })
+      .from(channels)
+      .where(and(inArray(channels.id, resolved), isNull(channels.deletedAt)))) {
+      live.add(row.id);
+    }
+  }
+
   /** Which of this caller's conversations a `channel_ref` names — a channel, or a thread that maps to one. */
   const channelOf = (row: OpenTargetRow): string | null => {
     const ref = row.channelRef;
     if (!ref) return null;
-    if (mine.has(ref)) return ref;
-    return byThread.get(ref) ?? byGroupThread.get(ref) ?? null;
+    const channelId = mine.has(ref)
+      ? ref
+      : (byThread.get(ref) ?? byGroupThread.get(ref) ?? null);
+    return channelId !== null && live.has(channelId) ? channelId : null;
   };
 
   /*
@@ -729,7 +751,7 @@ export function createTaskRoutes(
               ? "正在退回，稍等一下。"
               : returned.why === "refused"
                 ? (returned.message ?? "现在退回不了，稍后再试。")
-                : "这件活不在等你验收，不能退回。",
+                : "这件活现在不是待验收，不能退回。",
         },
         409,
       );
@@ -803,7 +825,10 @@ export function createTaskRoutes(
       if (decided.why === "not_open")
         return context.json({ error: "这件活不在跟或已经结束。" }, 409);
       if (decided.why === "handed_in")
-        return context.json({ error: "成果已交，退回之后才能答复延期。" }, 409);
+        return context.json(
+          { error: "这件活已提交，退回之后才能答复延期。" },
+          409,
+        );
       if (decided.why === "no_request")
         return context.json({ error: "没有待答复的延期申请。" }, 409);
       if (decided.why === "stale_request")
@@ -887,7 +912,7 @@ export function createTaskRoutes(
           error:
             edited.why === "not_followed"
               ? "这件活不在跟。"
-              : "成果已交或这件活已结束，退回之后才能改。",
+              : "这件活已提交或已结束，退回之后才能改。",
         },
         409,
       );
@@ -935,7 +960,7 @@ export function createTaskRoutes(
             moved.why === "same_coworker"
               ? "这件活已经是这位员工在做。"
               : moved.why === "handed_in"
-                ? "成果已交，验收或退回之后才能换人。"
+                ? "这件活已提交，验收或退回之后才能换人。"
                 : moved.why === "waiting_on_you"
                   ? "这件活在等你处理（审批或提问），处理完再换人。"
                   : "这件活不在跟或已经结束。",
@@ -973,7 +998,7 @@ export function createTaskRoutes(
                 ? "刚催过，过一会儿再催。"
                 : nudged.why === "refused"
                   ? nudged.message
-                  : "这件活不在员工手上（未在跟、已交成果、在等你处理或已结束），不用催。",
+                  : "这件活不在员工手上（未在跟、已提交、在等你处理或已结束），不用催。",
         },
         409,
       );

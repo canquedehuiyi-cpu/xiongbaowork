@@ -4,7 +4,7 @@
  * Both used to start only when a person set them up by hand, one Bot and one app at a time, so on a
  * fresh deployment a Bot remembered what it was told and nothing else. Now:
  *
- * - Only with OPENBOT_PROACTIVE_DEFAULTS=true: a person who talks to one of their Bots in a
+ * - Only with XIONGBAO_PROACTIVE_DEFAULTS=true: a person who talks to one of their Bots in a
  *   conversation with that Bot alone gets check-ins from it: the same read-only run
  *   (`proactive/restriction.ts`), hourly, first run one interval after the conversation so it never
  *   races it. Otherwise a Bot offers a check-in on one thing in the conversation
@@ -15,8 +15,7 @@
  *
  * Isolation is unchanged, because nothing here is a new path to a memory: a default source is an
  * ordinary `memory_sources` row owned by the person and bound to one Bot, and what it imports is
- * recalled by that Bot only, unreviewed until the person confirms it (so not mirrored to
- * Intelligence until then). A default research setting is an ordinary `proactive_settings` row.
+ * recalled by that Bot only, unreviewed until the person confirms it. A default research setting is an ordinary `proactive_settings` row.
  *
  * NEVER SWITCHED BACK ON. Turning either off keeps its row with `enabled = false`, and a row of any
  * kind means there is nothing to adopt. Removing one writes `default_opt_outs`, which adoption reads
@@ -25,8 +24,8 @@
  * Removal waits for the lock; adoption only tries it and steps aside when it is held, so it never
  * parks a pooled connection behind another transaction.
  *
- * Off for the whole deployment with OPENBOT_MEMORY_SOURCE_DEFAULTS=false and
- * OPENBOT_PROACTIVE_DEFAULTS=false. Either switch stops new defaults; neither touches existing rows.
+ * Off for the whole deployment with XIONGBAO_MEMORY_SOURCE_DEFAULTS=false and
+ * XIONGBAO_PROACTIVE_DEFAULTS=false. Either switch stops new defaults; neither touches existing rows.
  * Memory sources are never adopted in an edition without memory (`editionHasMemory`), whatever the
  * switch says; background research still is.
  */
@@ -51,7 +50,7 @@ const MIN_INTERVAL_MS = 5 * 60_000;
 type Executor = Pick<Database, "execute" | "select" | "insert" | "delete">;
 
 const lockKey = (ownerUserId: string, agentId: string) =>
-  `openbot:defaults:${ownerUserId}:${agentId}`;
+  `xiongbao:defaults:${ownerUserId}:${agentId}`;
 
 /**
  * Take the per-person, per-Bot lock adoption and removal share, waiting for it. Removal uses this: a
@@ -137,11 +136,11 @@ export type MemoryDefaults = ReturnType<typeof createMemoryDefaults>;
 export function createMemoryDefaults(options: {
   database: Database;
   ingestion: Pick<MemoryIngestion, "defaultSourceCandidates" | "sync">;
-  /** OPENBOT_MEMORY_SOURCE_DEFAULTS, on unless switched off. */
+  /** XIONGBAO_MEMORY_SOURCE_DEFAULTS, on unless switched off. */
   sources: boolean;
   /** Without memory (`editionHasMemory`), no source is adopted whatever `sources` says. */
   edition: Edition;
-  /** OPENBOT_PROACTIVE_DEFAULTS, on unless switched off. */
+  /** XIONGBAO_PROACTIVE_DEFAULTS, on unless switched off. */
   research: boolean;
   /** The Bots in this person's conversation, or null when it is not theirs. */
   channelBots(ownerUserId: string, channelId: string): Promise<string[] | null>;

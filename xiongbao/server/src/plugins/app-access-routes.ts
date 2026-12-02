@@ -82,8 +82,8 @@ export function unavailableSentence(
 }
 
 /**
- * 应用访问审批的上游路由（上游 `route-groups/app-access.ts`），与 fork 的申请收件箱是同一套：同一张表、
- * 同一条去重、同一个批准。这里只放 fork 原来没有的四条：
+ * 应用访问审批的路由，与申请收件箱是同一套：同一张表、
+ * 同一条去重、同一个批准。这里只放收件箱以外的四条：
  *
  * - `GET /for/:agentId/apps`：员工持有的每个应用对这个人是什么。
  * - `GET /for/:agentId/apps/:app`：按键或名字问一个应用（持有与否），对话卡片据此画。
@@ -91,7 +91,7 @@ export function unavailableSentence(
  * - `POST /for/:agentId/apps/:app/approve`：管理员在卡片上一按：替自己提这条申请并批准，与收件箱的批准
  *   走同一个 `carryOut`，不是第二条授予路径。
  *
- * 收件箱的列出、撤回、批准、驳回仍在 `routes.ts`（fork 原有的路由，形状按上游补齐）。
+ * 收件箱的列出、撤回、批准、驳回仍在 `routes.ts`（原有的路由）。
  *
  * 谁能做什么（安全敏感，逐条有测试）：
  * - 只能问、只能为自己能用的员工申请（`canUseBot`，否则 404，不说员工存不存在）。
@@ -402,7 +402,7 @@ export function mountAppAccessRoutes(options: {
         status: 429,
       });
     /*
-     * try/finally（照上游）：`carryOut` 答了非 200，或者干脆抛出（没映射的错误、数据库错误），这次新提的
+     * try/finally：`carryOut` 答了非 200，或者干脆抛出（没映射的错误、数据库错误），这次新提的
      * 申请都要撤回，不能留在管理员的收件箱里。撤回本身失败只记日志，不盖住原来的答复或异常。
      */
     let carried: Response | undefined;
@@ -425,7 +425,7 @@ export function mountAppAccessRoutes(options: {
   });
 
   /**
-   * 员工的主人把自己的应用给自己的员工（X3，上游 `/give` 等）。
+   * 员工的主人把自己的应用给自己的员工（X3，`/give` 等）。
    *
    * 能给什么是 {@link ownerGrantRefusal} 的答案：自己的员工、管理员打开并对主人开放的应用、`ownerApps` 能力。
    * 否则 403 并写进轨迹。给的是和管理员一按批准一样的东西：应用的只读、非破坏性动作（内置的例行任务例外，

@@ -19,7 +19,7 @@ from ag_ui.core import RunAgentInput
 from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.adapter import OpenBotClaudeAgentAdapter
+from src.adapter import XiongBaoClaudeAgentAdapter
 
 REFUSALS = [
     (
@@ -110,7 +110,7 @@ def test_a_provider_refusal_ends_the_run_as_a_refusal(monkeypatch, model_only, e
     refused(monkeypatch, error, text)
 
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="refused", model_only=model_only)
+        adapter = XiongBaoClaudeAgentAdapter(name="refused", model_only=model_only)
         try:
             async with asyncio.timeout(5):
                 return [event async for event in adapter.run(ask())]
@@ -119,7 +119,7 @@ def test_a_provider_refusal_ends_the_run_as_a_refusal(monkeypatch, model_only, e
 
     events = asyncio.run(scenario())
     assert events[-1].type == "RUN_ERROR", [event.type for event in events]
-    assert events[-1].code == "OPENBOT_MODEL_REFUSED"
+    assert events[-1].code == "XIONGBAO_MODEL_REFUSED"
     # Claude Code's words go to the server, which keeps them for its log.
     assert events[-1].message == text
     # And never into the conversation as the Bot's reply.

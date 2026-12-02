@@ -120,9 +120,12 @@ test("every tenant's tokens are listed, and one tenant's audit trail opens on de
   });
   const view = renderSection();
 
-  const table = await view.findByRole("table", { name: "按租户的 Token 用量" });
-  expect(view.getByText("按租户的 Token 用量（2026-11）")).toBeTruthy();
-  const rows = within(table).getAllByRole("row").slice(1);
+  // 一租户一行（行列表，不是表格：手机宽度下表格只看得到第一列）。
+  const heading = await view.findByRole("heading", {
+    name: "按租户的 Token 用量（2026-11）",
+  });
+  const section = heading.closest("section") as HTMLElement;
+  const rows = [...section.querySelectorAll<HTMLElement>("[data-slot=item]")];
   expect(rows).toHaveLength(3);
   expect(within(rows[0] as HTMLElement).getByText("甲公司")).toBeTruthy();
   expect(
@@ -130,6 +133,8 @@ test("every tenant's tokens are listed, and one tenant's audit trail opens on de
       `${(1200).toLocaleString("zh-CN")} tokens`,
     ),
   ).toBeTruthy();
+  // 调用次数也在这一行里，窄屏照样看得到。
+  expect(rows[0]?.textContent).toContain("调用");
   // Unknown stays unknown, and no calls is said, never drawn as 0 tokens.
   expect(
     within(rows[1] as HTMLElement).getByText(
@@ -161,7 +166,7 @@ test("a refusal is shown as the server's sentence, not as an empty table", async
   const view = renderSection();
   const alert = await view.findByRole("alert");
   expect(alert.textContent).toBe("Operator access required.");
-  expect(view.queryByRole("table")).toBeNull();
+  expect(view.container.querySelector("[data-slot=item]")).toBeNull();
 });
 
 test("a tenant with no trail says so", async () => {

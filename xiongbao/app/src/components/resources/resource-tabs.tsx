@@ -1,37 +1,23 @@
 import {
   type Icon,
   IconArrowRight,
-  IconCpu,
   IconFolder,
   IconGitBranch,
   IconNotebook,
-  IconPuzzle,
-  IconSparkles,
 } from "@tabler/icons-react";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { CARD_FACE, ResourceSymbol, SectionHead } from "./resource-kit";
 
 /**
- * 能力的页签（M5b：上游的 `/capabilities/*` 结构，熊宝的「资源入口」画法）。
+ * 能力的页签（M5b：`/capabilities/*` 结构，熊宝的「资源入口」画法）。
  *
  * 每个页签是自己的地址（`capabilities.<tab>.tsx`），所以页签是链接，不是 `role="tab"`：刷新、后退、
- * 新标签页打开、分享链接都落在同一页签上。前六个画成「资源入口」的六格面板，各带一句它是做什么的；后三个是
- * 标题行右侧的小链接。连接器搬去了「连接」页（`/connections`），不在这里。
+ * 新标签页打开、分享链接都落在同一页签上。前三个画成「资源入口」的三格面板，各带一句它是做什么的；后几个是
+ * 标题行右侧的小链接。连接器和原来的插件页签（A52）都在 设置 › 连接与技能 › 连接，技能（A53）在 设置 › 连接与
+ * 技能 › 技能，不在这里。
  */
 export const CAPABILITY_TABS = [
-  {
-    to: "/capabilities/plugins",
-    label: "插件",
-    description: "探索与扩展员工能力",
-    icon: IconPuzzle,
-  },
-  {
-    to: "/capabilities/skills",
-    label: "技能",
-    description: "沉淀可复用的做事方法",
-    icon: IconSparkles,
-  },
   {
     to: "/capabilities/knowledge",
     label: "知识库",
@@ -50,12 +36,6 @@ export const CAPABILITY_TABS = [
     description: "员工可在设备上共用的项目",
     icon: IconFolder,
   },
-  {
-    to: "/capabilities/models",
-    label: "模型库",
-    description: "员工用的模型与平台体验模型",
-    icon: IconCpu,
-  },
 ] as const satisfies readonly {
   to: string;
   label: string;
@@ -64,7 +44,6 @@ export const CAPABILITY_TABS = [
 }[];
 
 export const MORE_CAPABILITY_TABS = [
-  { to: "/capabilities/components", label: "组件" },
   { to: "/capabilities/memory", label: "记忆与信息源" },
   { to: "/capabilities/roles", label: "角色模板" },
   // P4：员工级「被给了什么」一览（技能档位徽章、待绑定连接器、团队 4b 接入）。
@@ -81,7 +60,7 @@ export const ALL_CAPABILITY_TABS: readonly CapabilityTab[] = [
 ];
 
 /**
- * 当前地址落在哪个页签上。模糊匹配，所以 `/capabilities/skills?edit=x` 这类页签下面的状态仍点亮它；
+ * 当前地址落在哪个页签上。模糊匹配，所以 `/capabilities/knowledge?q=x` 这类页签下面的状态仍点亮它；
  * 不在任何页签上时是 undefined。
  */
 export function useCurrentCapabilityTab(): CapabilityTab | undefined {
@@ -97,9 +76,11 @@ const labelId = (to: string) => `capabilities-tab-${tabSlug(to)}-label`;
 const descriptionId = (to: string) => `capabilities-tab-${tabSlug(to)}-desc`;
 
 /**
- * 「资源入口」(docs/design/ios-studio, 05-能力与资源.png)：六个入口是一整块面板，用细线分成六格——左上 33px
- * 图标底板，下面 13px 粗体名字，右下一个箭头。当前格底边一道 2px 红线、红色图标、底色略亮；790px 及以下折成
- * 三列两行。熊宝自己的三个入口是分区标题行右侧的小链接（「组件 · 记忆与信息源 · 角色模板」），当前那个加下划线。
+ * 「资源入口」(docs/design/ios-studio, 05-能力与资源.png)：三个入口是一整块面板，用细线分成三格（模型库搬去了
+ * 设置 › 员工与模型，插件、技能并进了 设置 › 连接与技能）——左上 33px 图标底板，下面 13px 粗体名字，右下一个
+ * 箭头。当前格底边一道 2px 红线、红色图标、底色略亮；三格在窄屏上也排成一行（每格约 110px，名字放得下，折成
+ * 两行会剩一格孤零零地占半行）。熊宝自己的入口是分区标题行
+ * 右侧的小链接（「记忆与信息源 · 角色模板 · 我的」），当前那个加下划线。
  *
  * 全部是导航链接（`<nav>`），当前页签带 `aria-current="page"`；格子的名字由它的名字那一行给
  * （`aria-labelledby`），当前格的那句说明是它的 `aria-describedby`（读出来，不画出来），所以链接的名字就是
@@ -115,7 +96,7 @@ export function CapabilityTabs() {
         <div
           className={cn(
             CARD_FACE,
-            "grid grid-cols-3 overflow-hidden rounded-[14px] min-[791px]:grid-cols-6",
+            "grid grid-cols-3 overflow-hidden rounded-[14px]",
           )}
           data-slot="resource-entry-cards"
         >
@@ -129,12 +110,8 @@ export function CapabilityTabs() {
                 aria-labelledby={labelId(tab.to)}
                 className={cn(
                   "relative flex min-h-[86px] min-w-0 flex-col items-start px-[11px] pt-[9px] pb-[11px] text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset motion-reduce:transition-none",
-                  // Hairlines between cells: one row of six, or three over three at 790px and under.
+                  // Hairlines between cells: one row of three at every width.
                   index > 0 ? "border-border border-l" : null,
-                  index === 3 ? "max-[790px]:border-l-0" : null,
-                  index >= 3
-                    ? "max-[790px]:border-border max-[790px]:border-t"
-                    : null,
                   selected
                     ? "bg-foreground/[0.03] shadow-[inset_0_-2px_0_var(--signal)]"
                     : "hover:bg-foreground/[0.02]",

@@ -61,7 +61,7 @@ export type CheckInScope = (
 ) => Promise<CheckInReads>;
 
 /**
- * The plugin store's catalogue as the scope reads it, until the plugins session brings upstream's
+ * The plugin store's catalogue as the scope reads it, until the plugins session brings the
  * `ownCredential` and reviewed read lists: every server counts as the person's own once they hold a
  * connection to it (`ownConnections` decides that), and a tool reads where it is recorded as a read
  * and not destructive. An action the broker said nothing about is recorded as a write (0146), so it

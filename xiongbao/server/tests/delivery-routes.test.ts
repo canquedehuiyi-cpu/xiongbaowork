@@ -217,7 +217,7 @@ const sender = (
   user = "slack:T1:U1",
   conversation: unknown = { id: "D0123456789", kind: "im" },
 ) => ({
-  description: "openbot.sender",
+  description: "xiongbao.sender",
   value: JSON.stringify({ user, event: "Ev9", conversation }),
 });
 async function run(
@@ -359,7 +359,7 @@ test("an identity code from a Slack sender is redeemed through the adapter", asy
     ...linkMessage(IDENTITY_CODE),
   });
   expect(said(result.events)).toBe(
-    "你的 Slack 账号已经关联到熊宝，可以在「已连接的账号」里看到。",
+    "你的 Slack 账号已经关联到熊宝，可以在「设置 › 连接与技能 › 连接」里看到。",
   );
   expect(redeemed).toEqual([[IDENTITY_CODE, { teamId: "T1", userId: "U1" }]]);
 });
@@ -474,7 +474,7 @@ test("a Reachability code in a shared Teams chat still links until Teams' privat
 const observedMessage = (content: string) => ({
   context: [
     {
-      description: "openbot.sender",
+      description: "xiongbao.sender",
       value: JSON.stringify({
         user: "slack:T1:U1",
         event: "Ev50",
@@ -744,14 +744,14 @@ test("verified Slack events feed the owners' triggers once, and observe-only run
   mention.event = "Ev10";
   await run(f, {
     context: [
-      { description: "openbot.sender", value: JSON.stringify(mention) },
+      { description: "xiongbao.sender", value: JSON.stringify(mention) },
     ],
     messages: [{ id: "m2", role: "user", content: "<@UBOT> hi" }],
   });
   const observed = await run(f, {
     context: [
       {
-        description: "openbot.sender",
+        description: "xiongbao.sender",
         value: JSON.stringify({
           user: "slack:T1:U1",
           event: "Ev11",
@@ -1015,7 +1015,7 @@ for (const [name, action, phrase] of [
   [
     "the share check",
     {
-      toolRef: ["openbot", "share_private_information"].join("/"),
+      toolRef: ["xiongbao", "share_private_information"].join("/"),
       effect: "share_private",
       scope: "group:g-1:members:abc",
       args: { preview: "修好了" },
@@ -1053,7 +1053,7 @@ for (const [name, action, phrase] of [
     });
     expect(said(denied.events)).toBe(`已拒绝。Research Bot 不会${phrase}。`);
     expect(JSON.stringify([asked.events, denied.events])).not.toMatch(
-      /openbot|acp\/|share_private|group:g-1/i,
+      /xiongbao\/|acp\/|share_private|group:g-1/i,
     );
   });
 test("SMS STOP and START record opt-out without a turn or a second reply", async () => {
@@ -1173,7 +1173,7 @@ test("a chart the Bot drew is drawn natively by the Channel, and its follow-up r
   expect(said(result.events)).toBe("github.com led the front page.");
   const start = result.events.find((e) => e.type === "TOOL_CALL_START");
   expect(start).toMatchObject({ toolCallName: "render_chart" });
-  expect(start.toolCallId).toStartWith("openbot-component-");
+  expect(start.toolCallId).toStartWith("xiongbao-component-");
   const args = JSON.parse(
     result.events.find((e) => e.type === "TOOL_CALL_ARGS").delta,
   );
@@ -1312,7 +1312,7 @@ test("a channel message from a colleague who never linked still reaches the owne
   const observed = await run(f, {
     context: [
       {
-        description: "openbot.sender",
+        description: "xiongbao.sender",
         value: JSON.stringify({
           user: "slack:T1:U9COLLEAGUE",
           event: "Ev42",

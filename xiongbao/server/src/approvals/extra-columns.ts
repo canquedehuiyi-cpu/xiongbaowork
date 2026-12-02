@@ -9,31 +9,30 @@ import { TEAM_TENANT } from "../db/schema/tenant";
 import type { ActionKind, ActionKindPolicy, ApprovalVia } from "./types";
 
 /*
- * 已有审批表上、合并上游后才有的列，用 drizzle 的 `sql` 片段读写，类型在这里声明。
+ * 已有审批表上后加的列，用 drizzle 的 `sql` 片段读写，类型在这里声明。
  *
  * 为什么不放进 `db/schema/approvals.ts`：那份 schema 文件被恢复测试按字节冻结
  * （tests/recovery-ap2-parent-schema-reconcile.test.ts、tests/recovery-approval-exact-input-objects.test.ts），
  * 连同 approvalRequests 的 ORM 元数据，只允许测试里列出的逆向编辑。数据库这一侧由恢复层迁移加列：
  *
- *   approval_rules.kind                       text，可空            0177（上游 #1394）
- *   approval_rules.account                    text，可空            0181（X1，上游 #1298）
- *   approval_team_settings.action_kinds       jsonb，非空，默认 {}  0177（上游 #1394）
- *   approval_team_settings.reviewer_guidance  text，可空            0178（上游 #1397）
+ *   approval_rules.kind                       text，可空            0177
+ *   approval_rules.account                    text，可空            0181（X1）
+ *   approval_team_settings.action_kinds       jsonb，非空，默认 {}  0177
+ *   approval_team_settings.reviewer_guidance  text，可空            0178
  *   approval_team_settings.desktop_action_words  text[]，可空        0202（桌面逐次审批的词）
  *   approval_requests.decided_via             text，可空            0229（审批在哪里决定的，微信 Task 11）
  *
  * 新表 approval_conversation_grants 不受冻结限制，在 db/schema/approval-conversation-grants.ts。
- * approval_requests 的 decision 约束由 0177 改成含 'allow_conversation'；schema 里的 check 保持 fork
+ * approval_requests 的 decision 约束由 0177 改成含 'allow_conversation'；schema 里的 check 保持
  * 原样（drizzle 运行时不检查 check，只有 `generate` 读它），类型由 `ApprovalDecision` 放宽。
  *
  * 以后同类的列照同样的办法加在这里：一个 `SQL<T>` 读片段、并进 `*Columns` 供 select/returning 用，
  * 再加一个写函数（X 系列多账号的 `approval_rules.account` 就是这样加的，原来的 `approvals/rule-account.ts`
  * 已并进这里）。
  *
- * DRIZZLE 不知道这些列，它们只由恢复层迁移（recovery/recovery-20261018-v1/sql）手写加上。
- * `db:generate` 只比对 schema 与 drizzle/meta 的快照，两边都没有这些列，所以生成的迁移既不加也不删它们；
- * 但任何对照真实数据库同步 schema 的做法（例如 `drizzle-kit push`）会把它们当成多余的列删掉，连同审批的
- * 种类、团队设置和规则针对的账号。不要对部署的库那样做。
+ * DRIZZLE 不知道这些列：它们由迁移手写加上（原在恢复层迁移里，现已并进基线 `drizzle/0000_baseline.sql`），
+ * Drizzle 的 schema 里没有它们。任何对照真实数据库同步 schema 的做法（例如 `drizzle-kit push`）会把它们
+ * 当成多余的列删掉，连同审批的种类、团队设置和规则针对的账号。不要对部署的库那样做。
  *
  * 这些片段只在单表查询里用（`from(approvalRules)` / `from(approvalTeamSettings)` / `from(approvalRequests)`、
  * 对应表的 returning）；表名限定列名，所以不会和别的表的同名列混。
@@ -59,7 +58,7 @@ export const ruleKind: SQL<ActionKind | null> = columnOf<ActionKind | null>(
 
 /**
  * `approval_rules.account`: which one of the person's accounts in the app the rule is for, or null
- * for the app whichever account (X1, upstream #1298). It holds the account's stable binding
+ * for the app whichever account (X1). It holds the account's stable binding
  * (`ApprovalCandidate.accountBinding`: the address the vendor reports, or the account row's id when
  * it reports none), never a position like 「账号 2」, so a rule does not move to another account
  * when an earlier one is disconnected. What it allows is `ruleMatches` in approvals/policy.ts.

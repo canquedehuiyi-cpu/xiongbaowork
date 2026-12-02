@@ -7,6 +7,7 @@ import {
   setupSummary,
   sharingSummary,
 } from "@/lib/agents/bot-summaries";
+import { shortName } from "@/lib/brand";
 
 test("counts read as words", () => {
   expect(countLabel(0, "个定时任务", "个定时任务", "没有定时任务")).toBe(
@@ -38,7 +39,7 @@ test("sharing names the audience", () => {
 test("setup names where it runs", () => {
   expect(
     setupSummary({ builtIn: true, endpoint: "http://localhost:4201/ag-ui" }),
-  ).toBe("内置");
+  ).toBe(`在${shortName()}里运行`);
   expect(
     setupSummary({
       builtIn: false,
@@ -48,7 +49,9 @@ test("setup names where it runs", () => {
   expect(setupSummary({ builtIn: false, endpoint: "not a url" })).toBe(
     "not a url",
   );
-  expect(setupSummary({ builtIn: false, endpoint: null })).toBe("内置");
+  expect(setupSummary({ builtIn: false, endpoint: null })).toBe(
+    `在${shortName()}里运行`,
+  );
 });
 
 /*
@@ -74,10 +77,10 @@ test("the personal edition names what runs a Bot instead of its address", () => 
   ).toBe("127.0.0.1:8000");
   expect(
     setupSummary(
-      { builtIn: true, endpoint: null, framework: "OpenBot" },
+      { builtIn: true, endpoint: null, framework: "XiongBao" },
       "personal",
     ),
-  ).toBe("内置");
+  ).toBe(`在${shortName()}里运行`);
 });
 
 test("a public Bot nobody published is still open to everyone, not 'Not shared'", () => {

@@ -5,19 +5,10 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { isPersonBrowserId } from "@xiongbao/shared/xiongbao-browser";
 import { type ReactNode, useState } from "react";
-import {
-  ClearBrowserDialog,
-  useClearBrowserData,
-} from "@/components/browser/browser-bar";
-import {
-  PageEmpty,
-  PageRows,
-  PageSection,
-  PageShell,
-} from "@/components/layout/page-shell";
+import { PageEmpty, PageRows } from "@/components/layout/page-shell";
 import { StaggerItem } from "@/components/layout/stagger";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,7 +29,6 @@ import { Separator } from "@/components/ui/separator";
 import { useBotNames } from "@/lib/agents/bot-names";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { shortName } from "@/lib/brand";
-import { clearBrowserMutationOptions } from "@/lib/browser/mutations";
 import {
   type HostAccessPendingOperation,
   type HostFolderGrant,
@@ -52,35 +42,102 @@ import {
   type ComputerProfile,
   computerFleetQueryOptions,
 } from "@/lib/computers/queries";
-import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { useManagePaths } from "@/lib/manage-paths";
+import type { SectionAudience } from "@/lib/settings/audience";
 
 /** One row's identity: the computer, and on a shared computer the Bot's seat on it. */
 function rowId(computer: ComputerProfile): string {
   return `${computer.computer}|${computer.botId ?? ""}`;
 }
 
+const PERSONAL: SectionAudience = { who: "everyone", edition: "personal" };
+const TEAM_ADMIN: SectionAudience = { who: "team-admin", edition: "team" };
+
+const FOLDERS_DESCRIPTION = () =>
+  `选择员工可以读取的这台电脑上的文件夹。每次改文件或运行命令前，桌面应用都会先问你。退出${shortName()}后访问就结束。`;
+
 /**
- * A person's own XiongBao browser, the one Teach a Bot records in. It is listed beside the Bots' browsers, under an id
- * that is no Bot's, so it read "A Bot no longer here" until it was named for what it is.
+ * 电脑与设备（`/settings/devices`）里个人版的两节：◆ 你的员工的浏览器（`#this-computer`）和
+ * ◆ 这台电脑上的文件夹。个人版是一个人的一台电脑，团队才用得上的东西（给每人一台电脑的提示、一行是谁的座位、
+ * 从哪出网）不画；每位员工的浏览器留着「停止」和「重置」，这是这个人让员工退出所有登录的唯一地方。
+ *
+ * 受众判断在 `SettingsSection` 里：读完受众之前、以及团队版，都不画，也不发读取。
  */
-function isOwnBrowser(computer: ComputerProfile): boolean {
-  return computer.botId !== undefined && isPersonBrowserId(computer.botId);
+export function ThisComputerSections() {
+  return (
+    <>
+      <SettingsSection
+        audience={PERSONAL}
+        description="你的员工共用一台电脑。每位员工在上面有自己的浏览器资料，所以能保持登录。但一位员工运行的命令仍能读到另一位员工的文件。"
+        id="this-computer"
+        title="你的员工的浏览器"
+      >
+        <ComputerList personal />
+      </SettingsSection>
+      <SettingsSection
+        audience={PERSONAL}
+        description={FOLDERS_DESCRIPTION()}
+        id="this-computer-folders"
+        title="这台电脑上的文件夹"
+      >
+        <HostFolders personal />
+      </SettingsSection>
+    </>
+  );
 }
 
 /**
- * `children` are sections only the team edition's Admin adds below the page's own (the admin's
- * controls for these). The personal edition's Settings renders this page with none.
- *
- * In the personal edition this is one person's one computer. What only a team can act on goes: the
- * notice about giving each person a computer of their own, whose seat a row is, and where its
- * traffic leaves. Each Bot's browser stays, with Stop and Reset, because this is the one place the
- * person can sign a Bot out of everything.
+ * 电脑与设备里团队版管理员的一节：★ 团队的电脑（`#team-computers`）。这个部署里的电脑（停止浏览器、重置、
+ * 更新电脑），以及这台电脑上的文件夹（每位员工的授权）。原来是「管理 › 电脑」一整页。
  */
-export function ComputersPage({ children }: { children?: ReactNode } = {}) {
+export function TeamComputersSection() {
+  return (
+    <SettingsSection
+      audience={TEAM_ADMIN}
+      description="每个人的电脑，以及每位独立员工的电脑。每位员工在上面有自己的浏览器资料，所以能保持登录。重置一台电脑会让上面每位员工退出所有登录。"
+      id="team-computers"
+      title="团队的电脑"
+    >
+      <SubHeading first>这个部署里的电脑</SubHeading>
+      <ComputerList personal={false} />
+      <SubHeading>这台电脑上的文件夹</SubHeading>
+      <p className="mt-1 text-pretty text-muted-foreground text-sm leading-relaxed">
+        {FOLDERS_DESCRIPTION()}
+      </p>
+      <HostFolders personal={false} />
+    </SettingsSection>
+  );
+}
+
+/** 一节里的小标题：团队的电脑一节有两块，各自一个名字，不另开一节（一节一种受众，§5.1）。 */
+function SubHeading({
+  children,
+  first = false,
+}: {
+  children: ReactNode;
+  first?: boolean;
+}) {
+  /*
+   * 节奏表（xiongbao-screen-layout）：标题块到内容 16px，所以第一个小标题紧跟节的描述用 mt-4；第二块是另一组
+   * 互不相干的操作，取表里「节到节」的 48px，眼睛不会把两块连成一片。
+   */
+  return (
+    <h3
+      className={
+        first ? "mt-4 font-medium text-sm" : "mt-12 font-medium text-sm"
+      }
+    >
+      {children}
+    </h3>
+  );
+}
+
+/**
+ * The computers, each with Stop, Reset and (on an old image) Update. `personal` is the personal
+ * edition: one person's one computer, so a row is one of their Bots.
+ */
+function ComputerList({ personal }: { personal: boolean }) {
   const paths = useManagePaths();
-  const personal =
-    useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
   /** The row currently running a stop/reset request. */
   const [busy, setBusy] = useState<string | null>(null);
   /** Reset deletes the browser profiles, so it requires confirmation. */
@@ -90,26 +147,9 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
     useState<ComputerProfile | null>(null);
   const queryClient = useQueryClient();
   const nameFor = useBotNames();
-  /*
-   * The person's own XiongBao browser is cleared the way Teach a Bot clears it: a recording in it ends first, and its
-   * Recorder connection ends with the profile. A Bot's Reset does neither.
-   */
-  const clearOwnBrowser = useMutation(clearBrowserMutationOptions(queryClient));
-  const clearing = useClearBrowserData(clearOwnBrowser);
 
   const fleet = useQuery(computerFleetQueryOptions());
-  const hostAccess = useQuery(hostAccessQueryOptions());
-  const agents = useQuery(agentListQueryOptions());
   const setState = useMutation(setComputerStateMutationOptions(queryClient));
-  const requestGrant = useMutation(
-    requestHostFolderGrantMutationOptions(queryClient),
-  );
-  const revokeGrant = useMutation(
-    revokeHostFolderGrantMutationOptions(queryClient),
-  );
-  const stopHostAccess = useMutation(
-    stopHostAccessMutationOptions(queryClient),
-  );
 
   const computers = fleet.data?.computers ?? null;
   const isolation = fleet.data?.isolation ?? null;
@@ -118,15 +158,6 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
    * instead, because the top of this page is a long scroll away from them.
    */
   const problem = fleet.error ? "读不到电脑列表。请刷新页面。" : null;
-  const hostProblem = hostAccess.error
-    ? hostAccess.error.message
-    : requestGrant.error
-      ? requestGrant.error.message
-      : revokeGrant.error
-        ? revokeGrant.error.message
-        : stopHostAccess.error
-          ? stopHostAccess.error.message
-          : null;
 
   const run = (
     computer: ComputerProfile,
@@ -152,17 +183,14 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
    * computer a row is one person's seat on one Bot, so it names both.
    */
   const titleOf = (computer: ComputerProfile): string => {
-    if (isOwnBrowser(computer)) {
-      if (personal) return `你的${shortName()}浏览器`;
-      const owner = computer.person?.name ?? computer.person?.email;
-      return owner
-        ? `${owner} 的${shortName()}浏览器`
-        : `某个人的${shortName()}浏览器`;
-    }
     // One person, so a row is one of their Bots.
     if (personal) return computer.botId ? nameFor(computer.botId) : "电脑";
+    // 原有：一行没带这个人是谁时写「某个人」，不写出 undefined。
     const person =
-      computer.person?.name ?? computer.person?.email ?? computer.personId;
+      computer.person?.name ??
+      computer.person?.email ??
+      computer.personId ??
+      "某个人";
     if (computer.kind === "person") {
       return computer.botId
         ? `${person} · ${nameFor(computer.botId)}`
@@ -173,7 +201,6 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
 
   /** What a row carries, said once before its state. */
   const scopeOf = (computer: ComputerProfile): string => {
-    if (isOwnBrowser(computer)) return "这个人自己教员工做事时用的浏览器";
     if (computer.kind === "person") {
       return computer.botId
         ? "这个人为这位员工保留的浏览器资料和文件夹"
@@ -189,24 +216,11 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
     const since = computer.running
       ? `浏览器从 ${new Date(computer.startedAt ?? "").toLocaleTimeString("zh-CN")} 起在运行`
       : "没有浏览器在运行";
-    if (!isOwnBrowser(computer))
-      return computer.running ? since : `${since}。员工下次需要时会启动。`;
-    // In the team edition the row already says it is that person's browser for Teach a Bot.
-    if (!personal) return since;
-    return computer.running
-      ? `${since}。你用「教员工做事」录制时就在这里录。`
-      : `${since}。你用「教员工做事」录制时它会打开。`;
+    return computer.running ? since : `${since}。员工下次需要时会启动。`;
   };
 
   return (
-    <PageShell
-      description={
-        personal
-          ? "你的员工共用一台电脑。每位员工在上面有自己的浏览器资料，所以能保持登录。但一位员工运行的命令仍能读到另一位员工的文件。"
-          : "每个人的电脑，以及每位独立员工的电脑。每位员工在上面有自己的浏览器资料，所以能保持登录。重置一台电脑会让上面每位员工退出所有登录。"
-      }
-      title="电脑"
-    >
+    <>
       {problem ? (
         <p
           className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
@@ -228,124 +242,83 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
         </p>
       ) : null}
 
-      <HostFoldersSection
-        connected={hostAccess.data?.connected ?? false}
-        desktop={hostAccess.data?.desktop !== false}
-        grants={hostAccess.data?.grants ?? []}
-        botIds={(agents.data ?? []).map((agent) => agent.id)}
-        loading={hostAccess.isPending || agents.isPending}
-        nameFor={nameFor}
-        onGrant={(botId) => requestGrant.mutate({ botId })}
-        onRevoke={(grantId) => revokeGrant.mutate({ grantId })}
-        onStop={() => stopHostAccess.mutate()}
-        pending={hostAccess.data?.pending ?? []}
-        personal={personal}
-        problem={hostProblem}
-        requestingBotId={
-          requestGrant.isPending
-            ? (requestGrant.variables?.botId ?? null)
-            : null
-        }
-        revokingGrantId={
-          revokeGrant.isPending
-            ? (revokeGrant.variables?.grantId ?? null)
-            : null
-        }
-        stopping={stopHostAccess.isPending}
-      />
-
-      <PageSection title={personal ? "你的员工的浏览器" : "这个部署里的电脑"}>
-        {setState.error ? (
-          <p
-            className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
-            role="alert"
-          >
-            {setState.error.message}
-          </p>
-        ) : null}
-        {computers === null && problem ? (
-          <PageEmpty icon={IconAlertTriangle} title="读不到列表" />
-        ) : computers === null ? null : computers.length === 0 ? (
-          <PageEmpty
-            icon={IconDeviceDesktop}
-            title={personal ? "还没有浏览器" : "还没有电脑"}
-          >
-            {personal
-              ? "员工第一次打开网页时会启动一个。"
-              : "员工第一次打开网页时会出现一台。"}
-          </PageEmpty>
-        ) : (
-          <PageRows>
-            {computers.map((computer, index) => (
-              <StaggerItem index={index} key={rowId(computer)}>
-                <Item size="sm">
-                  <ItemContent>
-                    <ItemTitle title={computer.computer}>
-                      {titleOf(computer)}
-                    </ItemTitle>
-                    <ItemDescription>
-                      {personal ? null : `${scopeOf(computer)} · `}
-                      {stateOf(computer)}
-                      {personal
-                        ? null
-                        : ` · ${
-                            computer.egress === undefined
-                              ? "没有报告出口"
-                              : computer.egress === null
-                                ? "直接出网"
-                                : `经 ${computer.egress} 出网`
-                          }`}
-                      {computer.updateAvailable ? " · 有可用更新" : ""}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    {computer.updateAvailable ? (
-                      <Button
-                        disabled={busy === rowId(computer)}
-                        onClick={() => setConfirmingUpdate(computer)}
-                        size="sm"
-                        variant="outline"
-                      >
-                        更新电脑
-                      </Button>
-                    ) : null}
+      {setState.error ? (
+        <p
+          className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+          role="alert"
+        >
+          {setState.error.message}
+        </p>
+      ) : null}
+      {computers === null && problem ? (
+        <PageEmpty icon={IconAlertTriangle} title="读不到列表" />
+      ) : computers === null ? null : computers.length === 0 ? (
+        <PageEmpty
+          icon={IconDeviceDesktop}
+          title={personal ? "还没有浏览器" : "还没有电脑"}
+        >
+          {personal
+            ? "员工第一次打开网页时会启动一个。"
+            : "员工第一次打开网页时会出现一台。"}
+        </PageEmpty>
+      ) : (
+        <PageRows>
+          {computers.map((computer, index) => (
+            <StaggerItem index={index} key={rowId(computer)}>
+              <Item size="sm">
+                <ItemContent>
+                  <ItemTitle title={computer.computer}>
+                    {titleOf(computer)}
+                  </ItemTitle>
+                  <ItemDescription>
+                    {personal ? null : `${scopeOf(computer)} · `}
+                    {stateOf(computer)}
+                    {personal
+                      ? null
+                      : ` · ${
+                          computer.egress === undefined
+                            ? "没有报告出口"
+                            : computer.egress === null
+                              ? "直接出网"
+                              : `经 ${computer.egress} 出网`
+                        }`}
+                    {computer.updateAvailable ? " · 有可用更新" : ""}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  {computer.updateAvailable ? (
                     <Button
-                      disabled={busy === rowId(computer) || !computer.running}
-                      onClick={() => void run(computer, "stop")}
+                      disabled={busy === rowId(computer)}
+                      onClick={() => setConfirmingUpdate(computer)}
                       size="sm"
                       variant="outline"
                     >
-                      {busy === rowId(computer) ? "正在处理…" : "停止浏览器"}
+                      更新电脑
                     </Button>
-                    {personal && isOwnBrowser(computer) ? (
-                      <Button
-                        disabled={
-                          busy === rowId(computer) || clearOwnBrowser.isPending
-                        }
-                        onClick={clearing.ask}
-                        size="sm"
-                        variant="outline"
-                      >
-                        清除浏览器数据
-                      </Button>
-                    ) : (
-                      <Button
-                        disabled={busy === rowId(computer)}
-                        onClick={() => setConfirming(computer)}
-                        size="sm"
-                        variant="outline"
-                      >
-                        重置
-                      </Button>
-                    )}
-                  </ItemActions>
-                </Item>
-                {index !== computers.length - 1 && <Separator />}
-              </StaggerItem>
-            ))}
-          </PageRows>
-        )}
-      </PageSection>
+                  ) : null}
+                  <Button
+                    disabled={busy === rowId(computer) || !computer.running}
+                    onClick={() => void run(computer, "stop")}
+                    size="sm"
+                    variant="outline"
+                  >
+                    {busy === rowId(computer) ? "正在处理…" : "停止浏览器"}
+                  </Button>
+                  <Button
+                    disabled={busy === rowId(computer)}
+                    onClick={() => setConfirming(computer)}
+                    size="sm"
+                    variant="outline"
+                  >
+                    重置
+                  </Button>
+                </ItemActions>
+              </Item>
+              {index !== computers.length - 1 && <Separator />}
+            </StaggerItem>
+          ))}
+        </PageRows>
+      )}
 
       {/*
        * A DIALOG RATHER THAN AN INLINE CONFIRM. Resetting signs a Bot out of everything it has ever
@@ -371,9 +344,7 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
             <DialogDescription>
               {confirming?.kind === "person" && !confirming.botId
                 ? "这个人电脑上每位员工的浏览器资料都会被删除，每位员工都会退出所有服务，从头开始。"
-                : confirming && isOwnBrowser(confirming)
-                  ? "它的浏览器资料会被删除，这个人在里面登录过的每个网站都会退出。"
-                  : "它的浏览器资料会被删除，这位员工会退出所有服务，从头开始。"}
+                : "它的浏览器资料会被删除，这位员工会退出所有服务，从头开始。"}
               这一步不能撤销。
             </DialogDescription>
           </DialogHeader>
@@ -400,12 +371,6 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ClearBrowserDialog
-        clear={clearOwnBrowser}
-        onOpenChange={clearing.setAsking}
-        open={clearing.asking}
-      />
 
       <Dialog
         onOpenChange={(open) => {
@@ -452,12 +417,6 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
         <p className="mt-4 text-muted-foreground text-sm">
           <strong>停止浏览器</strong>会关掉浏览器但保留登录，下次需要时再启动。
           <strong>重置</strong>会删除员工的浏览器资料，让它退出所有登录。
-          {computers?.some(isOwnBrowser) ? (
-            <>
-              <strong>清除浏览器数据</strong>对你的{shortName()}
-              浏览器做同样的事。
-            </>
-          ) : null}
           每一项都会记在
           <Link className="underline" {...paths.audit()}>
             {paths.auditLabel}
@@ -478,8 +437,57 @@ export function ComputersPage({ children }: { children?: ReactNode } = {}) {
           里。
         </p>
       )}
-      {children}
-    </PageShell>
+    </>
+  );
+}
+
+/** The folders on this computer each Bot may read, with the reads and writes still open. */
+function HostFolders({ personal }: { personal: boolean }) {
+  const queryClient = useQueryClient();
+  const nameFor = useBotNames();
+  const hostAccess = useQuery(hostAccessQueryOptions());
+  const agents = useQuery(agentListQueryOptions());
+  const requestGrant = useMutation(
+    requestHostFolderGrantMutationOptions(queryClient),
+  );
+  const revokeGrant = useMutation(
+    revokeHostFolderGrantMutationOptions(queryClient),
+  );
+  const stopHostAccess = useMutation(
+    stopHostAccessMutationOptions(queryClient),
+  );
+  const hostProblem = hostAccess.error
+    ? hostAccess.error.message
+    : requestGrant.error
+      ? requestGrant.error.message
+      : revokeGrant.error
+        ? revokeGrant.error.message
+        : stopHostAccess.error
+          ? stopHostAccess.error.message
+          : null;
+
+  return (
+    <HostFoldersSection
+      connected={hostAccess.data?.connected ?? false}
+      desktop={hostAccess.data?.desktop !== false}
+      grants={hostAccess.data?.grants ?? []}
+      botIds={(agents.data ?? []).map((agent) => agent.id)}
+      loading={hostAccess.isPending || agents.isPending}
+      nameFor={nameFor}
+      onGrant={(botId) => requestGrant.mutate({ botId })}
+      onRevoke={(grantId) => revokeGrant.mutate({ grantId })}
+      onStop={() => stopHostAccess.mutate()}
+      pending={hostAccess.data?.pending ?? []}
+      personal={personal}
+      problem={hostProblem}
+      requestingBotId={
+        requestGrant.isPending ? (requestGrant.variables?.botId ?? null) : null
+      }
+      revokingGrantId={
+        revokeGrant.isPending ? (revokeGrant.variables?.grantId ?? null) : null
+      }
+      stopping={stopHostAccess.isPending}
+    />
   );
 }
 
@@ -534,13 +542,10 @@ function HostFoldersSection({
   ).sort((left, right) => nameFor(left).localeCompare(nameFor(right)));
 
   return (
-    <PageSection
-      description={`选择员工可以读取的这台电脑上的文件夹。每次改文件或运行命令前，桌面应用都会先问你。退出${shortName()}后访问就结束。`}
-      title="这台电脑上的文件夹"
-    >
+    <>
       {problem ? (
         <p
-          className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+          className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
           role="alert"
         >
           {problem}
@@ -548,7 +553,7 @@ function HostFoldersSection({
       ) : null}
 
       {desktop && !connected && !loading ? (
-        <p className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+        <p className="mt-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
           桌面应用不在线。打开它才能批准文件夹或运行命令。
         </p>
       ) : null}
@@ -616,7 +621,7 @@ function HostFoldersSection({
           </div>
         </div>
       ) : null}
-    </PageSection>
+    </>
   );
 }
 
@@ -671,6 +676,12 @@ function FolderGrantList({
           key={request.operationId}
         >
           {pendingSentence(request, personal)}
+          {/* 原有：写出这个请求涉及的文件夹、文件或命令，管理员才知道在等的是哪一件。 */}
+          {request.displayName ? (
+            <p className="truncate text-muted-foreground text-xs">
+              {request.displayName}
+            </p>
+          ) : null}
         </div>
       ))}
     </div>

@@ -1,10 +1,6 @@
 import type { BaseEvent, Message, RunAgentInput } from "@ag-ui/client";
 import { type AbstractAgent, HttpAgent } from "@ag-ui/client";
-import type {
-  BuiltInAgentConfiguration,
-  CopilotRuntimeHooks,
-  GetTrajectoryLearningContainerIds,
-} from "@copilotkit/runtime/v2";
+import type { BuiltInAgentConfiguration } from "@copilotkit/runtime/v2";
 import { CopilotRuntime, resolveModel } from "@copilotkit/runtime/v2";
 import { createCopilotHonoHandler } from "@copilotkit/runtime/v2/hono";
 import {
@@ -30,16 +26,6 @@ import { type Persona, personaGuidance } from "@xiongbao/shared/persona";
 import { researchRoleOfToolName } from "@xiongbao/shared/research";
 import { checklistNotice } from "@xiongbao/shared/run-notices";
 import { SUBAGENT_TOOL } from "@xiongbao/shared/subagent";
-import {
-  type BuiltInAgentHooks,
-  BuiltInAgentWithSaneHistory,
-  CloningRemoteAgent,
-  RUNTIME_STATE_TOOLS,
-  RunBuiltAgent,
-  UnavailableAgent,
-} from "@xiongbao/toolkit/copilotkit/agents";
-import { firingChecklist } from "@xiongbao/toolkit/copilotkit/firing-checklist";
-import { UNATTENDED_STEPS } from "@xiongbao/toolkit/copilotkit/last-step";
 import type {
   GrantedTool,
   ToolExecution,
@@ -49,7 +35,16 @@ import { HeadlessToolsMiddleware } from "@xiongbao/toolkit/headless-tools";
 import { sanitizeSeededHistory } from "@xiongbao/toolkit/history-sanitize";
 import { executeNativeApprovalTool } from "@xiongbao/toolkit/native-approval";
 import type { ThreadLock } from "@xiongbao/toolkit/ports";
-import { observeDetachedRun } from "@xiongbao/toolkit/run-stop";
+import {
+  type BuiltInAgentHooks,
+  BuiltInAgentWithSaneHistory,
+  CloningRemoteAgent,
+  RUNTIME_STATE_TOOLS,
+  RunBuiltAgent,
+  UnavailableAgent,
+} from "@xiongbao/toolkit/runtime/agents";
+import { firingChecklist } from "@xiongbao/toolkit/runtime/firing-checklist";
+import { UNATTENDED_STEPS } from "@xiongbao/toolkit/runtime/last-step";
 import type { LanguageModel } from "ai";
 import { Hono } from "hono";
 import { defer, from, type Observable, switchMap } from "rxjs";
@@ -81,6 +76,7 @@ import {
   CoworkerUnavailableError,
 } from "./agents/agent-resolver";
 import { attributeBotAnswers } from "./agents/bot-answers";
+import { RUN_ASSERTION_PROP, runAssertionIn } from "./agents/callback-token";
 import { frameworkLabel, frameworkOf } from "./agents/framework";
 import type { ThreadRunner } from "./agents/handoff-delivery";
 import { HANDOFF_TOOL } from "./agents/handoff-tool";
@@ -125,9 +121,9 @@ import {
 } from "./agents/slim-guidance";
 import { deliveryDueFor } from "./agents/step-hints";
 import {
-  OPENBOT_TOOL_LIMIT,
   toolLimitFor,
   toolLimitRefusal,
+  XIONGBAO_TOOL_LIMIT,
 } from "./agents/tool-limit";
 import {
   fitToolLimit,
@@ -160,15 +156,6 @@ import type { DeploymentConfig } from "./config";
 import { SYSTEM_TENANT } from "./db/schema/tenant";
 import { desktopTelemetryProperties } from "./desktop-telemetry";
 import { currentEdition } from "./edition";
-import {
-  LEARNED_SKILL_TOOL_COUNT,
-  RemoteLearnedSkillsMiddleware,
-} from "./learning/remote";
-import {
-  type AcquireLearnedSkills,
-  LEARNED_SKILL_TOOL_NAMES,
-  type LearnedSkillInvocation,
-} from "./learning/runtime";
 import {
   type LoadPersonalMemory,
   PersonalMemoryMiddleware,
@@ -206,11 +193,11 @@ import {
   SELECTION_FLOOR,
   selectTools,
 } from "./plugins/selection";
-// M3: the fork's plugins directory is kept as-is, so `refFromToolName` comes from its `store.ts`
-// (upstream moved it to `plugin-store/model.ts`), and `grantedToolGuidance` takes the fork's
+// M3: This product's plugins directory is kept as-is, so `refFromToolName` comes from its `store.ts`
+// (there is no `plugin-store/model.ts`), and `grantedToolGuidance` takes this product's
 // arguments (the tools, the connected vendors, and whether this run holds a browser to search the
-// public web with): upstream's app states (`BotApp`, `loadApps`), its "waiting behind search" wording
-// and `holdsWebSearch` are not in the fork's `plugins/tools.ts` yet.
+// public web with): app states (`BotApp`, `loadApps`), its "waiting behind search" wording
+// and `holdsWebSearch` are not in this product's `plugins/tools.ts` yet.
 import { refFromToolName } from "./plugins/store";
 import {
   BROWSER_SEARCH_TOOLS,
@@ -220,13 +207,10 @@ import {
 } from "./plugins/tools";
 import { type ProjectForPrompt, projectGuidance } from "./projects/context";
 import { withQuotaRunErrors } from "./quota/limits";
-import { createTrajectoryConnect } from "./recorder/trajectory-connect";
 import { corsOrigin } from "./request-trust";
 import { acceptedDelivery, deliverEndsTurnOn } from "./tasks/delivery-end";
 import { deliveryProtocolGuidance } from "./tasks/delivery-tools";
 import { noteAttachedFastPath } from "./tasks/fastpath-gate";
-import type { ProductTelemetry } from "./telemetry/product";
-import { productRuntimeHook } from "./telemetry/product-boundaries";
 import {
   disableRuntimeTelemetryByDefault,
   runtimeTelemetryOptions,
@@ -255,12 +239,11 @@ import { asPersonChat, boardTurnNow } from "./threads/unattended-card";
 import { inlineToolImages } from "./tool-images";
 import { UNTRUSTED_GUIDANCE, withUntrustedNotice } from "./untrusted-content";
 import { holdsOwnWebSearch, webResearchGuidance } from "./web/guidance";
-import { withBrowserWireCodeRunner } from "./wire-codes";
 
 /**
- * The CopilotKit runtime, in one of two thread backends.
+ * The agent runtime, in one of two thread backends.
  *
- * Package-declared built-in Bots run as CopilotKit `BuiltInAgent` instances. External Bots are
+ * Package-declared built-in Bots run as the agent SDK's `BuiltInAgent` instances. External Bots are
  * reached over AG-UI as `HttpAgent` instances, so anything that speaks the protocol remains a Bot
  * with no framework adapter here: LangGraph, Pydantic-AI, CrewAI, Mastra, ADK, or a hand-written
  * server.
@@ -284,7 +267,7 @@ type RegisteredBuiltInAgent = {
   type: "built_in";
   systemPrompt: string;
   /**
-   * The subtitle under its name ("Everyday life. Powered by OpenBot."). Told to the Bot with its
+   * The subtitle under its name ("Everyday life. Powered by XiongBao Work."). Told to the Bot with its
    * name (`identityGuidance`), as a remote Bot's standing role tells it.
    */
   title?: string;
@@ -582,7 +565,7 @@ function runByThisDeployment(agent: RegisteredAgent): boolean {
   return (
     (agent.type === "remote_ag_ui" || agent.type === "remote_mastra") &&
     !!token &&
-    agent.headers?.["x-openbot-agent-token"] === token
+    agent.headers?.["x-xiongbao-agent-token"] === token
   );
 }
 
@@ -702,7 +685,7 @@ export function runtimeModelForEnvironment(
  * The OpenAI API the built-in Bots' model is called on, where `OPENAI_BASE_URL` points somewhere: `responses` when
  * that model takes tools only there, and nothing otherwise. Returns what it set.
  *
- * The CopilotKit runtime decides by host since 1.79: OpenAI and Azure get the Responses API, and any other host gets
+ * The agent runtime decides by host since 1.79: OpenAI and Azure get the Responses API, and any other host gets
  * Chat Completions, because most OpenAI-compatible servers serve only `/chat/completions`. A gateway or a proxy in
  * front of OpenAI (LiteLLM, Portkey, a company's own proxy) is any other host, and on Chat Completions
  * `gpt-5.6-terra`, the model the built-in Bots run on by default, refuses every function tool: every turn of every
@@ -711,14 +694,18 @@ export function runtimeModelForEnvironment(
  * runtime's rule, so a server that serves only Chat Completions, or serves it better (Groq's `/responses` refuses
  * tool calls), is asked as it always was.
  *
- * Set on the environment because `COPILOTKIT_OPENAI_API` is the runtime's own switch, read whenever a Bot's model is
- * resolved, and a deployment runs its built-in Bots on one model, decided once at boot. An operator who set the
- * switch has decided, and that stands, `chat` included.
+ * Set on the environment because the runtime library's own switch is an environment variable, read whenever a Bot's
+ * model is resolved, and a deployment runs its built-in Bots on one model, decided once at boot. An operator decides
+ * with `XIONGBAO_OPENAI_API` (`responses` or `chat`), copied onto the library's switch here; one who set the library's
+ * switch directly has decided too. Either stands, `chat` included.
  */
 export function chooseOpenAIApi(
   model: RuntimeModel,
   environment: Record<string, string | undefined> = process.env,
 ): "responses" | undefined {
+  const chosen = environment.XIONGBAO_OPENAI_API?.trim();
+  if (chosen && !environment.COPILOTKIT_OPENAI_API?.trim())
+    environment.COPILOTKIT_OPENAI_API = chosen;
   if (
     model.provider !== "openai" ||
     environment.COPILOTKIT_OPENAI_API?.trim() ||
@@ -1108,12 +1095,6 @@ export function builtInAgentConfiguration(
   standingInstructions?: string | null,
   planModel?: PlanModel,
   /**
-   * The published Automatic Learning skills this run was given (R0, optional Intelligence). Their
-   * tools are offered beside the granted ones and their catalog is the last prompt section, as
-   * upstream does. Absent — no Intelligence, or learning off for this Bot — changes nothing.
-   */
-  learnedSkills?: LearnedSkillInvocation,
-  /**
    * Which of `tools` wait behind `search_tools` instead of being sent on every step, decided by
    * `planToolSearch`. Empty sends everything, which is every Bot at or under the floor.
    */
@@ -1131,13 +1112,13 @@ export function builtInAgentConfiguration(
    */
   pickedSkill?: string,
   /*
-   * M3: upstream's `apps` (the apps this Bot holds, as they stand for this person) is not taken: its
-   * `BotApp` type and the `grantedToolGuidance` that reads it are not in the fork's plugins yet.
+   * M3: `apps` (the apps this Bot holds, as they stand for this person) is not taken: its
+   * `BotApp` type and the `grantedToolGuidance` that reads it are not in this product's plugins yet.
    */
   /**
    * The language model this coworker speaks with: the one it was bound to in the tenant's model
    * library, or the deployment model metered for this person. Absent, the runtime builds the
-   * deployment model from `provider/model` itself. After upstream's parameters, because these are
+   * deployment model from `provider/model` itself. After the earlier parameters, because these are
    * positional.
    *
    * It replaces the model and its key together, which is why the `apiKey` arm below is keyed on it:
@@ -1153,7 +1134,7 @@ export function builtInAgentConfiguration(
    */
   runToolNames: readonly string[] = [],
   /**
-   * What this run is, beyond its tools. Appended last (after the fork's `agentModel` and `runToolNames`) for the positional reason
+   * What this run is, beyond its tools. Appended last (after this product's `agentModel` and `runToolNames`) for the positional reason
    * `buildAgents` gives.
    *
    * `mode` says whether anybody is watching (`runModeOf`): a routine or a check-in is told it runs
@@ -1257,12 +1238,6 @@ export function builtInAgentConfiguration(
           ),
         ]
       : []),
-    ...(learnedSkills?.tools.map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      parameters: parametersFor(tool.parameters),
-      execute: (args: unknown) => learnedSkills.execute(tool.name, args),
-    })) ?? []),
   ];
   /*
    * 这次运行实际持有浏览器工具时，才告诉员工查公开网页怎么搜（百度为主、必应备选）。按工具名判断，
@@ -1357,10 +1332,10 @@ export function builtInAgentConfiguration(
        * read the untrusted-content envelope every outside result arrives in.
        */
       /*
-       * The asking section is this fork's: XiongBao asks the person before consequential actions, so
-       * the Bot does not ask as well. Worded for this fork's floors (approvals/policy.ts), and the
+       * The asking section is this product's: XiongBao asks the person before consequential actions, so
+       * the Bot does not ask as well. Worded for this product's floors (approvals/policy.ts), and the
        * connected-app bullet only for a run that holds a connected-app tool, as
-       * `CONNECTOR_APPROVAL_GUIDANCE` is; then upstream's closed test. See `builtInAskingGuidance`.
+       * `CONNECTOR_APPROVAL_GUIDANCE` is; then the general closed test. See `builtInAskingGuidance`.
        */
       ...(slim ? slimWorkingGuidance : workingGuidance)({
         untrusted: slim ? SLIM_UNTRUSTED : UNTRUSTED_GUIDANCE,
@@ -1383,7 +1358,7 @@ export function builtInAgentConfiguration(
           ? { answerFormat: false }
           : {}),
       }),
-      // M3: the fork's guidance; see the note on the plugins imports.
+      // M3: This product's guidance; see the note on the plugins imports.
       ...promptSection("apps", holdings),
       /*
        * 联网工具（`web_search`、`web_fetch`、`web_crawl`）怎么用，只对持有的员工说，持有哪个说哪个（期五 B）。
@@ -1481,9 +1456,8 @@ export function builtInAgentConfiguration(
           { computer: Boolean(computerGuidance) && run.usesComputer !== false },
         ),
       ),
-      ...promptSection("learned_skills", learnedSkills?.catalog),
       /*
-       * 它手上握着哪些技能，一行一条。跟着 grants 走，所以和 `learned_skills` 一样是稳定前缀；
+       * 它手上握着哪些技能，一行一条。跟着 grants 走，所以是稳定前缀；
        * 而选中那条的正文在最后一段（`picked_skill`），随消息变。见 `heldSkillsGuidance`。
        */
       ...promptSection("skills_held", heldSkills),
@@ -1588,8 +1562,8 @@ function isComputerTool(tool: { name: string }): boolean {
  * Whether this run was offered a tool that finds sources, which decides how the computer guidance
  * words searching (`ComputerHolding.search`).
  *
- * M3: upstream reads this from the plugins catalogue (`holdsWebSearch` in `plugins/tools.ts`), which
- * the fork's plugins directory does not have yet. The research roles themselves live in
+ * M3: not read from the plugins catalogue (`holdsWebSearch` in `plugins/tools.ts`), which
+ * This product's plugins directory does not have yet. The research roles themselves live in
  * `@xiongbao/shared/research`, so it is read from each tool's offered name, the way `agent-bot` reads it.
  */
 function holdsWebSearch(tools: readonly GrantedTool[]): boolean {
@@ -1740,8 +1714,6 @@ export async function buildAgents(
    * `loadAttachment` for the positional reason it gives. Absent means nothing is recorded.
    */
   markAttachmentsSent?: MarkAttachmentsSent,
-  /** Published Automatic Learning skills, per Bot per run (R0). Absent without Intelligence. */
-  acquireLearnedSkills?: AcquireLearnedSkills,
   loadPersonalMemory?: LoadPersonalMemory,
   /** How a run refused for holding too many tools is put on record. Absent writes no row. */
   recordToolLimitRefusal?: RecordToolLimitRefusal,
@@ -1763,12 +1735,12 @@ export async function buildAgents(
   botNames: ReadonlyMap<string, string> = new Map(
     agents.map((agent) => [agent.id, agent.name]),
   ),
-  // M3: upstream's `loadApps` (each Bot's apps for the person asking) is not taken; see the note on
+  // M3: `loadApps` (each Bot's apps for the person asking) is not taken; see the note on
   // the plugins imports.
   /**
    * Which model a built-in coworker was bound to in the tenant's model library. Absent means every
    * Bot speaks the deployment model, which is what every deployment did before per-employee binding
-   * existed. After upstream's parameters, because these are positional.
+   * existed. After the earlier parameters, because these are positional.
    */
   resolveAgentModel?: AgentModelResolver,
   /**
@@ -1881,7 +1853,6 @@ export async function buildAgents(
           initiator,
           loadAttachment,
           markAttachmentsSent,
-          acquireLearnedSkills,
           recordToolLimitRefusal,
           holdsTools,
           pickedModel,
@@ -2177,7 +2148,6 @@ async function buildAgent(
   loadAttachment?: LoadAttachment,
   /** How this run records that those files were sent. See {@link buildAgents}. */
   markAttachmentsSent?: MarkAttachmentsSent,
-  acquireLearnedSkills?: AcquireLearnedSkills,
   /** How a run refused by `admitTools` below is put on record. See {@link buildAgents}. */
   recordToolLimitRefusal?: RecordToolLimitRefusal,
   /** Which runs may hold the Bot's tools. See {@link buildAgents}. */
@@ -2246,7 +2216,6 @@ async function buildAgent(
               undefined,
               undefined,
               undefined,
-              undefined,
               // Metered like any other run on the deployment model (audit defect #11).
               resolveAgentModel,
             ),
@@ -2264,7 +2233,7 @@ async function buildAgent(
   const loaded = await withAppCallsOf(appCalls, () => loadTools(agent.id));
   // Nobody is watching, so the run has to finish on its own: the same reading the prompt is given.
   const unattended = isUnattended(mode);
-  // M3: upstream's `loadApps` (the apps this Bot holds, as they stand) is not taken; see the plugins imports.
+  // M3: `loadApps` (the apps this Bot holds, as they stand) is not taken; see the plugins imports.
 
   /*
    * Whether narrowing can do anything here at all.
@@ -2379,7 +2348,7 @@ async function buildAgent(
     });
     signal?.throwIfAborted();
     /*
-     * M3: upstream reads these from `selected.chosen`, which the fork's `plugins/selection.ts` does
+     * M3: not read from `selected.chosen`, which `plugins/selection.ts` does
      * not return yet. The same set is the offered tools a chosen skill declared.
      */
     const declared = new Set(
@@ -2438,7 +2407,6 @@ async function buildAgent(
         (await selectionFor(input, undefined, limit)).offered,
       loadAttachment,
       markAttachmentsSent,
-      acquireLearnedSkills,
       handoff,
       initiator,
       holdsTools,
@@ -2449,7 +2417,7 @@ async function buildAgent(
       pickedModel &&
         takesModelChoice(agent.endpoint) &&
         process.env.MANAGED_AGENT_TOKEN &&
-        agent.headers?.["x-openbot-agent-token"] ===
+        agent.headers?.["x-xiongbao-agent-token"] ===
           process.env.MANAGED_AGENT_TOKEN
         ? async (input) => {
             const choice = await pickedModel(input, agent.id);
@@ -2484,7 +2452,6 @@ async function buildAgent(
               undefined,
               undefined,
               null,
-              undefined,
               undefined,
               undefined,
               undefined,
@@ -2601,7 +2568,7 @@ async function buildAgent(
    *
    * The refusal is the person's answer; the log line and the audit row are the admin's, because a Bot
    * over the limit fails on every message until somebody looks, and nobody looks at what they cannot
-   * see. Ported from #948, with the limit read from the API the runtime resolves.
+   * see. With the limit read from the API the runtime resolves.
    */
   const limitFor = (runModel: RuntimeModel) =>
     runModel.plan ? null : toolLimitFor(runModel, apiKey ?? undefined);
@@ -2609,7 +2576,7 @@ async function buildAgent(
     const capacity =
       limitFor(runModel) ??
       (waiting.size > 0
-        ? { provider: OPENBOT_TOOL_LIMIT, limit: MODEL_TOOL_LIMIT }
+        ? { provider: XIONGBAO_TOOL_LIMIT, limit: MODEL_TOOL_LIMIT }
         : null);
     if (!capacity) return undefined;
     const reserved = Math.min(waiting.size, SEARCH_RESULTS_LIMIT);
@@ -2647,7 +2614,6 @@ async function buildAgent(
     tools: GrantedTool[],
     input?: RunAgentInput,
     signal?: AbortSignal,
-    learnedSkills?: LearnedSkillInvocation,
     pinned?: ReadonlySet<string>,
     /** The model this run asked for and was allowed, or the deployment's. */
     runModel: RuntimeModel = model,
@@ -2662,15 +2628,12 @@ async function buildAgent(
   ) => {
     /*
      * What waits behind a search, decided where the run's tools are final. The count includes what
-     * this configuration does not list but the provider is sent anyway: learned skills, the client's
-     * tools when the request is known, and the runtime's two.
+     * this configuration does not list but the provider is sent anyway: the client's tools when the
+     * request is known, and the runtime's two.
      */
     const searchWaiting = planToolSearch(tools, {
       ...(pinned ? { pinned } : {}),
-      alsoSent:
-        (learnedSkills?.tools.length ?? 0) +
-        (input?.tools.length ?? 0) +
-        RUNTIME_STATE_TOOLS.length,
+      alsoSent: (input?.tools.length ?? 0) + RUNTIME_STATE_TOOLS.length,
     });
     /*
      * 提示词瘦身：熊宝自己那批偶尔才用的工具（`DEFERRED_TOOLS`）也排到检索后面，不管总数超没超过 50。授予的和
@@ -2715,7 +2678,6 @@ async function buildAgent(
               planChoice(runModel),
             )
           : undefined,
-        learnedSkills,
         waiting,
         undefined,
         timeZone,
@@ -2930,7 +2892,6 @@ async function buildAgent(
     !narrowing &&
     !handoff &&
     !model.plan &&
-    !acquireLearnedSkills &&
     !holdsTools &&
     !holdsInstructions &&
     !granted.some((tool) => tool.searchable)
@@ -2965,7 +2926,6 @@ async function buildAgent(
           input,
           signal,
           undefined,
-          undefined,
           runModel,
           timeZone,
           runAgentModel,
@@ -2973,20 +2933,6 @@ async function buildAgent(
       const pickedSkill = pickedSkillForBuiltIn(input);
       // 重活分流（期 4）：先按规则看消息，有命中才查难任务模型和固定的 Codex、Claude Code 员工。
       const heavyFacts = await loadHeavyTaskFacts(agent.id, input.messages);
-      // Fetched per run, so a skill published a moment ago reaches the next run (upstream 0046).
-      const learnedSkills = await acquireLearnedSkills?.(agent.id, signal);
-      signal.throwIfAborted();
-      // Neither a grant nor a tool the caller brings may stand in for the learned-skill reader.
-      if (
-        learnedSkills &&
-        [...granted, ...input.tools].some((tool) =>
-          LEARNED_SKILL_TOOL_NAMES.has(tool.name),
-        )
-      ) {
-        throw new Error(
-          "Learned Skill tool names are reserved by Automatic Learning.",
-        );
-      }
       const { offered, pinned } = narrowing
         ? await selectionFor(input, signal)
         : { offered: granted, pinned: new Set<string>() };
@@ -3015,7 +2961,6 @@ async function buildAgent(
       return !model.plan &&
         runModel === model &&
         runAgentModel === agentModel &&
-        !learnedSkills &&
         tools.length === granted.length &&
         passing.length === 0 &&
         pinned.size === 0 &&
@@ -3030,7 +2975,6 @@ async function buildAgent(
             tools,
             input,
             signal,
-            learnedSkills,
             pinned,
             runModel,
             timeZone,
@@ -3218,12 +3162,13 @@ function withoutForgedServerEvents(transport: AbstractAgent): AbstractAgent {
 /**
  * A run as an endpoint is sent it, without the browser's generative UI envelope.
  *
- * The browser declares the interface it can draw as `forwardedProps.copilotkit.ui`: the whole
+ * The browser declares the interface it can draw as `ui` under the library's own namespace in
+ * `forwardedProps`: the whole
  * component catalog, about 100 KB. It is addressed to the runtime, whose middleware reads it before
  * the run reaches this transport, turns it into the `render_ui` tool and the generative UI guide in
  * `context`, and checks every `render_ui` call against it on the way back. The endpoint gets that
  * tool and that guide either way, so the envelope was the same catalog a second time, on every turn,
- * and was most of what a turn sent. No agent XiongBao runs reads it. The rest of `copilotkit` stays.
+ * and was most of what a turn sent. No agent XiongBao runs reads it. The rest of that namespace stays.
  */
 function withoutGenerativeUIEnvelope(transport: AbstractAgent): AbstractAgent {
   const run = transport.run.bind(transport);
@@ -3237,12 +3182,12 @@ function withoutGenerativeUIEnvelope(transport: AbstractAgent): AbstractAgent {
         !Object.hasOwn(props.copilotkit, "ui")
       )
         return run(input);
-      const { ui: _envelope, ...copilotkit } = props.copilotkit;
+      const { ui: _envelope, ...kept } = props.copilotkit;
       const { copilotkit: _namespace, ...rest } = props;
       return run({
         ...input,
         forwardedProps:
-          Object.keys(copilotkit).length > 0 ? { ...rest, copilotkit } : rest,
+          Object.keys(kept).length > 0 ? { ...rest, copilotkit: kept } : rest,
       });
     },
     clone: () => withoutGenerativeUIEnvelope(clone() as AbstractAgent),
@@ -3435,15 +3380,13 @@ function remoteAgentWithStandingRole(
   loadAttachment?: LoadAttachment,
   /** How this run records that those files were sent. See {@link buildAgents}. */
   markAttachmentsSent?: MarkAttachmentsSent,
-  /** Published Automatic Learning skills, forwarded as a verified snapshot per run (R0). */
-  acquireLearnedSkills?: AcquireLearnedSkills,
   coordination?: HandoffForRun,
   initiator?: AuditInitiator,
   /** Which runs may hold the Bot's tools. See {@link buildAgents}. */
   holdsTools?: HoldsTools,
   /**
    * The model and effort this run answers on, for a harness this deployment runs that takes them
-   * (`takesModelChoice`). Sent as `forwardedProps.openbotModel`, and the model's `label` named in
+   * (`takesModelChoice`). Sent as `forwardedProps.xiongbaoModel`, and the model's `label` named in
    * the standing role (`modelGuidance`). Absent for every other remote Bot, which picks its own
    * model, so XiongBao names none.
    */
@@ -3451,7 +3394,7 @@ function remoteAgentWithStandingRole(
     | {
         model: string;
         reasoningEffort?: string;
-        /** What the composer's model picker calls it. Never sent on `openbotModel`. */
+        /** What the composer's model picker calls it. Never sent on `xiongbaoModel`. */
         label?: string;
       }
     | undefined
@@ -3474,7 +3417,7 @@ function remoteAgentWithStandingRole(
    * row the browser sent is read there as conversation data. Absent when the Bot holds no skill.
    * See `picked-skill.ts`.
    *
-   * M3: upstream's `apps` is still not taken; see the note on the plugins imports.
+   * M3: `apps` is still not taken; see the note on the plugins imports.
    */
   pickedSkillFor?: (input: RunAgentInput) => string | undefined,
   /** 它手上握着哪些技能，一行一条。和 `pickedSkillFor` 分开：那份随消息变，这份随 grants 变。 */
@@ -3496,9 +3439,9 @@ function remoteAgentWithStandingRole(
    * Built from the tools this run was offered, so a narrowed run is never told it can call a tool it
    * was not sent. A run the runtime makes for itself is offered nothing, so it is told nothing.
    *
-   * M3: upstream also counts what the Bot holds and was not offered on this turn, marked as such, so
+   * M3: counting also what the Bot holds and was not offered on this turn, marked as such, so
    * it does not tell the person it cannot do something it could on another turn. That marking is a
-   * parameter of upstream's `grantedToolGuidance`, which the fork's plugins directory does not have,
+   * parameter of `grantedToolGuidance`, which this product's plugins directory does not have,
    * and listing those tools unmarked would tell the Bot it can call tools it was not sent.
    */
   const holdingsMessageFor = (offered: GrantedTool[]) => {
@@ -3529,7 +3472,7 @@ function remoteAgentWithStandingRole(
             agent.id,
             input.runId,
             input.threadId,
-            input.forwardedProps?.openbotRun,
+            runAssertionIn(input.forwardedProps),
           )
         : undefined;
     // Governed vendor/host calls use the actual AG-UI client lifecycle, so approvals capture
@@ -3564,7 +3507,7 @@ function remoteAgentWithStandingRole(
     );
     const forwardedProps = {
       ...(isPlainObject(input.forwardedProps) ? input.forwardedProps : {}),
-      openbotBotId: agent.id,
+      xiongbaoBotId: agent.id,
       /*
        * Which of those tools this deployment runs, as opposed to the surface.
        *
@@ -3574,7 +3517,7 @@ function remoteAgentWithStandingRole(
        * could not, and then apologised to the person for not showing the chart that was on screen
        * in front of them. Only this side knows which is which, so only this side can say.
        */
-      openbotDeploymentTools: deploymentTools,
+      xiongbaoDeploymentTools: deploymentTools,
       /*
        * This deployment's own statement of what this run is.
        *
@@ -3585,7 +3528,7 @@ function remoteAgentWithStandingRole(
        * one shared secret.
        */
       ...(runAssertion
-        ? { openbotRun: runAssertion }
+        ? { [RUN_ASSERTION_PROP]: runAssertion }
         : /*
            * Absent means this deployment cannot sign, so the agent is given nothing to hand back
            * and its tool calls will be refused. That is the right direction to fail: a Bot that
@@ -3594,9 +3537,9 @@ function remoteAgentWithStandingRole(
           {}),
     };
     // Nor one it carried in: a statement copied from another run would still be accepted.
-    if (!held) delete forwardedProps.openbotRun;
+    if (!held) delete forwardedProps[RUN_ASSERTION_PROP];
     // The model is this deployment's decision, never the request's. Set below when it applies.
-    delete (forwardedProps as Record<string, unknown>).openbotModel;
+    delete (forwardedProps as Record<string, unknown>).xiongbaoModel;
     /*
      * The same guard a built-in Bot gets in `BuiltInAgentWithSaneHistory`, applied here because a
      * remote Bot never passes through it: this middleware is the last thing between the browser's
@@ -3746,7 +3689,7 @@ function remoteAgentWithStandingRole(
               : input.context,
           // Who the Bot is calling back as, so the audit row names it rather than "an agent".
           forwardedProps: chosenModel
-            ? { ...forwardedProps, openbotModel: chosenModel }
+            ? { ...forwardedProps, xiongbaoModel: chosenModel }
             : forwardedProps,
         };
         if (answeredHere.length === 0) return next.run(prepared);
@@ -3770,16 +3713,15 @@ function remoteAgentWithStandingRole(
   };
 
   /*
-   * The tools a run gains after this middleware, so the Bot's grants leave room for them: a learned
-   * skill's two, and the generative UI tool the runtime makes from the browser's catalog.
+   * The tools a run gains after this middleware, so the Bot's grants leave room for them: the
+   * generative UI tool the runtime makes from the browser's catalog.
    */
   const toolsAddedAfter = (input: RunAgentInput) =>
-    (acquireLearnedSkills ? LEARNED_SKILL_TOOL_COUNT : 0) +
-    (isPlainObject(input.forwardedProps) &&
+    isPlainObject(input.forwardedProps) &&
     isPlainObject(input.forwardedProps.copilotkit) &&
     Object.hasOwn(input.forwardedProps.copilotkit, "ui")
       ? 1
-      : 0);
+      : 0;
 
   /*
    * Deferred, because choosing the tools is a model call and middleware has to answer with a stream
@@ -3824,7 +3766,7 @@ function remoteAgentWithStandingRole(
       );
       const owned =
         !!process.env.MANAGED_AGENT_TOKEN &&
-        agent.headers?.["x-openbot-agent-token"] ===
+        agent.headers?.["x-xiongbao-agent-token"] ===
           process.env.MANAGED_AGENT_TOKEN &&
         [
           process.env.PICKED_HARNESS_URL,
@@ -3843,29 +3785,25 @@ function remoteAgentWithStandingRole(
         owned ? ourProvider : undefined,
       );
     });
-    if (acquireLearnedSkills) {
-      const learned = new RemoteLearnedSkillsMiddleware(
-        agent.id,
-        acquireLearnedSkills,
-      );
-      target.use(
-        holdsTools
-          ? (input, next) =>
-              holdsTools(input) ? learned.run(input, next) : next.run(input)
-          : learned,
-      );
-    }
   });
 }
 
-const RESERVED_MASTRA_CONTEXT_DESCRIPTIONS = new Set([
-  "OpenBot standing role",
-  "OpenBot granted tools guidance",
-  "OpenBot Bot id",
-  "OpenBot deployment tools",
-  "OpenBot signed run assertion",
-  "OpenBot learned skills",
-]);
+/**
+ * The context entries this deployment writes for a Mastra Bot, by title. The framework image reads
+ * them by these exact titles (agent-mastra/src/mastra/index.ts).
+ */
+const MASTRA_CONTEXT = {
+  standingRole: "XiongBao standing role",
+  grantedTools: "XiongBao granted tools guidance",
+  botId: "XiongBao Bot id",
+  deploymentTools: "XiongBao deployment tools",
+  runAssertion: "XiongBao signed run assertion",
+  learnedSkills: "XiongBao learned skills",
+} as const;
+
+const RESERVED_MASTRA_CONTEXT_DESCRIPTIONS = new Set<string>(
+  Object.values(MASTRA_CONTEXT),
+);
 
 function callerMastraContext(context: AgentContext[]): AgentContext[] {
   return context.filter(
@@ -3888,29 +3826,29 @@ function mastraXiongBaoContext({
 }): AgentContext[] {
   return [
     {
-      description: "OpenBot standing role",
+      description: MASTRA_CONTEXT.standingRole,
       value: standingMessage.content,
     },
     ...(holdingsMessage
       ? [
           {
-            description: "OpenBot granted tools guidance",
+            description: MASTRA_CONTEXT.grantedTools,
             value: holdingsMessage.content,
           },
         ]
       : []),
     {
-      description: "OpenBot Bot id",
+      description: MASTRA_CONTEXT.botId,
       value: botId,
     },
     {
-      description: "OpenBot deployment tools",
+      description: MASTRA_CONTEXT.deploymentTools,
       value: JSON.stringify(deploymentTools),
     },
     ...(runAssertion
       ? [
           {
-            description: "OpenBot signed run assertion",
+            description: MASTRA_CONTEXT.runAssertion,
             value: runAssertion,
           },
         ]
@@ -4033,8 +3971,6 @@ export async function resolveRuntimeAgents(
    * same positional reason. Absent means nothing is recorded.
    */
   markAttachmentsSent?: MarkAttachmentsSent,
-  /** Published Automatic Learning skills, per Bot per run (R0). Absent without Intelligence. */
-  acquireLearnedSkills?: AcquireLearnedSkills,
   loadPersonalMemory?: LoadPersonalMemory,
   /** Appended after `loadPersonalMemory`, for the positional reason `loadInstructions` gives. */
   recordToolLimitRefusal?: RecordToolLimitRefusal,
@@ -4045,8 +3981,8 @@ export async function resolveRuntimeAgents(
    * positional reason `loadInstructions` gives. Absent, every run uses the deployment's model.
    */
   pickedModel?: PickedModel,
-  // M3: upstream's `loadApps` is not taken; see the note on the plugins imports.
-  /** After upstream's parameters, for the positional reason they give. See {@link buildAgents}. */
+  // M3: `loadApps` is not taken; see the note on the plugins imports.
+  /** After the earlier parameters, for the positional reason they give. See {@link buildAgents}. */
   resolveAgentModel?: AgentModelResolver,
   /** The asker's 分身's information sources. Appended last; see {@link buildAgents}. */
   loadAvatarSources?: LoadAvatarSources,
@@ -4093,7 +4029,6 @@ export async function resolveRuntimeAgents(
     initiator,
     loadAttachment,
     markAttachmentsSent,
-    acquireLearnedSkills,
     loadPersonalMemory,
     recordToolLimitRefusal,
     holdsTools,
@@ -4182,7 +4117,7 @@ function logRunModel(
 }
 
 /**
- * What a harness is told to run on: the model and effort, as `forwardedProps.openbotModel`. Only
+ * What a harness is told to run on: the model and effort, as `forwardedProps.xiongbaoModel`. Only
  * for a model that came from a listing, so the harness's own fallback applies otherwise.
  */
 export function planChoice(
@@ -4212,8 +4147,8 @@ export function effortProviderOptions(
 /** What one Bot may call, for the person whose request this is. */
 export type LoadToolsForBot = (botId: string) => Promise<GrantedTool[]>;
 
-// M3: upstream's `LoadAppsForBot` (each Bot's apps, as they stand for the person a run is for) is not
-// taken: its `BotApp` type lives in a `plugins/tools.ts` the fork does not have yet.
+// M3: `LoadAppsForBot` (each Bot's apps, as they stand for the person a run is for) is not
+// taken: its `BotApp` type lives in a `plugins/tools.ts` this product does not have yet.
 
 /**
  * Writes the row for a run refused before its model call because it would have sent more tools
@@ -4255,7 +4190,7 @@ export type HoldsTools = (input: RunAgentInput) => boolean;
 /**
  * Where a run says somebody asked for it: on its forwardedProps, written by {@link markAskedRun}.
  *
- * The CopilotKit runtime also runs a Bot for itself, on the same agents. It names a new conversation
+ * The agent runtime also runs a Bot for itself, on the same agents. It names a new conversation
  * by building the conversation's Bot again and running it in-process on a title prompt, with
  * forwardedProps of its own making (`{}`), and it answers `agent/<id>/suggest` by running the Bot on
  * whatever the caller sent. Nobody asked for either run and nobody sees either, so neither may hold
@@ -4331,7 +4266,7 @@ const NOBODY = "";
  * Nobody signed in is read in the deployment's catalogue frame, `system`, and only for `/info` (see
  * {@link mountCopilotRuntime}). That is exactly what the empty frame it was given before read: row
  * security shows a frame of `''` its own rows (there are none) and `system`'s, and
- * `openbot_team_bot_visible` refuses both `''` and `system`, so no person's row and no team row is in
+ * `xiongbao_team_bot_visible` refuses both `''` and `system`, so no person's row and no team row is in
  * that roster. Anything else is not a person and is refused rather than given a frame.
  */
 function runAsRuntimeActor<T>(actor: AgentActor, work: () => T): T {
@@ -4406,7 +4341,7 @@ function localRunnerOrRefused(
  * The runtime's runner, as one layer the run watchers may patch in place.
  *
  * Product telemetry's Stop mark and the decision waits each wrap a runner's `run` (and
- * `runWithStartupBoundary`) by assigning over it, as upstream does on the runner its runtime builds.
+ * `runWithStartupBoundary`) by assigning over it on the runner its runtime builds.
  * Here that runner is the quota wrapper, a Proxy that answers `run` afresh on every read and sends an
  * assignment through to the runner itself, so a wrap would end up calling itself. And the runner
  * itself is also every headless turn's (`threadRunner`), which those watchers are not about. So a
@@ -4451,7 +4386,7 @@ export type MountedCopilotRuntime = {
 };
 
 /**
- * Mount the CopilotKit endpoint onto the host Hono app.
+ * Mount the agent SDK endpoint onto the host Hono app.
  *
  * `agents` is a factory rather than a fixed map so a Bot registered while the server is running is
  * reachable on the next request. Resolving once at boot would mean every new Bot needed a restart,
@@ -4460,7 +4395,7 @@ export type MountedCopilotRuntime = {
 export function mountCopilotRuntime(
   config: DeploymentConfig,
   /**
-   * The one way a Bot is built for a person, shared with every other surface (upstream f4bc60b).
+   * The one way a Bot is built for a person, shared with every other surface.
    * Built by the caller with this deployment's seams — tools, grants, assertions, model binding, the
    * 分身's sources, the current project — so a hop and a chat turn cannot hold different tools.
    */
@@ -4468,7 +4403,6 @@ export function mountCopilotRuntime(
   identifyUser: IdentifyUser,
   identifyActor: IdentifyActor,
   options: {
-    productTelemetry?: ProductTelemetry;
     /**
      * Where the cards a Bot asks with in the conversation are saved while they wait on the person,
      * so the Bot is under Needs you for them. See approvals/decision-waits.ts.
@@ -4497,49 +4431,14 @@ export function mountCopilotRuntime(
      * Stop to the tool in flight. Absent, the switch is off and the browser runs them all.
      */
     chatServerTools?: ChatServerTools;
-    /**
-     * The Recorder's capture pass (`trajectory/connect`): the gate that lets only a connected browser
-     * through, and the selector that assigns the trajectory to its person's own Learning space
-     * (`recorder/wiring.ts`).
-     *
-     * The runtime's own handler refuses every pass on a runtime without Intelligence (this one keeps
-     * its threads in the local runner, R0), so with an Intelligence key configured the pass is
-     * answered by `recorder/trajectory-connect.ts` instead: the gate in front, the selector on a
-     * client of its own. Without a key the gate still stands in front of the runtime's route, so only
-     * a connected browser ever hears its refusal.
-     */
-    trajectoryCapture?: {
-      gate: NonNullable<CopilotRuntimeHooks["onBeforeHandler"]>;
-      selectLearningContainers: GetTrajectoryLearningContainerIds;
-    };
-    /*
-     * M3: upstream's `learningSettings` and `personalSkills` are not options here either. Both
-     * configure the learning runtime upstream builds on its runtime's Intelligence client. Automatic
-     * Learning, when the deployment has its optional Intelligence client, is built beside it in
-     * `index.ts` (which can pass `personalSkills` to `createLearningRuntime` as `people`) and reaches
-     * a run through the resolver's `acquireLearnedSkills`. So is upstream's
-     * `learningContainerForgotten` (#1363/#1366): `index.ts` passes it to `createLearningRuntime` as
-     * `forgotten`.
-     */
   } = {},
 ): MountedCopilotRuntime {
   const {
-    basePath = "/api/copilotkit",
+    basePath = "/api/runtime",
     onRunBusy,
     localRunner,
-    trajectoryCapture,
     streamKeepAliveMs,
   } = options;
-  /** The Recorder's pass, answered here when there is an Intelligence to join it to. */
-  const trajectoryConnect =
-    config.intelligence && trajectoryCapture
-      ? createTrajectoryConnect({
-          intelligence: config.intelligence,
-          gate: trajectoryCapture.gate,
-          selectLearningContainers: trajectoryCapture.selectLearningContainers,
-          identifyUser,
-        })
-      : undefined;
   /*
    * Who one request is, asked once. The frame below and the agent factory inside it both need it,
    * and they must not disagree. The runtime hands the factory the `Request` it was given; where it
@@ -4605,13 +4504,10 @@ export function mountCopilotRuntime(
 
   /*
    * The runner as the runtime is handed it. A turn refused for quota is said on its stream, not
-   * dropped with it (story K4); every error code the browser is sent, live or replayed, carries the
-   * new prefix (`wire-codes.ts`); and the watchers below patch their own layer on top. See
+   * dropped with it (story K4); and the watchers below patch their own layer on top. See
    * {@link patchableRunner}.
    */
-  const runtimeRunner = patchableRunner(
-    withBrowserWireCodeRunner(withQuotaRunErrors(runner)),
-  );
+  const runtimeRunner = patchableRunner(withQuotaRunErrors(runner));
 
   // Before any runtime exists: its constructor logs a disclosure and records properties unless this is set.
   disableRuntimeTelemetryByDefault();
@@ -4632,7 +4528,6 @@ export function mountCopilotRuntime(
     // other deployment's. Adds no events of its own.
     telemetryProperties: {
       app_id: "xiongbao",
-      ...options.productTelemetry?.deploymentProperties(),
       ...(config.accessibility
         ? { accessibility_title: accessibilityTitle() }
         : {}),
@@ -4691,48 +4586,6 @@ export function mountCopilotRuntime(
     runner: runtimeRunner,
   });
 
-  /*
-   * A person's Stop on a browser run, as this server learns of it: the runner detaches the run's
-   * agent for a stop it is asked for (`observeDetachedRun`; a run whose agent is never detached is
-   * simply never marked). Marked, so the run's product terminal reads cancelled rather than as a run
-   * that ended with no outcome. A run starts through `runWithStartupBoundary` where the runner has
-   * it, `run` otherwise, so each run's agent is observed at both as the runner is handed it.
-   */
-  const productTelemetry = options.productTelemetry;
-  if (productTelemetry) {
-    type RunRequest = Parameters<typeof runtimeRunner.run>[0];
-    const watched = runtimeRunner as typeof runtimeRunner & {
-      runWithStartupBoundary?: (request: RunRequest) => unknown;
-    };
-    const observed = (request: RunRequest) => {
-      const stopped = () =>
-        productTelemetry.markStopped(request.input.runId, "cancelled");
-      observeDetachedRun(request.agent, () => false, stopped);
-      /*
-       * M3: the fork's runner is the local one (`PostgresAgentRunner`), which stops a run by aborting
-       * its agent rather than detaching it, so the abort is the Stop it learns of.
-       */
-      const agent = request.agent as { abortRun?: () => void };
-      const abort = agent.abortRun;
-      if (typeof abort === "function")
-        agent.abortRun = () => {
-          stopped();
-          abort.call(agent);
-        };
-    };
-    const run = watched.run.bind(watched);
-    watched.run = (request) => {
-      observed(request);
-      return run(request);
-    };
-    const startup = watched.runWithStartupBoundary?.bind(watched);
-    if (startup)
-      watched.runWithStartupBoundary = (request) => {
-        observed(request);
-        return startup(request);
-      };
-  }
-
   if (options.decisionWaits)
     watchDecisionWaits(runtimeRunner, options.decisionWaits);
   options.chatServerTools?.watch(runtimeRunner);
@@ -4741,31 +4594,18 @@ export function mountCopilotRuntime(
     runtime,
     basePath,
     /*
-     * This deployment's own origins and the Recorder, and nobody else.
+     * This deployment's own origins, and nobody else.
      *
      * Left out, the runtime answers `Access-Control-Allow-Origin: *` on every response and 204 to
      * every preflight, so any website the person visited could read their threads and messages
-     * here. The app calls the runtime on its own origin and needs no CORS at all; the Recorder is
-     * an extension, which its host permission lets past CORS anyway, and is named so that stays
-     * true whatever Chrome decides. An origin it does not name gets no CORS headers and the
-     * browser keeps the answer from the page.
+     * here. The app calls the runtime on its own origin and needs no CORS at all. An origin it does
+     * not name gets no CORS headers and the browser keeps the answer from the page.
      */
     cors: { origin: corsOrigin(config) },
     hooks: {
-      onBeforeHandler: async (context) => {
-        const gated = await trajectoryCapture?.gate(context);
-        const prepared = productTelemetry
-          ? ((await productRuntimeHook(
-              productTelemetry,
-              actorOf,
-            )({ ...context, request: gated ?? context.request })) ?? gated)
-          : gated;
-        // Last, so nothing after it can drop the mark. See `isAskedRun`.
-        return (
-          (await markAskedRun(prepared ?? context.request, context.route)) ??
-          prepared
-        );
-      },
+      // Last, so nothing after it can drop the mark. See `isAskedRun`.
+      onBeforeHandler: async (context) =>
+        markAskedRun(context.request, context.route),
     },
   });
 
@@ -4810,18 +4650,6 @@ export function mountCopilotRuntime(
      * empties while the rows stay; so the person's first request that can touch a thread loads their
      * stored threads, in their frame, and every later one finds that load done. `/info` touches none.
      */
-    const trajectoryId =
-      trajectoryConnect && request.method === "POST"
-        ? trajectoryIdOf(new URL(request.url).pathname, basePath)
-        : undefined;
-    if (trajectoryConnect && trajectoryId !== undefined)
-      return withRuntimeCors(
-        request,
-        await runAsRuntimeActor(actor, () =>
-          trajectoryConnect(request, trajectoryId),
-        ),
-        corsOrigin(config),
-      );
     /*
      * What arrives here is a person's own chat, and the runner is told so (`asPersonChat`): it is what
      * makes a turn "a person's chat" for whoever watches turns end (automatic memory), instead of
@@ -4857,7 +4685,7 @@ export function mountCopilotRuntime(
      * `AgentRunnerRunRequest`; every field the delivery sets is one the runner reads, and TypeScript
      * checks that property-shaped function contravariantly, so it refuses the vendor's own type too.
      *
-     * M3: upstream also hands back `runnerConnection` and `stopRecorder`, both read off its
+     * M3: no `runnerConnection` or `stopRecorder` here, which would be read off an
      * Intelligence client. Neither exists for the local runner: a hop runs on this object, and a Stop
      * reaches it through the runner itself.
      */
@@ -4904,46 +4732,6 @@ export function mountCopilotRuntime(
       return runner.getThreadMessages(input.threadId);
     },
   };
-}
-
-/** The trajectory a capture-pass path names (`<base>/trajectory/:id/connect`), or undefined for any other path. */
-function trajectoryIdOf(
-  pathname: string,
-  basePath: string,
-): string | undefined {
-  const base = basePath.replace(/\/+$/, "");
-  if (!pathname.startsWith(`${base}/trajectory/`)) return undefined;
-  const match = /^\/trajectory\/([^/]+)\/connect\/?$/.exec(
-    pathname.slice(base.length),
-  );
-  if (!match?.[1]) return undefined;
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return match[1];
-  }
-}
-
-/**
- * The runtime's CORS answer on a response the runtime did not write: the request's origin echoed when
- * it is one of this deployment's own or the Recorder (`corsOrigin`), nothing otherwise. The capture pass
- * answered by `recorder/trajectory-connect.ts` bypasses the runtime's routes, and so its `cors` too.
- */
-function withRuntimeCors(
-  request: Request,
-  response: Response,
-  allowed: (origin: string) => string | null,
-): Response {
-  const origin = request.headers.get("origin");
-  const echoed = origin ? allowed(origin) : null;
-  const headers = new Headers(response.headers);
-  headers.append("Vary", "Origin");
-  if (echoed) headers.set("Access-Control-Allow-Origin", echoed);
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
 }
 
 /** The checklist a routine's firing in these messages carries, as words, or nothing. */

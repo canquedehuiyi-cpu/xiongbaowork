@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { LIBRARY_LOWER, LIBRARY_SCOPE } from "../../scripts/brand/guard/words";
 import { router } from "../src/router";
 import {
   routeBuildRollupOutputOptions,
@@ -18,9 +19,10 @@ test("provides the generated sign-in and chat routes", () => {
   );
 });
 
-test("provides the protected credential administration route", () => {
-  expect(router.routesByPath["/admin/credentials"]?.fullPath).toBe(
-    "/admin/credentials",
+test("provides the protected administration route", () => {
+  // 原来拿 /admin/credentials、/admin/permissions 举例；它们搬进了设置（Task 25、Task 27）。
+  expect(router.routesByPath["/settings/team/people"]?.fullPath).toBe(
+    "/settings/team/people",
   );
 });
 
@@ -32,9 +34,9 @@ test("splits route components without splitting loaders or providers", () => {
   expect(
     selectedRouteSplitBehavior({ routeId: "/_authed/_app/channel/$channelId" }),
   ).toEqual([["component"]]);
-  expect(selectedRouteSplitBehavior({ routeId: "/admin/credentials" })).toEqual(
-    [["component"]],
-  );
+  expect(
+    selectedRouteSplitBehavior({ routeId: "/settings/team/people" }),
+  ).toEqual([["component"]]);
   expect(
     selectedRouteSplitBehavior({ routeId: "/settings/connected-accounts/" }),
   ).toEqual([["component"]]);
@@ -55,7 +57,7 @@ test("uses explicit manual chunks for route components", () => {
   ).toBe("route-chat-core");
   expect(
     selectXiongBaoManualChunk(
-      "/repo/app/src/routes/_authed/admin/credentials.tsx?tsr-split=component",
+      "/repo/app/src/routes/_authed/admin/permissions.tsx?tsr-split=component",
     ),
   ).toBe("route-admin");
   expect(
@@ -88,7 +90,7 @@ test("does not manually chunk lazy content or dependencies", () => {
   ).toBeUndefined();
   expect(
     selectXiongBaoManualChunk(
-      "/repo/node_modules/.bun/@copilotkit+react-core@1.70.1/node_modules/@copilotkit/react-core/dist/index.js",
+      `/repo/node_modules/.bun/@${LIBRARY_LOWER}+react-core@1.70.1/node_modules/${LIBRARY_SCOPE}react-core/dist/index.js`,
     ),
   ).toBeUndefined();
   expect(

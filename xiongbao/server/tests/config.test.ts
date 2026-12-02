@@ -5,7 +5,7 @@ import { configuredAuthProviders, loadConfig } from "../src/config";
 // The base environment is what a deployment of this shape needs to boot: its own database, a key
 // vault, and somebody to sign in. No platform address appears here, because nothing reads one.
 const baseEnvironment = {
-  DATABASE_URL: "postgres://openbot:openbot@localhost:5432/xiongbao",
+  DATABASE_URL: "postgres://xiongbao:xiongbao@localhost:5432/xiongbao",
   KEY_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
   GOOGLE_OAUTH_CLIENT_ID: "google-client-id",
   GOOGLE_OAUTH_CLIENT_SECRET: "google-client-secret",
@@ -33,7 +33,7 @@ const baseEnvironment = {
 const productionEnvironment = {
   ...baseEnvironment,
   NODE_ENV: "production",
-  KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+  KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
 };
 
 const {
@@ -46,35 +46,11 @@ const {
 } = baseEnvironment;
 
 describe("deployment configuration", () => {
-  test.each([undefined, "", "stale-legacy-key"])(
-    "uses the CLI runtime key with legacy value %s",
-    (legacy) => {
-      const config = loadConfig({
-        ...baseEnvironment,
-        INTELLIGENCE_API_KEY: legacy,
-        CPK_INTELLIGENCE_API_KEY: "  cpk-current-project  ",
-      });
-      // Optional Intelligence here (R0), so the key is on `intelligence`, not on the runtime.
-      expect(config.intelligence?.apiKey).toBe("cpk-current-project");
-    },
-  );
-
-  test("an empty CLI key preserves legacy-only deployments", () => {
-    expect(
-      // The fork's base deployment has no Intelligence (R0), so the legacy key is given here.
-      loadConfig({
-        ...baseEnvironment,
-        INTELLIGENCE_API_KEY: "tenant-api-key",
-        CPK_INTELLIGENCE_API_KEY: "  ",
-      }).intelligence?.apiKey,
-    ).toBe("tenant-api-key");
-  });
-
   test("organization authority disables the standalone actor without requiring local provider secrets", () => {
     const config = loadConfig({
       ...withoutSignIn,
-      OPENBOT_SINGLE_USER: "true",
-      OPENBOT_ORGANIZATION_AUTH_URL: "https://xiongbao.company.example",
+      XIONGBAO_SINGLE_USER: "true",
+      XIONGBAO_ORGANIZATION_AUTH_URL: "https://xiongbao.company.example",
     });
     expect(config.singleUser).toBe(false);
     expect(config.auth).toBeUndefined();
@@ -144,7 +120,7 @@ describe("deployment configuration", () => {
       MANAGED_AGENT_TOKEN: baseEnvironment.MANAGED_AGENT_TOKEN,
       // Explicit, because no provider means every visitor is the administrator and a deployment has
       // to say it meant that. See single-user.test.ts.
-      OPENBOT_SINGLE_USER: "true",
+      XIONGBAO_SINGLE_USER: "true",
     });
 
     expect(config.auth).toBeUndefined();
@@ -181,10 +157,17 @@ describe("deployment configuration", () => {
       INTELLIGENCE_API_URL: "http://localhost:7100",
       INTELLIGENCE_GATEWAY_WS_URL: "ws://localhost:7103",
       INTELLIGENCE_API_KEY: "tenant-api-key",
-      COPILOTKIT_LICENSE_TOKEN: "license-token",
     });
     expect(config.runtime).toEqual({ mode: "local", durableHistory: true });
     expect(config).not.toHaveProperty("learning");
+    expect(config).not.toHaveProperty("intelligence");
+    // An address without its key is ignored too, rather than refused at boot as half of a back end.
+    expect(
+      loadConfig({
+        ...baseEnvironment,
+        INTELLIGENCE_API_URL: "http://localhost:7100",
+      }),
+    ).not.toHaveProperty("intelligence");
   });
 
   test("rejects incomplete OAuth client configuration", () => {
@@ -309,11 +292,11 @@ describe("deployment configuration", () => {
   );
 
   /*
-   * The worker secret `scripts/start.sh` falls back to locally (audit #633 M2). It is printed in this
+   * The worker secret `scripts/start.sh` falls back to locally (audit M2). It is printed in this
    * repository, so on a deployed server it opens `/internal/routines/run` to anybody; off production
    * it is the developer's default and only warned about, like the example key above.
    */
-  const PUBLIC_WORKER_SECRET = "openbot-dev-worker-secret";
+  const PUBLIC_WORKER_SECRET = "xiongbao-dev-worker-secret";
 
   test.each([PUBLIC_WORKER_SECRET, `  ${PUBLIC_WORKER_SECRET} `])(
     "refuses the public worker secret %p on a production deployment",
@@ -490,7 +473,7 @@ describe("deployment configuration", () => {
   };
 
   /** What a deployment with no provider has to say before it is allowed to come up. */
-  const OPEN = { OPENBOT_SINGLE_USER: "true" };
+  const OPEN = { XIONGBAO_SINGLE_USER: "true" };
 
   test("enables Microsoft, and admits any account until told a directory", () => {
     const config = loadConfig({
@@ -711,19 +694,22 @@ describe("deployment configuration", () => {
   // NODE_ENV: the image and the chart both set it to production for every deployment, the local
   // trial included, so it says nothing about who can reach this.
   test.each([
-    ["a public URL", { OPENBOT_PUBLIC_URL: "https://xiongbao.example.com" }],
-    ["an app URL", { OPENBOT_APP_URL: "https://xiongbao.example.com" }],
+    ["a public URL", { XIONGBAO_PUBLIC_URL: "https://xiongbao.example.com" }],
+    ["an app URL", { XIONGBAO_APP_URL: "https://xiongbao.example.com" }],
     ["a trusted origin", { TRUSTED_ORIGINS: "https://xiongbao.example.com" }],
     [
       "one published origin among loopback ones",
       { TRUSTED_ORIGINS: "http://localhost:3010,https://xiongbao.example.com" },
     ],
-    ["an address that is not a URL at all", { OPENBOT_PUBLIC_URL: "xiongbao" }],
+    [
+      "an address that is not a URL at all",
+      { XIONGBAO_PUBLIC_URL: "xiongbao" },
+    ],
     [
       "a public URL missing its scheme",
-      { OPENBOT_PUBLIC_URL: "example.com:3010" },
+      { XIONGBAO_PUBLIC_URL: "example.com:3010" },
     ],
-    ["an app URL missing its scheme", { OPENBOT_APP_URL: "example.com:3010" }],
+    ["an app URL missing its scheme", { XIONGBAO_APP_URL: "example.com:3010" }],
     [
       "a trusted origin missing its scheme",
       { TRUSTED_ORIGINS: "http://localhost:3010,example.com:3010" },
@@ -740,11 +726,14 @@ describe("deployment configuration", () => {
    * this feature's own audience. They are allowed and warned about, not refused.
    */
   test.each([
-    ["a home LAN address", { OPENBOT_PUBLIC_URL: "http://192.168.1.10:3001" }],
-    ["a 10/8 address", { OPENBOT_PUBLIC_URL: "http://10.0.0.5:3001" }],
-    ["a 172.16/12 address", { OPENBOT_PUBLIC_URL: "http://172.20.1.4:3001" }],
-    ["a Tailscale address", { OPENBOT_PUBLIC_URL: "http://100.101.102.103" }],
-    ["a unique-local IPv6 address", { OPENBOT_PUBLIC_URL: "http://[fd00::1]" }],
+    ["a home LAN address", { XIONGBAO_PUBLIC_URL: "http://192.168.1.10:3001" }],
+    ["a 10/8 address", { XIONGBAO_PUBLIC_URL: "http://10.0.0.5:3001" }],
+    ["a 172.16/12 address", { XIONGBAO_PUBLIC_URL: "http://172.20.1.4:3001" }],
+    ["a Tailscale address", { XIONGBAO_PUBLIC_URL: "http://100.101.102.103" }],
+    [
+      "a unique-local IPv6 address",
+      { XIONGBAO_PUBLIC_URL: "http://[fd00::1]" },
+    ],
     ["an mDNS name", { TRUSTED_ORIGINS: "http://xiongbao.local:3010" }],
     ["a single-label LAN name", { TRUSTED_ORIGINS: "http://nas:3010" }],
   ])("still runs with no sign-in on %s", (_label, reachable) => {
@@ -756,8 +745,8 @@ describe("deployment configuration", () => {
   // 172.32 is outside 172.16/12, and 100.128 is outside 100.64/10. The near miss is the case a
   // hand-written range check gets wrong, so both are pinned as refused.
   test.each([
-    ["just outside 172.16/12", { OPENBOT_PUBLIC_URL: "http://172.32.0.1" }],
-    ["just outside 100.64/10", { OPENBOT_PUBLIC_URL: "http://100.128.0.1" }],
+    ["just outside 172.16/12", { XIONGBAO_PUBLIC_URL: "http://172.32.0.1" }],
+    ["just outside 100.64/10", { XIONGBAO_PUBLIC_URL: "http://100.128.0.1" }],
   ])("refuses no sign-in on %s", (_label, published) => {
     expect(() =>
       loadConfig({ ...withoutSignIn, ...OPEN, ...published }),
@@ -769,7 +758,7 @@ describe("deployment configuration", () => {
   test.each([
     [
       "a public name starting 127.",
-      { OPENBOT_PUBLIC_URL: "https://127.example.com" },
+      { XIONGBAO_PUBLIC_URL: "https://127.example.com" },
     ],
     [
       "a wildcard DNS name that starts 127.",
@@ -786,7 +775,7 @@ describe("deployment configuration", () => {
     {},
     { TRUSTED_ORIGINS: "http://localhost:3010" },
     { TRUSTED_ORIGINS: "http://127.0.0.1:3010,http://[::1]:3010" },
-    { OPENBOT_PUBLIC_URL: "http://127.0.0.1:3001" },
+    { XIONGBAO_PUBLIC_URL: "http://127.0.0.1:3001" },
     // The chart and the image both set this for every install; it must decide nothing. A real key
     // comes with it because the gate beside this one refuses the example key under production, and
     // this case is about sign-in rather than about that.
@@ -1148,12 +1137,12 @@ describe("accessibility", () => {
   });
 
   test.each(["true", "1"])(
-    "is off on OPENBOT_ACCESSIBILITY_DISABLED=%p",
+    "is off on XIONGBAO_ACCESSIBILITY_DISABLED=%p",
     (value) => {
       expect(
         loadConfig({
           ...baseEnvironment,
-          OPENBOT_ACCESSIBILITY_DISABLED: value,
+          XIONGBAO_ACCESSIBILITY_DISABLED: value,
         }).accessibility,
       ).toBe(false);
     },
@@ -1163,12 +1152,12 @@ describe("accessibility", () => {
   // else has not opted out, and silently treating it as opt-out would be a
   // setting that appears to work and does not.
   test.each(["false", "no", "", "yes"])(
-    "stays on for OPENBOT_ACCESSIBILITY_DISABLED=%p",
+    "stays on for XIONGBAO_ACCESSIBILITY_DISABLED=%p",
     (value) => {
       expect(
         loadConfig({
           ...baseEnvironment,
-          OPENBOT_ACCESSIBILITY_DISABLED: value,
+          XIONGBAO_ACCESSIBILITY_DISABLED: value,
         }).accessibility,
       ).toBe(true);
     },
@@ -1188,25 +1177,28 @@ describe("generated interfaces", () => {
     expect(loadConfig(baseEnvironment).generativeUi).toBe(true);
   });
 
-  test.each(["true", "1"])("stay on for OPENBOT_GENERATIVE_UI=%p", (value) => {
+  test.each(["true", "1"])("stay on for XIONGBAO_GENERATIVE_UI=%p", (value) => {
     expect(
-      loadConfig({ ...baseEnvironment, OPENBOT_GENERATIVE_UI: value })
+      loadConfig({ ...baseEnvironment, XIONGBAO_GENERATIVE_UI: value })
         .generativeUi,
     ).toBe(true);
   });
 
-  test.each(["false", "0"])("are off for OPENBOT_GENERATIVE_UI=%p", (value) => {
-    expect(
-      loadConfig({ ...baseEnvironment, OPENBOT_GENERATIVE_UI: value })
-        .generativeUi,
-    ).toBe(false);
-  });
-
-  test.each(["no", "", "yes", "TRUE", "on"])(
-    "stay on for OPENBOT_GENERATIVE_UI=%p",
+  test.each(["false", "0"])(
+    "are off for XIONGBAO_GENERATIVE_UI=%p",
     (value) => {
       expect(
-        loadConfig({ ...baseEnvironment, OPENBOT_GENERATIVE_UI: value })
+        loadConfig({ ...baseEnvironment, XIONGBAO_GENERATIVE_UI: value })
+          .generativeUi,
+      ).toBe(false);
+    },
+  );
+
+  test.each(["no", "", "yes", "TRUE", "on"])(
+    "stay on for XIONGBAO_GENERATIVE_UI=%p",
+    (value) => {
+      expect(
+        loadConfig({ ...baseEnvironment, XIONGBAO_GENERATIVE_UI: value })
           .generativeUi,
       ).toBe(true);
     },
@@ -1218,7 +1210,7 @@ describe("generated interfaces", () => {
     expect(
       loadConfig({
         ...baseEnvironment,
-        OPENBOT_GENERATIVE_UI_DISABLED: "false",
+        XIONGBAO_GENERATIVE_UI_DISABLED: "false",
       }).generativeUi,
     ).toBe(true);
   });
@@ -1229,77 +1221,22 @@ describe("the self-host banner", () => {
     expect(loadConfig(baseEnvironment).selfHostBanner).toBe(false);
   });
 
-  test("is on only for an explicit OPENBOT_SELF_HOST_BANNER=true", () => {
+  test("is on only for an explicit XIONGBAO_SELF_HOST_BANNER=true", () => {
     expect(
-      loadConfig({ ...baseEnvironment, OPENBOT_SELF_HOST_BANNER: "true" })
+      loadConfig({ ...baseEnvironment, XIONGBAO_SELF_HOST_BANNER: "true" })
         .selfHostBanner,
     ).toBe(true);
   });
 
   test.each(["false", "0", "1", "", "no"])(
-    "stays off for OPENBOT_SELF_HOST_BANNER=%p",
+    "stays off for XIONGBAO_SELF_HOST_BANNER=%p",
     (value) => {
       expect(
-        loadConfig({ ...baseEnvironment, OPENBOT_SELF_HOST_BANNER: value })
+        loadConfig({ ...baseEnvironment, XIONGBAO_SELF_HOST_BANNER: value })
           .selfHostBanner,
       ).toBe(false);
     },
   );
-});
-
-describe("automatic Learning container assignment", () => {
-  test("is on when nothing is set", () => {
-    expect(loadConfig(baseEnvironment).learningAutoAssign).toBe(true);
-  });
-
-  test.each(["false", "0"])(
-    "is off for OPENBOT_LEARNING_AUTO_ASSIGN=%p",
-    (value) => {
-      expect(
-        loadConfig({ ...baseEnvironment, OPENBOT_LEARNING_AUTO_ASSIGN: value })
-          .learningAutoAssign,
-      ).toBe(false);
-    },
-  );
-
-  test("stays on when the environment names a container, which the boot check confirms first", () => {
-    const config = loadConfig({
-      ...baseEnvironment,
-      CPK_INTELLIGENCE_LEARNING_CONTAINER_ID: "support",
-    });
-    expect(config.learning).toEqual({ containerId: "support" });
-    expect(config.learningAutoAssign).toBe(true);
-  });
-
-  test("a service token and its project create the container; one without the other is refused", () => {
-    // Only with the optional Intelligence connected (R0): without its key either is refused as
-    // half-configured, which learning-config.test.ts pins.
-    const withIntelligence = {
-      ...baseEnvironment,
-      INTELLIGENCE_API_KEY: "synthetic-key",
-    };
-    expect(loadConfig(baseEnvironment).learningSetup).toBeUndefined();
-    expect(
-      loadConfig({
-        ...withIntelligence,
-        INTELLIGENCE_SERVICE_TOKEN: "synthetic-token",
-        INTELLIGENCE_PROJECT_ID: "7",
-      }).learningSetup,
-    ).toEqual({ serviceToken: "synthetic-token", projectId: "7" });
-    expect(() =>
-      loadConfig({
-        ...withIntelligence,
-        INTELLIGENCE_SERVICE_TOKEN: "synthetic-token",
-      }),
-    ).toThrow("go together");
-    expect(() =>
-      loadConfig({
-        ...withIntelligence,
-        INTELLIGENCE_SERVICE_TOKEN: "synthetic-token",
-        INTELLIGENCE_PROJECT_ID: "my-project",
-      }),
-    ).toThrow("numeric ID");
-  });
 });
 
 describe("memory sources and background research", () => {
@@ -1312,7 +1249,7 @@ describe("memory sources and background research", () => {
 
   test.each(["false", "0"])("memory sources switch off with %p", (value) => {
     expect(
-      loadConfig({ ...baseEnvironment, OPENBOT_MEMORY_SOURCE_DEFAULTS: value })
+      loadConfig({ ...baseEnvironment, XIONGBAO_MEMORY_SOURCE_DEFAULTS: value })
         .memoryDefaults,
     ).toEqual({ sources: false, research: false });
   });
@@ -1321,7 +1258,7 @@ describe("memory sources and background research", () => {
     "research by default comes back only with %p",
     (value) => {
       expect(
-        loadConfig({ ...baseEnvironment, OPENBOT_PROACTIVE_DEFAULTS: value })
+        loadConfig({ ...baseEnvironment, XIONGBAO_PROACTIVE_DEFAULTS: value })
           .memoryDefaults,
       ).toEqual({ sources: true, research: true });
     },
@@ -1586,15 +1523,15 @@ describe("the model name a deployment actually reads", () => {
 describe("edition", () => {
   const personalEnvironment = {
     ...withoutSignIn,
-    OPENBOT_EDITION: "personal",
-    OPENBOT_SINGLE_USER: "true",
+    XIONGBAO_EDITION: "personal",
+    XIONGBAO_SINGLE_USER: "true",
     AGENT_COMPUTER_URL: "http://127.0.0.1:7000",
   };
 
   test("defaults to team", () => {
     expect(loadConfig(baseEnvironment).edition).toBe("team");
     expect(
-      loadConfig({ ...baseEnvironment, OPENBOT_EDITION: "" }).edition,
+      loadConfig({ ...baseEnvironment, XIONGBAO_EDITION: "" }).edition,
     ).toBe("team");
   });
 
@@ -1609,8 +1546,8 @@ describe("edition", () => {
   test("personal edition takes the app's own loopback address as its public URL", () => {
     const config = loadConfig({
       ...personalEnvironment,
-      OPENBOT_IN_CONTAINER: "true",
-      OPENBOT_PUBLIC_URL: "http://127.0.0.1:3010",
+      XIONGBAO_IN_CONTAINER: "true",
+      XIONGBAO_PUBLIC_URL: "http://127.0.0.1:3010",
       TRUSTED_ORIGINS:
         "http://localhost:3010,http://127.0.0.1:3010,http://[::1]:3010",
     });
@@ -1623,12 +1560,12 @@ describe("edition", () => {
 
   test("refuses an unknown value", () => {
     expect(() =>
-      loadConfig({ ...personalEnvironment, OPENBOT_EDITION: "consumer" }),
+      loadConfig({ ...personalEnvironment, XIONGBAO_EDITION: "consumer" }),
     ).toThrow(/XIONGBAO_EDITION.*"team".*"personal"/);
   });
 
   test("personal edition refuses without single-user mode", () => {
-    const { OPENBOT_SINGLE_USER: _, ...environment } = personalEnvironment;
+    const { XIONGBAO_SINGLE_USER: _, ...environment } = personalEnvironment;
     expect(() => loadConfig(environment)).toThrow("XIONGBAO_SINGLE_USER=true");
   });
 

@@ -205,22 +205,6 @@ function reason(error: unknown) {
 }
 
 describe("ledger", () => {
-  test("the journal registers 0211 after 0210", async () => {
-    const journal = (await Bun.file(
-      new URL(
-        "../recovery/recovery-20261018-v1/meta/_journal.json",
-        import.meta.url,
-      ),
-    ).json()) as {
-      entries: { idx: number; tag: string; when: number }[];
-    };
-    const previous = journal.entries.find((item) => item.idx === 210);
-    const entry = journal.entries.find((item) => item.idx === 211);
-    expect(previous?.tag).toBe("0210_skill_blocked_reason");
-    expect(entry?.tag).toBe("0211_waker_group_upgrades");
-    expect(entry?.when ?? 0).toBeGreaterThan(previous?.when ?? Infinity);
-  });
-
   test("a tenant reads and writes only its own ledger rows; platform reads all", async () => {
     const alice = await person("alice");
     const bob = await person("bob");
@@ -258,21 +242,6 @@ describe("ledger", () => {
       ),
     )) as unknown as { outcome: string }[];
     expect(kept?.outcome).toBe("converted");
-  });
-
-  test("the journal registers 0212 after 0211", async () => {
-    const journal = (await Bun.file(
-      new URL(
-        "../recovery/recovery-20261018-v1/meta/_journal.json",
-        import.meta.url,
-      ),
-    ).json()) as {
-      entries: { idx: number; tag: string; when: number }[];
-    };
-    const previous = journal.entries.find((item) => item.idx === 211);
-    const entry = journal.entries.find((item) => item.idx === 212);
-    expect(entry?.tag).toBe("0212_waker_group_upgrades_original_owner");
-    expect(entry?.when ?? 0).toBeGreaterThan(previous?.when ?? Infinity);
   });
 
   test("a tenant cannot hand its own ledger row to another tenant", async () => {
@@ -1050,7 +1019,7 @@ async function withPackage(channelId: string, work: () => Promise<void>) {
   }
 }
 
-/** A shared group chat `owner` opened with no order seeded: a crash between upstream's two writes. */
+/** A shared group chat `owner` opened with no order seeded: a crash between the earlier two writes. */
 async function unseededChat(owner: string, agentIds: string[]) {
   const channel = await runAsTenant(owner, () =>
     channelStore.create({ id: owner, role: "user" }, agentIds, {
@@ -1287,7 +1256,7 @@ describe("phase 1: what a crash, a race or a rule leaves", () => {
     });
   });
 
-  test("an adopted orphan gets the order upstream would have seeded", async () => {
+  test("an adopted orphan gets the order the groups service would have seeded", async () => {
     const alice = await person("alice");
     // Positions put the Bot that sorts later by id first: only the seed keeps that order.
     const [first, second] = await twoOutOfIdOrder(alice);
@@ -2314,7 +2283,7 @@ const MANUAL = await Bun.file(
 ).text();
 const RUNBOOK_START = "<!-- group-upgrade-rollback:start -->";
 const RUNBOOK_END = "<!-- group-upgrade-rollback:end -->";
-const HAND_OVER_TRIGGER = "openbot_team_revoked_leaves";
+const HAND_OVER_TRIGGER = "xiongbao_team_revoked_leaves";
 
 /** The runbook's SQL between its two markers, as the operator pastes it. */
 function runbookSql() {

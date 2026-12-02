@@ -42,7 +42,7 @@ export type RoutingCandidate = {
  * deployment: "no specialist was a confident match" is the feature working, and "the router was
  * unreachable" is an endpoint that is down. Both landed on the same boolean and the same sentence.
  *
- * That mattered once already. #178 found the intent router appending `/v1` to a `OPENAI_BASE_URL`
+ * That mattered once already. An earlier bug was the intent router appending `/v1` to a `OPENAI_BASE_URL`
  * that already carried one, so every call 404'd on every deployment that set the variable — and its
  * own changelog entry says untagged messages "silently stopped being routed and nothing said why".
  * The URL is fixed. The blindness that let it go unnoticed is this field.

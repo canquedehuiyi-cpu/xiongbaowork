@@ -538,7 +538,7 @@ async function link(
     });
     if (outcome === "linked")
       return {
-        text: `你的 Slack 账号已经关联到${shortName()}，可以在「已连接的账号」里看到。`,
+        text: `你的 Slack 账号已经关联到${shortName()}，可以在「设置 › 连接与技能 › 连接」里看到。`,
       };
     if (outcome === "conflict")
       return {

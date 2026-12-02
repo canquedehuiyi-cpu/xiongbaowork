@@ -1467,7 +1467,7 @@ const AUTHORIZATION_URL = "https://backend.composio.dev/s/a-bearer-capability";
  * Where this deployment tells Composio to send somebody back to, written out rather than composed.
  *
  * BUILT FROM THE DEPLOYMENT AND FROM NOTHING IN THE REQUEST, which is the property the tests below
- * are about. The origin is `testEnvironment`'s own — no `OPENBOT_APP_URL` is set, so it falls back
+ * are about. The origin is `testEnvironment`'s own — no `XIONGBAO_APP_URL` is set, so it falls back
  * through to `BETTER_AUTH_URL` — and the path is the account's page, which is where the person
  * pressed Connect and the page that asks Composio whether it worked.
  *
@@ -1616,7 +1616,7 @@ function brokeredApp(
      * A SECOND ROW RATHER THAN A SECOND SCHEME ON THE FIRST, because the two flows have to be
      * shown not to reach each other: the consent tests below press Connect on Linear and must
      * still get a link, and the form tests press it on this row and must never mint one. One row
-     * switching scheme between tests would prove one flow at a time and nothing about the fork.
+     * switching scheme between tests would prove one flow at a time and nothing about this product.
      */
     {
       id: "composio-firecrawl",
@@ -1977,7 +1977,7 @@ describe("connecting a brokered app", () => {
 
   test("a brokered row never reaches the checks that belong to the OAuth flow", async () => {
     /*
-     * The ordering, stated as its own case. This deployment has no OPENBOT_PUBLIC_URL and
+     * The ordering, stated as its own case. This deployment has no XIONGBAO_PUBLIC_URL and
      * `composio-linear` is in nobody's catalogue, so a brokered row that fell through to either of
      * the two checks below the branch would be answered "no public URL" or "is not connected as an
      * individual person" — the second of which is the opposite of true. Neither check applies: no
@@ -2091,7 +2091,7 @@ describe("connecting a brokered app", () => {
         returnUrl: "https://evil.test/harvest",
         referer: "https://evil.test",
         // The request's own origin, which is the only Origin a request that reaches the route can
-        // carry (upstream v1.0.0 refuses any other first), and is not this deployment's address either.
+        // carry (any other first is refused), and is not this deployment's address either.
         origin: "http://xiongbao.test",
         "x-forwarded-host": "evil.test",
       },
@@ -2127,7 +2127,7 @@ describe("connecting a brokered app", () => {
     await connect({}, "?returnTo=settings&from=desktop");
     await connect({}, "?from=https%3A%2F%2Fevil.test");
 
-    // M5: fork 的 broker.authorize 按 userId 记人（上游是 account，属 X 系列多账号）。
+    // M5: 本产品的 broker.authorize 按 userId 记人（按 account 记属 X 系列多账号）。
     expect(authorized).toEqual([
       { userId: ADMIN.id, toolkit: "linear", returnUrl: RETURN_URL },
       { userId: ADMIN.id, toolkit: "linear", returnUrl: RETURN_URL },
@@ -2156,11 +2156,11 @@ describe("connecting a brokered app", () => {
      * with no route back and nothing here knowing it happened.
      *
      * Single-user with no sign-in is the one deployment shape that genuinely has no app URL:
-     * everywhere else `OPENBOT_APP_URL`, `TRUSTED_ORIGINS` or the sign-in address supplies one.
+     * everywhere else `XIONGBAO_APP_URL`, `TRUSTED_ORIGINS` or the sign-in address supplies one.
      */
     const { authorized, connect } = brokeredApp(null, AUTHORIZATION_URL, {
       environment: {
-        OPENBOT_SINGLE_USER: "true",
+        XIONGBAO_SINGLE_USER: "true",
         BETTER_AUTH_URL: undefined,
         BETTER_AUTH_SECRET: undefined,
         GOOGLE_OAUTH_CLIENT_ID: undefined,
@@ -2630,9 +2630,9 @@ describe("connecting an app whose secret a person types", () => {
     /*
      * A SETTING WITH NO BEARING ON THIS FLOW DOES NOT GET TO REFUSE IT.
      *
-     * `OPENBOT_APP_URL` is where Composio sends somebody back to once they have consented, and this
+     * `XIONGBAO_APP_URL` is where Composio sends somebody back to once they have consented, and this
      * half has no consent screen to come back from: the key is typed here, no link is minted, and
-     * nobody ever leaves the deployment. The guard for it used to stand in front of the fork, so a
+     * nobody ever leaves the deployment. The guard for it used to stand in front of this product, so a
      * single-user deployment with no sign-in — the one shape that genuinely has no app URL — could
      * connect none of the key apps that make up most of Composio's catalogue, and was told to set a
      * variable that would not have changed anything about the press it refused.
@@ -2646,7 +2646,7 @@ describe("connecting an app whose secret a person types", () => {
       AUTHORIZATION_URL,
       {
         environment: {
-          OPENBOT_SINGLE_USER: "true",
+          XIONGBAO_SINGLE_USER: "true",
           BETTER_AUTH_URL: undefined,
           BETTER_AUTH_SECRET: undefined,
           GOOGLE_OAUTH_CLIENT_ID: undefined,
@@ -2722,12 +2722,12 @@ describe("connecting an app whose secret a person types", () => {
  * CRITERION. Pressing Connect on a `NO_AUTH` app is answered with what is true of it — there is no
  * account to make — in a sentence naming the app rather than the row, and nothing is asked of
  * Composio on the way: no form is drawn, no consent link is minted, and no key travels. The answer
- * is the same on a deployment with no `OPENBOT_APP_URL`, because that setting is where a consent
+ * is the same on a deployment with no `XIONGBAO_APP_URL`, because that setting is where a consent
  * comes back to and this flow has no consent to come back from.
  *
  * REASON. Thirty-four of Composio's toolkits resolve to `no-auth`, and `NO_AUTH` is the literal
- * recorded on their rows. It is not a field scheme, so the fork above dropped every one of them
- * into the consent arm, where they met one of two dead ends: a 503 demanding `OPENBOT_APP_URL` for
+ * recorded on their rows. It is not a field scheme, so this product above dropped every one of them
+ * into the consent arm, where they met one of two dead ends: a 503 demanding `XIONGBAO_APP_URL` for
  * a return leg that does not exist, or `broker.authorize`, which can only fail because
  * `ensureAuthConfig` deliberately creates no config for an app Composio refuses to hold one for —
  * answered with a sentence telling the person to remove the app and add it again, which would
@@ -2792,7 +2792,7 @@ describe("connecting an app that needs no account", () => {
      */
     const { authorized, connectNoAuth } = brokeredApp(null, AUTHORIZATION_URL, {
       environment: {
-        OPENBOT_SINGLE_USER: "true",
+        XIONGBAO_SINGLE_USER: "true",
         BETTER_AUTH_URL: undefined,
         BETTER_AUTH_SECRET: undefined,
         GOOGLE_OAUTH_CLIENT_ID: undefined,
@@ -3350,7 +3350,7 @@ describe("the directory read that is not the vendor's", () => {
 });
 
 /**
- * 只收密钥的应用，在表单出现之前先说明去哪里拿（移植上游 #1297）。
+ * 只收密钥的应用，在表单出现之前先说明去哪里拿。
  *
  * 第一下按 Connect 时，浏览器带上 `{ "guide": true }`，回答里就多一份 `guide`（该做什么、去哪个
  * 页面），表单的框也换成人看得懂的标签。框的 `name` 一个不改，所以第二下提交仍然按原样核对。
@@ -3394,7 +3394,7 @@ describe("the key form says where the key comes from", () => {
 });
 
 /**
- * 用户看到的拒绝文案不点名连接器提供商（移植上游 #1223）。
+ * 用户看到的拒绝文案不点名连接器提供商。
  *
  * 人通过熊宝连接自己的应用，不需要知道背后是哪家公司。broker 层的拒绝原本写给运维，里面点名了
  * 提供商、让人去它的控制台；人调用的路由（连接、确认、重新检查、断开）把这类句子换成路由自己的

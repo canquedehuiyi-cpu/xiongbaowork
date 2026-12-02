@@ -1,5 +1,3 @@
-// Must stay the first import: it copies XIONGBAO_* settings onto OPENBOT_* before any module reads config.
-import "../../shared/apply-env-aliases";
 import { serve } from "bun";
 import { Hono } from "hono";
 import { authorised } from "./authorisation";
@@ -66,7 +64,7 @@ if (!token) {
   process.exit(1);
 }
 const image =
-  process.env.COMPUTER_IMAGE?.trim() || "openbot-agent-computer:latest";
+  process.env.COMPUTER_IMAGE?.trim() || "xiongbao-agent-computer:latest";
 const network = process.env.COMPUTER_NETWORK?.trim() || undefined;
 const runtime = process.env.COMPUTER_RUNTIME?.trim() || undefined;
 const resolvedMemory = computerMemoryBytes(process.env.COMPUTER_MEMORY_BYTES);

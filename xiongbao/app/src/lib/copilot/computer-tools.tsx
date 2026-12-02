@@ -1295,7 +1295,7 @@ function useLocalTools(): {
     /*
      * Whether the server has ANSWERED `workspace`, which is not the same as `machine` above: that one
      * stands in for the old words while no answer has arrived, and here a wrong yes is a link that
-     * 404s. No answer, a refused read (a person's own browser answers only its three reads) and a
+     * 404s. No answer, a refused read and a
      * paired machine are all the same thing to a download: nothing to promise.
      */
     onWorkspace: isWorkspaceScope(data?.machine),
@@ -1330,7 +1330,7 @@ function localDetail(
  * sends those through the approval route, as it does a command. The desktop is read only: nothing
  * here clicks, types, presses a key or launches anything.
  */
-// M4: 待接入 本机应用与桌面工具仍按屏幕上的员工（`bot.current`）调用，也未声明 `useOfferedTo` 规则；上游的电脑工具已改为按调用所属员工（`useBotOfCall`）执行、按员工决定是否提供。
+// M4: 待接入 本机应用与桌面工具仍按屏幕上的员工（`bot.current`）调用，也未声明 `useOfferedTo` 规则；电脑工具应改为按调用所属员工（`useBotOfCall`）执行、按员工决定是否提供。
 function LocalTools() {
   const bot = useActiveBotHolder();
 

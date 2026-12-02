@@ -31,8 +31,8 @@ import { seedAdministrator } from "./support/admin-request";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 一次保存员工在一个应用上的几个动作（M5a 的 `/for/:agentId/apps/:app/grants`，上游 #1396）里关掉的那几个，
- * 照 `DELETE /grants` 先问个人版能不能收回（X4 的 `personalRevokeRefusal`，上游 `revokeRefusal` 的前三行）：
+ * 一次保存员工在一个应用上的几个动作（M5a 的 `/for/:agentId/apps/:app/grants`）里关掉的那几个，
+ * 照 `DELETE /grants` 先问个人版能不能收回（X4 的 `personalRevokeRefusal`，`revokeRefusal` 的前三行）：
  * 个人版里个人默认管着的员工持有每个已连接应用的每个动作，从一位身上关掉会被拒绝，而不是答「已关掉」又在
  * 下一次运行时被加回来。远端员工和团队版照常关掉。
  */

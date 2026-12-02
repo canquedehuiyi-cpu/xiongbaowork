@@ -50,7 +50,7 @@ const createdAgentIds: string[] = [];
 const createdChannelIds: string[] = [];
 
 /*
- * M5: fork 是多租户的（G01）。每个人的 Bot、会话和定时任务写在本人的租户里，浏览器的请求在本人的帧里跑
+ * M5: 本产品是多租户的（G01）。每个人的 Bot、会话和定时任务写在本人的租户里，浏览器的请求在本人的帧里跑
  * （和真正的 requireUser 一样），跨人的读和清理在 `platform` 帧里做。
  */
 const asPlatform = <T>(fn: () => T): T => runAsTenant("platform", fn);
@@ -311,7 +311,7 @@ describe("New routine from the Routines page", () => {
   });
 
   /*
-   * M5: 上游（#1406）要求页面上新建必须指定对话，否则 400「Choose a conversation」。熊宝保留自己的行为：
+   * M5: 页面上新建不要求指定对话（不答 400「Choose a conversation」）。熊宝的行为：
    * 不指定对话也能建，系统自动找这位员工所在的对话（只有一个时就用它），和员工自己的 create_routine 一样。
    */
   test("without a conversation picked, the one the Bot is in is found for it", async () => {

@@ -1,16 +1,17 @@
 /**
  * The server's headless turn: `@xiongbao/toolkit/run-turn` with the server's own ports filled in.
  *
- * The turn engine itself lives in the toolkit (upstream #784). What stays here is what only this
+ * The turn engine itself lives in the toolkit. What stays here is what only this
  * server knows: the admission (pause guard and enterprise controls), the usage row that names the
  * model a headless turn answered with (story H4), the files it handed over for the board's 查收
  * (spec A9), and whether the board card belongs to the caller (ticket WP-1.2). Every caller in the
  * server takes its runner from here, so none of them can forget a port.
  *
  * Below that, the local continuation targets of the approvals work, which drive the local
- * PostgreSQL runner directly and have no counterpart upstream.
+ * PostgreSQL runner directly and have no counterpart elsewhere.
  */
 
+import { toolSegmentsFor, turnTimeoutFor } from "@xiongbao/toolkit/limits";
 import type { TurnAnswered, TurnScope } from "@xiongbao/toolkit/ports";
 import {
   createTurnRunner as createToolkitTurnRunner,
@@ -20,7 +21,6 @@ import {
   type RunnerLike,
   type TurnRunner,
 } from "@xiongbao/toolkit/run-turn";
-import { toolSegmentsFor, turnTimeoutFor } from "../../../toolkit/src/limits";
 import {
   headlessTurnRefusal,
   modelNamedIn,

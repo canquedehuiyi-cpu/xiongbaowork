@@ -22,7 +22,7 @@ import { removePeople, seedPeople } from "./support/people";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * fork X5 评审 I1 / M2：Arcade 的团队账号与遗留授权。
+ * X5 评审 I1 / M2：Arcade 的团队账号与遗留授权。
  *
  * - 团队账号的授权在取消后才完成、或回来时这个人已不再能写团队账号（降权：会话里还是管理员，管理员能力
  *   已经没了），都在厂商那边撤销：团队身份每个应用独立，撤销不会连带别的应用。
@@ -35,7 +35,7 @@ const ADMIN = `arcade-team-admin-${suite}`;
 const DANA = `arcade-team-dana-${suite}`;
 const SHARED = `Gmail${suite}`;
 const PERSONAL = `Notion${suite}`;
-const TEAM = `openbot-deployment:test:${suite}`;
+const TEAM = `xiongbao-deployment:test:${suite}`;
 const app = (toolkit: string) => `arcade-${toolkit}`;
 const APP_URL = "https://app.example";
 const platform = <T>(work: () => Promise<T>) => runAsTenant("platform", work);

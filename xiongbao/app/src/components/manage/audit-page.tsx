@@ -14,7 +14,12 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import { AskTheTrail, AuditAnswerNote } from "@/components/audit/ask-the-trail";
 import type { AuditEvent } from "@/components/audit/audit-cells";
 import {
@@ -35,9 +40,9 @@ import {
   COMPUTER_ACTION_EVENT_TYPES,
   DID_NOT_HAPPEN_EVENT_TYPES,
   eventTypeFilter,
-  OPENBOT_WORKING_EVENT_TYPES,
   oneRowPerAction,
   REFUSED_EVENT_TYPES,
+  XIONGBAO_WORKING_EVENT_TYPES,
 } from "@/lib/audit/outcome";
 import {
   auditEventsQueryOptions,
@@ -105,7 +110,7 @@ export function withoutXiongBaoWorking(search: string): string {
   const params = new URLSearchParams(
     search.startsWith("?") ? search.slice(1) : search,
   );
-  params.set("excludeEventType", OPENBOT_WORKING_EVENT_TYPES.join(","));
+  params.set("excludeEventType", XIONGBAO_WORKING_EVENT_TYPES.join(","));
   // A Routines call whose routine change has its own row: one action, drawn once.
   params.set("excludeCalls", CALLS_RECORDED_AS_CHANGES.join(","));
   return `?${params.toString()}`;
@@ -155,6 +160,7 @@ const NO_LABELS: AuditFilterLabels = {
 
 export function AuditPage({
   ask = false,
+  backButton,
   bot,
   children,
   description = ADMIN_DESCRIPTION,
@@ -165,6 +171,8 @@ export function AuditPage({
    * tool, effect, action and rule. The personal edition's Activity has neither.
    */
   ask?: boolean;
+  /** 审批与安全的子页带一个回到那一节的返回按钮。 */
+  backButton?: ComponentProps<typeof PageShell>["backButton"];
   bot?: string;
   children?: ReactNode;
   description?: string;
@@ -269,7 +277,12 @@ export function AuditPage({
      * height; the title stays put and the rows scroll inside the log. With recording controls
      * below it, the log is bounded so the page can scroll down to those controls too.
      */
-    <PageShell description={description} title={paths.auditLabel} width="full">
+    <PageShell
+      backButton={backButton}
+      description={description}
+      title={paths.auditLabel}
+      width="full"
+    >
       {/* With admin settings below the log, the page scrolls and the log keeps its own bounded
           viewport. Without settings, the table fills the panel as before. */}
       <div className={children ? "min-h-0 flex-1 overflow-y-auto" : "contents"}>

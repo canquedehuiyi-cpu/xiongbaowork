@@ -106,7 +106,7 @@ export function summaryFor(harness: Harness): string {
  * name, substituted where the text is made (`frameworkLabel` in server/src/agents/framework.ts, the
  * starter seed in tenant-package.ts, `poweredBy` in the app's new-bot sheet).
  */
-export const OPENBOT_HARNESS_NAME = "OpenBot";
+export const XIONGBAO_HARNESS_NAME = "XiongBao";
 
 /**
  * A framework a person may declare for an agent they run themselves, by id: any named harness, never
@@ -119,11 +119,11 @@ export function declaredHarness(id: unknown): Harness | undefined {
 
 /**
  * The harness an image reference runs, by the directory a release builds it from:
- * `ghcr.io/copilotkit/openbot-agent-langgraph-agui@sha256:…` is LangChain. Undefined for
+ * `ghcr.io/<owner>/xiongbao-agent-langgraph-agui@sha256:…` is LangChain. Undefined for
  * an image XiongBao does not publish.
  */
 export function harnessForImage(reference: string): Harness | undefined {
-  const name = /(?:^|\/)(?:openbot-)?(agent-[a-z0-9-]+)(?::|@|$)/.exec(
+  const name = /(?:^|\/)(?:xiongbao-)?(agent-[a-z0-9-]+)(?::|@|$)/.exec(
     reference.trim(),
   )?.[1];
   if (!name) return undefined;

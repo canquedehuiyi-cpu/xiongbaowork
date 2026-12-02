@@ -18,13 +18,14 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
-import { Route as AdminPluginRoute } from "@/routes/_authed/admin/plugins/$key";
+import { Route as AdminPluginRoute } from "@/routes/_authed/settings/connections/apps/$key";
 
 /**
- * The admin app-detail page's brokered row on a deployment with no Composio key (spec D11): the
- * sentence is pinned as an exact string.
+ * The app page's brokered row, read by a team admin, on a deployment with no Composio key (spec D11):
+ * the sentence is pinned as an exact string. 应用页与管理员插件页合成一页（Task 22）以后，管理员在应用页
+ * 上方自己的账号那一行读到的仍是这一句（点名要设置的变量），而不是成员读到的「请联系管理员」。
  *
- * 熊宝版只有 Composio 一个中转，也没有共享账号，所以上游按 Arcade、共享账号行和只能共享的应用写的用例不收。
+ * 熊宝版只有 Composio 一个中转，也没有共享账号，所以按 Arcade、共享账号行和只能共享的应用写的用例不收。
  */
 
 beforeAll(() => GlobalRegistrator.register());
@@ -100,6 +101,18 @@ function install(setup: { configured: boolean }) {
     if (path.startsWith("/api/plugins/connections"))
       return json({ connections: [], redirectUri: null });
     if (path.startsWith("/api/agents")) return json([]);
+    // 合成后的应用页按团队版管理员读：管理员看到的是部署该设置什么，而不是「请联系管理员」。
+    if (path === "/api/me")
+      return json({
+        user: {
+          id: "u-admin",
+          name: "管理员",
+          email: "admin@example.com",
+          role: "admin",
+          onboarding: null,
+        },
+      });
+    if (path === "/api/capabilities") return json({ edition: "team" });
     return json({ error: "unexpected" }, 404);
   }) as typeof fetch;
 }
@@ -112,12 +125,12 @@ function renderScreen() {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const indexRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
@@ -126,15 +139,17 @@ function renderScreen() {
       update: (options: unknown) => typeof AdminPluginRoute;
     }
   ).update({
-    id: "/plugins/$key",
-    path: "/plugins/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
   });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       authedRoute.addChildren([adminRoute.addChildren([indexRoute, wired])]),
     ]),
-    history: createMemoryHistory({ initialEntries: [`/admin/plugins/${APP}`] }),
+    history: createMemoryHistory({
+      initialEntries: [`/settings/connections/apps/${APP}`],
+    }),
   });
   return render(
     <QueryClientProvider
@@ -150,7 +165,7 @@ function renderScreen() {
 const COMPOSIO_KEY_MISSING =
   "请在这个部署上设置 COMPOSIO_API_KEY。没有它就连不到中转服务，所以这个账号在这里既连不上也断不开。应用仍保持启用，它工具上的授权也都还在。";
 
-test("on a Composio deployment with no key the admin page's brokered personal row renders its sentence verbatim", async () => {
+test("on a Composio deployment with no key a team admin's brokered row on the app page renders its sentence verbatim", async () => {
   install({ configured: false });
   const view = renderScreen();
   expect((await view.findByText(COMPOSIO_KEY_MISSING)).textContent).toBe(

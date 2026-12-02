@@ -441,11 +441,11 @@ function FolderPicker({
         <p className="text-muted-foreground">
           本地文件夹放在你自己的电脑上。先在电脑上安装{productName()}
           设备端，并在「设置 ›
-          我的设备」里配对；然后在设备端添加要交给分身的文件夹，再回到这里选择。你可以先保存文字声明。
+          电脑与设备」里配对；然后在设备端添加要交给分身的文件夹，再回到这里选择。你可以先保存文字声明。
         </p>
         {pairingHref ? (
           <a className="text-primary underline" href={pairingHref}>
-            前往「我的设备」配对电脑
+            前往「电脑与设备」配对电脑
           </a>
         ) : (
           <p className="text-muted-foreground">
@@ -718,12 +718,12 @@ function ConnectorPicker({
       <div className="flex flex-col gap-2 rounded-[12px] border border-border p-[12px] text-sm">
         <p className="font-medium">还没有已连接的账号</p>
         <p className="text-muted-foreground">
-          连接器用你自己的账号读取资料，例如云盘。先在「设置 ›
-          已连接的账号」里用自己的账号连接，再回到这里交给分身。你可以先保存其他信息来源。
+          连接器用你自己的账号读取资料，例如云盘。先在「设置 › 连接与技能 ›
+          连接」里用自己的账号连接，再回到这里交给分身。你可以先保存其他信息来源。
         </p>
         {accountsHref ? (
           <a className="text-primary underline" href={accountsHref}>
-            前往「已连接的账号」
+            前往「连接」
           </a>
         ) : (
           <p className="text-muted-foreground">
@@ -937,11 +937,11 @@ export function SourcesStep({
 
 /** The 分身's detail page: list, add and remove, the same rules as the step. */
 export function AvatarSourcesPanel({
-  accountsHref = "/connections",
+  accountsHref = "/settings/connections/apps",
   knowledgeHref = "/capabilities/knowledge",
   pairingHref = "/settings",
 }: {
-  /** Where 已连接的账号 is, for a person with no connected account yet (S4). */
+  /** Where 设置 › 连接与技能 › 连接 is, for a person with no connected account yet (S4). */
   accountsHref?: string;
   /** Where the 知识库 screen is, for a person with no notebook yet (S3). */
   knowledgeHref?: string;

@@ -112,10 +112,10 @@ function manifest(
     const { path, version } = options.chart;
     if (
       !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(version) ||
-      basename(path) !== `openbot-${version}.tgz`
+      basename(path) !== `xiongbao-${version}.tgz`
     )
       throw new Error(
-        "Chart artifact filename must match its exact openbot chart version",
+        "Chart artifact filename must match its exact xiongbao chart version",
       );
     chart = {
       version,
@@ -139,7 +139,7 @@ function manifest(
     },
     artifacts: {
       source: {
-        url: `https://github.com/${options.repository}/releases/download/${options.version}/openbot-source.tar.gz`,
+        url: `https://github.com/${options.repository}/releases/download/${options.version}/xiongbao-source.tar.gz`,
         sha256: sourceSha256,
       },
       images: options.images,
@@ -333,12 +333,12 @@ export function createReleaseArtifacts(
   manifest(options, "0".repeat(64)); // Complete preflight before output mutation.
   mkdirSync(options.outputDirectory, { recursive: true });
   const published = options.publishedDirectory;
-  const archive = resolve(options.outputDirectory, "openbot-source.tar.gz");
+  const archive = resolve(options.outputDirectory, "xiongbao-source.tar.gz");
   git(
     options.repositoryRoot,
     "archive",
     "--format=tar.gz",
-    "--prefix=openbot/",
+    "--prefix=xiongbao/",
     `--output=${archive}`,
     options.commit,
   );
@@ -389,11 +389,11 @@ function placeholderManifest(
     },
     artifacts: {
       source: {
-        url: `https://github.com/${configuration.repository}/releases/download/${configuration.version}/openbot-source.tar.gz`,
+        url: `https://github.com/${configuration.repository}/releases/download/${configuration.version}/xiongbao-source.tar.gz`,
         sha256: "0".repeat(64),
       },
       images: {
-        openbot: {
+        ghcr: {
           reference: `ghcr.io/${configuration.repository.toLowerCase()}@sha256:${"0".repeat(64)}`,
         },
       },
@@ -545,51 +545,37 @@ export function readReleaseConfiguration(
 ): ReleaseConfiguration {
   if (!env.GITHUB_REPOSITORY || !env.GITHUB_SHA || !env.VERSION)
     throw new Error("GITHUB_REPOSITORY, GITHUB_SHA and VERSION are required");
-  let baseline: unknown;
-  const baselineFile = resolve(repositoryRoot, ".openbot-upstream.json");
-  if (existsSync(baselineFile))
-    baseline = JSON.parse(readFileSync(baselineFile, "utf8"));
+  // The release is built from this repository's own history: unless the publisher names another source
+  // the release was cut from, the source is this repository at this commit.
   const upstreamRepository =
-    env.OPENBOT_UPSTREAM_REPOSITORY || "CopilotKit/openbot";
-  const recordedCommit =
-    typeof baseline === "object" &&
-    baseline !== null &&
-    "upstreamCommit" in baseline &&
-    typeof baseline.upstreamCommit === "string" &&
-    "upstreamRepository" in baseline &&
-    (baseline.upstreamRepository === upstreamRepository ||
-      baseline.upstreamRepository ===
-        `https://github.com/${upstreamRepository}.git`)
-      ? baseline.upstreamCommit
-      : undefined;
+    env.XIONGBAO_UPSTREAM_REPOSITORY || env.GITHUB_REPOSITORY;
   const upstreamCommit =
-    env.OPENBOT_UPSTREAM_COMMIT ||
-    recordedCommit ||
+    env.XIONGBAO_UPSTREAM_COMMIT ||
     (env.GITHUB_REPOSITORY.toLowerCase() === upstreamRepository.toLowerCase()
       ? env.GITHUB_SHA
       : undefined);
   if (!upstreamCommit)
     throw new Error(
-      "Fork publication requires OPENBOT_UPSTREAM_COMMIT or a matching .openbot-upstream.json baseline",
+      "XIONGBAO_UPSTREAM_REPOSITORY names another repository, so XIONGBAO_UPSTREAM_COMMIT is required",
     );
   const configuration: ReleaseConfiguration = {
     repositoryRoot: resolve(repositoryRoot),
     outputDirectory: resolve(
       repositoryRoot,
-      env.OPENBOT_RELEASE_OUTPUT || "release-assets",
+      env.XIONGBAO_RELEASE_OUTPUT || "release-assets",
     ),
     repository: env.GITHUB_REPOSITORY,
-    distributionId: env.OPENBOT_DISTRIBUTION_ID || env.GITHUB_REPOSITORY,
-    channel: env.OPENBOT_RELEASE_CHANNEL || "stable",
+    distributionId: env.XIONGBAO_DISTRIBUTION_ID || env.GITHUB_REPOSITORY,
+    channel: env.XIONGBAO_RELEASE_CHANNEL || "stable",
     version: env.VERSION,
     commit: env.GITHUB_SHA,
     upstreamRepository,
     upstreamCommit,
-    ...(env.OPENBOT_CHART_PATH || env.OPENBOT_CHART_VERSION
+    ...(env.XIONGBAO_CHART_PATH || env.XIONGBAO_CHART_VERSION
       ? {
           chart: {
-            path: resolve(repositoryRoot, env.OPENBOT_CHART_PATH || ""),
-            version: env.OPENBOT_CHART_VERSION || "",
+            path: resolve(repositoryRoot, env.XIONGBAO_CHART_PATH || ""),
+            version: env.XIONGBAO_CHART_VERSION || "",
           },
         }
       : {}),
@@ -625,22 +611,30 @@ function readImages(path: string): ReleaseManifest["artifacts"]["images"] {
     Array.isArray(input.images)
   )
     throw new Error("Image manifest has no images object");
+  /*
+   * The GHCR image the release built is the record's `ghcr`, beside `images` rather than in it: images.xiongbao
+   * is our registry's copy once one is configured. Kubernetes promotion deploys the GHCR one (promote-kubernetes.ts
+   * selectedImage), so the manifest carries it as an image of that name.
+   */
+  const ghcr = "ghcr" in input ? { ghcr: input.ghcr } : {};
   return Object.fromEntries(
-    Object.entries(input.images).map(([name, value]: [string, unknown]) => {
-      if (
-        typeof value !== "object" ||
-        value === null ||
-        !("reference" in value)
-      )
-        throw new Error(`Image ${name} has no reference`);
-      return [name, { reference: value.reference }];
-    }),
+    Object.entries({ ...input.images, ...ghcr }).map(
+      ([name, value]: [string, unknown]) => {
+        if (
+          typeof value !== "object" ||
+          value === null ||
+          !("reference" in value)
+        )
+          throw new Error(`Image ${name} has no reference`);
+        return [name, { reference: value.reference }];
+      },
+    ),
   ) as ReleaseManifest["artifacts"]["images"];
 }
 
 if (import.meta.main) {
-  const published = process.env.OPENBOT_PUBLISHED_ASSETS
-    ? resolve(process.env.OPENBOT_PUBLISHED_ASSETS)
+  const published = process.env.XIONGBAO_PUBLISHED_ASSETS
+    ? resolve(process.env.XIONGBAO_PUBLISHED_ASSETS)
     : undefined;
   const provenance = process.argv.indexOf("--adopt-provenance");
   if (provenance !== -1) {
@@ -671,7 +665,7 @@ if (import.meta.main) {
       );
     } else {
       const imageManifest = resolve(
-        process.env.OPENBOT_IMAGE_MANIFEST || "container-images.json",
+        process.env.XIONGBAO_IMAGE_MANIFEST || "container-images.json",
       );
       adoptPublishedImageManifest(imageManifest, published);
       const images = parseReleaseManifest({

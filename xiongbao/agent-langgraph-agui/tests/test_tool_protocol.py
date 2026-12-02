@@ -49,7 +49,7 @@ def boundary(monkeypatch):
         "GOOGLE_GENERATIVE_AI_API_KEY",
         "GOOGLE_GENERATIVE_AI_BASE_URL",
         "CLAUDE_CODE_OAUTH_TOKEN",
-        "OPENBOT_TOOL_URL",
+        "XIONGBAO_TOOL_URL",
         "AGENT_TOOL_TOKEN",
     ]:
         monkeypatch.delenv(name, raising=False)
@@ -67,11 +67,11 @@ def boundary(monkeypatch):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if self.path == "/api/agent-tools/call":
                 captured["callback"].append(
-                    {"body": body, "token": self.headers.get("x-openbot-agent-token")}
+                    {"body": body, "token": self.headers.get("x-xiongbao-agent-token")}
                 )
                 status = captured["callback_status"]
                 if authorize := captured.get("callback_authorize"):
-                    status = authorize(body, self.headers.get("x-openbot-agent-token"))
+                    status = authorize(body, self.headers.get("x-xiongbao-agent-token"))
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
@@ -201,7 +201,7 @@ def boundary(monkeypatch):
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}"
     monkeypatch.setenv("OPENAI_BASE_URL", base + "/v1")
-    monkeypatch.setenv("OPENBOT_TOOL_URL", base + "/api/agent-tools/call")
+    monkeypatch.setenv("XIONGBAO_TOOL_URL", base + "/api/agent-tools/call")
     monkeypatch.setenv("AGENT_TOOL_TOKEN", "synthetic-callback-token")
     try:
         yield captured
@@ -228,8 +228,8 @@ def run_input(
         "context": [],
         "state": {},
         "forwardedProps": {
-            "openbotDeploymentTools": list(deployment),
-            "openbotRun": assertion,
+            "xiongbaoDeploymentTools": list(deployment),
+            "xiongbaoRun": assertion,
         },
     }
 
@@ -239,7 +239,7 @@ async def run_protocol(body, *, allow_error=False):
         transport=httpx.ASGITransport(app=main.app), base_url="http://test"
     ) as client:
         response = await client.post(
-            "/", json=body, headers={"x-openbot-agent-token": "synthetic-server-token"}
+            "/", json=body, headers={"x-xiongbao-agent-token": "synthetic-server-token"}
         )
     assert response.status_code == 200
     events = [
@@ -263,13 +263,13 @@ async def test_only_provider_auth_status_emits_model_refresh_code(
     errors = [event for event in events if event["type"] == "RUN_ERROR"]
     assert errors
     assert events[-1]["type"] == "RUN_ERROR", "every run ends with a terminal event"
-    assert (errors[-1].get("code") == "OPENBOT_MODEL_AUTH_REQUIRED") is expected
+    assert (errors[-1].get("code") == "XIONGBAO_MODEL_AUTH_REQUIRED") is expected
     if not expected:
         # Any other refusal ends the run in the provider's own words.
         assert "controlled provider refusal" in errors[-1]["message"]
 
 
-# OpenAI's answer to a run offered 202 tools, captured from its API on 2026-11-07. Seen on OpenBot
+# OpenAI's answer to a run offered 202 tools, captured from its API on 2026-11-07. Seen on XiongBao
 # Desktop as "Error code: 400 - Invalid 'tools': array too long. …" in red under the person's message.
 OPENAI_TOO_MANY_TOOLS = (
     400,
@@ -292,7 +292,7 @@ async def test_a_provider_refusal_is_marked_as_one_for_the_server_to_say_in_word
     assert events[-1]["type"] == "RUN_ERROR", "every run ends with a terminal event"
     # The provider's words, which the server keeps for its log and reads to notice a retired model,
     # marked as a refusal so it tells the person in words (server/src/agents/provider-refusal.ts).
-    assert events[-1]["code"] == "OPENBOT_MODEL_REFUSED"
+    assert events[-1]["code"] == "XIONGBAO_MODEL_REFUSED"
     assert events[-1]["message"] == (
         "Error code: 400 - Invalid 'tools': array too long. Expected an array with maximum "
         "length 128, but got an array with length 202 instead."
@@ -341,7 +341,7 @@ async def test_a_provider_out_of_credit_is_told_as_that_never_as_sign_in_again(
     assert events[-1]["type"] == "RUN_ERROR", "every run ends with a terminal event"
     message = errors[-1]["message"]
     assert "Sign in" not in message
-    assert errors[-1].get("code") == "OPENBOT_MODEL_BILLING"
+    assert errors[-1].get("code") == "XIONGBAO_MODEL_BILLING"
     assert "out of credit or has reached its spending limit" in message
     assert said in message
 
@@ -453,10 +453,10 @@ async def test_a2ui_catalog_context_reaches_model_without_entering_history(bound
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("name", ["computer_navigate", "computer_run_command", "copilotkit_load_skill", "copilotkit_read_skill_file"])
+@pytest.mark.parametrize("name", ["computer_navigate", "computer_run_command", "client_lookup", "client_read_file"])
 async def test_surface_tool_calls_end_then_consume_actual_client_result(boundary, name):
     body = run_input([name])
-    body["context"] = [{"description": "OpenBot learned skills", "value": "LEARNED_CATALOG_MARKER"}]
+    body["context"] = [{"description": "XiongBao learned skills", "value": "LEARNED_CATALOG_MARKER"}]
     first = await run_protocol(body)
     assert "LEARNED_CATALOG_MARKER" in json.dumps(boundary["model"][0]["messages"])
     assert [t["function"]["name"] for t in boundary["model"][0].get("tools", [])] == [

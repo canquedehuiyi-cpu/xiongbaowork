@@ -1,5 +1,5 @@
 /**
- * M4: upstream v1.0.0's pieces wired into this fork's own screens.
+ * M4: the pieces wired into their own screens.
  *
  * - The connection section of an employee's settings says it needs no key when 熊宝 runs it
  *   (`keyFromXiongBao`), instead of offering a token it does not need.
@@ -31,11 +31,11 @@ import type { ReactNode } from "react";
 import { AgentDialog } from "@/components/agents/agent-dialog";
 import { KEY_FROM_XIONGBAO } from "@/components/agents/callback-token-panel";
 import { BotResponsibilities } from "@/components/responsibilities/bot-responsibilities";
+import { TeamSkillsSection } from "@/components/settings/team/team-skills-section";
 import type { AgentProfile } from "@/lib/agents/queries";
 import type { PluginSkill, PluginsPage } from "@/lib/plugins/queries";
 import type { ResponsibilityRecord } from "@/lib/responsibilities";
 import { Route as ResponsibilitiesRoute } from "@/routes/_authed/_app/responsibilities";
-import { Route as AdminSkillsRoute } from "@/routes/_authed/admin/skills";
 import { settleReactWork } from "./settle-react-work";
 
 let registeredHere = false;
@@ -152,20 +152,20 @@ describe("员工设置的连接分区", () => {
     return view;
   }
 
-  test("熊宝自己运行的员工说明不需要凭据，也不给生成凭据的按钮", async () => {
+  test("熊宝自己运行的员工说明不需要密钥，也不给生成密钥的按钮", async () => {
     const view = await connection({ ...remote, keyFromXiongBao: true });
     expect(await view.findByText(KEY_FROM_XIONGBAO)).toBeTruthy();
     expect(view.queryByRole("button", { name: /生成/ })).toBeNull();
   });
 
-  test("别人自己托管的员工照旧提示生成凭据", async () => {
+  test("别人自己托管的员工照旧提示生成密钥", async () => {
     const view = await connection(remote);
-    expect(await view.findByText(/这位员工没有凭据，所以能对话/)).toBeTruthy();
+    expect(await view.findByText(/这位员工没有密钥，所以能对话/)).toBeTruthy();
     expect(view.queryByText(KEY_FROM_XIONGBAO)).toBeNull();
   });
 });
 
-describe("管理 › 技能", () => {
+describe("技能子页 › 团队的技能（原 管理 › 技能）", () => {
   const skill: PluginSkill = {
     id: "skill-1",
     slug: "weekly-report",
@@ -187,21 +187,37 @@ describe("管理 › 技能", () => {
     composioConfigured: false,
   };
 
-  test("技能名链到它自己的页面，「写一个技能」链到新建页", async () => {
-    serve({ "/api/plugins": page, "/api/agents": { agents: [] } });
-    const { view } = drawAt(
-      "/admin/skills",
-      {
-        path: "/admin/skills",
-        component: AdminSkillsRoute.options.component as () => ReactNode,
+  test("技能名链到它自己的页面，「写一个团队技能」链到新建页", async () => {
+    serve({
+      "/api/plugins": page,
+      "/api/agents": { agents: [] },
+      // 团队的技能只画给团队版管理员。
+      "/api/me": {
+        user: {
+          id: "admin",
+          name: "Admin",
+          email: "admin@example.com",
+          role: "admin",
+          onboarding: null,
+        },
       },
-      ["/admin/skills/new", "/admin/skills/$slug"],
+      "/api/capabilities": { edition: "team" },
+    });
+    const { view } = drawAt(
+      "/settings/connections/skills",
+      { path: "/settings/connections/skills", component: TeamSkillsSection },
+      [
+        "/settings/connections/skills/new",
+        "/settings/connections/skills/$slug",
+      ],
     );
     const name = (await view.findByText("周报")).closest("a");
-    expect(name?.getAttribute("href")).toBe("/admin/skills/weekly-report");
+    expect(name?.getAttribute("href")).toBe(
+      "/settings/connections/skills/weekly-report",
+    );
     expect(
-      view.getByText("写一个技能").closest("a")?.getAttribute("href"),
-    ).toBe("/admin/skills/new");
+      view.getByText("写一个团队技能").closest("a")?.getAttribute("href"),
+    ).toBe("/settings/connections/skills/new");
     // Writing one is no longer a dialog over the list.
     expect(view.queryByRole("dialog")).toBeNull();
   });

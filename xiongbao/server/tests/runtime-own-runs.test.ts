@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { RunAgentInput } from "@ag-ui/client";
 import { type ChatCompletionRequest, LLMock } from "@copilotkit/aimock";
 import { SUBAGENT_TOOL } from "@xiongbao/shared/subagent";
-import { RUNTIME_STATE_TOOLS } from "@xiongbao/toolkit/copilotkit/agents";
 import type { GrantedTool } from "@xiongbao/toolkit/granted-tool";
 import type { RunnerLike } from "@xiongbao/toolkit/run-turn";
+import { RUNTIME_STATE_TOOLS } from "@xiongbao/toolkit/runtime/agents";
 import { inArray } from "drizzle-orm";
 import { Observable } from "rxjs";
 import { z } from "zod";
@@ -28,7 +28,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { testEnvironment } from "./support/environment";
 
 /**
- * The runs the CopilotKit runtime makes for itself on a Bot hold none of the Bot's tools.
+ * The runs the agent runtime makes for itself on a Bot hold none of the Bot's tools.
  *
  * The runtime names a new conversation by building the conversation's Bot again and running it
  * in-process on a title prompt, and it answers `agent/<id>/suggest` by running the Bot on whatever
@@ -57,7 +57,7 @@ const HARNESS = "harness-planner";
 const MANAGED_AGENT_TOKEN = "deployment-token";
 
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so each run here goes through it and is read
  * back from its own stream. On that runner the runtime names no conversation (its naming belongs to
  * the Intelligence runtime, `handlers/intelligence/thread-names`), so there is no title run to hold
@@ -253,7 +253,7 @@ async function personAsks(
   const threadId = `thread-${randomUUID()}`;
   const runId = `run-${randomUUID()}`;
   const response = await runtime.handler.fetch(
-    new Request(`http://127.0.0.1/api/copilotkit/agent/${botId}/run`, {
+    new Request(`http://127.0.0.1/api/runtime/agent/${botId}/run`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -432,13 +432,13 @@ beforeAll(async () => {
   environmentBefore = {
     OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-    COPILOTKIT_TELEMETRY_DISABLED: process.env.COPILOTKIT_TELEMETRY_DISABLED,
+    DO_NOT_TRACK: process.env.DO_NOT_TRACK,
     MANAGED_AGENT_TOKEN: process.env.MANAGED_AGENT_TOKEN,
   };
   process.env.MANAGED_AGENT_TOKEN = MANAGED_AGENT_TOKEN;
   process.env.OPENAI_BASE_URL = `http://127.0.0.1:${relay.port}/v1`;
   process.env.OPENAI_API_KEY = "test-key";
-  process.env.COPILOTKIT_TELEMETRY_DISABLED = "true";
+  process.env.DO_NOT_TRACK = "true";
 
   roster.push({
     id: BUILT_IN,
@@ -467,7 +467,7 @@ beforeAll(async () => {
   if (harness?.type !== "remote_ag_ui")
     throw new Error("The harness Bot did not register.");
   // What `runtime-agents.ts` attaches to an endpoint this deployment runs.
-  harness.headers = { "x-openbot-agent-token": MANAGED_AGENT_TOKEN };
+  harness.headers = { "x-xiongbao-agent-token": MANAGED_AGENT_TOKEN };
   roster.push(harness);
 
   runtime = mountCopilotRuntime(
@@ -528,7 +528,7 @@ afterAll(async () => {
 
 // M3: "naming a new conversation holds none of a built-in Bot's tools", "naming a new conversation
 // never runs somebody's own agent" and "a harness this deployment runs still names its own
-// conversations" are the Intelligence runtime's thread naming, which the fork's local runner does not do.
+// conversations" are the Intelligence runtime's thread naming, which this product's local runner does not do.
 
 test("a turn sends the endpoint the component catalog once, as the guide, and not the browser's envelope as well", async () => {
   namingAsks = false;
@@ -536,10 +536,10 @@ test("a turn sends the endpoint the component catalog once, as the guide, and no
   const marker = "CATALOG-MARKER: one line of text.";
   const envelope = {
     "1.0": {
-      supportedCatalogIds: ["openbot/ui@1"],
+      supportedCatalogIds: ["xiongbao/ui@1"],
       inlineCatalogs: [
         {
-          catalogId: "openbot/ui@1",
+          catalogId: "xiongbao/ui@1",
           protocolVersion: "1.0",
           components: {
             Text: {
@@ -583,7 +583,7 @@ test("a turn sends the endpoint the component catalog once, as the guide, and no
     ),
   ).toBe(true);
   // And the catalog only that once: the envelope it was built from stays with the runtime.
-  expect(Object.hasOwn(turn.forwardedProps, "copilotkit")).toBe(false);
+  expect(turn.forwardedProps).not.toHaveProperty(["copilotkit"]);
   expect(body.split(marker).length - 1).toBe(1);
 });
 
@@ -603,7 +603,7 @@ test("a suggestion holds none of the Bot's tools, even when it carries everythin
 
   for (const botId of [BUILT_IN, REMOTE]) {
     const response = await runtime.handler.fetch(
-      new Request(`http://127.0.0.1/api/copilotkit/agent/${botId}/suggest`, {
+      new Request(`http://127.0.0.1/api/runtime/agent/${botId}/suggest`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -671,7 +671,7 @@ test("a person's own run still holds its grants and the subagent tool, and can s
   expect(remote.tools.map((tool) => tool.name)).toEqual(
     expect.arrayContaining([SUBAGENT_TOOL, postNote.name]),
   );
-  expect(remote.forwardedProps?.openbotRun).toBe(
+  expect(remote.forwardedProps?.xiongbaoRun).toBe(
     `signed:${REMOTE}:${remote.runId}`,
   );
 });

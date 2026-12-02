@@ -17,12 +17,12 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 对一个邮箱的批准从不覆盖另一个（上游 `approvals-account.integration.test.ts`，#1298，按 fork 改写）。
+ * 对一个邮箱的批准从不覆盖另一个（`approvals-account.integration.test.ts`）。
  *
  * 一个人有两个 Gmail，让员工从工作邮箱发信并按了「这里始终允许」。同样的一封信从私人邮箱发出是另一个
  * 请求：它与第一个不等价，摘要不同，为工作邮箱保存的规则不放行它。卡片点名它问的是哪个账号。
  *
- * fork 的差异：规则有三层（团队、员工主人、本人），主人的规则与本人的一样按严的方向读；卡片是中文。
+ * 本产品的差异：规则有三层（团队、员工主人、本人），主人的规则与本人的一样按严的方向读；卡片是中文。
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const prefix = `approval-account-${randomUUID()}`;
@@ -154,7 +154,7 @@ test("a personal allow rule naming no account no longer allows a call that names
   // 写于这个人还没有第二个账号时，不是对一个它从没见过的邮箱的同意。
   expect(ruleMatches(rule("allow"), send(HOME))).toBe(false);
   expect(ruleMatches(rule("pre_approved"), send(HOME))).toBe(false);
-  // 员工主人的规则也一样（fork 的第三层）。
+  // 员工主人的规则也一样（本产品的第三层）。
   expect(ruleMatches(rule("allow"), send(HOME), "owner_rule")).toBe(false);
   // 它照旧覆盖不点名账号的调用。
   expect(ruleMatches(rule("allow"), send())).toBe(true);

@@ -17,7 +17,7 @@ function barrier() {
   });
   return { promise, resolve };
 }
-const ordinary = [{ role: "openbot_app", super: false, bypass: false }];
+const ordinary = [{ role: "xiongbao_app", super: false, bypass: false }];
 
 function fixture(
   options: {
@@ -351,7 +351,7 @@ describe("the RLS enforcement mode a deployment runs with", () => {
     expect(
       resolveRlsEnforcementMode({
         NODE_ENV: "development",
-        OPENBOT_RLS_ENFORCE: "refuse",
+        XIONGBAO_RLS_ENFORCE: "refuse",
       }),
     ).toBe("refuse");
   });
@@ -360,7 +360,7 @@ describe("the RLS enforcement mode a deployment runs with", () => {
     expect(
       resolveRlsEnforcementMode({
         NODE_ENV: "production",
-        OPENBOT_RLS_ENFORCE: " warn ",
+        XIONGBAO_RLS_ENFORCE: " warn ",
       }),
     ).toBe("warn");
   });
@@ -371,7 +371,7 @@ describe("the RLS enforcement mode a deployment runs with", () => {
       expect(() =>
         resolveRlsEnforcementMode({
           NODE_ENV: "development",
-          OPENBOT_RLS_ENFORCE: value,
+          XIONGBAO_RLS_ENFORCE: value,
         }),
       ).toThrow("XIONGBAO_RLS_ENFORCE");
     },
@@ -381,7 +381,7 @@ describe("the RLS enforcement mode a deployment runs with", () => {
     expect(
       resolveRlsEnforcementMode({
         NODE_ENV: "production",
-        OPENBOT_RLS_ENFORCE: "  ",
+        XIONGBAO_RLS_ENFORCE: "  ",
       }),
     ).toBe("refuse");
   });
@@ -400,26 +400,29 @@ describe("the RLS enforcement mode a deployment runs with", () => {
 });
 
 /**
- * `0054_app_role.sql` creates `openbot_app` with the password `openbot`, printed in this repository.
- * A migration cannot tell whether an operator changed it (PostgreSQL does not hand back passwords),
- * so the server checks the one credential it does hold: its own connection string.
+ * The baseline migration creates `xiongbao_app` with the password `xiongbao`, printed in this repository,
+ * and before v0.2.17 migration 0054 created it with a different public default as the password. A
+ * migration cannot tell whether an operator changed either (PostgreSQL does not hand back passwords), so
+ * the server checks the one credential it does hold: its own connection string.
  */
 describe("the public default database password", () => {
   const appUrl = (password: string) =>
-    `postgres://openbot_app:${password}@db.example.com:5432/xiongbao`;
+    `postgres://xiongbao_app:${password}@db.example.com:5432/xiongbao`;
 
   test.each([
-    appUrl("openbot"),
-    "postgres://openbot:openbot@db.example.com:5432/xiongbao",
-    "postgresql://openbot_app:%6Fpenbot@db.example.com/xiongbao",
+    appUrl("xiongbao"),
+    "postgres://xiongbao:xiongbao@db.example.com:5432/xiongbao",
+    "postgresql://xiongbao_app:%78iongbao@db.example.com/xiongbao",
+    // The default before v0.2.17, percent-encoded as an operator's URL may carry it.
+    "postgresql://xiongbao_app:%6Fpenbot@db.example.com/xiongbao",
   ])("is recognised in %p", (url) => {
     expect(usesPublicDefaultDatabasePassword(url)).toBeTrue();
   });
 
   test.each([
     appUrl("a-real-secret"),
-    appUrl("openbot2"),
-    "postgres://openbot_app@db.example.com/xiongbao",
+    appUrl("xiongbao2"),
+    "postgres://xiongbao_app@db.example.com/xiongbao",
     "not a url",
     undefined,
   ])("is not claimed for %p", (url) => {
@@ -431,7 +434,7 @@ describe("the public default database password", () => {
     let thrown: unknown;
     try {
       checkDatabaseCredential({
-        url: appUrl("openbot"),
+        url: appUrl("xiongbao"),
         production: true,
         report: (event) => diagnostics.push(event),
       });
@@ -449,7 +452,7 @@ describe("the public default database password", () => {
   test("development is told and keeps running", () => {
     const diagnostics: ReadinessDiagnostic[] = [];
     checkDatabaseCredential({
-      url: appUrl("openbot"),
+      url: appUrl("xiongbao"),
       production: false,
       report: (event) => diagnostics.push(event),
     });
@@ -470,12 +473,12 @@ describe("the public default database password", () => {
 });
 
 /*
- * Audit #633 M1: the compose file gives the role writer the same public word by default, so the
+ * Audit M1: the compose file gives the role writer the same public word by default, so the
  * server holds that URL to the same rule, and says which setting it was.
  */
 describe("the public default role writer password", () => {
   const writerUrl =
-    "postgres://openbot_role_writer:openbot@postgres:5432/xiongbao";
+    "postgres://xiongbao_role_writer:xiongbao@postgres:5432/xiongbao";
 
   test("production refuses it, naming the role writer's setting", () => {
     const diagnostics: ReadinessDiagnostic[] = [];
@@ -492,7 +495,7 @@ describe("the public default role writer password", () => {
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
       type: "database-password-public-default",
-      role: "openbot_role_writer",
+      role: "xiongbao_role_writer",
     });
     expect(JSON.stringify(diagnostics)).toContain("ROLE_WRITER_DATABASE_URL");
     expect(JSON.stringify(diagnostics)).not.toContain("postgres:5432");
@@ -513,7 +516,7 @@ describe("the public default role writer password", () => {
 });
 
 /*
- * Audit #633 C1: the CronJob's sweep runs the same gate before it writes. Started as the chart starts
+ * Audit C1: the CronJob's sweep runs the same gate before it writes. Started as the chart starts
  * it, against a database that cannot be reached, the role facts are unknown: under `refuse` it stops
  * there and never sweeps. No database needed.
  */
@@ -526,7 +529,7 @@ describe("the routines CronJob's preflight", () => {
         HOME: process.env.HOME ?? "",
         NODE_ENV: "production",
         DATABASE_URL: "postgres://unit:unit@127.0.0.1:1/unreachable",
-        KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
+        KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
         WORKER_SHARED_SECRET: "unit-worker-secret",
         SERVER_INTERNAL_URL: "http://127.0.0.1:1",
         XIONGBAO_SINGLE_USER: "true",

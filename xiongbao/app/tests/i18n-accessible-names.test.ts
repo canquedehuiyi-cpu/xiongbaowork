@@ -72,8 +72,11 @@ describe("可访问名里没有英文", () => {
 
   /*
    * 「未接线」这条豁免是有条件的：这一簇文件必须真的没有**簇外**的引用方。它们之间互相 import
-   * 是允许的（computer-sections 引 network-describe），但只要有簇外的文件引到，就红——逼着先
+   * 是允许的（同一簇里的分区互相引用），但只要有簇外的文件引到，就红——逼着先
    * 翻中文，否则豁免会变成永久的英文洞。
+   *
+   * 最后一簇（英文版的登录分区 `admin/controls/sign-in-section.tsx`，X05）在 Task 27 随团队管理 › 登录
+   * 删掉了，清单里眼下没有 unwired 条目；这条测试留着，往后再有人记一条 unwired 豁免时照样管住它。
    */
   test("unwired 豁免的那一簇，没有簇外的引用方", () => {
     const unwired = new Set(
@@ -81,7 +84,6 @@ describe("可访问名里没有英文", () => {
         (e) => e.file,
       ),
     );
-    expect(unwired.size).toBeGreaterThan(0);
     const wired: string[] = [];
     for (const file of unwired) {
       const base = file
@@ -123,7 +125,7 @@ describe("量具本身认得该报的和不该报的", () => {
         [
           '<Switch aria-label="要求 SSO" />',
           "<Input aria-label={label} />",
-          '{/* 上游原样：title="Idle computers" */}',
+          '{/* 原样保留：title="Idle computers" */}',
           '<Input placeholder="owner/仓库" />',
         ].join("\n"),
       ),
@@ -143,12 +145,6 @@ describe("量具本身认得该报的和不该报的", () => {
 
 const TOAST_ALLOW: { file: string; title: string; reason: string }[] = [
   {
-    file: "app/src/components/browser/browser-nav-item.tsx",
-    title: "storeTabSentence(store)",
-    reason:
-      "compute: 函数按标签页拼中文句子（用完的 / 正在用的），句子在 browser-bar.tsx 里",
-  },
-  {
     file: "app/src/components/app-sidebar/use-sign-out.ts",
     title: "error.message",
     reason: "server-message: 服务端拒绝的原文，前端原样转述、不改写",
@@ -165,7 +161,7 @@ describe("toast 标题是中文", () => {
   const all = everyToastHit(sources);
 
   test("每处 toast.add 都拿到了标题，量具没有扫空", () => {
-    expect(all.length).toBeGreaterThanOrEqual(6);
+    expect(all.length).toBeGreaterThanOrEqual(5);
   });
 
   test("标题要么含汉字，要么是允许表里的那句表达式", () => {

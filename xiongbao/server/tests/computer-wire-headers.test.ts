@@ -1,6 +1,6 @@
 // The headers the server puts on every call to a computer: which Bot, which person, and the computer's token.
 //
-// They were renamed from `x-openbot-*` to `x-xiongbao-*`, and the computer no longer takes the old names. The server
+// They are `x-xiongbao-*`, and the computer does not take the `x-…-*` headers used before them. The server
 // sends only the new ones (shared/wire-headers.ts). So every way the server reaches a computer is checked here for the
 // new names and the absence of the old: the gateway's transport, the shared computer's provider, the egress policy
 // push, the question of which Bots a computer carries, and the browser routes.
@@ -14,8 +14,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readWireHeader } from "../../agent-computer/src/wire-headers";
+import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 import { reservePort } from "../../tests/support/reserved-port";
-import { computerCaller } from "../src/browser/routes";
+import { computerCaller } from "../src/browser/calls";
 import { createComputerTransport, seatHeaders } from "../src/computer/client";
 import { botsOn, pushEgressPolicy } from "../src/computer/policy-network";
 import {
@@ -30,9 +31,9 @@ const NEW = {
   computerToken: "x-xiongbao-computer-token",
 };
 const OLD = [
-  "x-openbot-bot-id",
-  "x-openbot-person-id",
-  "x-openbot-computer-token",
+  `x-${OLD_PRODUCT_LOWER}-bot-id`,
+  `x-${OLD_PRODUCT_LOWER}-person-id`,
+  `x-${OLD_PRODUCT_LOWER}-computer-token`,
 ];
 
 const TOKEN = "wire-headers-server-token";
@@ -52,10 +53,11 @@ function recording(body: unknown = {}) {
   return { sent, fetchImpl };
 }
 
-/** None of the old names is on `headers`, under any spelling. */
+/** None of the earlier `x-…-*` headers is on `headers`, under any spelling. */
 function expectNoOldNames(headers: Headers) {
   for (const name of OLD) expect(headers.get(name)).toBeNull();
-  for (const [name] of headers) expect(name).not.toMatch(/^x-openbot-/);
+  for (const [name] of headers)
+    expect(name.startsWith(`x-${OLD_PRODUCT_LOWER}-`)).toBe(false);
 }
 
 describe("the seat headers", () => {
@@ -224,8 +226,7 @@ describe("a real computer called by the server's transport", () => {
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), "server-wire-headers-"));
-    for (const name of ["profiles", "workspace", "recorder"])
-      await mkdir(join(root, name));
+    for (const name of ["profiles", "workspace"]) await mkdir(join(root, name));
     const port = await reservePort();
     base = `http://127.0.0.1:${port}`;
     child = Bun.spawn([process.execPath, "--no-env-file", "src/index.ts"], {
@@ -242,7 +243,6 @@ describe("a real computer called by the server's transport", () => {
         PORT: String(port),
         PROFILES_DIR: join(root, "profiles"),
         WORKSPACE_DIR: join(root, "workspace"),
-        OPENBOT_RECORDER_DIR: join(root, "recorder"),
       },
       stdout: "ignore",
       stderr: "ignore",

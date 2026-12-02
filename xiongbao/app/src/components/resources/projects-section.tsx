@@ -104,7 +104,7 @@ export function ProjectsSection() {
         </p>
       ) : list.length === 0 ? (
         <TabEmpty
-          description="项目放在你自己的电脑上，请先在「我的设备」里配对一台电脑。"
+          description="项目放在你自己的电脑上，请先在「电脑与设备」里配对一台电脑。"
           title="还没有配对的设备。"
         />
       ) : device ? (
@@ -444,8 +444,8 @@ function NewProjectForm({
             />
           </label>
           <p className="text-muted-foreground text-xs">
-            地址里不要带密码或令牌。私有仓库请在这台设备上配置 SSH
-            密钥或凭据，代码由设备拉取，服务器不会连接仓库。
+            地址里不要带密码或密钥。私有仓库请在这台设备上配置 SSH 密钥或 Git
+            登录信息，代码由设备拉取，服务器不会连接仓库。
           </p>
           <label className="block text-sm" htmlFor={`${formId}-branch`}>
             分支

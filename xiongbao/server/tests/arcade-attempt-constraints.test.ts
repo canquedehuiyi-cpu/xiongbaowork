@@ -6,7 +6,7 @@
 // a holder outside the pair, an outcome outside the roster, and the two holder/`user_id`
 // combinations `brokered_connections_holder_check` exists to make impossible.
 import { describe, expect } from "bun:test";
-// fork 的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
+// 本产品的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
 import { afterAll, beforeAll, test } from "./support/platform-frame";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
@@ -33,7 +33,7 @@ const attempt = (overrides: Record<string, unknown>) => {
     (overrides.actorId as string | undefined) ??
     `actor-${randomUUID().slice(0, 8)}`;
   return {
-    // fork X5 评审 M1：一次尝试落在发起人自己的租户里。
+    // X5 评审 M1：一次尝试落在发起人自己的租户里。
     tenantId: actorId,
     actorId,
     serverId,

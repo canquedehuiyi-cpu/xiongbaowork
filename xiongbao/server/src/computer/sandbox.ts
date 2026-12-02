@@ -109,7 +109,7 @@ export function imagesOf(podTemplate: unknown): string {
  * (agent-computer's `workspaces.ts`).
  *
  * A PERSON'S COMPUTER carries every Bot they use, so it names no Bot (anything it was given is taken out), is told whose
- * it is (`COMPUTER_PERSON_ID`, so Record runs in its Bots' browsers), and gives each Bot a folder of its own
+ * it is (`COMPUTER_PERSON_ID`), and gives each Bot a folder of its own
  * (`COMPUTER_SEPARATE_WORKSPACES=on`), as each has a browser profile of its own.
  *
  * EVERY COMPUTER IS GIVEN ITS OWN TOKEN (`token`, computer-token.ts), and never the deployment's: whatever token the
@@ -360,11 +360,11 @@ function keyOfSandbox(sandbox: Sandbox): ComputerKey {
   const annotations =
     (sandbox.metadata as { annotations?: Record<string, string> })
       ?.annotations ?? {};
-  const person = annotations["openbot.dev/person-id"];
+  const person = annotations["xiongbao.dev/person-id"];
   if (person) return { kind: "person", personId: person };
   return {
     kind: "bot",
-    botId: annotations["openbot.dev/bot-id"] ?? sandbox.metadata?.name ?? "",
+    botId: annotations["xiongbao.dev/bot-id"] ?? sandbox.metadata?.name ?? "",
   };
 }
 
@@ -466,20 +466,20 @@ export function createSandboxComputerProvider(
         name: sandboxNameFor(key),
         namespace: options.namespace,
         labels: {
-          "app.kubernetes.io/managed-by": "openbot",
-          "openbot.dev/component": "computer",
+          "app.kubernetes.io/managed-by": "xiongbao",
+          "xiongbao.dev/component": "computer",
         },
         // Whose computer, as written, which the name above cannot always carry. The listing and the
         // culler read this rather than trying to reverse the slug.
         annotations:
           key.kind === "person"
             ? {
-                "openbot.dev/person-id": key.personId,
-                "openbot.dev/computer": computerKeyText(key),
+                "xiongbao.dev/person-id": key.personId,
+                "xiongbao.dev/computer": computerKeyText(key),
               }
             : {
-                "openbot.dev/bot-id": key.botId,
-                "openbot.dev/computer": computerKeyText(key),
+                "xiongbao.dev/bot-id": key.botId,
+                "xiongbao.dev/computer": computerKeyText(key),
               },
       },
       spec: {

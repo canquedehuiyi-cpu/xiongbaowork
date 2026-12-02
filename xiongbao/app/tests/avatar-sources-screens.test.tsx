@@ -140,7 +140,7 @@ function drawWakers(queryClient: QueryClient) {
     } as never);
   const router = createRouter({
     context: {},
-    // M5b：员工墙并进了上游的员工页（`/bots`）。
+    // M5b：员工墙并进了员工页（`/bots`）。
     history: createMemoryHistory({ initialEntries: ["/bots"] }),
     routeTree: root.addChildren([
       BotsRoute.update({
@@ -325,7 +325,7 @@ test("a name over 60 characters is said before it is sent", async () => {
 
 /**
  * The detail page, for whichever coworker; the other sections' reads are not faked and fail alone.
- * M5b：员工详情是上游的 `/bots/$agentId`（原 `/wakers/$agentId` 重定向到这里），信息来源在它的首页。
+ * M5b：员工详情是`/bots/$agentId`（原 `/wakers/$agentId` 重定向到这里），信息来源在它的首页。
  */
 function drawDetail(profile: AgentProfile) {
   const queryClient = new QueryClient({

@@ -43,13 +43,13 @@ afterEach(() => {
 });
 // As docker-compose.yml resolves them: the server and the worker log in as the app role, the server
 // also holds the role writer, and only migration logs in as the owner. One database throughout.
-const OWNER_URL = "postgres://openbot:openbot@postgres:5432/openbot";
-const APP_URL = "postgres://openbot_app:openbot@postgres:5432/openbot";
+const OWNER_URL = "postgres://xiongbao:xiongbao@postgres:5432/xiongbao";
+const APP_URL = "postgres://xiongbao_app:xiongbao@postgres:5432/xiongbao";
 const ROLE_WRITER_URL =
-  "postgres://openbot_role_writer:openbot@postgres:5432/openbot";
+  "postgres://xiongbao_role_writer:xiongbao@postgres:5432/xiongbao";
 // A host install's .env since the role split: the app role for the server, the owner for the update.
-const HOST_APP_URL = "postgres://openbot_app:openbot@localhost:5432/openbot";
-const HOST_OWNER_URL = "postgres://openbot:openbot@localhost:5432/openbot";
+const HOST_APP_URL = "postgres://xiongbao_app:xiongbao@localhost:5432/xiongbao";
+const HOST_OWNER_URL = "postgres://xiongbao:xiongbao@localhost:5432/xiongbao";
 // The updater lets the process environment outrank .env; these fixtures speak through .env alone.
 const inheritedDatabaseUrls = {
   DATABASE_URL: process.env.DATABASE_URL,
@@ -64,7 +64,7 @@ afterAll(() => {
     if (value !== undefined) process.env[name] = value;
 });
 function fixture(topology: "host" | "image" = "image") {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "openbot-update-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "xiongbao-update-")));
   roots.push(root);
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
@@ -87,7 +87,7 @@ function fixture(topology: "host" | "image" = "image") {
   current.source.commit = old;
   const candidate = parseReleaseManifest(structuredClone(targetFixture));
   candidate.source.commit = target;
-  writeFileSync(join(root, ".openbot-release.json"), JSON.stringify(current));
+  writeFileSync(join(root, ".xiongbao-release.json"), JSON.stringify(current));
   writeFileSync(
     join(root, ".env"),
     `ENCRYPTION_KEY=keep-this\nDATABASE_URL=${HOST_APP_URL}\nMIGRATION_DATABASE_URL=${HOST_OWNER_URL}\nTENANT_PACKAGE_DIR=../customer\n`,
@@ -115,7 +115,7 @@ function fixture(topology: "host" | "image" = "image") {
         name: "original-project",
         services: {
           postgres: {
-            environment: { POSTGRES_USER: "openbot", POSTGRES_DB: "openbot" },
+            environment: { POSTGRES_USER: "xiongbao", POSTGRES_DB: "xiongbao" },
           },
           server: {
             image:
@@ -154,8 +154,8 @@ function fixture(topology: "host" | "image" = "image") {
     root,
     candidate,
     policy: {
-      distributionId: "acme.openbot",
-      repository: "acme/openbot",
+      distributionId: "acme.xiongbao",
+      repository: "acme/xiongbao",
       channel: "stable",
     },
     topology,
@@ -199,7 +199,7 @@ test("image apply preserves customer files and project identity and accepts only
     '{"name":"Customer"}',
   );
   expect(
-    JSON.parse(readFileSync(join(f.root, ".openbot-release.json"), "utf8"))
+    JSON.parse(readFileSync(join(f.root, ".xiongbao-release.json"), "utf8"))
       .version,
   ).toBe("v0.3.0");
   const stop = f.calls.findIndex(
@@ -233,11 +233,11 @@ test("migration failure keeps accepted metadata and durable recovery evidence", 
     "migration",
   );
   expect(
-    JSON.parse(readFileSync(join(f.root, ".openbot-release.json"), "utf8"))
+    JSON.parse(readFileSync(join(f.root, ".xiongbao-release.json"), "utf8"))
       .version,
   ).toBe("v0.2.0");
   const journal = JSON.parse(
-    readFileSync(join(f.root, ".openbot-update-journal.json"), "utf8"),
+    readFileSync(join(f.root, ".xiongbao-update-journal.json"), "utf8"),
   );
   expect(journal.phase).toBe("recovery-required");
   expect(journal.databaseMayHaveChanged).toBe(true);
@@ -248,7 +248,7 @@ test("migration failure keeps accepted metadata and durable recovery evidence", 
 test("an interrupted operation blocks another apply without starting containers", async () => {
   const f = fixture();
   writeFileSync(
-    join(f.root, ".openbot-update-journal.json"),
+    join(f.root, ".xiongbao-update-journal.json"),
     JSON.stringify({ phase: "migrating", databaseMayHaveChanged: true }),
   );
   await expect(applyLocalUpdate(f.options)).rejects.toThrow("interrupted");
@@ -277,8 +277,8 @@ test("host apply backs up and migrates as the owner and hands it to start.sh, no
     "accepted",
   );
   const dump = seen.find(({ command }) => command.startsWith("pg_dump"));
-  expect(dump?.env?.PGUSER).toBe("openbot");
-  expect(dump?.env?.PGDATABASE).toBe("openbot");
+  expect(dump?.env?.PGUSER).toBe("xiongbao");
+  expect(dump?.env?.PGDATABASE).toBe("xiongbao");
   const migrate = seen.find(({ command }) =>
     command.includes("scripts/migrate.ts"),
   );
@@ -298,12 +298,12 @@ test.each([
   ["no owner URL", "", "MIGRATION_DATABASE_URL"],
   [
     "an owner URL for another database",
-    "MIGRATION_DATABASE_URL=postgres://openbot:openbot@localhost:5432/elsewhere\n",
+    "MIGRATION_DATABASE_URL=postgres://xiongbao:xiongbao@localhost:5432/elsewhere\n",
     "同一个数据库",
   ],
   [
     "an owner URL on another host",
-    "MIGRATION_DATABASE_URL=postgres://openbot:openbot@db.example.test:5432/openbot\n",
+    "MIGRATION_DATABASE_URL=postgres://xiongbao:xiongbao@db.example.test:5432/xiongbao\n",
     "同一个数据库",
   ],
 ])(
@@ -331,8 +331,8 @@ test.each([
       ),
     ).toBe(false);
     expect(f.git("rev-parse", "HEAD")).toBe(f.old);
-    expect(existsSync(join(f.root, ".openbot-update.lock"))).toBe(false);
-    expect(existsSync(join(f.root, ".openbot-update-journal.json"))).toBe(
+    expect(existsSync(join(f.root, ".xiongbao-update.lock"))).toBe(false);
+    expect(existsSync(join(f.root, ".xiongbao-update-journal.json"))).toBe(
       false,
     );
   },
@@ -380,7 +380,7 @@ test("a ready server reporting the wrong release is never accepted", async () =>
     }),
   ).rejects.toThrow("ready");
   expect(
-    JSON.parse(readFileSync(join(f.root, ".openbot-release.json"), "utf8"))
+    JSON.parse(readFileSync(join(f.root, ".xiongbao-release.json"), "utf8"))
       .version,
   ).toBe("v0.2.0");
 });
@@ -388,7 +388,7 @@ test("a ready server reporting the wrong release is never accepted", async () =>
 test("manual startup refuses an interrupted journal while the exact update operation may start", () => {
   const f = fixture();
   writeFileSync(
-    join(f.root, ".openbot-update-journal.json"),
+    join(f.root, ".xiongbao-update-journal.json"),
     JSON.stringify({ phase: "starting", operation: "this-operation" }),
   );
   expect(() => assertLocalStartAllowed(f.root)).toThrow("recovery");
@@ -444,7 +444,7 @@ test("an absent worker cannot be accepted just because the server is ready", asy
     "worker",
   );
   expect(
-    JSON.parse(readFileSync(join(f.root, ".openbot-release.json"), "utf8"))
+    JSON.parse(readFileSync(join(f.root, ".xiongbao-release.json"), "utf8"))
       .version,
   ).toBe("v0.2.0");
 });
@@ -471,42 +471,40 @@ test("database identity is where libpq connects and which database it opens, not
   for (const same of [
     APP_URL,
     ROLE_WRITER_URL,
-    "postgresql://other:secret@POSTGRES/openbot",
-    "postgres://openbot_app@postgres:5432/openbot?sslmode=disable",
+    "postgresql://other:secret@POSTGRES/xiongbao",
+    "postgres://xiongbao_app@postgres:5432/xiongbao?sslmode=disable",
   ])
     expect([same, databaseIdentity(same)]).toEqual([same, owner]);
   for (const different of [
-    "postgres://openbot_app:openbot@db.example.test:5432/openbot",
-    "postgres://openbot_app:openbot@postgres:5433/openbot",
-    "postgres://openbot_app:openbot@postgres:5432/customer_db",
+    "postgres://xiongbao_app:xiongbao@db.example.test:5432/xiongbao",
+    "postgres://xiongbao_app:xiongbao@postgres:5433/xiongbao",
+    "postgres://xiongbao_app:xiongbao@postgres:5432/customer_db",
     // No database in the URL: libpq opens the one named after the user.
-    "postgres://openbot_app:openbot@postgres:5432",
+    "postgres://xiongbao_app:xiongbao@postgres:5432",
   ])
     expect([different, databaseIdentity(different)]).not.toEqual([
       different,
       owner,
     ]);
-  expect(databaseIdentity("postgres://openbot:openbot@postgres:5432")).toBe(
-    owner,
-  );
+  expect(databaseIdentity("postgres://xiongbao@postgres:5432")).toBe(owner);
   for (const unusable of [
     undefined,
     "",
     "not a url",
-    "mysql://openbot:openbot@postgres:5432/openbot",
+    "mysql://xiongbao:xiongbao@postgres:5432/xiongbao",
     // Compose left a variable unresolved.
-    `postgres://openbot:${"$"}{PASSWORD}@postgres:5432/openbot`,
+    `postgres://xiongbao:${"$"}{PASSWORD}@postgres:5432/xiongbao`,
   ])
     expect(databaseIdentity(unusable)).toBeUndefined();
 });
 
 test("a connection option given twice is refused rather than read two ways", () => {
   for (const url of [
-    "postgres://openbot:openbot@postgres:5432/openbot?dbname=openbot&dbname=other",
-    "postgres://openbot:openbot@db.example.test:5432/openbot?host=db.example.test&host=elsewhere",
-    "postgres://openbot:openbot@db.example.test:5432/openbot?port=5432&port=6543",
-    "postgres://openbot:openbot@db.example.test:5432/openbot?user=a&user=b",
-    "postgres://openbot:openbot@db.example.test:5432/openbot?sslmode=disable&sslmode=require",
+    "postgres://xiongbao:xiongbao@postgres:5432/xiongbao?dbname=xiongbao&dbname=other",
+    "postgres://xiongbao:xiongbao@db.example.test:5432/xiongbao?host=db.example.test&host=elsewhere",
+    "postgres://xiongbao:xiongbao@db.example.test:5432/xiongbao?port=5432&port=6543",
+    "postgres://xiongbao:xiongbao@db.example.test:5432/xiongbao?user=a&user=b",
+    "postgres://xiongbao:xiongbao@db.example.test:5432/xiongbao?sslmode=disable&sslmode=require",
   ]) {
     expect(() => databaseIdentity(url)).toThrow("出现了不止一次");
     expect(() => libpqEnvironment(url, {})).toThrow("出现了不止一次");
@@ -517,7 +515,7 @@ test.each(["image", "host"] as const)(
   "%s update with a repeated dbname refuses before stopping anything",
   async (topology) => {
     const f = fixture(topology);
-    const repeated = (url: string) => `${url}?dbname=openbot&dbname=other`;
+    const repeated = (url: string) => `${url}?dbname=xiongbao&dbname=other`;
     let run = f.run;
     if (topology === "host")
       writeFileSync(
@@ -550,12 +548,12 @@ test.each(["host", "hostaddr", "port", "dbname", "user", "service"])(
   "a query option that reroutes the connection is refused: %s",
   (key) => {
     // libpq would follow it; postgres.js, which migrates, reads only the authority and the path.
-    const url = `postgres://openbot:openbot@db-a.example.test:5432/openbot?${key}=elsewhere`;
+    const url = `postgres://xiongbao:xiongbao@db-a.example.test:5432/xiongbao?${key}=elsewhere`;
     expect(() => databaseIdentity(url)).toThrow(`查询参数「${key}」`);
     expect(() => libpqEnvironment(url, {})).toThrow(`查询参数「${key}」`);
     expect(
       databaseIdentity(
-        "postgres://openbot:openbot@db-a.example.test:5432/openbot?sslmode=require",
+        "postgres://xiongbao:xiongbao@db-a.example.test:5432/xiongbao?sslmode=require",
       ),
     ).toBeDefined();
   },
@@ -610,7 +608,7 @@ test("image migration keeps an owner URL handed to the update and referenced by 
   const f = fixture();
   // As `migrate: { environment: { DATABASE_URL: ${MIGRATION_DATABASE_URL} } }` in an override
   // resolves: Compose interpolates it from the environment of the command it runs.
-  const owner = "postgres://openbot:override-owner@postgres:5432/openbot";
+  const owner = "postgres://xiongbao:override-owner@postgres:5432/xiongbao";
   const migrations: (string | undefined)[] = [];
   const run: CommandRunner = async (command, options) => {
     const output = await f.run(command, options);
@@ -661,17 +659,17 @@ test("an external database is backed up through migration's owner URL, not the a
     "accepted",
   );
   expect(env).toHaveLength(1);
-  expect(env[0]?.PGUSER).toBe("openbot");
+  expect(env[0]?.PGUSER).toBe("xiongbao");
   expect(env[0]?.PGHOST).toBe("db.example.test");
   expect(env[0]?.PGPORT).toBe("6543");
-  expect(env[0]?.PGDATABASE).toBe("openbot");
+  expect(env[0]?.PGDATABASE).toBe("xiongbao");
 });
 
 test("a candidate that changes only the accounts keeps the same database and is allowed", async () => {
   const f = fixture();
   const run = rewriteDatabaseUrls(
     f,
-    (url) => url.replace("openbot_app:openbot@", "customer_app:secret@"),
+    (url) => url.replace("xiongbao_app:xiongbao@", "customer_app:secret@"),
     "after",
   );
   const plan = await planLocalUpdate({ ...f.options, run });
@@ -689,7 +687,7 @@ test.each([
   [
     "the candidate moves every service to another database",
     "after",
-    (url: string) => url.replace("5432/openbot", "5432/customer_db"),
+    (url: string) => url.replace("5432/xiongbao", "5432/customer_db"),
   ],
   [
     "the candidate moves the app role to another port",
@@ -700,13 +698,15 @@ test.each([
     "the candidate points the role writer at another database",
     "after",
     (url: string) =>
-      url === ROLE_WRITER_URL ? url.replace("5432/openbot", "5432/other") : url,
+      url === ROLE_WRITER_URL
+        ? url.replace("5432/xiongbao", "5432/other")
+        : url,
   ],
   [
     "migration already reads another database than the server",
     "before",
     (url: string) =>
-      url === OWNER_URL ? url.replace("5432/openbot", "5432/other") : url,
+      url === OWNER_URL ? url.replace("5432/xiongbao", "5432/other") : url,
   ],
 ] as const)(
   "a different database refuses before stopping services: %s",
@@ -729,9 +729,9 @@ test.each([
 );
 
 test.each([
-  "postgres://openbot:openbot@postgres:5432/customer_db",
-  "postgres://customer_user:openbot@postgres:5432/openbot",
-  "postgres://openbot:openbot@postgres:5432/openbot?sslmode=disable",
+  "postgres://xiongbao:xiongbao@postgres:5432/customer_db",
+  "postgres://customer_user:xiongbao@postgres:5432/xiongbao",
+  "postgres://xiongbao:xiongbao@postgres:5432/xiongbao?sslmode=disable",
 ])(
   "bundled backup target mismatch refuses before stopping services: %s",
   async (databaseUrl) => {
@@ -810,7 +810,7 @@ test("host planning allows established unrelated workers and refuses its own or 
         return f.run(command, options);
       },
     });
-  expect((await planning("p4242\nn/another/openbot\n")).allowed).toBe(true);
+  expect((await planning("p4242\nn/another/xiongbao\n")).allowed).toBe(true);
   expect((await planning(`p4242\nn${f.root}\n`)).reasons.join(" ")).toContain(
     "this installation's routine worker",
   );

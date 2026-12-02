@@ -14,6 +14,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import type { Sql, TransactionSql } from "postgres";
 import {
   type AppliedMigration,
+  type FolderMigration,
   type MigrationsJournal,
   migrationsOutOfReach,
   outOfReachRefusal,
@@ -87,7 +88,7 @@ export class MigrationsOutOfReachError extends Error {
  * precisely the ones whose folders differ. Advisory locks are scoped to the database, so two
  * databases on one server never wait on each other.
  */
-const MIGRATION_LOCK = "openbot:apply-migrations";
+const MIGRATION_LOCK = "xiongbao:apply-migrations";
 
 /**
  * Check, then migrate, with nothing able to commit in between.
@@ -115,13 +116,31 @@ export async function applyMigrations(
   client: Sql,
   migrationsFolder: string,
   journal: MigrationsJournal = MIGRATIONS_JOURNAL,
+  /**
+   * Work that may refuse this database, or prepare its journal, before anything is migrated: run in the
+   * same transaction once the lock is held, with the folder and what the journal already holds; throwing
+   * rolls the transaction back untouched. The journal is read again afterwards, so what this writes to it
+   * is what the reach check and the migrator see. `scripts/migrate.ts` passes the release's: the check
+   * that a database has been through v0.2.16 (`./upgrade-gate`) and the adoption of a database that came
+   * up through the migration history onto the baseline (`./baseline-adoption`).
+   */
+  beforeMigrations?: (
+    tx: TransactionSql,
+    folder: readonly FolderMigration[],
+    applied: readonly AppliedMigration[],
+    journal: MigrationsJournal,
+  ) => Promise<void>,
 ): Promise<void> {
   const folder = await readMigrationFolder(migrationsFolder);
 
   await client.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtextextended(${MIGRATION_LOCK}, 0))`;
 
-    const applied = await appliedMigrations(tx, journal);
+    let applied = await appliedMigrations(tx, journal);
+    if (beforeMigrations) {
+      await beforeMigrations(tx, folder, applied, journal);
+      applied = await appliedMigrations(tx, journal);
+    }
     const outOfReach = migrationsOutOfReach(folder, applied);
     if (outOfReach.length > 0) {
       throw new MigrationsOutOfReachError(

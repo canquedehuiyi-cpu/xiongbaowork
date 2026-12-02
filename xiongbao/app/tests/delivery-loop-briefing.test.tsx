@@ -94,7 +94,6 @@ const workHours = (over: Record<string, unknown> = {}) => ({
 const preferences = (hours: Record<string, unknown>) => ({
   messageListEmphasis: "thread",
   selfHostBannerDismissed: false,
-  narration: null,
   skin: "xiongbao",
   proactive: "on",
   workHours: hours,
@@ -497,17 +496,17 @@ test("清点页的数字和逐件列表都取自 /api/me/briefing，点一件打
   const tileText = [...tiles.children].map((tile) => tile.textContent);
   expect(tileText).toEqual([
     `${BRIEFING.reviewed}已验收`,
-    `${BRIEFING.awaitingReview.length}等你验收`,
+    `${BRIEFING.awaitingReview.length}待验收`,
     `${BRIEFING.inProgress.length}还在做`,
     `${BRIEFING.overdue.length}逾期`,
   ]);
 
-  const review = view.getByRole("region", { name: "等你验收" });
+  const review = view.getByRole("region", { name: "待验收" });
   expect(
     within(review)
       .getAllByRole("link")
       .map((link) => link.textContent?.replace(/ · .*$/, "")),
-  ).toEqual(["已交成果客户回访名单小助", "已交成果竞品价格表更新小周"]);
+  ).toEqual(["已提交客户回访名单小助", "已提交竞品价格表更新小周"]);
   const doing = view.getByRole("region", { name: "还在做" });
   const doingRows = within(doing).getAllByRole("link");
   expect(doingRows).toHaveLength(2);
@@ -640,9 +639,9 @@ test("芝加哥的浏览器、上海的作息：清点页标题日期、每件�
     expect(view.container.querySelector("[data-zone-note]")?.textContent).toBe(
       "时间按你的作息时区（中国标准时间）显示",
     );
-    const review = view.getByRole("region", { name: "等你验收" });
+    const review = view.getByRole("region", { name: "待验收" });
     expect(within(review).getByRole("link").textContent).toBe(
-      "已交成果客户回访名单小助 · 09:30",
+      "已提交客户回访名单小助 · 09:30",
     );
     const doing = within(view.getByRole("region", { name: "还在做" }))
       .getAllByRole("link")
@@ -1321,7 +1320,7 @@ const goal = (over: Partial<NonNullable<SidebarGoal>>): SidebarGoal => ({
   overdue: false,
   returns: 0,
   rounds: 4,
-  lastCheck: "已交成果，等你验收",
+  lastCheck: "已提交，待验收",
   pendingApprovalId: null,
   ...over,
 });
@@ -1352,7 +1351,7 @@ test("侧栏目标的四段进度按 stage 着色：做过的绿、走到的蓝�
     />,
   );
   const shown = segmentsOf(delivered);
-  expect(shown?.label).toBe("进度：已交成果，等你验收");
+  expect(shown?.label).toBe("进度：已提交，待验收");
   expect(shown?.states).toEqual(["done", "done", "current", "todo"]);
   expect(shown?.classes.map((name) => name.match(/bg-\S+/)?.[0])).toEqual([
     "bg-(--wb-green)",
@@ -1360,8 +1359,8 @@ test("侧栏目标的四段进度按 stage 着色：做过的绿、走到的蓝�
     "bg-(--wb-blue)",
     "bg-(--wb-ctx-track)",
   ]);
-  // 「已交成果」那一段的名字加粗标蓝，退回过几次写在下面。
-  const current = delivered.getByText("已交成果", { selector: "b" });
+  // 「已提交」那一段的名字加粗标蓝，退回过几次写在下面。
+  const current = delivered.getByText("已提交", { selector: "b" });
   expect(current.className).toContain("text-(--wb-blue-text)");
   expect(delivered.getByText("退回过 1 次")).toBeTruthy();
   cleanup();

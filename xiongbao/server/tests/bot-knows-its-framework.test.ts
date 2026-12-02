@@ -97,7 +97,6 @@ async function run(
     undefined,
     undefined,
     undefined,
-    undefined,
     () => catalogue.choose(null),
   );
   const built = agents[agent.id]?.clone();
@@ -199,7 +198,7 @@ describe("a Bot at an address", () => {
       throw new Error("the Bot does not register");
     // What the runtime loader adds for an address this deployment runs.
     if (configuration.endpoint === PICKED)
-      agent.headers = { "x-openbot-agent-token": "managed-token" };
+      agent.headers = { "x-xiongbao-agent-token": "managed-token" };
     const requests: RunAgentInput[] = [];
     const sent = spyOn(HttpAgent.prototype, "run").mockImplementation(
       (input) => {
@@ -227,13 +226,13 @@ describe("a Bot at an address", () => {
 
   test.each([
     [
-      "ghcr.io/copilotkit/openbot-agent-langgraph-agui@sha256:0123",
+      "ghcr.io/acme/xiongbao-agent-langgraph-agui@sha256:0123",
       "LangChain",
       { provider: "openai", defaultModel: "gpt-5.5" },
       "GPT-6.1 Terra",
     ],
     [
-      "127.0.0.1:5050/openbot-agent-claude-sdk:sha-4d17",
+      "127.0.0.1:5050/xiongbao-agent-claude-sdk:sha-4d17",
       "Claude Agent SDK",
       { provider: "anthropic", defaultModel: "claude-sonnet-4-5" },
       "Claude Sonnet 5.5",
@@ -269,7 +268,7 @@ describe("a Bot at an address", () => {
 
   test("a harness somebody brought themselves is not named by the image setup would have run", async () => {
     process.env.PICKED_HARNESS_IMAGE =
-      "ghcr.io/copilotkit/openbot-agent-langgraph-agui@sha256:0123";
+      "ghcr.io/acme/xiongbao-agent-langgraph-agui@sha256:0123";
     process.env.PICKED_HARNESS_SOURCE = "byo";
     const role = await standingRole(
       { endpoint: PICKED },

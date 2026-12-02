@@ -35,10 +35,10 @@ export type { RoutineStore } from "./store";
  * `schedule.ts` and are inherited by the call there. A second copy of a guardrail is a guardrail that
  * drifts, and the store's refusals are already written to be read aloud.
  *
- * M5: upstream #1406 added its own `POST /` for the same page (a Routines page in the sidebar with New
- * routine). The fork's create above it was kept as the one route, and upstream's additions were folded
+ * M5: a second `POST /` for the same page (a Routines page in the sidebar with New
+ * routine) was not added: the create above stays the one route, with these folded
  * in: a title, a sentence per missing field, and a person's sentence for a conversation the Bot is not
- * in. Upstream requires a conversation; the fork keeps it optional and lets the store ask, as its
+ * in. A conversation stays optional and lets the store ask, as its
  * `routine-create.integration.test.ts` pins.
  *
  * THERE IS ALSO NO GET-BY-ID. A routine id is never a page's own state — nothing links to one, and
@@ -91,7 +91,7 @@ export function createRoutineRoutes(
      * an empty body is refused as a bad request rather than reaching the store with `undefined` in a
      * not-null column.
      */
-    // One sentence per missing field, so the form can say which one (upstream #1406).
+    // One sentence per missing field, so the form can say which one.
     if (!agentId) {
       return context.json({ error: "请为这个定时任务选一位员工。" }, 400);
     }
@@ -162,7 +162,7 @@ export function createRoutineRoutes(
     } catch (error) {
       /*
        * The store lists the shared conversations by id for a model to pick from; a person who picked
-       * a conversation on the form is told in a sentence instead (upstream #1406). Only when they
+       * a conversation on the form is told in a sentence instead. Only when they
        * picked one: without a conversation the store's own question is the answer, as before.
        */
       if (

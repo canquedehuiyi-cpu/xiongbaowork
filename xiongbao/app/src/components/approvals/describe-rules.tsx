@@ -8,6 +8,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { LEGACY_TOOL_REF_PREFIX } from "@xiongbao/shared/legacy-names";
 import type { AuditEvent } from "@/components/audit/audit-cells";
 import {
   type ReplayRow,
@@ -237,7 +238,7 @@ export function replayWords(
       ? "这些规则跟其中任何一个都无关。"
       : `这些规则涉及其中 ${report.matched} 个。`,
     report.fixed > 0
-      ? `其中 ${report.fixed} 个由安全要求、自动审核或任务决定，规则改变不了。`
+      ? `其中 ${report.fixed} 个由安全要求、自动审查或任务决定，规则改变不了。`
       : null,
     asksMore
       ? "没经过检查就执行的动作不会被记录，所以新的「先问」可能比这里显示的管得更多。"
@@ -294,7 +295,10 @@ export function mediaOf(toolRef: string): ReplayRow["media"] {
     return { icon: <IconFolder />, label: "电脑上的文件夹" };
   if (toolRef.startsWith("bot/"))
     return { icon: <IconUsers />, label: "转交给其他员工的工作" };
-  if (toolRef.startsWith("openbot/"))
+  if (toolRef.startsWith("xiongbao/"))
+    return { icon: <IconLock />, label: "私密信息" };
+  // v0.2.16 之前的审批记录与审计行里的引用，永久保留：审批记录的动作摘要覆盖它、审计只追加，都不能改写。
+  if (toolRef.startsWith(LEGACY_TOOL_REF_PREFIX))
     return { icon: <IconLock />, label: "私密信息" };
   return { icon: <IconPlug />, label: "应用调用" };
 }

@@ -17,81 +17,53 @@
  * It is now what every path runs — the image, the Helm Job, the compose stack, CI, and `db:migrate`
  * — because the two stopped being interchangeable in the direction that matters: only this one
  * refuses a database holding a stamp newer than a migration it is about to walk past. See
- * `src/db/migration-reach`.
+ * `src/db/migration-reach`. And only this one takes a database that came up through the migration
+ * history v0.2.16 shipped onto the baseline that replaced it (`src/db/baseline-adoption`).
  */
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import postgres, { type Sql } from "postgres";
 import { applyMigrations } from "../src/db/apply-migrations";
+import {
+  adoptBaseline,
+  readBaselineStructure,
+} from "../src/db/baseline-adoption";
 
-/*
- * The migrations the Drizzle schema in `src/db/schema` is written against.
- *
- * `drizzle/` stops at 0080. Migrations 0081-0107 were kept in a recovery overlay whose journal is
- * the complete 0000-0107 list, but nothing ever applied it, so the schema referenced columns and
- * tables (`audit_events.subject_tenant_id`, `tasks.trigger_source`, ...) that no database had.
- * `drizzle/` itself stays byte-identical because the overlay tests freeze it; instead the two are
- * merged into one temporary folder for the migrator. The overlay may only append: its journal
- * must repeat the base journal entry for entry, or nothing is applied.
+/**
+ * What a deployment applies: every pending migration, after the release's checks in the same
+ * transaction. A database whose ledger still holds the migration history v0.2.16 shipped is checked to
+ * have been through v0.2.16 (`src/db/upgrade-gate`) and to have the baseline's structure, then taken onto
+ * the baseline (`src/db/baseline-adoption`); either check refuses it, before any migration runs, and it
+ * keeps every row it had. A new database runs the baseline; one already on it runs what follows it.
  */
-const serverRoot = join(import.meta.dir, "..");
-const baseFolder = join(serverRoot, "drizzle");
-const overlayFolder = join(serverRoot, "recovery", "recovery-20261018-v1");
-
-interface JournalEntry {
-  idx: number;
-  tag: string;
-}
-interface Journal {
-  entries: JournalEntry[];
-}
-
-async function readJournal(
-  path: string,
-): Promise<{ raw: string; journal: Journal }> {
-  const raw = await readFile(path, "utf8");
-  return { raw, journal: JSON.parse(raw) as Journal };
-}
-
-async function mergedMigrationsFolder(): Promise<string> {
-  const base = await readJournal(join(baseFolder, "meta", "_journal.json"));
-  const overlay = await readJournal(
-    join(overlayFolder, "meta", "_journal.json"),
+export const applyRelease: typeof applyMigrations = (
+  client,
+  migrationsFolder,
+  journal,
+) =>
+  applyMigrations(
+    client,
+    migrationsFolder,
+    journal,
+    async (tx, folder, applied, ledger) => {
+      const outcome = await adoptBaseline(tx, folder, applied, ledger, () =>
+        readBaselineStructure(migrationsFolder),
+      );
+      if (outcome.adopted) {
+        console.info(
+          JSON.stringify({
+            type: "migration-baseline-adopted",
+            replaced: outcome.replaced,
+          }),
+        );
+      }
+    },
   );
-  const prefix = overlay.journal.entries.slice(0, base.journal.entries.length);
-  if (
-    overlay.journal.entries.length < base.journal.entries.length ||
-    JSON.stringify(prefix) !== JSON.stringify(base.journal.entries)
-  ) {
-    throw new Error(
-      "recovery migration journal does not extend drizzle/meta/_journal.json",
-    );
-  }
-  const folder = await mkdtemp(join(tmpdir(), "xiongbao-migrations-"));
-  await mkdir(join(folder, "meta"));
-  await writeFile(join(folder, "meta", "_journal.json"), overlay.raw);
-  const baseSql = new Set(
-    (await readdir(baseFolder)).filter((name) => name.endsWith(".sql")),
-  );
-  const overlaySql = join(overlayFolder, "sql");
-  for (const entry of overlay.journal.entries) {
-    const name = `${entry.tag}.sql`;
-    await copyFile(
-      join(baseSql.has(name) ? baseFolder : overlaySql, name),
-      join(folder, name),
-    );
-  }
-  return folder;
-}
+
+/**
+ * The migrations: the baseline (v0.2.16's structure, which replaced the migration history in v0.2.17)
+ * and whatever is added after it, read from `drizzle/` as the image ships it.
+ */
+export const MIGRATIONS_FOLDER = join(import.meta.dir, "..", "drizzle");
 
 /**
  * The whole run against one connection, and the connection released afterwards.
@@ -153,12 +125,6 @@ if (import.meta.main) {
    * Migrations are a single ordered conversation with the database, and a pool would let two
    * statements that must be ordered land on different connections.
    */
-  const migrationsFolder = await mergedMigrationsFolder();
   const client = postgres(databaseUrl, { max: 1, onnotice: () => {} });
-  try {
-    await runMigrations(client, migrationsFolder);
-  } finally {
-    // The merged folder is a temporary copy; removing it cannot fail the run (`force`).
-    await rm(migrationsFolder, { recursive: true, force: true });
-  }
+  await runMigrations(client, MIGRATIONS_FOLDER, applyRelease);
 }

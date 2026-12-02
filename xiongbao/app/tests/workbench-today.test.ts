@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import type { ApprovalInboxData } from "@/lib/approvals";
 import {
   greetingFor,
+  headlineCounts,
   type TodayTask,
   todayFeed,
   todayStats,
@@ -34,7 +36,6 @@ const stats = (
 ) =>
   todayStats({
     tasks: [],
-    waiting: 0,
     autonomous: [],
     // 默认本人有一位员工 a1（`task()` 默认是它做的）。
     employees: ["a1"],
@@ -42,14 +43,18 @@ const stats = (
   });
 
 describe("todayStats", () => {
-  test("在岗员工、等你确认原样带过来", () => {
+  test("在岗员工是本人员工的人数", () => {
     const result = stats({
       employees: ["a1", "a2", "a3", "a4", "a5"],
-      waiting: 2,
       now: at(14, 15),
     });
     expect(result.onDuty).toBe(5);
-    expect(result.waitingOnYou).toBe(2);
+    // 「等你确认」并进了前三格的「等你处理」（A10），这里不再有它。
+    expect(Object.keys(result).sort()).toEqual([
+      "doneToday",
+      "onDuty",
+      "tonight",
+    ]);
   });
 
   test("今日完成：今天更新、状态是做完了的（待查收、已完成）才算", () => {
@@ -235,5 +240,120 @@ describe("greetingFor", () => {
     [4, "晚上好"],
   ] as const)("%i 点是「%s」", (hour, expected) => {
     expect(greetingFor(at(14, hour, 30))).toBe(expected);
+  });
+});
+
+/** 收件箱：`pending` 的是还在等的系统审批，别的状态已经有了结果。 */
+function inbox(statuses: readonly string[], questions = 0): ApprovalInboxData {
+  return {
+    enabled: true,
+    rules: [],
+    teamRules: [],
+    requests: statuses.map((status, index) => ({
+      id: `r${index}`,
+      status,
+      createdAt: at(14, 9).toISOString(),
+      action: {
+        botId: "a1",
+        toolRef: "gmail/send",
+        effect: "send",
+        scope: "gmail",
+        threadId: "th1",
+        args: {},
+        target: null,
+      },
+    })),
+    questions: Array.from({ length: questions }, (_, index) => ({
+      id: `q${index}`,
+      botId: "a1",
+      threadId: "th1",
+      question: "用哪个模板？",
+      createdAt: at(14, 9).toISOString(),
+    })),
+  };
+}
+
+const headline = (input: Partial<Parameters<typeof headlineCounts>[0]>) =>
+  headlineCounts({
+    inbox: inbox([]),
+    attention: [],
+    tasks: [],
+    deliveries: [],
+    running: [],
+    ...input,
+  });
+
+describe("headlineCounts", () => {
+  test("等你处理 = 待审批 + 员工提问；员工确认卡只算一次，不进待审批", () => {
+    const result = headline({
+      // 两条还在等的系统审批，一条已经批过。收件箱里那条员工提问和下面 a1 的提问是同一件。
+      inbox: inbox(["pending", "pending", "approved"], 1),
+      attention: [
+        // a1：一个员工提问、一张员工确认卡，都在 questions（Task 13）。approvals 是收件箱里同一批系统审批，不再加。
+        { approvals: 2, questions: 2 },
+        // a2：一张员工确认卡。
+        { approvals: 0, questions: 1 },
+      ],
+    });
+    expect(result.waiting).toBe(5);
+  });
+
+  test("交活中途员工提问时，首页等你处理计入，且不与审批重复", () => {
+    // 「你的任务」t1 的对话（线程 th1）里：员工问了一个问题，还有一条系统审批。attention 不数这两样（服务端
+    // `inListedTask`），任务变成 needs_input。收件箱里那条审批的线程是 th1。
+    // 任务 t3 的对话（th3）里只有员工的一个提问。另有一条不在任务里的系统审批（线程 th-other），和一件不在
+    // 等你的任务。
+    const box = inbox(["pending", "pending"]);
+    const [inTask, outside] = box.requests;
+    if (!inTask || !outside) throw new Error("两条审批");
+    inTask.action.threadId = "th1";
+    outside.action.threadId = "th-other";
+    const result = headline({
+      inbox: box,
+      attention: [{ approvals: 1, questions: 0 }],
+      tasks: [
+        { status: "needs_input", threadId: "th1" },
+        { status: "working", threadId: "th2" },
+        { status: "needs_input", threadId: "th3" },
+      ],
+    });
+    // 任务两件 + 任务外的审批一条 = 3；任务里的审批和提问都算在那件任务上，不再单算（单算是 4，不补任务是 2）。
+    expect(result.waiting).toBe(3);
+  });
+
+  test("在等你的任务对话没了（线程是 null）时照样算一件，收件箱的审批照常算", () => {
+    const result = headline({
+      inbox: inbox(["pending"]),
+      tasks: [{ status: "needs_input", threadId: null }],
+    });
+    expect(result.waiting).toBe(2);
+  });
+
+  test("可验收只数等你验收的交付，正在运行数给它的任务", () => {
+    const result = headline({
+      deliveries: [
+        { status: "awaiting_review" },
+        { status: "awaiting_review" },
+        { status: "done" },
+        { status: "running" },
+      ],
+      running: [{}, {}, {}],
+    });
+    expect(result.toAccept).toBe(2);
+    expect(result.running).toBe(3);
+  });
+
+  test("一个都没有时是 0，不是 null", () => {
+    expect(headline({})).toEqual({ waiting: 0, toAccept: 0, running: 0 });
+  });
+
+  test("读不到的来源给 null：等你处理缺收件箱或缺员工提问都算读不到", () => {
+    expect(headline({ inbox: undefined }).waiting).toBeNull();
+    expect(headline({ attention: undefined }).waiting).toBeNull();
+    expect(headline({ deliveries: undefined }).toAccept).toBeNull();
+    expect(headline({ running: undefined }).running).toBeNull();
+    expect(headline({ tasks: undefined }).waiting).toBeNull();
+    // 别的格子不受牵连。
+    expect(headline({ inbox: undefined }).toAccept).toBe(0);
   });
 });

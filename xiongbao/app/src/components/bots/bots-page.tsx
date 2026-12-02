@@ -58,9 +58,9 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { useSearchDraft } from "@/lib/use-search-draft";
 
 /**
- * 员工（`/bots`）：上游的员工列表页，熊宝的员工管理（原 `/wakers`）并进来了（M5b）。
+ * 员工（`/bots`）：员工列表页，熊宝的员工管理（原 `/wakers`）并进来了（M5b）。
  *
- * - 顶部「员工 | 群组」两个页签（`?tab=groups`）：员工页签是上游的分区名单（需要你、已置顶、你的员工、共享给你的、
+ * - 顶部「员工 | 群组」两个页签（`?tab=groups`）：员工页签是分区名单（需要你、已置顶、你的员工、共享给你的、
  *   已隐藏），画的是熊宝员工墙的卡片；群组页签是熊宝的群组（`waker_groups`），每张卡链到看板和组团流程。
  * - 头部按钮：「角色模板」去能力 › 角色模板；「新建员工」打开熊宝向导（`?new=true`），建好去那位员工的页面。
  * - 工具栏：搜索、运行状态、角色、环境、排序四个筛选，加上卡片 / 列表两种画法。每一项都在地址里，所以刷新、分享
@@ -399,7 +399,7 @@ export function BotsPage({ search }: { search: WakersSearch }) {
                       清除筛选
                     </Button>
                   ) : null}
-                  {/* 卡片（熊宝的员工墙）或列表（上游的名单行），同一份名单两种画法。 */}
+                  {/* 卡片（熊宝的员工墙）或列表（名单行），同一份名单两种画法。 */}
                   <SegmentedTabs
                     className="ml-auto"
                     label="显示方式"
@@ -490,8 +490,8 @@ export function BotsPage({ search }: { search: WakersSearch }) {
         queryClient={queryClient}
       />
       {/*
-        熊宝的新建向导（人设、模型库、头像、角色模板），并入了上游「独立运行」的开关。上游的 NewBotSheet
-        （components/agents/new-bot-sheet.tsx）不再挂在这里，文件与测试留着方便以后同步上游。
+        熊宝的新建向导（人设、模型库、头像、角色模板），带「独立运行」的开关。NewBotSheet
+        （components/agents/new-bot-sheet.tsx）不再挂在这里，文件与测试留着。
       */}
       <CreateAgentDialog
         onClose={closeDialog}
@@ -523,14 +523,14 @@ export function BotsPage({ search }: { search: WakersSearch }) {
 
 /**
  * Capabilities, in the personal edition, where it is not a page of its own: what a person's Bots
- * know how to do, beneath the Bots themselves. No Memory row: the personal edition has no memory
- * (see `offersMemory`).
+ * know how to do, beneath the Bots themselves. 技能 opens 设置 › 连接与技能 › 技能 (S10). No Memory row:
+ * the personal edition has no memory (see `offersMemory`).
  */
 function WhatYourBotsKnow() {
   return (
     <PageSection className="mt-8" title="你的员工会什么">
       <PageRows>
-        <Item render={<Link to="/capabilities/skills" />} size="sm">
+        <Item render={<Link to="/settings/connections/skills" />} size="sm">
           <ItemMedia variant="icon">
             <IconBook />
           </ItemMedia>

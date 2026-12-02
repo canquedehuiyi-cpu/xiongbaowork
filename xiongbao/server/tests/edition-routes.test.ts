@@ -20,7 +20,6 @@ const closed = [
   "/api/admin/identity-providers/abc",
   "/api/admin/enterprise/settings/ssoRequired",
   "/api/admin/proactive",
-  "/api/admin/learning",
   "/api/auth/scim/v2/Users",
   "/api/auth/sso/register",
   // Percent-encoded, as the router decodes it before matching a handler.
@@ -103,8 +102,8 @@ describe("the app", () => {
           BETTER_AUTH_SECRET: undefined,
           BETTER_AUTH_URL: undefined,
           INITIAL_ADMIN_EMAILS: undefined,
-          OPENBOT_EDITION: "personal",
-          OPENBOT_SINGLE_USER: "true",
+          XIONGBAO_EDITION: "personal",
+          XIONGBAO_SINGLE_USER: "true",
           AGENT_COMPUTER_URL: "http://127.0.0.1:7000",
         }),
       ),

@@ -444,7 +444,7 @@ describe("the default and the thinking levels, from the providers' own data", ()
     });
     expect(
       calls.find((call) => call.url.includes("agent-harness"))?.headers[
-        "x-openbot-agent-token"
+        "x-xiongbao-agent-token"
       ],
     ).toBe("managed-token");
     // A run on the default is sent the plan's model, never the stale configured one.
@@ -464,7 +464,7 @@ describe("the default and the thinking levels, from the providers' own data", ()
   const MANAGED = "managed-agent-token-for-the-harness-only";
   const claudePlanEnvironment = {
     CLAUDE_CODE_OAUTH_TOKEN: OAUTH,
-    PICKED_HARNESS_IMAGE: "ghcr.io/copilotkit/openbot-agent-claude-sdk:1.0.0",
+    PICKED_HARNESS_IMAGE: "ghcr.io/acme/xiongbao-agent-claude-sdk:1.0.0",
     PICKED_HARNESS_URL: "http://agent-harness:4206",
     MANAGED_AGENT_TOKEN: MANAGED,
   };
@@ -620,7 +620,7 @@ describe("the default and the thinking levels, from the providers' own data", ()
       environment: {
         OPENAI_BASE_URL: "https://api.x.ai/v1",
         BOT_MODEL: "grok-4.7",
-        OPENBOT_MODEL_CAPABILITIES_URL: "off",
+        XIONGBAO_MODEL_CAPABILITIES_URL: "off",
       },
       fetch: fetcher,
     });

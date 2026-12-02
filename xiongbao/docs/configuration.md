@@ -1,6 +1,6 @@
 # Configuration
 
-OpenBot is configured with environment variables and a tenant package. The API server validates both at startup.
+XiongBao Work is configured with environment variables and a tenant package. The API server validates both at startup.
 
 ## Environment setup
 
@@ -14,6 +14,13 @@ Fill the required values, then run:
 bash scripts/start.sh
 ```
 
+### Setting names
+
+Every setting is read under its `XIONGBAO_` name, and only under it. A setting still spelled with the
+prefix used before v0.2.16 is not read: it counts as unset, and nothing names it at start. An
+installation upgrading from v0.2.16 rewrites those names to `XIONGBAO_` first, or the settings they
+carry are silently ignored. See docs/deployment-xiongbao.md, sections 6.3 and 6.4.
+
 ## Required API server variables
 
 | Variable                   | Meaning                                                                                               |
@@ -24,13 +31,13 @@ bash scripts/start.sh
 Sign-in adds its own pair: `BETTER_AUTH_SECRET` (at least 32 characters) and `BETTER_AUTH_URL`. All
 four stop server startup if missing.
 
-### The database role and `OPENBOT_RLS_ENFORCE`
+### The database role and `XIONGBAO_RLS_ENFORCE`
 
-`DATABASE_URL` must name the application role `openbot_app`, not the owner: PostgreSQL does not apply
+`DATABASE_URL` must name the application role `xiongbao_app`, not the owner: PostgreSQL does not apply
 row-level security to a superuser or a `BYPASSRLS` role, so tenant isolation would rest on the
 application's tenant context alone. The server reads its own role at boot, before it serves anything.
 
-| `OPENBOT_RLS_ENFORCE` | What an unenforced or unconfirmed role does                                                       |
+| `XIONGBAO_RLS_ENFORCE` | What an unenforced or unconfirmed role does                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------- |
 | unset                 | `refuse`, unless `NODE_ENV` is `development` or `test`, where it is `warn`. Unset `NODE_ENV` refuses. |
 | `refuse`              | Prints `{"type":"rls-not-enforced", …}` (or `rls-role-check-unavailable`) on stderr and exits.   |
@@ -39,72 +46,44 @@ application's tenant context alone. The server reads its own role at boot, befor
 
 Where that bites, and who already says `warn`:
 
-- **The desktop app** connects as the compose owner `openbot`, a superuser, on a database published
-  on loopback only, and sets no `NODE_ENV`. It writes `OPENBOT_RLS_ENFORCE=warn` into the `.env` it
+- **The desktop app** connects as the compose owner `xiongbao`, a superuser, on a database published
+  on loopback only, and sets no `NODE_ENV`. It writes `XIONGBAO_RLS_ENFORCE=warn` into the `.env` it
   owns, next to `DATABASE_URL` (`desktop/src-tauri/src/env.rs`), so it keeps starting and prints
-  `rls-not-enforced` on every boot. Moving it to `openbot_app` is the real fix; that also moves the
+  `rls-not-enforced` on every boot. Moving it to `xiongbao_app` is the real fix; that also moves the
   worker, which reads the same file.
 - **The Helm chart's bundled database** (`postgresql.enabled`, off by default) connects as `postgres`.
-  The chart refuses to render until `config.extraEnv` names `OPENBOT_RLS_ENFORCE`; `extraEnv` renders
+  The chart refuses to render until `config.extraEnv` names `XIONGBAO_RLS_ENFORCE`; `extraEnv` renders
   after the chart's own variables, so it is the value the pods get.
 - **An external database whose URL names a superuser or a `BYPASSRLS` role** (the usual way to make
   migrations pass on a self-hosted server) only warned before and now refuses under the chart's
   `NODE_ENV=production`. The chart gives the migrations Job and the API one `DATABASE_URL`, so it has
-  no supported way yet to migrate as the owner and serve as `openbot_app`. Until it does, either give
+  no supported way yet to migrate as the owner and serve as `xiongbao_app`. Until it does, either give
   the URL a role that owns the schema without being a superuser or `BYPASSRLS` (what RDS, Cloud SQL
   and Azure Database hand out, which are unaffected), or set
-  `config.extraEnv: [{name: OPENBOT_RLS_ENFORCE, value: warn}]` and accept that isolation rests on the
+  `config.extraEnv: [{name: XIONGBAO_RLS_ENFORCE, value: warn}]` and accept that isolation rests on the
   application.
 
-`0054_app_role.sql` creates `openbot_app` with the password `openbot`, which is printed in this
-repository. Migrations leave it alone, because PostgreSQL cannot tell a migration whether it was
-already changed and resetting it would lock a running deployment out without a word. Instead, under
-`NODE_ENV=production` the server refuses to start when the password in `DATABASE_URL` is `openbot`
+The baseline migration (`server/drizzle/0000_baseline.sql`) creates `xiongbao_app` with the password
+`xiongbao`, which is printed in this repository; a database migrated before v0.2.17 got a different public
+default as its password instead (migration 0054 of the history the baseline replaced). Migrations
+leave it alone, because PostgreSQL cannot tell a migration whether it was already changed and resetting
+it would lock a running deployment out without a word. Instead, under `NODE_ENV=production` the server
+refuses to start when the password in `DATABASE_URL` is either public default
 (`{"type":"database-password-public-default", …}` on stderr); elsewhere it only warns. Set a real one
 as the owner, then put it in `DATABASE_URL`:
 
 ```sql
-ALTER ROLE openbot_app WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<random>';
+ALTER ROLE xiongbao_app WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<random>';
 ```
 
-The one-container image and CI already do this with a generated password. `openbot_app` holds row
-rights only: `0112_app_role_hardening.sql` revokes the `CREATE` on schemas `public` and `drizzle`
-that `0054` granted, so the role the server connects as cannot add tables, functions or triggers.
+The one-container image and CI already do this with a generated password. `xiongbao_app` holds row
+rights only: the baseline grants it `USAGE` on schemas `public` and `drizzle` and no `CREATE`, so the
+role the server connects as cannot add tables, functions or triggers.
 Migrations run as the owner.
 
 Threads and memory live in the PostgreSQL above, through the runtime's SSE-mode runner, so
 `DATABASE_URL` is the whole contract for a conversation's life. `INTELLIGENCE_MODE` is read only to be
 refused: set it to `local` or leave it unset, and naming `managed` stops startup with the reason.
-
-CopilotKit Intelligence is **optional** (R0). `INTELLIGENCE_API_KEY` (or `CPK_INTELLIGENCE_API_KEY`,
-the name the CopilotKit CLI writes, preferred when both are set) connects one, and Admin → 自动学习
-then delivers the skills published in it; managed Intelligence needs only the key, a self-hosted one
-also `INTELLIGENCE_API_URL` (and `INTELLIGENCE_GATEWAY_WS_URL`) and its licence in
-`COPILOTKIT_LICENSE_TOKEN`. A URL or licence set without the key stops startup as half-configured.
-Conversations are not sent to Intelligence as learning evidence; see
-[automatic-learning.md](automatic-learning.md).
-
-The browser opens the Intelligence gateway's socket itself, at the address the server gives it. Where
-the server reaches the gateway somewhere a browser cannot, two variables cover it.
-`INTELLIGENCE_BROWSER_GATEWAY_WS_URL` names a second address for the same gateway (OpenBot Desktop's
-container uses it). `INTELLIGENCE_GATEWAY_PROXY=on` has the server carry the socket itself, at
-`/api/intelligence/client` on its own address, for an Intelligence nobody outside the cluster can
-reach: the Helm chart sets it when it installs Intelligence itself (`intelligence.enabled`, off by
-default in this fork), so one port-forward or one Ingress host is enough. The socket needs a signed-in session, and the gateway still checks the join token on
-it. Set one of the two, not both; `off` or unset is neither. With the proxy on and no
-`OPENBOT_PUBLIC_URL`, the page is told the socket as a path and resolves it against itself. The
-OpenBot Recorder is not on the page, so its capture pass names the socket on the address the
-Recorder reached OpenBot at, and only where that is this machine's loopback, as over
-`kubectl port-forward`. A Recorder that reaches OpenBot any other way needs `OPENBOT_PUBLIC_URL`.
-
-With Intelligence connected, `COPILOTKIT_LICENSE_TOKEN` is optional: managed Intelligence issues no
-licence token, and a self-hosted Intelligence that has one sets this and has it forwarded to the runtime. That
-Intelligence needs the same licence on its own deployment as well, or it refuses memory and the
-other licensed features while conversations carry on. OpenBot asks Intelligence at boot and logs
-`intelligence-entitlement-not-ready`, naming the fix, when the answer is not ready. An
-Intelligence still starting, as one installed beside OpenBot is while its migrations run, is asked
-again for up to ten minutes, with one `intelligence-entitlement-waiting` line; only one still not
-answering then is logged as `intelligence-entitlement-unreadable`. A refused key is logged at once.
 
 `MANAGED_AGENT_AG_UI_URL` names the Bot in the box: the default endpoint for coworkers created in
 the product. It needs `MANAGED_AGENT_TOKEN` beside it, or the server refuses to start. Unset, the
@@ -144,13 +123,13 @@ and still open wherever they are pasted. They keep working until you finish the 
 | -------------------- | ---------------------------------- | ------------------------------------------------------------------- |
 | `PORT`               | `3001`                             | API server port. `SERVER_PORT` names the same port; set either, or both to the same value, or the server refuses to start. |
 | `VAULT_REQUIRE_AAD`  | unset (off)                        | `1` or `true` refuses stored credentials that are not bound to their row. Set it only after `scripts/reseal-credentials.ts` exits `0`; see [above](#binding-stored-credentials-to-their-row-vault_require_aad). |
-| `OPENBOT_EDITION`    | `team`                             | `personal` runs OpenBot for one person with no sign-in, one computer and no Admin. See [personal-edition.md](personal-edition.md). Any value other than `team` or `personal` refuses to start. |
-| `NODE_ENV`           | unset                              | `production` refuses the example `KEY_ENCRYPTION_KEY`. It does not decide whether sign-in is required; see `OPENBOT_SINGLE_USER`. |
+| `XIONGBAO_EDITION`    | `team`                             | `personal` runs XiongBao Work for one person with no sign-in, one computer and no Admin. See [personal-edition.md](personal-edition.md). Any value other than `team` or `personal` refuses to start. |
+| `NODE_ENV`           | unset                              | `production` refuses the example `KEY_ENCRYPTION_KEY`. It does not decide whether sign-in is required; see `XIONGBAO_SINGLE_USER`. |
 | `TENANT_PACKAGE_DIR` | `../examples/xiongbao`            | Tenant package directory, resolved from `server/`.                  |
-| `DEPLOYMENT_ID`      | the tenant package's id            | Names this deployment inside a shared database (and a shared Intelligence project, when one is connected). |
+| `DEPLOYMENT_ID`      | the tenant package's id            | Names this deployment inside a shared database. |
 | `OPENAI_API_KEY`     | unset                              | Default model key for built-in agents and both shipped Bots.        |
 | `OPENAI_BASE_URL`    | unset                              | OpenAI-compatible endpoint that key is spent against. See below.    |
-| `COPILOTKIT_OPENAI_API` | unset                          | Which OpenAI API the built-in Bots call behind an `OPENAI_BASE_URL` that is not OpenAI or Azure: `responses` or `chat`. Unset, the model decides. See [OpenAI-compatible endpoints](#openai-compatible-endpoints). |
+| `XIONGBAO_OPENAI_API` | unset                          | Which OpenAI API the built-in Bots call behind an `OPENAI_BASE_URL` that is not OpenAI or Azure: `responses` or `chat`. Unset, the model decides. See [OpenAI-compatible endpoints](#openai-compatible-endpoints). |
 | `ROUTER_MODEL`       | `claude-haiku-5-5` / `gpt-6-luna`  | Model that picks which Bot an untagged message from the home page goes to. It runs while the person waits, so it defaults to a light model on the deployment's provider and falls back to the Bots' model when that one is refused. Behind `OPENAI_BASE_URL` or `ANTHROPIC_BASE_URL` it defaults to the Bots' model, since the endpoint's catalogue is unknown. |
 | `BOT_PROVIDER`       | `openai`                           | Provider the framework Bot (`agent-langgraph`) and the picked harness run on: `openai`, `anthropic`, or `google`. The Python Bots read it too; `agent-bot` does not, it is OpenAI only. |
 | `ANTHROPIC_API_KEY`  | unset                              | Anthropic key when `BOT_PROVIDER=anthropic`.                        |
@@ -159,7 +138,7 @@ and still open wherever they are pasted. They keep working until you finish the 
 | `GOOGLE_GENERATIVE_AI_BASE_URL` | unset                   | Google-compatible endpoint that key is spent against.               |
 | `BOT_MODEL`          | the Bot's row in the spec file   | Model for whichever Bot is starting. Unset, it comes from that Bot's row in [the provider spec file](#the-provider-spec-file); the provider fallbacks are `gpt-5.5`, `claude-sonnet-5-5`, and `gemini-2.5-flash`. Set, it is the default for built-in Bots and the picked harness while the credential lists it; a person can still pick another in the composer. Unset, the [model list](#the-model-list) chooses the default. |
 | `CHATGPT_CODEX_CLIENT_VERSION` | `0.167.0` | The Codex client version the LangGraph harness names when it reads a ChatGPT plan's model list. Change it only if the plan's list comes back empty after a Codex release. |
-| `OPENBOT_MODEL_CAPABILITIES_URL` | `https://models.dev/api.json` | Where the model list reads each model's thinking levels, line and price when the provider's own listing does not say. `off` reads none: providers that publish their own (Anthropic, xAI, a ChatGPT plan) still show thinking levels, and the default falls back to the configured model. See [The model list](#the-model-list). |
+| `XIONGBAO_MODEL_CAPABILITIES_URL` | `https://models.dev/api.json` | Where the model list reads each model's thinking levels, line and price when the provider's own listing does not say. `off` reads none: providers that publish their own (Anthropic, xAI, a ChatGPT plan) still show thinking levels, and the default falls back to the configured model. See [The model list](#the-model-list). |
 | `AGENT_BOT_MODEL`    | `gpt-5.5`                          | Model for the proof-of-concept Bot (`agent-bot`), kept separate because it speaks `/v1/chat/completions` directly and refuses a model it cannot use. |
 | `BOT_RESPONSES_API`  | `false`                            | Makes `agent-langgraph` use the OpenAI Responses API.               |
 | `BOT_REASONING_EFFORT` | unset (provider default)         | OpenAI and the Responses API only: one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. `agent-langgraph` refuses to start on any other value, on a non-`openai` provider, or without the Responses API. |
@@ -168,25 +147,24 @@ and still open wherever they are pasted. They keep working until you finish the 
 | `APP_DIST_DIR`       | unset                              | Where the built app is, when this process serves it. Set inside the container image; unset in development, where Vite serves the app. |
 | `AUDIT_RETENTION_DAYS` | unset                            | Whole number of days to keep audit rows; older ones are removed. Unset keeps the trail forever. |
 | `WORKER_SHARED_SECRET` | unset; `start.sh` uses a fixed local default; the Helm chart generates one | The secret the routines worker presents to fire a due routine. Without it the server refuses every handoff, whether or not a worker exists to send one. |
-| `OPENBOT_GENERATIVE_UI` | unset (capability on)               | Set `false` or `0` to stop Bots from answering with generated interfaces. |
-| `OPENBOT_SELF_HOST_BANNER` | unset (banner off)              | Set `true` to show the support bar. It also needs the tenant `support_url` in brand.yaml, and each person can close it for themselves. |
-| `OPENBOT_ACCESSIBILITY_DISABLED` | unset | `true` or `1` stops naming OpenBot on the analytics the runtime already sends. |
+| `XIONGBAO_GENERATIVE_UI` | unset (capability on)               | Set `false` or `0` to stop Bots from answering with generated interfaces. |
+| `XIONGBAO_SELF_HOST_BANNER` | unset (banner off)              | Set `true` to show the support bar. It also needs the tenant `support_url` in brand.yaml, and each person can close it for themselves. |
+| `XIONGBAO_ACCESSIBILITY_DISABLED` | unset | `true` or `1` stops naming XiongBao Work on the analytics the runtime already sends. |
 | `COMPOSIO_API_KEY`   | provisioned during desktop sign-in or local setup when no broker is configured | One project key for the whole deployment. Desktop sign-in saves a provisioned key in native protected storage and supplies it on Start/restart. A key in `.env` or the environment always wins and is never moved. `start.sh` / `bun run setup:composio` uses the existing CLI login; supplied keys are preserved. Direct server/container launches still need the prepared key. See [Composio](plugins/composio.md). |
 | `COMPOSIO_<SLUG>_CLIENT_ID`, `COMPOSIO_<SLUG>_CLIENT_SECRET` | unset | This deployment's own OAuth client for one Composio app that connects with a server-to-server grant (`S2S_OAUTH2`), such as `COMPOSIO_SHOPIFY_CLIENT_ID`. Both or neither. Set, the app can be enabled and connected as one shared account; unset, it stays hidden. Read only when the app is enabled; see [rotating the client](#rotating-a-composio-apps-own-client). See [Composio](plugins/composio.md#the-56-that-are-not-offered). |
-| `OPENBOT_INSTALLATION_ID` | a fresh private UUID in `.env.openbot-installation-id` | Stable Composio provisioning identity, persisted before a request. Optional explicit UUID for first setup; later values must match the saved file. Retain it for retries and restarts, and generate a fresh identity for a new installation. It never falls back to `DEPLOYMENT_ID`. |
 | `ARCADE_API_KEY`     | unset                              | The Arcade project key, for a deployment that brokers apps through Arcade instead of Composio. See [Arcade](plugins/arcade.md). |
-| `OPENBOT_BROKER_PROVIDER` | unset (chosen by which key is set) | `composio` or `arcade`: which broker is live when both `COMPOSIO_API_KEY` and `ARCADE_API_KEY` are set. Any other value refuses to start, and so does naming a provider whose key is unset, or setting both keys with this unset. See [Choosing the provider](plugins/arcade.md#choosing-the-provider). |
+| `XIONGBAO_BROKER_PROVIDER` | unset (chosen by which key is set) | `composio` or `arcade`: which broker is live when both `COMPOSIO_API_KEY` and `ARCADE_API_KEY` are set. Any other value refuses to start, and so does naming a provider whose key is unset, or setting both keys with this unset. See [Choosing the provider](plugins/arcade.md#choosing-the-provider). |
 
-**`OPENBOT_GENERATIVE_UI`** enables generated interfaces by default: streamed HTML/CSS/JavaScript
-in a sandboxed iframe, and A2UI 1.0 interfaces built from CopilotKit's standard catalog (every
-standard component except Map, Favicon, LinkCard and Citation), plus OpenBot's own Breakdown:
+**`XIONGBAO_GENERATIVE_UI`** enables generated interfaces by default: streamed HTML/CSS/JavaScript
+in a sandboxed iframe, and A2UI 1.0 interfaces built from the agent SDK's standard catalog (every
+standard component except Map, Favicon, LinkCard and Citation), plus XiongBao Work's own Breakdown:
 editable amounts that add up to a total, each in its own colour, with a bar of how the total splits.
 Their buttons send their named action and the values entered back to the current conversation's Bot.
-Set `OPENBOT_GENERATIVE_UI=false` or `0` to disable both. `true`, `1`, an empty value, or an unset
+Set `XIONGBAO_GENERATIVE_UI=false` or `0` to disable both. `true`, `1`, an empty value, or an unset
 value leave the capability on. The server configures both runtime renderers and reports the same
 setting through `/api/capabilities` to the browser.
 
-**`OPENBOT_SELF_HOST_BANNER`** shows a slim bar at the top of the signed-in app linking to the
+**`XIONGBAO_SELF_HOST_BANNER`** shows a slim bar at the top of the signed-in app linking to the
 tenant's support address. It is off unless the value is exactly `true`, and even then it appears
 only when the tenant package sets `tenant.support_url` in brand.yaml (an https address); without one
 there is nowhere to send anybody, so nothing is shown. Closing it is saved to that person's
@@ -231,7 +209,7 @@ all. See [routines.md](routines.md) for what a deployment with no worker at all 
 Routines page says so when nothing has swept.
 
 Unlike `AGENT_TOOL_TOKEN`, `start.sh` does not generate and persist this one. It supplies a fixed
-local default, `openbot-dev-worker-secret`, the same value every clone of this repository gets. That
+local default, `xiongbao-dev-worker-secret`, the same value every clone of this repository gets. That
 is fine here not because of where the server listens — it binds no hostname, so the port itself is
 reachable like any other — but because this is a dev-only default on a machine's own dev stack, and
 the endpoint it guards accepts nothing but an unguessable `routine_run_<uuid>` id: the server
@@ -242,7 +220,7 @@ copied into every Bot container, and a framework Bot holding it may be running o
 own, so a fixed default there would be no boundary at all. Production deployments must set a real
 `WORKER_SHARED_SECRET`; the Helm chart generates one and gives it to both the server and its routines
 CronJob, unless one is supplied (see
-[the chart's routines sweep](../charts/openbot/README.md#the-routines-sweep)).
+[the chart's routines sweep](../charts/xiongbao/README.md#the-routines-sweep)).
 
 **`SERVER_INTERNAL_URL`** is read by the worker, not by the API server, so it is not in the table
 above: it says where the worker's own process can reach this deployment's API, which is a fact about
@@ -254,14 +232,14 @@ in-cluster Service address.
 
 `COMPOSIO_<SLUG>_CLIENT_ID` and `COMPOSIO_<SLUG>_CLIENT_SECRET` are read when an administrator
 enables the app. Enabling creates an authorization config at Composio named after the app with
-`(OpenBot)` at the end, such as `Shopify (OpenBot)`, and saves the client on it. Composio then uses
+`(XiongBao Work)` at the end, such as `Shopify (XiongBao Work)`, and saves the client on it. Composio then uses
 that saved client for every token. While that config stands, enabling never replaces it, so changing
 either variable later and restarting changes nothing at Composio.
 
 To rotate the secret, do one of these:
 
 - **Update the config at Composio.** In the Composio dashboard, under Auth Configs, open the
-  `(OpenBot)` config for the app and replace the client secret. The shared account, its grants and
+  `(XiongBao Work)` config for the app and replace the client secret. The shared account, its grants and
   every Bot that uses it stay as they are. Set the new value in the environment as well, so a config
   created later carries it.
 - **Turn the app off and on again.** Set the new values, restart, then on the app's Plugins page
@@ -365,13 +343,13 @@ Most gateways publish a model list, which is the way to check a name before conf
 
 Two things are worth knowing before pointing a deployment at any gateway. Not every catalogue entry accepts tools, and a Bot without tool calling cannot drive its computer; the model list says which do. And `BOT_RESPONSES_API=true` needs an endpoint that implements the Responses API, not only chat completions.
 
-The built-in Bots call a gateway's Chat Completions API (`/chat/completions`), which every OpenAI-compatible endpoint serves, unless their model takes tools only through the Responses API: `gpt-5.6` and later, the `-pro` models and `gpt-5.3-codex`, under a gateway's `openai/` name too. For those they call `/responses`, which a gateway or a proxy in front of OpenAI also serves. `COPILOTKIT_OPENAI_API=responses` or `chat` picks one API for every model instead. When OpenBot picks `/responses` itself, the server logs `openai-api` once at start-up, naming the model; a value you set is never changed, `chat` included, and any other value is an error when a built-in Bot runs.
+The built-in Bots call a gateway's Chat Completions API (`/chat/completions`), which every OpenAI-compatible endpoint serves, unless their model takes tools only through the Responses API: `gpt-5.6` and later, the `-pro` models and `gpt-5.3-codex`, under a gateway's `openai/` name too. For those they call `/responses`, which a gateway or a proxy in front of OpenAI also serves. `XIONGBAO_OPENAI_API=responses` or `chat` picks one API for every model instead. When XiongBao Work picks `/responses` itself, the server logs `openai-api` once at start-up, naming the model; a value you set is never changed, `chat` included, and any other value is an error when a built-in Bot runs.
 
 ## The model list
 
-The model picker in a Bot's composer offers the models the deployment's credential can use, and how hard each one can think, per conversation and turn by turn: a change applies to the next message. It applies to built-in Bots and to the harness picked in setup when it is OpenBot's own LangGraph or Claude Agent SDK harness; a Bot on any other framework picks its own model.
+The model picker in a Bot's composer offers the models the deployment's credential can use, and how hard each one can think, per conversation and turn by turn: a change applies to the next message. It applies to built-in Bots and to the harness picked in setup when it is XiongBao Work's own LangGraph or Claude Agent SDK harness; a Bot on any other framework picks its own model.
 
-Who decides what is offered depends on who uses the deployment. With `OPENBOT_SINGLE_USER=true` (OpenBot Desktop among them), the one person is offered every model the credential lists, and no allowlist narrows it. In a team, people pick among the models an admin allows in Admin, Providers; until an admin allows one, people get the default and see no picker. An allowed model the provider stops listing drops out on its own, and a pick saved on it runs on the default. "Only allowed models" in the same place also refuses runs on any other model, a remote Bot's own included.
+Who decides what is offered depends on who uses the deployment. With `XIONGBAO_SINGLE_USER=true` (XiongBao Work Desktop among them), the one person is offered every model the credential lists, and no allowlist narrows it. In a team, people pick among the models an admin allows in Admin, Providers; until an admin allows one, people get the default and see no picker. An allowed model the provider stops listing drops out on its own, and a pick saved on it runs on the default. "Only allowed models" in the same place also refuses runs on any other model, a remote Bot's own included.
 
 | Signed in with | Models listed from | Thinking levels from |
 | -------------- | ------------------ | -------------------- |
@@ -383,9 +361,9 @@ Who decides what is offered depends on who uses the deployment. With `OPENBOT_SI
 | Claude plan | `GET https://api.anthropic.com/v1/models` with the plan's token | Anthropic's own `capabilities.effort` |
 | Any other `OPENAI_BASE_URL` | the endpoint's `/models`, as it is | models.dev, for names it knows |
 
-The default, when nobody has picked, is the operator's model: `BOT_MODEL`, or the model chosen on the Desktop setup screen, while the credential lists it. When nobody named one, or the named one is not in the credential's list (a ChatGPT plan given `gpt-5.5`, say), the default is the middle of the provider's current line: the newest model of each line still current, ordered by price, and the one in the middle (GPT-6.1 Terra, Claude Sonnet, Gemini Flash). A gateway keeps the model its operator named while it lists it. Nothing in OpenBot names a model on the operator's behalf: `docker-compose.yml` leaves `BOT_MODEL` empty when unset, and the Desktop writes it only for a model the person chose. A model nothing describes yet is still listed, and runs on its own default effort.
+The default, when nobody has picked, is the operator's model: `BOT_MODEL`, or the model chosen on the Desktop setup screen, while the credential lists it. When nobody named one, or the named one is not in the credential's list (a ChatGPT plan given `gpt-5.5`, say), the default is the middle of the provider's current line: the newest model of each line still current, ordered by price, and the one in the middle (GPT-6.1 Terra, Claude Sonnet, Gemini Flash). A gateway keeps the model its operator named while it lists it. Nothing in XiongBao Work names a model on the operator's behalf: `docker-compose.yml` leaves `BOT_MODEL` empty when unset, and the Desktop writes it only for a model the person chose. A model nothing describes yet is still listed, and runs on its own default effort.
 
-Nothing in this is a table OpenBot ships. The listing and the capability data are read at start-up and then every six hours in the background, never on a message. A refresh that fails keeps the last good list. When a provider refuses a model as unknown or unsupported, the list is read again at once, at most once a minute, so a retired model drops out without waiting. Set `OPENBOT_MODEL_CAPABILITIES_URL` to a mirror of models.dev, or `off`.
+Nothing in this is a table XiongBao Work ships. The listing and the capability data are read at start-up and then every six hours in the background, never on a message. A refresh that fails keeps the last good list. When a provider refuses a model as unknown or unsupported, the list is read again at once, at most once a minute, so a retired model drops out without waiting. Set `XIONGBAO_MODEL_CAPABILITIES_URL` to a mirror of models.dev, or `off`.
 
 ## Voice dictation
 
@@ -417,7 +395,7 @@ The browser stops recording at two minutes. Uploads are limited to 10 MiB, and p
 time out after 60 seconds. There is at most one active transcription per user and eight per server
 process. These are concurrency limits, not a distributed usage quota; deployments requiring spend
 quotas should also enforce them at their audio gateway. Provider failures never switch to another
-service. OpenBot keeps audio in memory only, retaining a failed recording in the browser for retry
+service. XiongBao Work keeps audio in memory only, retaining a failed recording in the browser for retry
 until cancellation or navigation. Your configured provider's retention policy still applies.
 
 Dictation is separate from live voice calls and does not enable them automatically.
@@ -444,7 +422,7 @@ separately from AG-UI messages; ordinary voice conversation does not trigger an 
 
 The browser temporarily keeps unconfirmed transcripts in a local outbox scoped to the signed-in
 user, so a failed save or closing the tab can be recovered on returning to the channel. Confirmed
-saves are removed from that outbox. No call audio is recorded by OpenBot.
+saves are removed from that outbox. No call audio is recorded by XiongBao Work.
 
 | Variable | Meaning |
 | --- | --- |
@@ -453,8 +431,8 @@ saves are removed from that outbox. No call audio is recorded by OpenBot.
 | `VOICE_API_KEY` | Required server credential. Set explicitly; no chat or dictation credential is inherited. Bun `.env` files can explicitly reference `$OPENAI_API_KEY` or `$XAI_API_KEY`. |
 | `VOICE_NAME` | Provider voice name; defaults to `marin` for OpenAI or `ara` for Grok. |
 
-OpenAI uses WebRTC, with an authenticated OpenBot endpoint exchanging the browser's SDP offer
-using server-owned session configuration. Grok uses WebSocket PCM audio at 24 kHz; OpenBot mints
+OpenAI uses WebRTC, with an authenticated XiongBao Work endpoint exchanging the browser's SDP offer
+using server-owned session configuration. Grok uses WebSocket PCM audio at 24 kHz; XiongBao Work mints
 a short-lived client credential and returns the configured session. Permanent keys stay on the
 server. Microphone audio travels directly between the browser and the chosen voice provider.
 These are separate transports behind one call interface; an OpenAI-compatible transcription API
@@ -472,7 +450,7 @@ calls after fifteen minutes; this is a UX limit, not an enforceable provider spe
 
 Configuration enables the voice call button but does not prove provider/model availability. Connection
 failures appear in the widget while text chat remains available. The call endpoint verifies channel
-membership and limits connection attempts. OpenBot does not record call audio; provider retention
+membership and limits connection attempts. XiongBao Work does not record call audio; provider retention
 policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc) and
 [Grok Voice](https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech).
 
@@ -480,7 +458,7 @@ policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guide
 
 | Variable                 | Meaning |
 | ------------------------ | ------- |
-| `OPENBOT_LOCAL_LEARNING` | 默认开。每人每天从自己最近的对话里提出技能草案，本人在设置「学习」里批准后才交给员工；对话不出库，提草案用的是那位员工自己的模型、计入这个人的用量，本月任务额度用完时跳过。设为 `off` 整个部署关掉。每个人也可以在设置「学习」里自己关掉。 |
+| `XIONGBAO_LOCAL_LEARNING` | 默认开。每人每天从自己最近的对话里提出技能草案，本人在设置「学习」里批准后才交给员工；对话不出库，提草案用的是那位员工自己的模型、计入这个人的用量，本月任务额度用完时跳过。设为 `off` 整个部署关掉。每个人也可以在设置「学习」里自己关掉。 |
 
 ## 对话侧栏（熊宝）
 
@@ -501,14 +479,14 @@ policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guide
 
 | Variable                     | Meaning                                                                                |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
-| `OPENBOT_SINGLE_USER`        | One fixed administrator and no sign-in. **Required** when no identity provider is configured, or the deployment refuses to start. Refused on a public address. Ignored when a provider is configured. |
+| `XIONGBAO_SINGLE_USER`        | One fixed administrator and no sign-in. **Required** when no identity provider is configured, or the deployment refuses to start. Refused on a public address. Ignored when a provider is configured. |
 | `GOOGLE_OAUTH_CLIENT_ID`     | Google OAuth client id.                                                                |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth client secret.                                                            |
 | `MICROSOFT_OAUTH_CLIENT_ID`  | Microsoft Entra ID application id.                                                     |
 | `MICROSOFT_OAUTH_CLIENT_SECRET` | Microsoft Entra ID client secret.                                                   |
 | `MICROSOFT_OAUTH_TENANT_ID`  | Directory to admit. `common` by default, which admits personal accounts too; a GUID admits one directory. |
-| `MICROSOFT_OAUTH_API_SCOPE`  | OpenBot's own API in Entra, as a scope. `api://<client id>/.default` by default. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
-| `MICROSOFT_OAUTH_ALLOWED_CLIENTS` | The apps that may call OpenBot with a person's Entra token, as client ids separated by commas. Unset, no app may. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
+| `MICROSOFT_OAUTH_API_SCOPE`  | XiongBao Work's own API in Entra, as a scope. `api://<client id>/.default` by default. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
+| `MICROSOFT_OAUTH_ALLOWED_CLIENTS` | The apps that may call XiongBao Work with a person's Entra token, as client ids separated by commas. Unset, no app may. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
 | `OKTA_OAUTH_CLIENT_ID`       | Okta client id.                                                                        |
 | `OKTA_OAUTH_CLIENT_SECRET`   | Okta client secret.                                                                    |
 | `OKTA_OAUTH_ISSUER`          | Which Okta, for example `https://example.okta.com/oauth2/default`.                     |
@@ -516,37 +494,36 @@ policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guide
 | `BETTER_AUTH_URL`            | Public API server base URL, where OAuth callbacks return. Required with any provider.  |
 | `TRUSTED_ORIGINS`            | Comma-separated app origins accepted by the API, plus every host in a registered OIDC provider's discovery document. |
 | `INITIAL_ADMIN_EMAILS`       | Comma-separated administrators. **Required** with any provider.                        |
-| `OPENBOT_PUBLIC_URL`         | Public address of this API. Defaults to `BETTER_AUTH_URL`.                              |
-| `OPENBOT_APP_URL`            | Where the browser app is served. Defaults to the first `TRUSTED_ORIGINS` entry.          |
+| `XIONGBAO_PUBLIC_URL`         | Public address of this API. Defaults to `BETTER_AUTH_URL`.                              |
+| `XIONGBAO_APP_URL`            | Where the browser app is served. Defaults to the first `TRUSTED_ORIGINS` entry.          |
 | `SIGNIN_ALLOWED_EMAIL_DOMAINS` | Comma-separated email domains admitted at sign-in. Empty means no opinion. Exact, no wildcards. |
-| `OPENBOT_ORGANIZATION_AUTH_URL` | An OpenBot deployment that verifies employee identity and roles. Decides sign-in ahead of `OPENBOT_SINGLE_USER`. |
-| `OPENBOT_RECORDER_EXTRA_EXTENSION_IDS` | Extra extension ids OpenBot trusts besides the Recorder's own, for a fork or a build signed with another key. Comma separated, each 32 letters from a to p, or the server refuses to start. Unset trusts only the Recorder's own id. |
+| `XIONGBAO_ORGANIZATION_AUTH_URL` | A XiongBao Work deployment that verifies employee identity and roles. Decides sign-in ahead of `XIONGBAO_SINGLE_USER`. |
 
 **Some variables belong to the desktop app, not to you.** A desktop installation runs the
-[personal edition](personal-edition.md#openbot-desktop), so it writes `OPENBOT_EDITION=personal`,
+[personal edition](personal-edition.md#xiongbao-work-desktop), so it writes `XIONGBAO_EDITION=personal`,
 `TENANT_PACKAGE_DIR=../examples/personal` and `COMPUTER_PERSON_ID=personal`, and writes
 `COMPUTER_SUPERVISOR_URL` and `COMPUTER_SUPERVISOR_CONTAINER_URL` empty. It also writes these into
-its own deployment's `.env` and owns their values: `OPENBOT_MODEL_OAUTH_FILE`, `CHATGPT_AUTH_FILE`,
-`CLAUDE_CODE_OAUTH_TOKEN`, `COMPUTER_LOOPBACK_RELAYS` (see the computer table below), and the
+its own deployment's `.env` and owns their values: `XIONGBAO_MODEL_OAUTH_FILE`, `CHATGPT_AUTH_FILE`,
+`CLAUDE_CODE_OAUTH_TOKEN`, and the
 `PICKED_HARNESS_*` names that describe the Bot picked during setup
 (`PICKED_HARNESS_IMAGE`, `PICKED_HARNESS_URL`, `PICKED_HARNESS_PORT` and the rest). The server reads
 `PICKED_HARNESS_IMAGE` and `PICKED_HARNESS_URL` to hand that Bot `MANAGED_AGENT_TOKEN`, and refuses to
-start when they are set without it. It hands the server `OPENBOT_DESKTOP_HOST_TOKEN` too, minted on every
+start when they are set without it. It hands the server `XIONGBAO_DESKTOP_HOST_TOKEN` too, minted on every
 Start and never written to `.env`: its folder worker answers the server with it, and without it the
-server has no desktop host, so Settings → Computer says folders need OpenBot Desktop (see
+server has no desktop host, so Settings → Computer says folders need XiongBao Work Desktop (see
 [Folders on this computer](personal-edition.md#folders-on-this-computer)). When a model provider is connected by OAuth rather than by key, the
-desktop also points `OPENAI_BASE_URL` at OpenBot's own loopback route and sets `OPENAI_API_KEY` to a
+desktop also points `OPENAI_BASE_URL` at XiongBao Work's own loopback route and sets `OPENAI_API_KEY` to a
 local proxy credential rather than a provider key, so those two do not mean what the table above says
 in that mode. A server you configure yourself is unaffected by all of this.
 
-**With no provider at all, `OPENBOT_SINGLE_USER=true` is required.** A deployment that configures
+**With no provider at all, `XIONGBAO_SINGLE_USER=true` is required.** A deployment that configures
 nothing to sign anybody in and does not say that was deliberate refuses to start, naming what to
 configure, because a public URL where every visitor is an administrator fails silently. `NODE_ENV`
 does not enter into it. `.env.example` ships the line switched on, so a clone runs with no
-configuration at all. `OPENBOT_DEV_NO_AUTH=true`, the flag's former name, is still honoured.
+configuration at all. `XIONGBAO_DEV_NO_AUTH=true`, the flag's former name, is still honoured.
 
 **But not on a public address.** The flag says you meant an open deployment; it does not say who can
-reach it. If `OPENBOT_PUBLIC_URL`, `OPENBOT_APP_URL` or any `TRUSTED_ORIGINS` entry is an address
+reach it. If `XIONGBAO_PUBLIC_URL`, `XIONGBAO_APP_URL` or any `TRUSTED_ORIGINS` entry is an address
 the public internet routes to, the deployment refuses to start and names it. Loopback is silent. A
 private address is allowed and warned about once at boot, because a home server, a Tailnet, a VPN
 address and a `.local` name are what this flag is mostly used for, and anybody on that network is
@@ -556,11 +533,11 @@ it.
 **And only to this machine, unless you name more.** The administrator is admitted only for a request
 addressed to one of this machine's own names (`localhost`, `127.0.0.1`, `[::1]`) or the host of a
 configured URL, so a web page whose name was pointed at your machine is not it. Where the server runs
-on your own machine (OpenBot Desktop, `scripts/start.sh`, `bun run dev`) and no address beyond it is
+on your own machine (XiongBao Work Desktop, `scripts/start.sh`, `bun run dev`) and no address beyond it is
 configured, it is admitted only for a caller on this machine, and the app's own servers
 (`app/serve.ts`, the Vite dev server) answer only this machine too. To open it from another machine
-on your network, set `OPENBOT_APP_URL` (or `TRUSTED_ORIGINS`) to the address they use. OpenBot's
-container images set `OPENBOT_IN_CONTAINER=true`, because there every caller arrives through the
+on your network, set `XIONGBAO_APP_URL` (or `TRUSTED_ORIGINS`) to the address they use. XiongBao Work's
+container images set `XIONGBAO_IN_CONTAINER=true`, because there every caller arrives through the
 container engine: `server/Dockerfile` as an ENV, the one-container image through its defaults file
 (`docker/defaults.env`, written into each service's environment at start unless you set the name).
 Set it yourself only for a container of your own that runs this server. Routes
@@ -568,7 +545,7 @@ that containers and services call back on (Bots' tool calls, the model proxy, th
 prove themselves with their own secrets and are not affected.
 
 **A single-user deployment has its own identity at Composio or Arcade.** Both keep accounts apart
-by a user id OpenBot sends, and the one person of every single-user deployment is `dev-local-user`,
+by a user id XiongBao Work sends, and the one person of every single-user deployment is `dev-local-user`,
 so two of them on the same `COMPOSIO_API_KEY` or `ARCADE_API_KEY` used to share one set of
 connections: one deployment's Gmail, or its consent to Google, was used by the other, and a
 disconnect in one ended it for both. Now each is given its own user id at its broker,
@@ -588,8 +565,8 @@ account as its own. So at that start the deployment removes its own records of c
 cached for them in `brokered_accounts`), logs the apps it removed as
 `single-user-connections-retired`, and asks the broker nothing. Each app then reads as not connected
 and one Connect files it under the new id. The accounts themselves stay at the broker under
-`dev-local-user`, because another OpenBot on the same key may still be using them. If this was the
-only OpenBot on its key, remove them there: they are Composio's connected accounts for user id
+`dev-local-user`, because another XiongBao Work on the same key may still be using them. If this was the
+only XiongBao Work on its key, remove them there: they are Composio's connected accounts for user id
 `dev-local-user`, and Arcade's user connections for `user_id=dev-local-user`
 (`GET /v1/admin/user_connections`).
 
@@ -611,25 +588,10 @@ or `consumers`), because there the address the list is checked against is one th
 writes for itself. A production deployment that names no domains and leaves the tenant multi-tenant
 is warned rather than refused.
 
-**`OPENBOT_ORGANIZATION_AUTH_URL` names an authority, not a provider.** It must be an HTTPS OpenBot
+**`XIONGBAO_ORGANIZATION_AUTH_URL` names an authority, not a provider.** It must be an HTTPS XiongBao Work
 origin, or HTTP on loopback, and a bare origin: a username, password, query, fragment or any path
 other than `/` is refused at start-up. Naming one settles sign-in by itself, ahead of
-`OPENBOT_SINGLE_USER`.
-
-**A browser connected with the OpenBot Recorder is signed in as its person, and only while they
-are.** Its connection ends after a week unused, as a session does, or, with
-`OPENBOT_ORGANIZATION_AUTH_URL`, when the organization session cookie it was connected with expires.
-It ends at once when the person signs out, when their sessions are ended any other way (signing out
-everywhere, the directory deactivating them, SSO-required being turned on, or their organization
-ending the session), and when they are removed. A sign-out that cannot end their Recorder connections
-does not happen: the person is told to try again, still signed in, and a `recorder.sign_out_failed`
-row goes on the audit trail.
-
-**Recordings cannot be deleted from OpenBot yet.** A recording goes from the person's browser to
-Intelligence, into their own Learning space (see [Automatic Learning](automatic-learning.md));
-OpenBot keeps only which recordings are whose. Intelligence has no API a server credential can call
-to delete a recording, or a Learning space that still holds one, so nobody can delete a recording
-from OpenBot, and a person's recordings stay in Intelligence after they are removed from OpenBot.
+`XIONGBAO_SINGLE_USER`.
 
 **Any one provider turns sign-in on**, and several may be configured at once. Each provider's id and
 secret must be set together, Okta additionally needs its issuer, and any of them requires
@@ -658,13 +620,13 @@ added it. The client secret and any SAML signing material are encrypted at rest 
 The redirect URI to register with each provider is `<BETTER_AUTH_URL>/api/auth/callback/<provider>`,
 where `<provider>` is `google`, `microsoft` or `okta`.
 
-`OPENBOT_PUBLIC_URL` and `OPENBOT_APP_URL` matter only for a connector each person connects their own account to, such as Google Drive.
+`XIONGBAO_PUBLIC_URL` and `XIONGBAO_APP_URL` matter only for a connector each person connects their own account to, such as Google Drive.
 
-`OPENBOT_PUBLIC_URL` builds the redirect URI the vendor sends somebody back to after they consent, which has to match what an administrator registered with that vendor character for character — so it comes from configuration rather than from the incoming request. Most deployments never set it, because `BETTER_AUTH_URL` is already the same public address. With neither, the Plugins page says the deployment cannot complete a consent flow, and no account can be connected.
+`XIONGBAO_PUBLIC_URL` builds the redirect URI the vendor sends somebody back to after they consent, which has to match what an administrator registered with that vendor character for character — so it comes from configuration rather than from the incoming request. Most deployments never set it, because `BETTER_AUTH_URL` is already the same public address. With neither, the Plugins page says the deployment cannot complete a consent flow, and no account can be connected.
 
-`OPENBOT_APP_URL` is where the callback sends the person afterwards. It is a separate setting because the app and the API are separate addresses: locally the app is Vite on `3010` and the API is `3001`, so a relative redirect would land on the API, which serves no pages. A deployment serving both from one origin can leave it unset.
+`XIONGBAO_APP_URL` is where the callback sends the person afterwards. It is a separate setting because the app and the API are separate addresses: locally the app is Vite on `3010` and the API is `3001`, so a relative redirect would land on the API, which serves no pages. A deployment serving both from one origin can leave it unset.
 
-A [Composio](plugins/composio.md) app needs `OPENBOT_APP_URL` and nothing else of the two: the consent lives at the broker, so no redirect URI of ours is registered anywhere, but the address Composio returns somebody to has to be absolute and this is where it comes from. Connecting a brokered account refuses where it resolves to nothing, rather than sending somebody to a consent screen with no way back.
+A [Composio](plugins/composio.md) app needs `XIONGBAO_APP_URL` and nothing else of the two: the consent lives at the broker, so no redirect URI of ours is registered anywhere, but the address Composio returns somebody to has to be absolute and this is where it comes from. Connecting a brokered account refuses where it resolves to nothing, rather than sending somebody to a consent screen with no way back.
 
 ### Company systems behind Microsoft Entra
 
@@ -679,17 +641,17 @@ POST /api/plugins/servers/custom
 
 Each call then goes out with a token Entra issues for the person asking, through Microsoft's
 on-behalf-of exchange (`requested_token_use=on_behalf_of`) with that scope. The token it exchanges
-is the person's token to OpenBot's own API: the one their app sent, or, for work nobody is watching
-(routines, check-ins), one OpenBot gets from their stored Microsoft sign-in. Tokens are reused until
+is the person's token to XiongBao Work's own API: the one their app sent, or, for work nobody is watching
+(routines, check-ins), one XiongBao Work gets from their stored Microsoft sign-in. Tokens are reused until
 a few minutes before they expire. A person who has not signed in with Microsoft, whose sign-in has
-expired, or whose admin has not granted OpenBot access to the system or to OpenBot's own API is told
+expired, or whose admin has not granted XiongBao Work access to the system or to XiongBao Work's own API is told
 so in those words.
 Marking a server this way needs Microsoft sign-in configured. Adding the same server again without
 `entraScope` keeps the mark; send `"entraScope": null` to reach it on a token again. The server's
 page under Plugins shows the mark and its scope.
 
-**In this fork the scope is bound to the server's address.** A delegated token is only as safe as
-the place it is sent, so an OpenBot admin cannot mark a server with just any scope:
+**The scope is bound to the server's address.** A delegated token is only as safe as
+the place it is sent, so a XiongBao Work admin cannot mark a server with just any scope:
 
 - The deployment registers each company system in `MICROSOFT_OAUTH_OBO_RESOURCES`, as
   `<resource>=<host>` pairs separated by commas, for example
@@ -700,15 +662,15 @@ the place it is sent, so an OpenBot admin cannot mark a server with just any sco
   URL is `https:` at exactly the registered host (a subdomain is another host). Each call checks
   this again before any token is asked for, so withdrawing a registration stops it at once, and a
   marked row at a plain `http:` address is never sent a token.
-- OpenBot's own API (its client id, `api://<client id>` and anything under it, and the resource of
+- XiongBao Work's own API (its client id, `api://<client id>` and anything under it, and the resource of
   `MICROSOFT_OAUTH_API_SCOPE`) and Microsoft's first-party resources (Microsoft Graph, SharePoint,
   Exchange, Azure and the rest) are refused, whether as a scope or in the registration, where they
   stop the server at start-up. A bare permission such as `User.Read` means Graph to Entra and is
   refused too.
-- `MICROSOFT_OAUTH_ALLOWED_CLIENTS` may not list OpenBot's own client id: tokens OpenBot mints on a
-  person's behalf name it as `azp`, and listed, they could be replayed back into OpenBot.
+- `MICROSOFT_OAUTH_ALLOWED_CLIENTS` may not list XiongBao Work's own client id: tokens XiongBao Work mints on a
+  person's behalf name it as `azp`, and listed, they could be replayed back into XiongBao Work.
 
-Three more differences from upstream. A marked server cannot be moved to another address, nor
+Three more rules. A marked server cannot be moved to another address, nor
 marked while moving: to move it, remove it and add it again; the check is repeated under the row
 lock when the change is written, so two admins at once cannot get round it. On a Team Bot someone
 else published, a marked server is the asker's own account: they get the consent card first, and it
@@ -720,21 +682,21 @@ account, so it does not reach a marked server; routines do. What the person is t
 work is in Chinese.
 
 The Microsoft refresh token a routine's token is minted from is Better Auth's sign-in record,
-encrypted by Better Auth under `BETTER_AUTH_SECRET`, not a credential in OpenBot's own vault, so it
+encrypted by Better Auth under `BETTER_AUTH_SECRET`, not a credential in XiongBao Work's own vault, so it
 follows that secret's rotation rather than `KEY_ENCRYPTION_KEY`'s. Tokens Entra issues on a
 person's behalf are kept in memory only.
 
-**Apps can call OpenBot with an Entra token.** An app that signed somebody in with Entra asks for a
+**Apps can call XiongBao Work with an Entra token.** An app that signed somebody in with Entra asks for a
 token to `MICROSOFT_OAUTH_API_SCOPE` and sends it as `Authorization: Bearer <token>` on any API or
 agent request. It is checked against the directory's published keys, its issuer (the directory
 `MICROSOFT_OAUTH_TENANT_ID` names, so this needs the GUID rather than `common`), its audience
-(OpenBot's client id or the scope's `api://` identifier) and its expiry, and the request runs as
-that person exactly as a signed-in browser does. Somebody OpenBot has not seen before is signed in
+(XiongBao Work's client id or the scope's `api://` identifier) and its expiry, and the request runs as
+that person exactly as a signed-in browser does. Somebody XiongBao Work has not seen before is signed in
 the way Microsoft sign-in signs them in, under the same SSO, domain and removal rules.
 
-**Only the apps you list can do this.** Entra issues a token for OpenBot's API to any app that a
+**Only the apps you list can do this.** Entra issues a token for XiongBao Work's API to any app that a
 person or an admin consents to, including other companies' multi-tenant apps if your tenant lets
-people consent to apps themselves. So OpenBot also checks the token's `azp` claim, the client id of
+people consent to apps themselves. So XiongBao Work also checks the token's `azp` claim, the client id of
 the app the token was issued to, against `MICROSOFT_OAUTH_ALLOWED_CLIENTS`. A token from any other
 app is refused, and the server logs `entra-token-client-not-allowed` with that app's client id.
 With the setting unset, no app can call in. Routines and check-ins still reach marked servers from
@@ -742,23 +704,23 @@ each person's stored Microsoft sign-in.
 
 **Routines need a browser sign-in once.** A token from a person's app lasts 60 to 90 minutes and
 is kept in memory only, so it can't stand in for them later. Work nobody is watching (routines,
-check-ins) uses their stored Microsoft sign-in, which only signing in to OpenBot in the browser
-with Microsoft creates. Someone who has only ever used OpenBot through an app is asked to do that
+check-ins) uses their stored Microsoft sign-in, which only signing in to XiongBao Work in the browser
+with Microsoft creates. Someone who has only ever used XiongBao Work through an app is asked to do that
 once, in the message their routine leaves.
 
-In Entra, on OpenBot's app registration:
+In Entra, on XiongBao Work's app registration:
 
 1. **Expose an API** (an Application ID URI such as `api://<client id>` and a delegated scope such
    as `access_as_user`), and set `requestedAccessTokenVersion` to `2` in the manifest so its tokens
    name the directory's v2.0 issuer. Then add that scope to the registration's own API permissions
-   (under My APIs) and grant admin consent: OpenBot asks Entra for a token to its own API from each
+   (under My APIs) and grant admin consent: XiongBao Work asks Entra for a token to its own API from each
    person's stored sign-in, and without the consent Entra refuses with `AADSTS65001`.
-2. **Add a delegated API permission for each company system** to OpenBot's app registration, and
+2. **Add a delegated API permission for each company system** to XiongBao Work's app registration, and
    grant admin consent.
-3. **Let the company's apps request tokens for OpenBot's API**: add them as authorized client
+3. **Let the company's apps request tokens for XiongBao Work's API**: add them as authorized client
    applications of the scope from step 1, or have them request it with consent.
 4. **List those apps' client ids in `MICROSOFT_OAUTH_ALLOWED_CLIENTS`.** Step 3 decides which apps
-   Entra issues tokens to. This setting decides which of those tokens OpenBot takes.
+   Entra issues tokens to. This setting decides which of those tokens XiongBao Work takes.
 
 ### SCIM provisioning
 
@@ -773,7 +735,7 @@ A directory such as Okta or Entra ID can create, update and remove people throug
 
 A person the directory creates gets the `user` role, or `admin` when their address is in
 `INITIAL_ADMIN_EMAILS`, and still signs in through the company's identity provider: SCIM creates no
-password. Their directory groups become their OpenBot groups, which per-group capability switches
+password. Their directory groups become their XiongBao Work groups, which per-group capability switches
 and network policies read. Deactivating or deleting someone in the directory ends their sessions,
 deny-lists the address, retires the connector credentials they granted and their linked accounts
 (see Linked accounts), and stops their Bots' computers. Reactivating them lifts a deny-list entry
@@ -801,21 +763,21 @@ then is a row nothing will read.
 
 ## Slack and Microsoft Teams (OpenTag pairing)
 
-OpenBot reaches people in Slack and Teams through [OpenTag](https://github.com/CopilotKit/OpenTag),
-the open-source Channels SDK front. OpenTag calls OpenBot as its AG-UI agent; OpenBot does not hold a
+XiongBao Work reaches people in Slack and Teams through the OpenTag project,
+the open-source Channels SDK front. OpenTag calls XiongBao Work as its AG-UI agent; XiongBao Work does not hold a
 Slack app of its own.
 
 | Variable                        | Meaning                                                                                                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENTAG_SHARED_SECRET`         | Enables the pairing. At least 32 characters. OpenTag must send `Authorization: Bearer <secret>` (its `AGENT_AUTH_HEADER`), and OpenBot sends the same header on proactive posts. |
+| `OPENTAG_SHARED_SECRET`         | Enables the pairing. At least 32 characters. OpenTag must send `Authorization: Bearer <secret>` (its `AGENT_AUTH_HEADER`), and XiongBao Work sends the same header on proactive posts. |
 | `OPENTAG_URL`                   | OpenTag's base URL, for messages sent when no Slack turn is open (replies after an approval, responsibility progress, questions). Without it those sends fail visibly in the outbox, and Slack triggers are refused because channel membership cannot be checked. |
 | `OPENTAG_BOT_ICON_URL_TEMPLATE` | Optional `https` PNG URL with `{seed}` (the Bot's avatar seed) or `{agentId}`, used as the Bot's Slack icon on proactive posts.                                                    |
 
 Point OpenTag's `AGENT_URL` at `<public URL>/api/delivery/webhooks/opentag/agent`. A person links
-their Slack or Teams identity from a Bot's page, under **Reaching you**: OpenBot shows a one-time `link <code>` message,
+their Slack or Teams identity from a Bot's page, under **Reaching you**: XiongBao Work shows a one-time `link <code>` message,
 valid for ten minutes, which they send to the OpenTag app in a direct message. On Slack, a code posted
 in a shared channel is cancelled, because whoever sends it first is linked to that Bot. After that, only that person's messages
-reach their chosen Bot, in their own OpenBot conversation, with governance, approvals and audit on
+reach their chosen Bot, in their own XiongBao Work conversation, with governance, approvals and audit on
 every turn. Anyone unlinked is told how to link and nothing runs. Approval requests appear
 as OpenTag approval cards (allow once, always allow, cancel) and are decided through the approvals
 service as the linked owner; a reply to a Bot's question answers that question.
@@ -825,26 +787,26 @@ The former direct Slack settings (`SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLA
 
 SMS through Twilio honours Advanced Opt-Out: `STOP` (and Twilio's other opt-out keywords) marks the
 number opted out, later messages show `opted_out` in the delivery history instead of being sent, and
-`START` resumes. Twilio sends the confirmation reply itself, so OpenBot does not.
+`START` resumes. Twilio sends the confirmation reply itself, so XiongBao Work does not.
 
 ## Linked accounts
 
-OpenBot keeps a record of a person's accounts at outside providers, such as their GitHub account
-or their Slack user. Each provider is a row on `/connections`, beside the apps, listed when the
+XiongBao Work keeps a record of a person's accounts at outside providers, such as their GitHub account
+or their Slack user. Each provider is a row on `/settings/connections/apps`, beside the apps, listed when the
 person has linked it or this deployment can link it. The row opens the provider's own page
-(`/connections/github`, `/connections/slack`), whose **Your account** section shows the link with a
+(`/settings/connections/apps/github`, `/settings/connections/apps/slack`), whose **Your account** section shows the link with a
 **Disconnect** button, or **Connect** where it can be linked. GitHub's page also lists the
 repositories whose events can start a responsibility, and links to a Composio GitHub app where one is
 enabled, which is then left out of the list so GitHub appears once. Disconnecting removes the link and revokes
-OpenBot's stored copy of any token kept with it, and is audited. For GitHub, the grant itself stays
+XiongBao Work's stored copy of any token kept with it, and is audited. For GitHub, the grant itself stays
 at GitHub until the person revokes it under GitHub, Settings, Applications.
 
 See "Linking Slack and GitHub accounts" below for setting up each provider. An integration proves an
-account in one of two ways: by the provider's own sign-in, or by a one-time code that OpenBot issues
+account in one of two ways: by the provider's own sign-in, or by a one-time code that XiongBao Work issues
 to the signed-in person and that they send from their chat account. Whoever sends the code gets that
 chat account linked to the person it was issued to, so treat it like a password and do not share it.
 It is valid for ten minutes and works once, and issuing a new code for the same provider invalidates
-the earlier one. An outside account links to one OpenBot user at most. Linking a new account at a
+the earlier one. An outside account links to one XiongBao Work user at most. Linking a new account at a
 provider and workspace replaces the person's earlier link there and revokes its token.
 
 Removing a person, whether an administrator does it or a SCIM deactivation does, retires their
@@ -858,23 +820,23 @@ link is recorded in the audit trail.
 Slack is offered only where the OpenTag Slack webhook is set up (the pairing above, so
 `OPENTAG_SHARED_SECRET` must be set) and the server can redeem identity codes. The person clicks
 **Connect** on Slack's page, which shows a message of the form `link <code>`, and sends it to the
-OpenBot app in a direct message within ten minutes. A code sent in a channel is refused and stays
+XiongBao Work app in a direct message within ten minutes. A code sent in a channel is refused and stays
 valid until it expires. Teams cannot be linked this way.
 
 GitHub uses a GitHub App. Create one under GitHub Settings, Developer settings, GitHub Apps, and set:
 
 - The callback URL to `<public URL>/api/identity/github/callback`, where the public URL is
-  `OPENBOT_PUBLIC_URL` or, if that is unset, `BETTER_AUTH_URL`. With neither set, the server
+  `XIONGBAO_PUBLIC_URL` or, if that is unset, `BETTER_AUTH_URL`. With neither set, the server
   refuses to start when `GITHUB_APP_CLIENT_ID` is present.
 - "Expire user authorization tokens" on. A webhook is not required for linking.
 - A client secret, generated on the App's page.
 
 Then set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`; set both or neither. People
-then use **Connect** on GitHub's page while signed in to OpenBot in the same browser. The GitHub
+then use **Connect** on GitHub's page while signed in to XiongBao Work in the same browser. The GitHub
 user token is stored encrypted with the link.
 
-After GitHub, the browser is sent back to GitHub's page under Connections, at `OPENBOT_APP_URL`, else the first `TRUSTED_ORIGINS` entry,
-else the public URL. Set `OPENBOT_APP_URL` when the app and the server are on different origins, as
+After GitHub, the browser is sent back to GitHub's page under Connections, at `XIONGBAO_APP_URL`, else the first `TRUSTED_ORIGINS` entry,
+else the public URL. Set `XIONGBAO_APP_URL` when the app and the server are on different origins, as
 in local development (app on `3010`, server on `3001`); one origin needs nothing.
 
 Reachability codes and account-link codes look alike, and Reachability's are checked first. A
@@ -889,16 +851,16 @@ some of a provider's variables and not all of them stops the server at start-up 
 
 | Variable                    | Meaning                                                                                                                                                                                                                                            |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DELIVERY_PUBLIC_URL`       | The public origin providers call back on, such as a tunnel or an ingress. Twilio signs each request over the URL it was given, so this has to be the address Twilio was configured with. Unset, OpenBot uses `OPENBOT_PUBLIC_URL`, then `BETTER_AUTH_URL`. It must be an `http(s)` URL or the server does not start. |
+| `DELIVERY_PUBLIC_URL`       | The public origin providers call back on, such as a tunnel or an ingress. Twilio signs each request over the URL it was given, so this has to be the address Twilio was configured with. Unset, XiongBao Work uses `XIONGBAO_PUBLIC_URL`, then `BETTER_AUTH_URL`. It must be an `http(s)` URL or the server does not start. |
 | `TWILIO_ACCOUNT_SID`        | Twilio account SID. One of the four SMS settings, which are set together.                                                                                                                                                                          |
 | `TWILIO_AUTH_TOKEN`         | Twilio auth token. Used to send and to check the signature on every request Twilio makes.                                                                                                                                                         |
 | `TWILIO_VERIFY_SERVICE_SID` | The Twilio Verify service that texts the code a person enters under a Bot's **Reaching you** to confirm their number.                                                                                                                            |
-| `TWILIO_FROM_NUMBER`        | The Twilio number OpenBot sends from.                                                                                                                                                                                                              |
-| `EXPO_PROJECT_ID`           | The native app's EAS project id, a UUID. Switches on push notifications and sign-in from the native app (without it, the server does not trust the app's `openbotmobile://` sign-in redirect). A device registers only when the app reports this same project id; any other value is refused. A value that is not a UUID stops the server at start-up.                  |
+| `TWILIO_FROM_NUMBER`        | The Twilio number XiongBao Work sends from.                                                                                                                                                                                                              |
+| `EXPO_PROJECT_ID`           | The native app's EAS project id, a UUID. Switches on push notifications and sign-in from the native app (without it, the server does not trust the app's `xiongbao://` sign-in redirect). A device registers only when the app reports this same project id; any other value is refused. A value that is not a UUID stops the server at start-up.                  |
 | `EXPO_ACCESS_TOKEN`         | Optional. Sent as `Authorization: Bearer` on every request to Expo's push service; without it those requests carry no token.                                                                                                                       |
 
 With SMS on, point the Twilio number's incoming-message webhook at
-`<DELIVERY_PUBLIC_URL>/api/delivery/webhooks/sms`. OpenBot passes
+`<DELIVERY_PUBLIC_URL>/api/delivery/webhooks/sms`. XiongBao Work passes
 `<DELIVERY_PUBLIC_URL>/api/delivery/webhooks/sms/status` to Twilio as the status callback on each
 message it sends.
 
@@ -909,38 +871,27 @@ credentials or query string), and `EXPO_PUBLIC_EAS_PROJECT_ID`, the same project
 
 ## Inbound email triggers
 
-An email trigger gets its own address, `trigger-<triggerId>@<OPENBOT_INBOUND_EMAIL_DOMAIN>`. Mail
-reaches OpenBot through Amazon SES receiving: a receipt rule for the whole domain publishes to an
-SNS topic, and that topic has an HTTPS subscription to `<public URL>/api/events/email/sns`. OpenBot
+An email trigger gets its own address, `trigger-<triggerId>@<XIONGBAO_INBOUND_EMAIL_DOMAIN>`. Mail
+reaches XiongBao Work through Amazon SES receiving: a receipt rule for the whole domain publishes to an
+SNS topic, and that topic has an HTTPS subscription to `<public URL>/api/events/email/sns`. XiongBao Work
 checks each SNS message's AWS signature and refuses any topic not listed, because a valid signature
 proves AWS sent the message, not that the topic is yours. It confirms the subscription itself when
 SNS asks.
 
 | Variable                               | Meaning                                                                                       |
 | -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `OPENBOT_INBOUND_EMAIL_DOMAIN`         | The domain the receipt rule covers, such as `in.example.com`.                                 |
-| `OPENBOT_INBOUND_EMAIL_SNS_TOPIC_ARNS` | Comma-separated ARNs of the SNS topics allowed to deliver mail.                               |
+| `XIONGBAO_INBOUND_EMAIL_DOMAIN`         | The domain the receipt rule covers, such as `in.example.com`.                                 |
+| `XIONGBAO_INBOUND_EMAIL_SNS_TOPIC_ARNS` | Comma-separated ARNs of the SNS topics allowed to deliver mail.                               |
 
 Both are needed. With either missing, the email route is not mounted, and an email trigger has no
 address: its page and the Bot both say inbound email is not configured on this deployment.
 
-## Automatic Learning (optional, with a connected Intelligence)
-
-Without `INTELLIGENCE_API_KEY` none of this applies. With it, learning is on by default; with no container assigned, nothing is collected or delivered and the
-deployment still starts and chats. Until something is saved, the server assigns its Intelligence
-project's `openbot` container as the default by itself once that container exists. The variables
-below are optional; an administrator's saved settings under **Admin → Automatic Learning** override
-them, including a saved off. See [automatic-learning.md](automatic-learning.md).
+## Memory sources and check-ins
 
 | Variable                                 | Meaning                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `CPK_INTELLIGENCE_LEARNING_CONTAINER_ID` | Default Learning container for this deployment's Bots. 1 to 64 lowercase letters, digits and single hyphens, or the server refuses to start. Checked at start: a container the configured Intelligence does not have is logged (`configured_absent`) and ignored, and automatic assignment runs as though it was unset. |
-| `CPK_INTELLIGENCE_SKILLS_REVISION`       | An exact published skills revision to pin. Read only beside a container id. Unset follows the latest. |
-| `OPENBOT_LEARNING_AUTO_ASSIGN`           | `false` or `0` stops the server assigning the project's `openbot` container automatically. On otherwise. Stands aside for a `CPK_INTELLIGENCE_LEARNING_CONTAINER_ID` the configured Intelligence has. |
-| `INTELLIGENCE_SERVICE_TOKEN`             | An Intelligence service token that creates the `openbot` Learning container (local evaluation installs only; see [Creating the container](automatic-learning.md#creating-the-container)). Requires `INTELLIGENCE_PROJECT_ID`. |
-| `INTELLIGENCE_PROJECT_ID`                | The numeric ID of the runtime key's Intelligence project, where the service token creates the container. Set both or neither, or the server refuses to start. |
-| `OPENBOT_MEMORY_SOURCE_DEFAULTS`         | `false` or `0` stops OpenBot making each app a person connected into a memory source for the Bots they talk to. On otherwise. Existing sources are left as they are. |
-| `OPENBOT_PROACTIVE_DEFAULTS`             | `true` or `1` switches on an hourly check-in on everything a Bot can read the first time a person talks to it alone, as OpenBot did before. Off otherwise: a Bot offers a check-in on one thing in the conversation, and it runs only once the person accepts. Existing settings are left as they are. |
+| `XIONGBAO_MEMORY_SOURCE_DEFAULTS`         | `false` or `0` stops XiongBao Work making each app a person connected into a memory source for the Bots they talk to. On otherwise. Existing sources are left as they are. |
+| `XIONGBAO_PROACTIVE_DEFAULTS`             | `true` or `1` switches on an hourly check-in on everything a Bot can read the first time a person talks to it alone, as XiongBao Work did before. Off otherwise: a Bot offers a check-in on one thing in the conversation, and it runs only once the person accepts. Existing settings are left as they are. |
 
 ## OpenTelemetry export
 
@@ -953,11 +904,11 @@ is still the record.
 | Variable                           | Meaning                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | Where log records go, used exactly as written. Takes precedence over the next one.                    |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`      | Collector base URL; OpenBot appends `/v1/logs`. Setting either endpoint switches export on.           |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`      | Collector base URL; XiongBao Work appends `/v1/logs`. Setting either endpoint switches export on.           |
 | `OTEL_EXPORTER_OTLP_LOGS_HEADERS`  | Headers for the logs endpoint, as `key=value` pairs separated by commas (for a collector's API key).  |
 | `OTEL_EXPORTER_OTLP_HEADERS`       | The same, used when `OTEL_EXPORTER_OTLP_LOGS_HEADERS` is unset.                                        |
-| `OTEL_SERVICE_NAME`                | The `service.name` on every record. Defaults to `openbot`.                                             |
-| `OPENBOT_OTEL_EXPORT`              | `off` turns export off while an endpoint is still set.                                                 |
+| `OTEL_SERVICE_NAME`                | The `service.name` on every record. Defaults to `xiongbao`.                                             |
+| `XIONGBAO_OTEL_EXPORT`              | `off` turns export off while an endpoint is still set.                                                 |
 
 ## Computer and supervisor
 
@@ -965,25 +916,22 @@ is still the record.
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `AGENT_COMPUTER_URL`                 | Shared computer URL. If absent, computer routes are not mounted.                          |
 | `COMPUTER_TOKEN`                     | Secret every computer request must present. The computer refuses to start without it. The shared computer holds it as it is. A computer the supervisor or a Sandbox makes for one person or one isolated Bot is given its own token instead, derived from this one and whose computer it is, so a Bot that reads its computer's token cannot open anybody else's. |
-| `COMPUTER_MAX_BROWSERS`              | How many Bots may hold a running browser at once. `8` by default; the least recently used is closed past it. A person's browser in a native window (a host-side computer of people's browsers) counts toward it and is closed only when no Bot's browser is left to close; a person's cloud browser is ranked by use like a Bot's. |
+| `COMPUTER_MAX_BROWSERS`              | How many Bots may hold a running browser at once. `8` by default; the least recently used is closed past it. |
 | `COMPUTER_SEPARATE_WORKSPACES`       | `on` gives each Bot its own folder of files on a computer many Bots share, with its shell starting there. On for Helm's `shared` computer and the docker-compose `agent-computer`; off elsewhere. Files saved before it was on stay at the root of the volume. Commands can still read other folders: use `computers.mode: sandbox` to keep people apart. |
-| `COMPUTER_BROWSER_IDLE_MS`           | How long an untouched browser is kept. 30 minutes by default; `0` keeps them resident. A person's cloud browser takes the same rule: the Browser page touches it every second while it is open, so it closes once nobody is on that page. A person's native window (a host-side computer of people's browsers) is never closed for being idle. |
-| `COMPUTER_MEMORY_HIGH_PERCENT`       | At what share of its memory limit a computer starts closing browsers nobody is using, least recently used first and one at a time, until it is ten points under that share (75% at the default). `85` by default; `0` switches it off. Memory is the container's working set, as the kubelet reads it (usage less the inactive page cache), checked before every launch and every minute, one pass at a time however many launches arrive together. It is a check, not a guarantee: a page that grows between two checks can still run the container out of memory. A container with no limit is measured against the machine's memory; a computer outside a container (the local Chrome helper) closes nothing for memory. Never closed for memory: the browser being launched, the most recently used one, any used in the last minute, a person's own browser (cloud or native), and a Bot's whose wheel a person holds or has been asked to take. In the all-in-one image the share counts the database and the API server as well as the browsers, on purpose: the kernel's out-of-memory kill counts them too and can take the database down, and closing a browser first is how the database is protected. Each close logs `computer-browser-closed-for-memory` with the working set and the limit in bytes. |
-| `COMPUTER_TAB_IDLE_MS`               | How long a Bot's background tab may sit untouched before it is closed. 10 minutes by default; `0` keeps them. A Bot is always on its newest page, so an older tab (the page a sign-in popup opened from, a link opened in a new tab) is one it cannot go back to. Navigating, being acted on, or being in front counts as use. Never closed: the page the Bot is on, a person's own browser, and any tab of a Bot whose wheel a person holds. |
-| `OPENBOT_RECORDER_DIR`               | The built OpenBot Recorder (`extension/dist` after `bun run build`), absolute. Every person's browser the computer opens has it loaded and connected. Every Bot's browser has it loaded too (except in local Chrome), disconnected and silent until a person holding the Bot's control presses Record. Without it, or pointed at anything that is not a built Recorder, the computer still serves Bots, whose browsers then launch without it and cannot record, and refuses to open a person's browser, saying why. The computer image sets it to the Recorder it carries. |
-| `COMPUTER_PEOPLE_ONLY`               | `on` for a computer that runs people's own browsers and no Bot (a host-side computer, as `scripts/start.sh` starts one for the personal edition); it refuses every Bot. A person's browser runs only on a computer of its own: this one, or one started for it alone (`COMPUTER_BOT_ID`, as the supervisor and a Sandbox start each computer). The shared computer refuses it, and so does the server, whose Browser page says why, because a Bot's shell there could read the person's logins off the disk. The personal edition's one computer is the exception (`COMPUTER_PERSON_ID` with `OPENBOT_EDITION=personal`): every Bot on it is the one person's, so their browser runs there too, shown in the page. |
-| `COMPUTER_PERSON_ID`                 | The one person a computer carries every Bot of, as the supervisor and a Sandbox start one per person and the personal edition starts its one computer (`personal`). Record runs in those Bots' browsers there. With `OPENBOT_EDITION=personal` the person's own browser runs there too; otherwise it does not. Compose hands the shared computer both. |
-| `COMPUTER_LOOPBACK_RELAYS`           | Ports the computer listens on at its own loopback and passes to another address, as `<port>=<host>:<port>`, comma-separated. The Recorder reaches OpenBot only at https or at loopback, so on a laptop a browser is handed `http://127.0.0.1:<port>`, which inside a container is the container. OpenBot Desktop relays its app's and server's ports to `server:3001` and a local Intelligence gateway's to `host.docker.internal`. Unset relays nothing. A setting it cannot read stops the computer at start, naming the entry. |
+| `COMPUTER_BROWSER_IDLE_MS`           | How long an untouched browser is kept. 30 minutes by default; `0` keeps them resident. |
+| `COMPUTER_MEMORY_HIGH_PERCENT`       | At what share of its memory limit a computer starts closing browsers nobody is using, least recently used first and one at a time, until it is ten points under that share (75% at the default). `85` by default; `0` switches it off. Memory is the container's working set, as the kubelet reads it (usage less the inactive page cache), checked before every launch and every minute, one pass at a time however many launches arrive together. It is a check, not a guarantee: a page that grows between two checks can still run the container out of memory. A container with no limit is measured against the machine's memory; a computer outside a container (the local Chrome helper) closes nothing for memory. Never closed for memory: the browser being launched, the most recently used one, any used in the last minute, and a Bot's whose wheel a person holds or has been asked to take. In the all-in-one image the share counts the database and the API server as well as the browsers, on purpose: the kernel's out-of-memory kill counts them too and can take the database down, and closing a browser first is how the database is protected. Each close logs `computer-browser-closed-for-memory` with the working set and the limit in bytes. |
+| `COMPUTER_TAB_IDLE_MS`               | How long a Bot's background tab may sit untouched before it is closed. 10 minutes by default; `0` keeps them. A Bot is always on its newest page, so an older tab (the page a sign-in popup opened from, a link opened in a new tab) is one it cannot go back to. Navigating, being acted on, or being in front counts as use. Never closed: the page the Bot is on, and any tab of a Bot whose wheel a person holds. |
+| `COMPUTER_PERSON_ID`                 | The one person a computer carries every Bot of, as the supervisor and a Sandbox start one per person and the personal edition starts its one computer (`personal`). The computer itself no longer acts on it. |
 | `COMPUTER_BROWSER_BACKEND`           | `managed` by default (full bundled Chromium); `local-chrome` opts into installed Chrome with dedicated profiles and a loopback API. |
 | `COMPUTER_BROWSER_MODE`              | Managed defaults to `headed` on Linux, which is every hosted computer (a container, a pod, the desktop app's engine): full Chromium on the computer's own Xvfb display. A computer run directly on macOS or Windows defaults to `headless`, where headed would open windows on the desktop. `headless` is full Chromium's new headless mode. Local Chrome requires `headed`. See [Getting past bot checks](#getting-past-bot-checks). |
 | `WEB_BOT_AUTH`                       | `on` or `off`. Unset means off. `on` needs an https public URL. See [Web Bot Auth](#web-bot-auth). |
 | `WEB_BOT_AUTH_KEY`                   | The Web Bot Auth signing key, an Ed25519 private JWK. Unset derives one from `KEY_ENCRYPTION_KEY`. Never logged. |
-| `OPENBOT_LOCAL_COMPUTER_DIR`         | Local startup helper's absolute data root. Defaults to the platform's OpenBot user-data directory; contains `profiles/` and `workspace/`. |
+| `XIONGBAO_LOCAL_COMPUTER_DIR`         | Local startup helper's absolute data root. Defaults to the platform's XiongBao Work user-data directory; contains `profiles/` and `workspace/`. |
 | `COMPUTER_SUPERVISOR_URL`            | Supervisor URL for per-Bot computers. If absent, Bots share `AGENT_COMPUTER_URL`.         |
 | `SUPERVISOR_TOKEN`                   | Bearer token required by the supervisor.                                                  |
 | `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS` | Local-only private-host browsing when `true`. A deployment running with `NODE_ENV=production` refuses to start while it is set. Cloud metadata addresses are refused either way. |
 | `AGENT_ENDPOINT_ALLOWED_HOSTS`       | Private addresses an agent may be registered at, comma separated; unset (none) by default. Host, optionally with a port. Exact match; no wildcards. Never-allowed addresses cannot be named. |
-| `OPENBOT_THIS_MACHINE_HOST`          | For a server in a container on the person's own machine: the host name that container reaches the machine by. An agent registered at a loopback address (`localhost`, `127.x`, `[::1]`) is dialled through it; the address as typed is what is checked and stored. OpenBot Desktop sets `host.docker.internal`. Unset (the default) dials addresses as written. |
+| `XIONGBAO_THIS_MACHINE_HOST`          | For a server in a container on the person's own machine: the host name that container reaches the machine by. An agent registered at a loopback address (`localhost`, `127.x`, `[::1]`) is dialled through it; the address as typed is what is checked and stored. XiongBao Work Desktop sets `host.docker.internal`. Unset (the default) dials addresses as written. |
 | `AGENT_COMPUTER_POLICY`              | JSON action policy: `{"mode":"enforce","deny":[...],"allow":[...]}`.                      |
 | `COMPUTER_RUNTIME`                   | Set to `runsc` to run supervised computers under gVisor.                                  |
 | `COMPUTER_SANDBOX`                   | Set to `on` to enable Chromium's own sandbox where the host permits user namespaces. Which way it went is printed at start-up. |
@@ -991,7 +939,7 @@ is still the record.
 `COMPUTER_SANDBOX` is not the cluster sandbox provider. A Kubernetes deployment can instead run each
 computer as a sandboxed pod, selected by `COMPUTER_SANDBOX_NAMESPACE` with `COMPUTER_SANDBOX_IDLE_AFTER`
 and `COMPUTER_SANDBOX_TEMPLATE_FILE` beside it; those are set by the Helm chart, not by Compose, and
-are covered in [charts/openbot/README.md](../charts/openbot/README.md). The similarly named
+are covered in [charts/xiongbao/README.md](../charts/xiongbao/README.md). The similarly named
 `COMPUTER_SANDBOX` above only toggles Chromium's own process sandbox on a Docker computer.
 
 Changing `COMPUTER_BROWSER_MODE` affects new supervised computers. A computer that already exists is
@@ -1000,7 +948,7 @@ all computers while preserving their browser profiles and workspaces, apply the 
 environment and remove only the owned containers (do not remove their volumes):
 
 ```sh
-docker ps -aq --filter "label=openbot.namespace=openbot" | xargs -r docker rm -f
+docker ps -aq --filter "label=xiongbao.namespace=xiongbao" | xargs -r docker rm -f
 ```
 
 The supervisor recreates each computer with the same named volumes on its next request.
@@ -1074,20 +1022,24 @@ dedicated Chrome window starts on first use. Use **Take control** in the app bef
 **Hand back** when finished. Closing a viewer does not close the Bot's browser or erase its logins.
 The helper exits with an error for a missing token, a missing browser (neither Chrome nor Microsoft
 Edge installed), or an occupied port instead of silently selecting another browser or port. With
-only Edge installed it starts, and a person's own browser opens in Edge; a Bot's browser still
-needs Chrome. Ctrl-C shuts down its computer process and browsers.
+only Edge installed it starts, but a Bot's browser needs Chrome and does not open. Ctrl-C shuts down its computer process and browsers.
 
 The helper ignores inherited `PROFILES_DIR` and `WORKSPACE_DIR`. Its defaults are:
 
-- macOS: `~/Library/Application Support/OpenBot/local-computer`
-- Windows: `%LOCALAPPDATA%\OpenBot\local-computer`
-- Linux: `${XDG_DATA_HOME:-~/.local/share}/openbot/local-computer`
+- macOS: `~/Library/Application Support/XiongBao/local-computer`
+- Windows: `%LOCALAPPDATA%\XiongBao\local-computer`
+- Linux: `${XDG_DATA_HOME:-~/.local/share}/xiongbao/local-computer`
 
-Set `OPENBOT_LOCAL_COMPUTER_DIR` to an absolute, dedicated app-owned directory to change that root.
+Before v0.2.16 the same folder sat under a different directory. The first start of v0.2.16 moves it
+here, profiles and files included, when nothing is here yet; if it cannot be
+moved (a browser still holding it open on Windows, say) the helper uses it where it is for that run
+and tries again next time.
+
+Set `XIONGBAO_LOCAL_COMPUTER_DIR` to an absolute, dedicated app-owned directory to change that root.
 Do not point it at your personal Chrome data. Each Bot uses a separate persistent subdirectory under
 `profiles/`; no existing Chrome session is attached, and no TCP debugging endpoint is exposed.
 Native Chrome retains its process sandbox and OS credential store. File tools remain confined to
-the helper's `workspace/`, and shell execution is refused: use OpenBot's separately approved host
+the helper's `workspace/`, and shell execution is refused: use XiongBao Work's separately approved host
 access tools for host commands. Native Chrome runs with your OS account's network access; this mode
 is not a container or an OS network sandbox. Keep the API's private-host browsing opt-in off unless
 you intentionally need it for your local deployment.
@@ -1097,17 +1049,12 @@ selectors, and restart the API. Unset `COMPUTER_BROWSER_BACKEND` (or set `manage
 computer process; choose `headless` or `headed` as before. Local Chrome profiles remain in the local
 data root, separate from managed computer volumes.
 
-#### OpenBot Desktop
+#### XiongBao Work Desktop
 
-OpenBot Desktop does not run this helper. Its person's browser runs on the personal edition's one
-computer and shows inside the OpenBot window, as on hosted OpenBot (see
-[Personal edition](personal-edition.md#openbot-desktop)), so it writes no `OPENBOT_BROWSER_URL`, and
-a Start takes out the `OPENBOT_BROWSER_URL`, `OPENBOT_BROWSER_CONTAINER_URL`, `BROWSER_PORT` and
-`OPENBOT_BROWSER_ABSENT` an earlier version wrote. Earlier versions ran this helper as a host-side
-browser, a separate Chrome or Edge window, with its profile in the data root above; uninstalling
-OpenBot Desktop still removes that data root and the Recorder's native messaging host manifests on
-Windows and from the .deb and .rpm packages. On macOS, and for an AppImage, it stays until removed
-by hand.
+XiongBao Work Desktop does not run this helper. Earlier versions ran it as a host-side browser, a
+separate Chrome or Edge window, with its profile in the data root above; uninstalling XiongBao Work
+Desktop still removes that data root on Windows and from the .deb and .rpm packages. On macOS, and
+for an AppImage, it stays until removed by hand.
 
 `agent-computer` also reads:
 
@@ -1209,17 +1156,22 @@ symlinks that path to the rootless socket. Rootless Podman on Linux needs
 symlink to the rootful socket, which is not the one running, and the supervisor reports that it
 cannot reach Docker.
 
-`COMPUTER_NAMESPACE` defaults to `openbot` and names the deployment a computer belongs to. It is part
-of every container and volume name the supervisor derives, and the supervisor acts only on computers
-carrying it, so two deployments on one Docker host never adopt each other's.
+`COMPUTER_NAMESPACE` names the deployment a computer belongs to. It is part of every container and
+volume name the supervisor derives, and the supervisor acts only on computers carrying it, so two
+deployments on one Docker host never adopt each other's. Left unset, it is `xiongbao`. A host that ran
+v0.2.16 with only computers from before it kept using the namespace those computers were made under
+and its computers since carry that namespace: this release no longer looks at the host, so set
+`COMPUTER_NAMESPACE` to that namespace to keep using them and their browser logins and files.
+Computers made before v0.2.16 carry their labels under a legacy prefix,
+which this release does not read; they and their volumes stay on the host untouched.
 
 Per-Bot computers belong to the supervisor rather than to Compose, so `docker compose down -v` does
 not remove them: their containers keep running and their profile volumes, which hold whatever the
 Bots are signed in to, survive. Remove them by the label the supervisor sets:
 
 ```sh
-docker ps -aq --filter "label=openbot.namespace=openbot" | xargs -r docker rm -f
-docker volume ls -q --filter "label=openbot.namespace=openbot" | xargs -r docker volume rm
+docker ps -aq --filter "label=xiongbao.namespace=xiongbao" | xargs -r docker rm -f
+docker volume ls -q --filter "label=xiongbao.namespace=xiongbao" | xargs -r docker volume rm
 ```
 
 Proxy credentials may appear in proxy URLs, but the computer strips them before reporting proxy status.
@@ -1241,7 +1193,7 @@ for when none of them is enough.
    residential or ISP proxy changes it. See [Residential or ISP proxy](#residential-or-isp-proxy).
 4. **The handoff, which is the designed fallback.** When a site still challenges (a "Verify you are
    human" check, a CAPTCHA, a sign-in), the Bot asks for help, the person takes control in the live
-   screen, solves it, and hands back. OpenBot never solves a challenge on anyone's behalf. The page
+   screen, solves it, and hands back. XiongBao Work never solves a challenge on anyone's behalf. The page
    survives a computer restart: the handoff reopens it rather than showing a blank browser.
 
 #### Web Bot Auth
@@ -1259,10 +1211,10 @@ Cloudflare's signed-agent scheme, built on HTTP Message Signatures (RFC 9421). W
   still Chromium's own, cookies are unchanged, and no CORS preflight is added.
 
 **When it is on.** Only when `WEB_BOT_AUTH=on` (on Helm, `config.webBotAuth: "on"`). Unset or `off`
-means off, whatever the address. An OpenBot deployment is private by design, and signing announces
+means off, whatever the address. A XiongBao Work deployment is private by design, and signing announces
 it: every site a Bot visits sees the deployment's URL, and Cloudflare will only register a key
 directory it can fetch from the internet. So it is a deliberate choice, made by an operator whose
-public URL is reachable and who wants sites to know their Bots. `on` needs `OPENBOT_PUBLIC_URL` (or
+public URL is reachable and who wants sites to know their Bots. `on` needs `XIONGBAO_PUBLIC_URL` (or
 `BETTER_AUTH_URL`) to be https and not this machine, and is refused at start-up otherwise. A private
 https address (`10.x`, `192.168.x`, `*.internal`, a single-label name) is accepted, because only the
 operator knows whether their verifier reaches it.
@@ -1272,12 +1224,15 @@ signs with the same key and nothing new is needed to start. `WEB_BOT_AUTH_KEY` n
 Ed25519 private JWK (on Helm, `secrets.webBotAuthKey`). The server hands it to each computer with
 the network policy it already pushes, because the browser is what signs: a Bot's computer can sign as
 this deployment, which is what it is for, and nothing else the deployment holds can be recovered from
-it. Rotate by setting a new `WEB_BOT_AUTH_KEY` and registering again.
+it. Rotate by setting a new `WEB_BOT_AUTH_KEY` and registering again. v0.2.16 changed the label the
+derivation uses, so a deployment that signed with the derived key before it signs with a different key
+after it: its directory publishes the new public key and keyid, and Cloudflare has to be told again (the
+steps below). A deployment that set `WEB_BOT_AUTH_KEY` is unaffected.
 
 **Registering with Cloudflare (manual, once).** Signing earns nothing until Cloudflare knows the key:
 
 1. Check the directory answers from the internet:
-   `curl -i https://openbot.example.com/.well-known/http-message-signatures-directory` shows `200`,
+   `curl -i https://xiongbao.example.com/.well-known/http-message-signatures-directory` shows `200`,
    the content type above, `Signature` and `Signature-Input` headers, and one key.
 2. In the [Cloudflare dashboard](https://dash.cloudflare.com/), choose your account, then
    **Manage Account** > **Configurations** > **Bot Submission Form**.
@@ -1345,21 +1300,21 @@ names a computer; it does not yet gate anything.
 
 ## Images
 
-Every service `docker-compose.yml` can build is published by a release, so a machine can run the
-stack without a toolchain and without waiting for Chromium to build.
+A release publishes one image, the single container described in [deployment.md](deployment.md)
+(`linux/amd64`, at `ghcr.io/canquedehuiyi-cpu/xiongbaowork`). The other services
+`docker-compose.yml` runs are not published; each one's image is named by a setting:
 
-| Service           | Setting             | Published image                            |
-| ----------------- | ------------------- | ------------------------------------------ |
-| `agent-computer`  | `COMPUTER_IMAGE`    | `ghcr.io/copilotkit/openbot-agent-computer` |
-| `supervisor`      | `SUPERVISOR_IMAGE`  | `ghcr.io/copilotkit/openbot-supervisor`     |
-| `agent-bot`       | `BOT_IMAGE`         | `ghcr.io/copilotkit/openbot-agent-bot`      |
-| `agent-langgraph` | `LANGGRAPH_IMAGE`   | `ghcr.io/copilotkit/openbot-agent-langgraph`|
-| `migrate`         | `SERVER_IMAGE`      | `ghcr.io/copilotkit/openbot-server`         |
+| Service           | Setting             |
+| ----------------- | ------------------- |
+| `agent-computer`  | `COMPUTER_IMAGE`    |
+| `supervisor`      | `SUPERVISOR_IMAGE`  |
+| `agent-bot`       | `BOT_IMAGE`         |
+| `agent-langgraph` | `LANGGRAPH_IMAGE`   |
+| `migrate`         | `SERVER_IMAGE`      |
 
 Unset, each names a local tag and Compose builds it, which is what a checkout of this repository
-does. Set to a published reference, pinned by digest, together with `IMAGE_PULL_POLICY=missing`,
-Compose pulls instead. Both architectures are in every image, so the same reference works on an
-arm64 laptop and an amd64 server.
+does. Set to a reference in a registry of your own, pinned by digest, together with
+`IMAGE_PULL_POLICY=missing`, Compose pulls instead.
 
 `IMAGE_PULL_POLICY` is needed because a service carrying a `build` section builds by default
 however its image is named. It is also not a promise that nothing is built: a pull that fails falls
@@ -1367,25 +1322,21 @@ back to building, which suits a developer and does not suit a machine with no to
 useful answer is that the image could not be fetched. Somewhere that must never build, override the
 `build` sections away instead.
 
-`docs/releasing.md` shows reading the digests straight out of a release's `container-images.json`.
-
 ## Setup checklist
 
 **Settings → Setup** shows admins one row each for
-CopilotKit Intelligence, the AI model, the Bot computer, more apps (Composio) and Slack and
-Teams. They are read from `GET /api/setup`, and `POST /api/setup/check` asks again.
+the AI model, the Bot computer, more apps (Composio) and Slack and Teams. They are read from `GET /api/setup`, and `POST /api/setup/check` asks again.
 
-- **Ready means it works.** Intelligence is read from its own entitlement answer and the model from
-  the provider's answer for the key in use now. A computer is Ready when every running one took its
+- **Ready means it works.** The model is read from the provider's answer for the key in use now. A computer is Ready when every running one took its
   network policy; with none running it reads "not checked". More apps and Slack and Teams read Ready
   when they are configured.
-- **Who reads it decides what it says.** An admin, and somebody running OpenBot alone
-  (`OPENBOT_SINGLE_USER`), is shown the page or the variable that closes each gap. Everybody else sees
+- **Who reads it decides what it says.** An admin, and somebody running XiongBao Work alone
+  (`XIONGBAO_SINGLE_USER`), is shown the page or the variable that closes each gap. Everybody else sees
   whether it works and "Your admin sets this up.", and their response carries no variable name.
   Only those who can act on it get the Settings page.
-- **What it costs.** Both routes need a signed-in person. Answers from Intelligence, the provider and
-  the computers are kept for five minutes. A read asks again sooner only when one of them could not
-  be had (Intelligence did not answer, or the provider was never asked about the key in use); a
+- **What it costs.** Both routes need a signed-in person. Answers from the provider and the
+  computers are kept for five minutes. A read asks again sooner only when the provider was never
+  asked about the key in use; a
   refusal waits for Check again or for the five minutes. Asking again, by a read or by Check again,
   happens at most once every ten seconds for the whole server, and never wakes a stopped computer.
 
@@ -1403,7 +1354,7 @@ Teams. They are read from `GET /api/setup`, and `POST /api/setup/check` asks aga
 宿主侧映射用 `XIONGBAO_CONTENT_HOST_PORT`（默认 3773），绑定地址用 `XIONGBAO_CONTENT_BIND`（`docker/compose.delivery.yml`，默认 `127.0.0.1`；`docker-compose.yml` 固定绑本机，公网部署要改文件里的地址）。
 
 令牌 30 分钟有效，换成 `xb_content` cookie（HttpOnly、`Path=/`、`SameSite=Lax`，HTTPS 下加 `Secure`，不设 `Domain`）。
-内容源只认这一个 cookie。每次请求都确认权限（同一授权缓存 1 分钟），没有了就 404 并清 cookie；cookie 用满一半续期，从首次打开起最长 12 小时。域名不能等于或是应用主机名（`OPENBOT_PUBLIC_URL`、`OPENBOT_APP_URL`、`TRUSTED_ORIGINS`）的上级，否则启动失败。完整的部署步骤见
+内容源只认这一个 cookie。每次请求都确认权限（同一授权缓存 1 分钟），没有了就 404 并清 cookie；cookie 用满一半续期，从首次打开起最长 12 小时。域名不能等于或是应用主机名（`XIONGBAO_PUBLIC_URL`、`XIONGBAO_APP_URL`、`TRUSTED_ORIGINS`）的上级，否则启动失败。完整的部署步骤见
 [部署手册 3.1](deployment-xiongbao.md)。
 
 ## Ports
@@ -1433,7 +1384,7 @@ from the same `.env` does. Threads are listed per Bot and carry nothing else tha
 conversation came from, so the name goes into every thread id a deployment mints and is how its own
 conversations stay tellable from the other's.
 
-Set `OPENBOT_ONE_COMPUTER_EACH=false` when using `start.sh` to run everybody's Bots against one shared computer instead of one per person.
+Set `XIONGBAO_ONE_COMPUTER_EACH=false` when using `start.sh` to run everybody's Bots against one shared computer instead of one per person.
 
 ## Tenant package
 
@@ -1481,18 +1432,20 @@ changing the package, so it does not trigger a re-synchronise.
 
 ```yaml
 tenant:
-  id: openbot
-  product_name: OpenBot
+  id: xiongbao
+  product_name: XiongBao Work
 ```
 
 `tenant.id` owns the Bots and channels the package seeds, and names the deployment when
-`DEPLOYMENT_ID` is unset. A package that changes its id lists the ids it had before:
+`DEPLOYMENT_ID` is unset. The bundled packages' id changed in v0.2.16; that upgrade's data-structure
+migration updated the package row in the database and keeps a digest of the earlier id there, so
+threads made after the upgrade carry the same id prefix as before. A package that changes its id lists the ids it had before:
 
 ```yaml
 tenant:
-  id: openbot
+  id: xiongbao
   former_ids: [personal]
-  product_name: OpenBot
+  product_name: XiongBao Work
 ```
 
 A deployment set up under a former id keeps that name, and its Bots and channels move to the new id

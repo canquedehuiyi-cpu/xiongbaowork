@@ -8,7 +8,6 @@ import {
 } from "bun:test";
 import { connect } from "node:net";
 import { networkInterfaces } from "node:os";
-import { RECORDER_EXTENSION_ID } from "@xiongbao/shared/recorder-extension";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { mintRunAssertion } from "../src/agents/callback-token";
 import { createApp } from "../src/app";
@@ -28,7 +27,7 @@ import { testEnvironment } from "./support/environment";
 
 /*
  * Who this server trusts, through the real thing: the app index.ts builds, on the real front door
- * (startHttpServer) on a real port, with the real CopilotKit runtime mounted, and real requests and
+ * (startHttpServer) on a real port, with the real agent runtime mounted, and real requests and
  * real WebSocket handshakes carrying the headers a browser, another machine, a rebinding page, a Bot
  * and the worker each send. Only what sits behind the routes is a stand-in: the conversation a Bot
  * turn would run in, the computer a live screen shows, the tool a Bot calls.
@@ -39,7 +38,7 @@ import { testEnvironment } from "./support/environment";
  */
 
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so the runtime here is mounted over it.
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -47,7 +46,8 @@ const AGENT_TOOL_TOKEN = "request-trust-agent-tool-token";
 const WORKER_SECRET = "request-trust-worker-secret";
 const EVIL = "https://evil.example";
 const APP_ORIGIN = "http://127.0.0.1:3010";
-const EXTENSION_ORIGIN = `chrome-extension://${RECORDER_EXTENSION_ID}`;
+/** A browser extension's pages, which this server no longer trusts as its own: the Recorder that was is gone. */
+const EXTENSION_ORIGIN = `chrome-extension://${"a".repeat(32)}`;
 const REBOUND = "rebind.evil.example";
 const CROSS_SITE =
   "The server only takes this from its own pages. Open the app and try again there.";
@@ -72,7 +72,7 @@ function singleUserEnvironment(overrides: Record<string, string | undefined>) {
     BETTER_AUTH_SECRET: undefined,
     BETTER_AUTH_URL: undefined,
     INITIAL_ADMIN_EMAILS: undefined,
-    OPENBOT_SINGLE_USER: "true",
+    XIONGBAO_SINGLE_USER: "true",
     TRUSTED_ORIGINS: "http://localhost:3010",
     APP_PORT: "3010",
     AGENT_TOOL_TOKEN,
@@ -167,7 +167,7 @@ async function boot(
     },
   } as unknown as RoutineRunner;
   args[28] = async () => ({ text: "called", isError: false });
-  // M3: the fork's `coworker` is parameter 33 (upstream's `learning` comes later here).
+  // M3: This product's `coworker` is parameter 33 (`learning` comes later here).
   args[33] = {
     delivery: {
       authenticated: {
@@ -375,13 +375,13 @@ beforeEach(() => {
 
 describe("a page on another website", () => {
   test("cannot read the runtime: no CORS for a foreign origin, on an answer or a preflight", async () => {
-    const info = await fetch(`${local.base}/api/copilotkit/info`, {
+    const info = await fetch(`${local.base}/api/runtime/info`, {
       headers: { origin: EVIL, "sec-fetch-site": "cross-site" },
     });
     expect(info.headers.get("access-control-allow-origin")).toBeNull();
 
     const preflight = await fetch(
-      `${local.base}/api/copilotkit/agent/general-assistant/run`,
+      `${local.base}/api/runtime/agent/general-assistant/run`,
       {
         method: "OPTIONS",
         headers: {
@@ -466,7 +466,7 @@ describe("XiongBao's own callers", () => {
     expect(local.turns).toEqual(["hello"]);
     local.turns.length = 0;
 
-    const info = await fetch(`${local.base}/api/copilotkit/info`, {
+    const info = await fetch(`${local.base}/api/runtime/info`, {
       headers: { origin: APP_ORIGIN, host: "127.0.0.1:3010" },
     });
     expect(info.status).toBe(200);
@@ -486,7 +486,7 @@ describe("XiongBao's own callers", () => {
     expect(screen).toEqual({ opened: true, first: "frame" });
   });
 
-  test("the Recorder extension posts, and the runtime answers its preflight", async () => {
+  test("a browser extension is another site: its post is refused, and the runtime gives its preflight no CORS", async () => {
     const posted = await fetch(
       `${local.base}/api/delivery/conversations/channel-1/messages`,
       {
@@ -496,26 +496,22 @@ describe("XiongBao's own callers", () => {
           "sec-fetch-site": "none",
           "content-type": "application/json",
         },
-        body: turn("from the Recorder"),
+        body: turn("from an extension"),
       },
     );
-    expect(posted.status).toBe(202);
-    local.turns.length = 0;
+    expect(posted.status).toBe(403);
+    expect(await posted.json()).toEqual({ error: CROSS_SITE });
+    expect(local.turns).toEqual([]);
 
-    const preflight = await fetch(
-      `${local.base}/api/copilotkit/trajectory/00000000-0000-4000-8000-000000000000/connect`,
-      {
-        method: "OPTIONS",
-        headers: {
-          origin: EXTENSION_ORIGIN,
-          "access-control-request-method": "POST",
-          "access-control-request-headers": "authorization,content-type",
-        },
+    const preflight = await fetch(`${local.base}/api/runtime/info`, {
+      method: "OPTIONS",
+      headers: {
+        origin: EXTENSION_ORIGIN,
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "authorization,content-type",
       },
-    );
-    expect(preflight.headers.get("access-control-allow-origin")).toBe(
-      EXTENSION_ORIGIN,
-    );
+    });
+    expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
   });
 
   test("a client that is not a browser, with neither Origin nor Sec-Fetch-Site, still posts", async () => {
@@ -558,11 +554,11 @@ describe("a page whose name was pointed at this machine (DNS rebinding)", () => 
     expect(posted.status).toBe(403);
     expect(local.turns).toEqual([]);
 
-    const info = await fetch(`${local.base}/api/copilotkit/info`, {
+    const info = await fetch(`${local.base}/api/runtime/info`, {
       headers: { host },
     });
     expect(info.status).toBe(403);
-    const single = await fetch(`${local.base}/api/copilotkit`, {
+    const single = await fetch(`${local.base}/api/runtime`, {
       method: "POST",
       headers: { host, "content-type": "application/json" },
       body: JSON.stringify({ method: "info" }),
@@ -599,7 +595,7 @@ describe("a page whose name was pointed at this machine (DNS rebinding)", () => 
 
 describe("the app opened at an address on the network, the only one configured", () => {
   /*
-   * `OPENBOT_PUBLIC_URL` alone, as somebody making a single-user XiongBao reachable on their network
+   * `XIONGBAO_PUBLIC_URL` alone, as somebody making a single-user XiongBao reachable on their network
    * writes it. Another machine opens the app on the same host at the app's port, and the app opens its
    * sockets straight to this server's port from there, so `Origin` names the app's port and `Host` this
    * server's. The address is written out rather than read from this machine: what is asked is the
@@ -611,7 +607,7 @@ describe("the app opened at an address on the network, the only one configured",
   let lan: Booted;
   beforeAll(async () => {
     lan = await boot({
-      OPENBOT_PUBLIC_URL: `http://${HOST}`,
+      XIONGBAO_PUBLIC_URL: `http://${HOST}`,
       TRUSTED_ORIGINS: undefined,
     });
   });
@@ -708,7 +704,7 @@ describe.skipIf(!lanIsPrivate)("another machine on the network", () => {
     expect(local.turns).toEqual([]);
     const info = await overTheNetwork({
       port: local.port,
-      path: "/api/copilotkit/info",
+      path: "/api/runtime/info",
     });
     expect(info.status).toBe(403);
     for (const path of [
@@ -747,7 +743,7 @@ describe.skipIf(!lanIsPrivate)("another machine on the network", () => {
       headers: {
         host: `host.docker.internal:${local.port}`,
         "content-type": "application/json",
-        "x-openbot-agent-token": AGENT_TOOL_TOKEN,
+        "x-xiongbao-agent-token": AGENT_TOOL_TOKEN,
       },
       body: JSON.stringify({
         name: "mcp__linear__LINEAR_CREATE_ISSUE",
@@ -768,7 +764,7 @@ describe.skipIf(!lanIsPrivate)("another machine on the network", () => {
 
   test("is the administrator where the operator named an address on the network", async () => {
     const shared = await boot({
-      OPENBOT_APP_URL: `http://${lanAddress}:3010`,
+      XIONGBAO_APP_URL: `http://${lanAddress}:3010`,
     });
     const posted = await overTheNetwork({
       port: shared.port,
@@ -782,7 +778,7 @@ describe.skipIf(!lanIsPrivate)("another machine on the network", () => {
   });
 
   test("is the administrator of an XiongBao in a container, where every caller comes through the engine", async () => {
-    const contained = await boot({ OPENBOT_IN_CONTAINER: "true" });
+    const contained = await boot({ XIONGBAO_IN_CONTAINER: "true" });
     const posted = await overTheNetwork({
       port: contained.port,
       method: "POST",

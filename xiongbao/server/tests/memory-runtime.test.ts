@@ -40,7 +40,7 @@ const input = (): RunAgentInput => ({
   context: [],
   tools: [],
   state: { progress: 1 },
-  forwardedProps: { openbotRun: "signed" },
+  forwardedProps: { xiongbaoRun: "signed" },
 });
 test("background ingestion retains its memory initiator in signed assertions", () => {
   const signed = mintRunAssertion(
@@ -88,36 +88,29 @@ test("later AGUI runs reflect edited memory without rebuilding the middleware", 
 test("disabled or deleted memory removes stale replayed context", async () => {
   const request = input();
   request.messages.unshift({
-    id: "openbot:personal-memory",
+    id: "xiongbao:personal-memory",
     role: "system",
     content: "deleted fact",
   });
   request.context.push({
-    description: "OpenBot personal memory",
+    description: "XiongBao personal memory",
     value: "deleted fact",
   });
   const next = await run(async () => "", request);
   expect(next?.messages).toHaveLength(1);
   expect(next?.context).toHaveLength(0);
 });
-test("personal memory retains Automatic Learning catalog and tool authority", async () => {
+test("a continuation replaying its memory entry still carries one memory", async () => {
+  // An approval's continuation snapshot keeps the context the run was sent and replays it as-is.
   const request = input();
-  request.messages.unshift({
-    id: "openbot:learned-skills",
-    role: "system",
-    content: "approved catalog",
+  request.context.push({
+    description: "XiongBao personal memory",
+    value: "stale fact",
   });
-  request.tools.push({
-    name: "copilotkit_load_skill",
-    description: "Learned skill",
-    parameters: {},
-  });
-  const next = await run(async () => "fact", request);
-  expect(
-    next?.messages.some((message) => message.id === "openbot:learned-skills"),
-  ).toBe(true);
-  expect(next?.tools).toEqual(request.tools);
-  expect(next?.forwardedProps).toEqual(request.forwardedProps);
+  const next = await run(async () => "fresh fact", request);
+  expect(next?.context).toEqual([
+    { description: "XiongBao personal memory", value: "fresh fact" },
+  ]);
 });
 test("personal memory retains canonical user messages and continuation state", async () => {
   const request = input();

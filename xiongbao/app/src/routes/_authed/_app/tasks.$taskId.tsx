@@ -1,8 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { AppOpenButton } from "@/components/channels/app-open-button";
-import { ARTIFACT_DOWNLOAD_LINK } from "@/components/channels/turn-artifacts";
+import { ArtifactPreview } from "@/components/channels/artifact-preview";
+import {
+  ARTIFACT_DOWNLOAD_LINK,
+  PreviewButton,
+} from "@/components/channels/turn-artifacts";
 import {
   ApprovalActions,
   useApprovalDecision,
@@ -11,6 +15,11 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { RequestError } from "@/lib/client";
 import { artifactHref } from "@/lib/computers/artifact";
+import {
+  type PreviewController,
+  type PreviewTarget,
+  PreviewTargetContext,
+} from "@/lib/computers/preview";
 import { useScheduleZone } from "@/lib/settings/work-hours";
 import {
   canExtend,
@@ -20,6 +29,7 @@ import {
   clockText,
   deliveryLaneOf,
   dueText,
+  type EventLine,
   type EvidenceRow,
   eventLine,
   eventsInOrder,
@@ -31,6 +41,9 @@ import {
   overdueChip,
   overdueMinutes,
   pendingExtension,
+  type RerunRow,
+  rerunsOf,
+  rerunWarningOf,
   type TaskEvent,
   taskEventsQueryOptions,
 } from "@/lib/tasks/delivery";
@@ -235,21 +248,31 @@ export function EvidenceLine({
     <div className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-(--wb-line) bg-(--wb-card) px-3 py-2.5 text-[13px]">
       <RowIcon kind={row.kind} />
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
+      {row.kind === "workspace_file" && agentId && download ? (
+        // 和对话里交付卡同一个按钮、同一个范围（这张卡）；和「下载」同一个条件（路径不在工作区内就两个
+        // 都没有），页面没提供面板时不画。
+        <PreviewButton
+          target={{ botId: agentId, path: row.path, scope: { task: taskId } }}
+        />
+      ) : null}
       {download ? (
         <a className={ARTIFACT_DOWNLOAD_LINK} href={download}>
           下载
         </a>
       ) : null}
       {row.kind === "app" && agentId ? (
-        <AppOpenButton
-          label={row.label}
-          target={{
-            botId: agentId,
-            app: { port: row.port, path: row.path },
-            label: row.label,
-            scope: { task: taskId },
-          }}
-        />
+        // 程序在任务页照旧开新标签页，不进预览面板（面板只给文件）。
+        <PreviewTargetContext.Provider value={undefined}>
+          <AppOpenButton
+            label={row.label}
+            target={{
+              botId: agentId,
+              app: { port: row.port, path: row.path },
+              label: row.label,
+              scope: { task: taskId },
+            }}
+          />
+        </PreviewTargetContext.Provider>
       ) : null}
       <span className="ml-auto shrink-0 text-(--wb-muted) text-[12px]">
         {row.kind === "diff"
@@ -261,6 +284,156 @@ export function EvidenceLine({
               : ROW_NOTE[row.kind]}
       </span>
     </div>
+  );
+}
+
+/** 服务器复核的一行：通过打勾，不一致用 warn 样式（琥珀色底），未复核灰着。 */
+function RerunLine({ row }: { row: RerunRow }) {
+  const warn = row.result === "mismatch";
+  return (
+    <li
+      className={cn(
+        "flex flex-wrap items-center gap-2.5 rounded-[10px] border px-3 py-2.5 text-[13px]",
+        warn
+          ? "border-(--wb-amber) bg-(--wb-amber-soft) text-(--wb-amber-fg)"
+          : "border-(--wb-line) bg-(--wb-card)",
+      )}
+      data-warn={warn ? "" : undefined}
+    >
+      <svg
+        aria-hidden="true"
+        className={cn(
+          "shrink-0",
+          row.result === "passed"
+            ? "text-(--wb-green)"
+            : warn
+              ? "text-(--wb-amber)"
+              : "text-(--wb-muted)",
+        )}
+        fill="none"
+        height="16"
+        stroke="currentColor"
+        strokeWidth="2"
+        viewBox="0 0 24 24"
+        width="16"
+      >
+        {row.result === "passed" ? (
+          <path d="M5 12l4 4 10-10" />
+        ) : warn ? (
+          <path d="M12 4l9 16H3zM12 10v4M12 17v.5" />
+        ) : (
+          <path d="M5 12h14" />
+        )}
+      </svg>
+      <span
+        className={cn(
+          "min-w-0 flex-1 [overflow-wrap:anywhere]",
+          row.result === "unverified" ? "text-(--wb-fg2)" : null,
+        )}
+        data-result={row.result}
+      >
+        {row.text}
+      </span>
+      {row.why ? (
+        <span className="basis-full pl-[26px] text-[12px] [overflow-wrap:anywhere]">
+          {row.why}
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * 交付物与证据（设计稿 2）：交付物一行行、员工自查，紧接着服务器交付时复跑员工声明的核对命令的结果（借鉴改进
+ * PR 5）；复跑对不上、挡回两次后照收的卡，这一段顶部先有一行警告。最后是验收标准。
+ */
+export function DeliveryEvidence({
+  deliverable,
+  criteria,
+  taskId,
+  agentId,
+}: {
+  deliverable: unknown;
+  criteria?: string | null;
+  taskId: string;
+  agentId: string | null;
+}) {
+  const evidence = evidenceOf(deliverable);
+  const reruns = rerunsOf(deliverable);
+  const warning = rerunWarningOf(deliverable);
+  /*
+   * 预览面板：任务页本身已是从右边滑出的一层，文件预览再叠一层同宽的（手机上占满一屏），关上回到这张卡。
+   * 开关放在组件里，不进地址栏：任务页的地址只管哪张卡。
+   */
+  const [previewing, setPreviewing] = useState<PreviewTarget>();
+  const preview = useMemo<PreviewController>(
+    () => ({
+      target: previewing,
+      open: setPreviewing,
+      close: () => setPreviewing(undefined),
+    }),
+    [previewing],
+  );
+  return (
+    <PreviewTargetContext.Provider value={preview}>
+      <section aria-label="交付物与证据" className="flex flex-col gap-2">
+        <h3 className={SECTION_TITLE}>交付物与证据</h3>
+        {warning ? (
+          <p
+            className="m-0 rounded-[10px] bg-(--wb-amber-soft) px-3 py-2 font-medium text-(--wb-amber-fg) text-[13px]"
+            role="alert"
+          >
+            {warning}
+          </p>
+        ) : null}
+        {evidence.length > 0 ? (
+          evidence.map((row, index) => (
+            <EvidenceLine
+              agentId={agentId}
+              // biome-ignore lint/suspicious/noArrayIndexKey: 同一份交付物里的行，先后不会变。
+              key={index}
+              row={row}
+              taskId={taskId}
+            />
+          ))
+        ) : (
+          <p className="m-0 text-(--wb-muted) text-[13px]">还没交成果。</p>
+        )}
+        {reruns.length > 0 ? (
+          <ul
+            aria-label="服务器复核"
+            className="m-0 flex list-none flex-col gap-2 p-0"
+          >
+            {reruns.map((row, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 同一份交付记录里的行，先后不会变。
+              <RerunLine key={index} row={row} />
+            ))}
+          </ul>
+        ) : null}
+        <span className="text-(--wb-muted) text-[12px] leading-[1.6]">
+          {criteria
+            ? `验收标准（派活时写下的）：${criteria}`
+            : "派活时没写验收标准。"}
+        </span>
+      </section>
+      <Sheet
+        onOpenChange={(open) => {
+          if (!open) preview.close();
+        }}
+        open={previewing !== undefined}
+      >
+        <SheetContent
+          className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[560px]"
+          showCloseButton={false}
+          side="right"
+        >
+          <SheetTitle className="sr-only">预览</SheetTitle>
+          {previewing ? (
+            <ArtifactPreview onClose={preview.close} target={previewing} />
+          ) : null}
+        </SheetContent>
+      </Sheet>
+    </PreviewTargetContext.Provider>
   );
 }
 
@@ -348,6 +521,33 @@ function WatchSteps({
   );
 }
 
+/**
+ * 卡片历史的一行字：`warn` 是琥珀色加粗的那一截（出错、被挡回），说不成人话的原文折叠在「技术细节」下，
+ * 失败交接全文折叠在「失败交接」下。被停下的一轮只有 `text`，照常的颜色。
+ */
+export function EventLineText({ line }: { line: EventLine }) {
+  return (
+    <span className="text-(--wb-fg2) [overflow-wrap:anywhere]">
+      {line.text}
+      {line.warn ? (
+        <b className="font-semibold text-(--wb-amber)">{line.warn}</b>
+      ) : null}
+      {line.rest ?? ""}
+      {line.technical ? <TechnicalError raw={line.technical} /> : null}
+      {line.handoff ? (
+        <details className="text-(--wb-muted) leading-[1.5]">
+          <summary className="cursor-pointer outline-none hover:text-(--wb-fg2) focus-visible:text-(--wb-fg)">
+            失败交接
+          </summary>
+          <p className="m-0 mt-1 whitespace-pre-wrap text-(--wb-fg2) text-[12px]">
+            {line.handoff}
+          </p>
+        </details>
+      ) : null}
+    </span>
+  );
+}
+
 const lastOf = (events: TaskEvent[], kind: string) =>
   events.findLast((event) => event.kind === kind)?.createdAt ?? null;
 
@@ -402,7 +602,6 @@ function TaskDetail({ taskId }: { taskId: string }) {
   const late = overdueMinutes(task, now);
   const formerly =
     late === null ? formerOverdueMinutes(task, history, now) : null;
-  const evidence = evidenceOf(task.deliverableRef);
   const asking = pendingExtension(history);
   const status = task.status;
   const handedIn = status === "awaiting_review" || status === "done";
@@ -426,7 +625,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
       reached: Boolean(task.acceptedAt) || handedIn,
     },
     {
-      label: "已交成果",
+      label: "已提交",
       sub: handedIn
         ? clockText(lastOf(history, "delivered") ?? task.updatedAt, now, zone)
         : "—",
@@ -687,27 +886,12 @@ function TaskDetail({ taskId }: { taskId: string }) {
         </section>
       ) : null}
 
-      <section aria-label="交付物与证据" className="flex flex-col gap-2">
-        <h3 className={SECTION_TITLE}>交付物与证据</h3>
-        {evidence.length > 0 ? (
-          evidence.map((row, index) => (
-            <EvidenceLine
-              agentId={task.executorAgentId}
-              // biome-ignore lint/suspicious/noArrayIndexKey: 同一份交付物里的行，先后不会变。
-              key={index}
-              row={row}
-              taskId={task.id}
-            />
-          ))
-        ) : (
-          <p className="m-0 text-(--wb-muted) text-[13px]">还没交成果。</p>
-        )}
-        <span className="text-(--wb-muted) text-[12px] leading-[1.6]">
-          {task.criteria
-            ? `验收标准（派活时写下的）：${task.criteria}`
-            : "派活时没写验收标准。"}
-        </span>
-      </section>
+      <DeliveryEvidence
+        agentId={task.executorAgentId}
+        criteria={task.criteria}
+        deliverable={task.deliverableRef}
+        taskId={task.id}
+      />
 
       {stacked ? null : (
         <>
@@ -744,18 +928,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
                 <time className="text-(--wb-muted)" dateTime={event.createdAt}>
                   {clockText(event.createdAt, now, zone)}
                 </time>
-                <span className="text-(--wb-fg2) [overflow-wrap:anywhere]">
-                  {line.text}
-                  {line.warn ? (
-                    <b className="font-semibold text-(--wb-amber)">
-                      {line.warn}
-                    </b>
-                  ) : null}
-                  {line.rest ?? ""}
-                  {line.technical ? (
-                    <TechnicalError raw={line.technical} />
-                  ) : null}
-                </span>
+                <EventLineText line={line} />
               </li>
             ))}
           </ol>

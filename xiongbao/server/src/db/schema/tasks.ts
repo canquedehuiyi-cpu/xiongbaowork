@@ -42,7 +42,7 @@ export const taskStatus = pgEnum("task_status", [
 ]);
 
 /**
- * A task: the unit QoderWake's board is built from.
+ * A task: the unit the board is built from.
  *
  * A projection, not a second engine -- every row is written from facts the
  * run/approval/routine machinery already produces. A card that is not being followed
@@ -180,8 +180,8 @@ export const tasks = pgTable(
 );
 
 /*
- * Upstream's own "tasks" (#929, a Bot's work on an item a check-in raised) share this module's name
- * with the board above. They live in ./bot-tasks.ts and are re-exported here, where upstream's code
+ * own "tasks" (a Bot's work on an item a check-in raised) share this module's name
+ * with the board above. They live in ./bot-tasks.ts and are re-exported here, where the older code
  * imports them from.
  */
 export { type BotTaskOrigin, botTasks } from "./bot-tasks";

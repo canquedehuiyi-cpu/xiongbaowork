@@ -124,7 +124,7 @@ test("remote client tool captures real provider call and canonical conversation 
       toolName: "mcp__vendor__write",
       args: { value: "actual" },
       state: { real: "provider-state" },
-      forwardedProps: { openbotRun: "signed-original-run" },
+      forwardedProps: { xiongbaoRun: "signed-original-run" },
     });
     expect(
       f
@@ -135,7 +135,7 @@ test("remote client tool captures real provider call and canonical conversation 
             message.toolCalls?.some((call) => call.id === "provider-call"),
         ),
     ).toBe(true);
-    expect(f.requests[0]?.forwardedProps.openbotDeploymentTools).toEqual([]);
+    expect(f.requests[0]?.forwardedProps.xiongbaoDeploymentTools).toEqual([]);
     expect(result.newMessages.some((message) => message.role === "tool")).toBe(
       false,
     );
@@ -160,7 +160,7 @@ for (const answered of [false, true]) {
     try {
       await f.agent.runAgent({ runId: "canonical-run" });
       expect(f.calls()).toBe(answered ? 0 : 1);
-      expect(f.requests[0]?.forwardedProps.openbotDeploymentTools).toEqual([
+      expect(f.requests[0]?.forwardedProps.xiongbaoDeploymentTools).toEqual([
         "ask_person",
       ]);
       if (!answered) expect(f.context()?.toolName).toBe("ask_person");
@@ -177,7 +177,7 @@ test("remote question result continues the same run without executing the call t
     expect(f.calls()).toBe(1);
     expect(f.requests).toHaveLength(2);
     expect(f.requests[1]?.runId).toBe("canonical-run");
-    expect(f.requests[1]?.forwardedProps.openbotRun).toBe(
+    expect(f.requests[1]?.forwardedProps.xiongbaoRun).toBe(
       "signed-original-run",
     );
     expect(f.requests[1]?.messages.at(-1)).toMatchObject({

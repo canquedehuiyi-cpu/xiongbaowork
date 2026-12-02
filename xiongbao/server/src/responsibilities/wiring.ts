@@ -1,7 +1,7 @@
 import { buildResponsibilityTurn } from "@xiongbao/shared/responsibility-turn";
+import { toolSegmentsFor, turnTimeoutFor } from "@xiongbao/toolkit/limits";
 import type { ComponentCatalog } from "@xiongbao/toolkit/ports";
 import { z } from "zod";
-import { toolSegmentsFor, turnTimeoutFor } from "../../../toolkit/src/limits";
 import { canUseComputer } from "../agents/computer-access";
 import type { AgentProfileStore } from "../agents/profile-store";
 import type { AgentActor } from "../agents/profile-types";
@@ -16,7 +16,6 @@ import type { ComputerGateway } from "../computer/gateway";
 import { createHeadlessComputerTools } from "../computer/headless-tools";
 import type { Database } from "../db/client";
 import type { DeliveryScope } from "../delivery/types";
-import type { LearningThread } from "../learning/runtime";
 import type { QuotaService } from "../quota/limits";
 import {
   createTurnRunner,
@@ -24,7 +23,6 @@ import {
   type RunnerLike,
 } from "../routines/run-turn";
 import type { TaskProjector } from "../tasks/projector";
-import { productHeadlessBoundary } from "../telemetry/product-boundaries";
 import { markUntrusted } from "../untrusted-content";
 import { createWorkQueue } from "../work/queue";
 import {
@@ -42,14 +40,13 @@ import { type ResponsibilityStore, whyItRepeats } from "./types";
  * Moved out of index.ts verbatim. `notify` is taken as a function because delivery is assigned after
  * this is created, and a reply reads it when it is posted, never when this is built.
  *
- * The fork's additions ride along, each optional so a test can leave them out: a responsibility run
+ * This product's additions ride along, each optional so a test can leave them out: a responsibility run
  * is board work (ticket 020: `board`, `quota`, `deviceIdOf`), frozen for a banned workspace (spec J5:
  * `accessRevokedOf`), and its computer tools say where they act and what the person disabled
  * (`machine`, `appsFor`, `disabledFor`). The turn runner is the server's (routines/run-turn.ts), so
  * its usage row and card ports are always filled in.
  */
 export function createServerResponsibilityEngine(deps: {
-  productTelemetry?: import("../telemetry/product").ProductTelemetry;
   database: Database;
   responsibilityStore: ResponsibilityStore;
   routineIntelligence: IntelligenceLike;
@@ -61,12 +58,6 @@ export function createServerResponsibilityEngine(deps: {
   agentProfileStore: AgentProfileStore;
   bootAuditStore: AuditStore;
   signInService: Parameters<typeof createHeadlessComputerTools>[0]["signIn"];
-  /** Automatic Learning, when this deployment has the optional Intelligence: which space a thread joins. */
-  copilotRuntime?: {
-    learning?: {
-      containerForThread(input: LearningThread): Promise<string | undefined>;
-    };
-  };
   channelStore: ChannelStore;
   notify: (
     scope: DeliveryScope,
@@ -102,7 +93,6 @@ export function createServerResponsibilityEngine(deps: {
     agentProfileStore,
     bootAuditStore,
     signInService,
-    copilotRuntime,
     channelStore,
   } = deps;
   const responsibilityQueue = createWorkQueue(database);
@@ -134,12 +124,6 @@ export function createServerResponsibilityEngine(deps: {
           // A responsibility's patrol is a light turn and keeps the light clock (期五).
           turnTimeoutMs: turnTimeoutFor("patrol"),
           maxToolSegments: toolSegmentsFor("patrol"),
-          ...(deps.productTelemetry
-            ? {
-                prepareRunInput: productHeadlessBoundary(deps.productTelemetry),
-                onKnownStop: deps.productTelemetry.stopKnown,
-              }
-            : {}),
           admission: serverTurnAdmission,
           intelligence: routineIntelligence,
           runner: routineAgentRunner,
@@ -191,9 +175,6 @@ export function createServerResponsibilityEngine(deps: {
               })),
             ];
           },
-          learningContainerForThread: (input) =>
-            copilotRuntime?.learning?.containerForThread(input) ??
-            Promise.resolve(undefined),
         });
         const saved = context.continuation;
         const snapshot = saved

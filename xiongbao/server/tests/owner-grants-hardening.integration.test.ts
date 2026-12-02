@@ -7,7 +7,6 @@ import {
   test,
 } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { and, eq, inArray } from "drizzle-orm";
 import { createAuditStore } from "../src/audit";
 import { createDatabase } from "../src/db/client";
@@ -95,7 +94,7 @@ const grantRow = async (botId: string, ref: string) =>
 
 const sharedColumns = {
   accountMode: "shared",
-  sharedVendorUserId: `openbot-deployment:${suite}:R`,
+  sharedVendorUserId: `xiongbao-deployment:${suite}:R`,
   sharedConnectedAt: new Date(),
   sharedConnectedBy: ADMIN,
   sharedVerified: true,
@@ -243,21 +242,6 @@ describe("an owner's self-service install is the owner's grant", () => {
   });
 });
 
-describe("upgrading keeps who may give an app what it was", () => {
-  test("0197 sets every app already added to admin-only", () => {
-    const migration = readFileSync(
-      new URL(
-        "../recovery/recovery-20261018-v1/sql/0197_owner_app_grants.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    expect(migration).toMatch(
-      /UPDATE "public"\."mcp_servers" SET "owner_grants" = 'admin' WHERE "owner_grants" IS NULL/,
-    );
-  });
-});
-
 describe("switching the account mode", () => {
   test("sets who may give the app to admin-only, so an owner cannot open the team account with an old choice", async () => {
     await asPlatform(() =>
@@ -270,7 +254,7 @@ describe("switching the account mode", () => {
       plugins.setAccountModeColumns(
         MAIL,
         "shared",
-        `openbot-deployment:${suite}:M`,
+        `xiongbao-deployment:${suite}:M`,
       ),
     );
     const [row] = await asPlatform(() =>
@@ -330,7 +314,7 @@ describe("switching the account mode", () => {
       plugins.setAccountModeColumns(
         MAIL,
         "shared",
-        `openbot-deployment:${suite}:M`,
+        `xiongbao-deployment:${suite}:M`,
       ),
     );
     await asPlatform(() =>

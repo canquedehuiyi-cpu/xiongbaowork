@@ -17,7 +17,7 @@
  * NO CLAIM OR LEASE MACHINERY, EVER. Firing mechanics belong to the shared `work_items` queue in
  * `server/src/work/queue.ts`, which already owns `for update skip locked`, leases on the database's
  * clock, and an attempt count. A second lease grown on the routines table — a `claimed_by`, a
- * `locked_until` — is exactly the duplicated firing mechanism #235 exists to prevent: two half-right
+ * `locked_until` — is exactly the duplicated firing mechanism the sweep exists to prevent: two half-right
  * implementations of the same hard thing, one of which nobody tests.
  */
 

@@ -34,7 +34,7 @@ import { settleReactWork } from "./settle-react-work";
  * that the status line says what the board and the roster actually say, and that tapping a coworker's
  * chip sends the whole roster rather than a delta.
  *
- * M5b：员工墙（原 `/wakers`）并进了上游的员工页（`/bots`），卡片画在上游的分区里（你的员工、共享给你的、
+ * M5b：员工墙（原 `/wakers`）并进了员工页（`/bots`），卡片画在分区里（你的员工、共享给你的、
  * 折起来的已隐藏……），断言跟着新地址走。
  */
 let registeredHere = false;

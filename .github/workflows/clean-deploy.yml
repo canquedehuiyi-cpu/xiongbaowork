@@ -12,6 +12,16 @@
 #
 # The GHCR package must be public for the unauthenticated pull to work; until a person makes it
 # public this job fails at `docker pull`, which is the correct customer-facing answer.
+#
+# The image is always the public GHCR one (`ghcr` in container-images.json), never the copy in our
+# own registry: JD Cloud JCR is private, so an anonymous pull from it can only fail, and a customer
+# there signs in first (deployment manual 7.1), which is not what the README block does. Signing in
+# from here would need the release Environment's AccessKey in a job meant to have no credential;
+# release.yml's mirror job already reads its JCR copy back, with credentials.
+#
+# This workflow reads no `vars.*`: it names no Environment, so it could not see a variable set only
+# on one. Where to take the record from comes in as an input (release.yml passes what its promote
+# job read inside the `release` Environment).
 name: 熊宝干净部署（G7 Linux）
 
 on:
@@ -21,12 +31,22 @@ on:
         description: 已发布的版本标签，例如 v0.2.0-rc.1
         type: string
         required: true
+      download_base_url:
+        description: 自有下载页地址（https:// 开头）；留空则从 GitHub Release 取 container-images.json
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
     inputs:
       tag:
         description: 已发布的版本标签，例如 v0.2.0-rc.1
         type: string
         required: true
+      download_base_url:
+        description: 自有下载页地址（https:// 开头）；留空则从 GitHub Release 取 container-images.json
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -49,6 +69,7 @@ jobs:
     env:
       TAG: ${{ inputs.tag }}
       DATABASE_SHAPE: ${{ matrix.database }}
+      DOWNLOAD_BASE_URL: ${{ inputs.download_base_url }}
     steps:
       - name: Release tag format
         run: |
@@ -68,25 +89,27 @@ jobs:
           ref: refs/tags/${{ inputs.tag }}
           path: source
           persist-credentials: false
-      # The product directory was renamed from openbot/ to xiongbao/. A manual run from main against a
-      # tag cut before that has only openbot/: move it to the new name for the steps below, and keep the
-      # tag's own name in PRODUCT_DIR for the raw download URL (that tree is addressed by its real path).
+      # The tagged tree's product directory, for the raw download URL. A tag cut before the directory got its
+      # current name is not supported: say so here rather than fail later on a missing file.
       - id: product-dir
         name: Product directory of the tagged tree
         run: |
           set -euo pipefail
           if [ -d source/xiongbao ]; then
             echo "PRODUCT_DIR=xiongbao" >> "$GITHUB_ENV"
-          elif [ -d source/openbot ]; then
-            mv source/openbot source/xiongbao
-            echo "PRODUCT_DIR=openbot" >> "$GITHUB_ENV"
           else
-            echo "::error::$TAG has neither xiongbao/ nor openbot/"
+            echo "::error::$TAG has no xiongbao/ directory (older tags without that directory are not supported)"
             exit 1
           fi
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+      # The manual-block tests read the server's own constants (the upgrade sheet's hashes and undo SQL come
+      # from the migration code), so the tagged tree needs its dependencies. This is the test harness only:
+      # the customer install below never sees source/.
+      - name: Dependencies for the manual-block tests
+        working-directory: source/xiongbao
+        run: bun install --frozen-lockfile
       - name: Manual block checks (tagged README and deployment manual)
         working-directory: source/xiongbao/scripts/ci
         run: bun test manual-blocks.test.mjs
@@ -103,51 +126,33 @@ jobs:
               > "$EVIDENCE/g7-external-roles.sql"
             cat "$EVIDENCE/g7-external-migrate.sh" "$EVIDENCE/g7-external-roles.sql"
           fi
-      # Our own channel (Task U3), once configured, is where a customer gets the record and the image:
-      # release.yml uploads the record to the download page (XB_DOWNLOAD_BUCKET) and copies the image
-      # to our registry (XB_REGISTRY). Each half is read from there when set, as before when not.
+      # Our download page (Task U3), once configured, is where a customer gets the record: release.yml
+      # uploads it there and passes the page's address in. Read from there when given, from the
+      # GitHub Release when not. The image to check is the record's GHCR one either way.
       - id: record
         name: The release record (container-images.json)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          XB_REGISTRY: ${{ vars.XB_REGISTRY }}
-          XB_IMAGE_REPOSITORY: ${{ vars.XB_IMAGE_REPOSITORY }}
-          XB_DOWNLOAD_BUCKET: ${{ vars.XB_DOWNLOAD_BUCKET }}
-          XB_DOWNLOAD_BASE_URL: ${{ vars.XB_DOWNLOAD_BASE_URL }}
         run: |
           set -euo pipefail
-          if [ -n "$XB_DOWNLOAD_BUCKET" ]; then
-            if [ -z "$XB_DOWNLOAD_BASE_URL" ]; then
-              echo "::error::XB_DOWNLOAD_BUCKET is set but XB_DOWNLOAD_BASE_URL is not."
-              exit 1
-            fi
-            if [[ "$XB_DOWNLOAD_BASE_URL" != https://* ]]; then
-              echo "::error::XB_DOWNLOAD_BASE_URL must start with https://: '$XB_DOWNLOAD_BASE_URL'"
+          if [ -n "$DOWNLOAD_BASE_URL" ]; then
+            if [[ "$DOWNLOAD_BASE_URL" != https://* ]]; then
+              echo "::error::download_base_url must start with https://: '$DOWNLOAD_BASE_URL'"
               exit 1
             fi
             curl --fail --silent --show-error --location -o "$EVIDENCE/container-images.json" \
-              "${XB_DOWNLOAD_BASE_URL%/}/$TAG/container-images.json"
+              "${DOWNLOAD_BASE_URL%/}/$TAG/container-images.json"
           else
             gh release download "$TAG" --pattern container-images.json --dir "$EVIDENCE"
           fi
-          if [ -n "$XB_REGISTRY" ]; then
-            # Our registry's copy, by digest: images.xiongbao, in exactly XB_REGISTRY/XB_IMAGE_REPOSITORY.
-            own="$XB_REGISTRY/$XB_IMAGE_REPOSITORY"
-            expected="$(jq -r .images.xiongbao.reference "$EVIDENCE/container-images.json")"
-            if [ -z "$XB_IMAGE_REPOSITORY" ] || [ "${expected%@*}" != "$own" ] ||
-              [[ ! "${expected##*@}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-              echo "::error::container-images.json images.xiongbao is '$expected', expected $own@sha256:<digest>"
-              exit 1
-            fi
-            # The README's command takes the image from OPENBOT_IMAGE; the customer run sets it to this.
-            echo "CUSTOMER_IMAGE=$own:$TAG" >> "$GITHUB_ENV"
-          else
-            expected="$(jq -r .images.openbot.reference "$EVIDENCE/container-images.json")"
-            if [[ ! "$expected" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then
-              echo "::error::container-images.json has no usable reference: '$expected'"
-              exit 1
-            fi
+          # `ghcr` is the GHCR image in every record from v0.2.16 on, whatever images.xiongbao points
+          # at (our registry's copy once that is configured). Older records have no `ghcr`, and their
+          # images.xiongbao is GHCR's. Either way it must be a GHCR reference by digest.
+          expected="$(jq -r '(.ghcr // .images.xiongbao).reference' "$EVIDENCE/container-images.json")"
+          if [[ ! "$expected" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::container-images.json has no usable GHCR reference: '$expected'"
+            exit 1
           fi
           echo "EXPECTED_REFERENCE=$expected" >> "$GITHUB_ENV"
 
@@ -159,11 +164,11 @@ jobs:
           owner_pw="$(openssl rand -hex 32)"
           echo "::add-mask::$owner_pw"
           docker run -d --name xiongbao-external-pg \
-            -e POSTGRES_USER=openbot -e POSTGRES_PASSWORD="$owner_pw" -e POSTGRES_DB=openbot_b \
+            -e POSTGRES_USER=xiongbao -e POSTGRES_PASSWORD="$owner_pw" -e POSTGRES_DB=xiongbao_b \
             pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd >/dev/null
           # TCP, not the socket: the image's init-time server listens on the socket only.
           deadline=$((SECONDS+60))
-          until docker exec xiongbao-external-pg pg_isready -h 127.0.0.1 -U openbot -d openbot_b >/dev/null 2>&1; do
+          until docker exec xiongbao-external-pg pg_isready -h 127.0.0.1 -U xiongbao -d xiongbao_b >/dev/null 2>&1; do
             if [ "$SECONDS" -ge "$deadline" ]; then docker logs xiongbao-external-pg; exit 1; fi
             sleep 1
           done
@@ -173,7 +178,7 @@ jobs:
           printf 'host=%s\n' "$host" | tee "$EVIDENCE/external-db.txt"
           cd "$CUSTOMER"
           umask 077
-          printf 'DATABASE_URL=postgres://openbot:%s@%s:5432/openbot_b\n' "$owner_pw" "$host" > .env.migration
+          printf 'DATABASE_URL=postgres://xiongbao:%s@%s:5432/xiongbao_b\n' "$owner_pw" "$host" > .env.migration
           cp "$EVIDENCE/container-images.json" container-images.json
           echo "EXTERNAL_DB_HOST=$host" >> "$GITHUB_ENV"
       - name: Migrate the external database (deployment manual, section 4, verbatim; no registry login)
@@ -186,30 +191,28 @@ jobs:
           env -u GITHUB_TOKEN -u GH_TOKEN DOCKER_CONFIG="$RUNNER_TEMP/docker-config" \
             bash -euo pipefail "$EVIDENCE/g7-external-migrate.sh" 2>&1 | tee "$EVIDENCE/external-migrate.log"
           rm -f .env.migration
-          migrations="$(docker exec xiongbao-external-pg psql -U openbot -d openbot_b -At -v ON_ERROR_STOP=1 \
+          migrations="$(docker exec xiongbao-external-pg psql -U xiongbao -d xiongbao_b -At -v ON_ERROR_STOP=1 \
             -c 'SELECT count(*) FROM drizzle.__drizzle_migrations')"
           printf 'applied_migrations=%s\n' "$migrations" | tee -a "$EVIDENCE/external-db.txt"
           [ "$migrations" -gt 0 ]
 
-      # --- both database shapes, once our download page is configured ---
+      # --- both database shapes, once our download page is configured (download_base_url given) ---
       # .env.delivery comes from there, as a customer gets it. The README block then finds the file and
       # keeps it (as on a customer's second run), so it fetches nothing from GitHub; for the embedded
       # database this step adds the KEY_ENCRYPTION_KEY that block would have added, and roles adds the
       # external database's settings.
       - id: delivery-env
         name: .env.delivery from our download page
-        if: ${{ vars.XB_DOWNLOAD_BUCKET != '' }}
-        env:
-          XB_DOWNLOAD_BASE_URL: ${{ vars.XB_DOWNLOAD_BASE_URL }}
+        if: ${{ inputs.download_base_url != '' }}
         run: |
           set -euo pipefail
-          if [[ "$XB_DOWNLOAD_BASE_URL" != https://* ]]; then
-            echo "::error::XB_DOWNLOAD_BASE_URL must start with https://: '$XB_DOWNLOAD_BASE_URL'"
+          if [[ "$DOWNLOAD_BASE_URL" != https://* ]]; then
+            echo "::error::download_base_url must start with https://: '$DOWNLOAD_BASE_URL'"
             exit 1
           fi
           cd "$CUSTOMER"
           curl --fail --silent --show-error --location -o .env.delivery \
-            "${XB_DOWNLOAD_BASE_URL%/}/$TAG/delivery.env.example"
+            "${DOWNLOAD_BASE_URL%/}/$TAG/delivery.env.example"
           chmod 600 .env.delivery
           if [ "$DATABASE_SHAPE" = embedded ]; then
             printf '\nKEY_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> .env.delivery
@@ -232,12 +235,12 @@ jobs:
             echo "::error::the manual's role block has a placeholder this job does not fill"
             exit 1
           fi
-          roles="$(docker exec -i xiongbao-external-pg psql -U openbot -d openbot_b -At -v ON_ERROR_STOP=1 \
+          roles="$(docker exec -i xiongbao-external-pg psql -U xiongbao -d xiongbao_b -At -v ON_ERROR_STOP=1 \
             < "$RUNNER_TEMP/roles.sql")"
           rm -f "$RUNNER_TEMP/roles.sql"
           printf '%s\n' "$roles" | tee "$EVIDENCE/external-roles.txt"
-          if ! grep -qx 'openbot_app|f|f' <<< "$roles" || ! grep -qx 'openbot_role_writer|f|f' <<< "$roles"; then
-            echo "::error::expected openbot_app|f|f and openbot_role_writer|f|f"
+          if ! grep -qx 'xiongbao_app|f|f' <<< "$roles" || ! grep -qx 'xiongbao_role_writer|f|f' <<< "$roles"; then
+            echo "::error::expected xiongbao_app|f|f and xiongbao_role_writer|f|f"
             exit 1
           fi
           # .env.delivery as the README fetches it (already fetched from our download page when that is
@@ -251,25 +254,24 @@ jobs:
           sed -i 's/^EMBEDDED_POSTGRES=on$/EMBEDDED_POSTGRES=off/' .env.delivery
           {
             printf '\nKEY_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)"
-            printf 'DATABASE_URL=postgres://openbot_app:%s@%s:5432/openbot_b\n' "$app_pw" "$EXTERNAL_DB_HOST"
-            printf 'ROLE_WRITER_DATABASE_URL=postgres://openbot_role_writer:%s@%s:5432/openbot_b\n' "$writer_pw" "$EXTERNAL_DB_HOST"
+            printf 'DATABASE_URL=postgres://xiongbao_app:%s@%s:5432/xiongbao_b\n' "$app_pw" "$EXTERNAL_DB_HOST"
+            printf 'ROLE_WRITER_DATABASE_URL=postgres://xiongbao_role_writer:%s@%s:5432/xiongbao_b\n' "$writer_pw" "$EXTERNAL_DB_HOST"
           } >> .env.delivery
 
       - id: customer
         name: Run it as a customer (empty directory, no registry login)
         env:
-          OPENBOT_TAG: ${{ inputs.tag }}
+          XIONGBAO_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           # An empty Docker config: no stored registry credential can make a private image pullable.
           mkdir -p "$RUNNER_TEMP/docker-config"
           printf '{}\n' > "$RUNNER_TEMP/docker-config/config.json"
           cd "$CUSTOMER"
-          # Our registry, when configured: the README command runs the image OPENBOT_IMAGE names.
-          image=()
-          if [ -n "${CUSTOMER_IMAGE:-}" ]; then image=("OPENBOT_IMAGE=$CUSTOMER_IMAGE"); fi
+          # The README block's own image, the public GHCR one: nothing may point XIONGBAO_IMAGE at
+          # another registry. The digest step checks it is the record's GHCR reference.
           start=$SECONDS
-          env -u GITHUB_TOKEN -u GH_TOKEN DOCKER_CONFIG="$RUNNER_TEMP/docker-config" "${image[@]}" \
+          env -u GITHUB_TOKEN -u GH_TOKEN -u XIONGBAO_IMAGE DOCKER_CONFIG="$RUNNER_TEMP/docker-config" \
             bash -euo pipefail "$EVIDENCE/g7-linux.sh"
           echo "G7 install and health in $((SECONDS-start))s" | tee "$EVIDENCE/timing.txt"
           # The customer directory holds the generated key: record only which names it set.
@@ -312,8 +314,8 @@ jobs:
           # The API runs as the non-superuser, non-BYPASSRLS app role (same check as image-smoke.sh).
           role="$(docker exec xiongbao-local sh -c 'url=$(cat /run/s6/container_environment/DATABASE_URL); /usr/lib/postgresql/16/bin/psql "$url" -At -v ON_ERROR_STOP=1 -c "select current_user, rolsuper, rolbypassrls from pg_roles where rolname=current_user"')"
           printf 'runtime_role=%s\n' "$role" | tee "$EVIDENCE/role.txt"
-          if [ "$role" != 'openbot_app|f|f' ]; then
-            echo "::error::the API database role is '$role', expected openbot_app|f|f"
+          if [ "$role" != 'xiongbao_app|f|f' ]; then
+            echo "::error::the API database role is '$role', expected xiongbao_app|f|f"
             exit 1
           fi
           docker logs xiongbao-local > "$EVIDENCE/container.log" 2>&1
@@ -327,9 +329,9 @@ jobs:
           set -euo pipefail
           # postgres-init exits at once with EMBEDDED_POSTGRES=off, so no cluster was created.
           docker exec xiongbao-local sh -c 'test ! -e /var/lib/postgresql/data/PG_VERSION'
-          sessions="$(docker exec xiongbao-external-pg psql -U openbot -d openbot_b -At -v ON_ERROR_STOP=1 \
-            -c "SELECT count(*) FROM pg_stat_activity WHERE datname = 'openbot_b' AND usename = 'openbot_app'")"
-          printf 'embedded_cluster=absent\nexternal_openbot_app_sessions=%s\n' "$sessions" | tee -a "$EVIDENCE/external-db.txt"
+          sessions="$(docker exec xiongbao-external-pg psql -U xiongbao -d xiongbao_b -At -v ON_ERROR_STOP=1 \
+            -c "SELECT count(*) FROM pg_stat_activity WHERE datname = 'xiongbao_b' AND usename = 'xiongbao_app'")"
+          printf 'embedded_cluster=absent\nexternal_xiongbao_app_sessions=%s\n' "$sessions" | tee -a "$EVIDENCE/external-db.txt"
           [ "$sessions" -gt 0 ]
       - name: Save container logs
         if: always()

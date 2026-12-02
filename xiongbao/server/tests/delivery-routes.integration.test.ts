@@ -695,9 +695,10 @@ test("two returns at once: one is said and returned, the other is told a return 
   const lost = responses.find((r) => r.status === 409);
   // Mostly while the first is still saying it; if the first had already finished, the card is no
   // longer awaiting review. Either way it is not returned twice.
-  expect(["正在退回，稍等一下。", "这件活不在等你验收，不能退回。"]).toContain(
-    lost?.body.error as string,
-  );
+  expect([
+    "正在退回，稍等一下。",
+    "这件活现在不是待验收，不能退回。",
+  ]).toContain(lost?.body.error as string);
   const runId = won?.body.runId as string;
 
   // One turn, hung on the card, which is back with the coworker once.
@@ -1324,7 +1325,7 @@ test("a 延期申请 is not answered once the work is handed in", async () => {
     decision: "grant",
   });
   expect(refused.status).toBe(409);
-  expect(refused.body.error).toBe("成果已交，退回之后才能答复延期。");
+  expect(refused.body.error).toBe("这件活已提交，退回之后才能答复延期。");
   expect((await row(tenantId, taskId))?.dueAt?.toISOString()).toBe(
     due.toISOString(),
   );

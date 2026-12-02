@@ -22,6 +22,7 @@ import { AuditPage } from "@/components/manage/audit-page";
 import { agentKeys } from "@/lib/agents/queries";
 import * as gallery from "@/lib/copilot/gallery-registry";
 import { deploymentKeys } from "@/lib/deployment/queries";
+import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 import { seedAuditPage } from "./seed-audit-page";
 import { settleReactWork } from "./settle-react-work";
 
@@ -36,7 +37,7 @@ import { settleReactWork } from "./settle-react-work";
  */
 
 /*
- * 熊宝版没有个人版的「活动」页：这里只测管理端的审计表（上游 `components/manage/audit-page.tsx`，
+ * 熊宝版没有个人版的「活动」页：这里只测管理端的审计表（`components/manage/audit-page.tsx`，
  * 待接入 /admin/audit），个人版专有的用例不收。
  */
 
@@ -169,7 +170,7 @@ const KEPT = [
     targetId: "find-a-document",
     initiatorKind: "deployment",
     payload: {
-      actor: "openbot:personal-defaults",
+      actor: `${OLD_PRODUCT_LOWER}:personal-defaults`,
       change: "plugin_granted",
       kind: "skill",
       ref: "find-a-document",
@@ -182,7 +183,7 @@ const KEPT = [
     initiatorKind: "deployment",
     payload: {
       change: "default_container_assigned_automatically",
-      defaultContainerId: "openbot",
+      defaultContainerId: "xiongbao",
     },
   }),
 ];
@@ -257,12 +258,12 @@ test("Admin keeps routing, a build's components, the computer's start-up and the
       ],
     },
     {
-      what: ["保存凭据", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
+      what: ["保存密钥", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
       who: ["-", "由某个人发起"],
-      decision: ["凭据已保存"],
+      decision: ["密钥已保存"],
     },
     {
-      what: ["删除凭据", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
+      what: ["删除密钥", "9869ac62-2f72-4ffc-b39d-8faf84702828"],
       who: ["-", "由某个人发起"],
       decision: ["已放行"],
     },

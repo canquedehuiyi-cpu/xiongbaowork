@@ -1,22 +1,22 @@
 # Deployment
 
-OpenBot ships as one container. It carries the app, the API that serves it, and the browser the Bots
+XiongBao Work ships as one container. It carries the app, the API that serves it, and the browser the Bots
 drive, and it can carry its own PostgreSQL as well. It does what it does on a laptop.
 
 ```sh
 # Every release publishes this image, so a deployment needs no clone and no build.
 # `latest` is the most recent; a version tag such as `:v0.0.9` pins one.
-image=ghcr.io/copilotkit/openbot:latest
+image=ghcr.io/canquedehuiyi-cpu/xiongbaowork:latest
 
 # A database you already run.
 docker run -p 3001:3001 --env-file .env "$image"
 
 # Or one inside the container. Nothing else to provision.
 docker run -p 3001:3001 --env-file .env \
-  -e EMBEDDED_POSTGRES=on -v openbot-data:/var/lib/postgresql "$image"
+  -e EMBEDDED_POSTGRES=on -v xiongbao-data:/var/lib/postgresql "$image"
 ```
 
-`docker build -t openbot .` from a clone produces the same thing, for anyone deploying a tree of
+`docker build -t xiongbao .` from a clone produces the same thing, for anyone deploying a tree of
 their own. What a release publishes is digest-pinned in its `container-images.json`, and deploying
 those digests rather than a moving tag is what [releasing.md](releasing.md) recommends.
 
@@ -27,7 +27,7 @@ the container and is deliberately not published: it holds real logins and its on
 process beside it.
 
 **PostgreSQL, if you ask for it.** `EMBEDDED_POSTGRES=on` starts one inside the container, creates
-the database and the `vector` extension the first time, and runs the migrations on every start. It
+the database the first time, and runs the migrations on every start. It
 listens on loopback only and is never published, so there is no password to manage.
 
 Give it a volume at `/var/lib/postgresql` — the parent, not the data directory itself. Without one,
@@ -40,13 +40,10 @@ leaves the cluster uncreated — and because `api` waits on `postgres` and `migr
 starts, the platform reports the deploy a success, and the URL serves a 502. Mounting the parent
 leaves `data` as an ordinary subdirectory, which is what PostgreSQL asks for. A Docker named volume
 works either way; a platform volume does not. Platforms that offer no persistent volume are the ones to
-point at a managed database instead: set `DATABASE_URL` and leave `EMBEDDED_POSTGRES` off. The
-`vector` extension must be available there, and the role in `DATABASE_URL` has to be the one that
-creates it. The first migration creates it and migration `0010` drops it again, since nothing stores
-vectors any more, and only the extension's owner can drop it. So do not enable it ahead of time as
-an administrator: that leaves the migrations failing with `must be owner of extension vector`. RDS,
-Cloud SQL and Azure Database all offer it; [Your own database](../charts/openbot/README.md#your-own-database-which-is-what-a-real-deployment-uses)
-has the grant each one needs.
+point at a managed database instead: set `DATABASE_URL` and leave `EMBEDDED_POSTGRES` off. No
+extension is needed (the migration baseline uses none); the role that migrates must be able to create
+roles, since the baseline creates the application's two. [Your own database](../charts/xiongbao/README.md#your-own-database-which-is-what-a-real-deployment-uses)
+has what each managed service needs.
 
 **Not in it:**
 
@@ -120,13 +117,10 @@ and the fix would not be available.
 
 | Variable | |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL with the `vector` extension, or where the owner that migrates can create it. Not needed with `EMBEDDED_POSTGRES=on`. **The role it names must not be a superuser or hold `BYPASSRLS`** — PostgreSQL does not apply row-level security to either, not even under `FORCE ROW LEVEL SECURITY` (FORCE binds the table's owner, not the connected role), so an owner credentials string leaves tenant isolation resting on the application's tenant context alone. `0054_app_role.sql` creates `openbot_app` with the data privileges the server needs; migration and test-database reset are the two jobs that do need the owner, because creating a role and `TRUNCATE` are not data privileges. The server checks its own role at boot, prints `{"type":"rls-not-enforced", …}` on stderr and exits; `OPENBOT_RLS_ENFORCE=warn` (or `NODE_ENV=development`/`test` with it unset) keeps it running instead. Under `NODE_ENV=production` it also refuses a `DATABASE_URL` whose password is still `0054`'s public `openbot`. See [the database role](configuration.md#the-database-role-and-openbot_rls_enforce). |
+| `DATABASE_URL` | PostgreSQL 16 or 17 (no extension needed). Not needed with `EMBEDDED_POSTGRES=on`. **The role it names must not be a superuser or hold `BYPASSRLS`** — PostgreSQL does not apply row-level security to either, not even under `FORCE ROW LEVEL SECURITY` (FORCE binds the table's owner, not the connected role), so an owner credentials string leaves tenant isolation resting on the application's tenant context alone. The baseline migration (`server/drizzle/0000_baseline.sql`) creates `xiongbao_app` with the data privileges the server needs; migration and test-database reset are the two jobs that do need the owner, because creating a role and `TRUNCATE` are not data privileges. The server checks its own role at boot, prints `{"type":"rls-not-enforced", …}` on stderr and exits; `XIONGBAO_RLS_ENFORCE=warn` (or `NODE_ENV=development`/`test` with it unset) keeps it running instead. Under `NODE_ENV=production` it also refuses a `DATABASE_URL` whose password is still a public default (the baseline's `xiongbao`, or the one migrations before v0.2.17 set). See [the database role](configuration.md#the-database-role-and-xiongbao_rls_enforce). |
 | an identity provider | `GOOGLE_OAUTH_*`, `MICROSOFT_OAUTH_*` or `OKTA_OAUTH_*`, with `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `INITIAL_ADMIN_EMAILS`. See the README |
 | `EMBEDDED_POSTGRES` | `on` to run the database inside the container. Off by default |
 | `KEY_ENCRYPTION_KEY` | base64 32 bytes. `openssl rand -base64 32`. The example key is refused in production |
-| `INTELLIGENCE_API_KEY` | optional. Connects CopilotKit Intelligence for Automatic Learning's skill delivery; empty runs without it |
-| `INTELLIGENCE_API_URL`, `INTELLIGENCE_GATEWAY_WS_URL` | optional, with the key, for a self-hosted Intelligence |
-| `COPILOTKIT_LICENSE_TOKEN` | optional. Only a self-hosted Intelligence has one, and it needs the same licence on its own deployment too |
 | a model key | `OPENAI_API_KEY`, or the provider you configured |
 
 `COMPUTER_TOKEN` is generated at start if you do not set one. Both processes that need it are inside
@@ -140,11 +134,11 @@ reachable from this container. Unset it if your `.env` still has the laptop defa
 
 **Authentication is required.** With no identity provider configured, the deployment refuses to start,
 because a public URL where every visitor is an administrator fails silently: it looks like it works.
-Configure Google, Microsoft or Okta, or set `OPENBOT_SINGLE_USER=true` to say you meant an open
+Configure Google, Microsoft or Okta, or set `XIONGBAO_SINGLE_USER=true` to say you meant an open
 deployment. `NODE_ENV` does not affect this.
 
-That flag does not cover a public address. `OPENBOT_SINGLE_USER=true` alongside an
-`OPENBOT_PUBLIC_URL`, `OPENBOT_APP_URL` or `TRUSTED_ORIGINS` entry that the public internet routes
+That flag does not cover a public address. `XIONGBAO_SINGLE_USER=true` alongside an
+`XIONGBAO_PUBLIC_URL`, `XIONGBAO_APP_URL` or `TRUSTED_ORIGINS` entry that the public internet routes
 to now refuses to start and names the address, because an open deployment on a public address is
 one where every visitor is the administrator. A private address is a different thing and still
 runs: a home LAN, a Tailscale or VPN address, or a `.local` name is allowed, with a warning at boot
@@ -166,13 +160,13 @@ would race, and a failed migration should stop a deploy rather than leave a half
 serving traffic.
 
 ```sh
-docker run --rm --env-file .env --entrypoint sh openbot \
+docker run --rm --env-file .env --entrypoint sh xiongbao \
   -c "cd /app/server && bun scripts/migrate.ts"
 ```
 
 **`--entrypoint sh`, and it is the load-bearing part of that command.** This image's entrypoint is
 `/init`, which is s6's, and anything after the image name is a `CMD` — which s6 runs *after* it has
-started everything in the image. Without the override, `docker run … openbot sh -c "… migrate.ts"`
+started everything in the image. Without the override, `docker run … xiongbao sh -c "… migrate.ts"`
 brings up the API and Chromium against the database you have not migrated yet, and only then
 migrates it: a second server on an unmigrated schema, which is the race this whole section exists to
 avoid, in the one command meant to avoid it. Replacing the entrypoint runs the migration and nothing
@@ -230,7 +224,7 @@ No shared-memory configuration is needed or possible.
 **Kubernetes.** Everything above describes one container run by hand. A cluster is the other shape,
 and it is the only one that gives each person (or an Isolated Bot) a computer of its own, runs the routines schedule without
 something outside the container, and scales the API past a single replica. That is the Helm chart:
-[charts/openbot/README.md](../charts/openbot/README.md), which covers EKS, GKE, AKS and a plain
+[charts/xiongbao/README.md](../charts/xiongbao/README.md), which covers EKS, GKE, AKS and a plain
 self-hosted cluster from the same templates.
 
 **Azure Container Apps.** Managed ingress with TLS and custom domains. Note the **240-second request

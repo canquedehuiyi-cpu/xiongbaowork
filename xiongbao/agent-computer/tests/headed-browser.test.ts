@@ -9,12 +9,12 @@ import { reservePort } from "../../tests/support/reserved-port";
  *
  * Asked for explicitly because it needs a virtual display and a real Chromium:
  *
- *   OPENBOT_HEADED_BROWSER=1 bun test tests/headed-browser.test.ts
+ *   XIONGBAO_HEADED_BROWSER=1 bun test tests/headed-browser.test.ts
  *
  * The computer starts and owns Xvfb itself. Wrapping this command in xvfb-run would hide display
  * allocation bugs by giving Chromium a second display it does not own.
  */
-const asked = process.env.OPENBOT_HEADED_BROWSER === "1";
+const asked = process.env.XIONGBAO_HEADED_BROWSER === "1";
 const TOKEN = "headed-browser-test-token";
 const BOT = "headed-browser";
 
@@ -85,7 +85,7 @@ beforeAll(async () => {
   else process.env.COMPUTER_BROWSER_MODE = "headed";
   process.env.PORT = String(port);
   // No API server pushes this computer a network policy, so it browses before one arrives, as in
-  // person-browser-computer.test.ts. The page is served over http because `/navigate` refuses data: URLs.
+  // bot-browser-computer.test.ts. The page is served over http because `/navigate` refuses data: URLs.
   process.env.EGRESS_POLICY_REQUIRED = "0";
   // A short action timeout, so the cases below that wait it out take seconds rather than ten.
   process.env.ACTION_TIMEOUT_MS = "3000";

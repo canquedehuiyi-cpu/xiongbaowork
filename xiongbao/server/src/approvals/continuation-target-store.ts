@@ -16,20 +16,22 @@ import type {
 } from "./continuation-protocol";
 import {
   isLocalReceipt,
+  type LocalReceipt,
+  type LocalRunPlan,
+  type LocalTargetPersistence,
+  type LocalTerminal,
   localDigest,
   localProofId,
   localReceipt,
   localRunId,
   sameLocalIdentity,
   terminalObservation,
-  type LocalReceipt,
-  type LocalRunPlan,
-  type LocalTargetPersistence,
-  type LocalTerminal,
 } from "./continuation-target-local";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 const STEP = "local_run";
+/** The CUSTOM event a local run's terminal journal ends on, holding the run's final messages. */
+export const LOCAL_TERMINAL_MARKER = "xiongbao.ap.local-terminal.v1";
 const TABLES = [
   "approval_requests",
   "approval_continuations",
@@ -318,7 +320,7 @@ export function createLocalTargetStore(
       !("type" in last) ||
       last.type !== EventType.CUSTOM ||
       !("name" in last) ||
-      last.name !== "openbot.ap.local-terminal.v1" ||
+      last.name !== LOCAL_TERMINAL_MARKER ||
       !("value" in last) ||
       !last.value ||
       typeof last.value !== "object" ||
@@ -473,7 +475,7 @@ export function createLocalTargetStore(
         const receipt = localReceipt(plan, intent.fence, verified);
         const marker: BaseEvent = {
           type: EventType.CUSTOM,
-          name: "openbot.ap.local-terminal.v1",
+          name: LOCAL_TERMINAL_MARKER,
           value: { messages: verified.messages },
         };
         const events = [...verified.events, marker];
@@ -618,6 +620,7 @@ export function createLocalTargetStore(
 
 // Parsing actual JSONB is essential: a TS $type does not validate database data.
 import { BaseEventSchema, MessageSchema } from "@ag-ui/core/schemas";
+
 function decodeTerminal(
   events: unknown[],
   messages: unknown[],

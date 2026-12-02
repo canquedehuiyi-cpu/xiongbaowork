@@ -140,3 +140,28 @@ test("answered, it folds into one line with the answer, and takes no keys", asyn
   await user.keyboard("1{Enter}");
   expect(sent).toEqual([]);
 });
+
+test("卡顶一行写谁在问，卡底一行小字在回答前后都在", () => {
+  const view = render(
+    <DecisionCard
+      footnote="这是员工的提问，不是系统审批。"
+      kicker="小熊在问你"
+      onSubmit={() => {}}
+      options={OPTIONS}
+      title="Which environment?"
+    />,
+  );
+  expect(view.getByText("小熊在问你")).toBeTruthy();
+  expect(view.getByText("这是员工的提问，不是系统审批。")).toBeTruthy();
+  view.rerender(
+    <DecisionCard
+      answer={{ label: "已同意", tone: "positive" }}
+      footnote="这是员工的提问，不是系统审批。"
+      kicker="小熊在问你"
+      onSubmit={() => {}}
+      options={OPTIONS}
+      title="Which environment?"
+    />,
+  );
+  expect(view.getByText("这是员工的提问，不是系统审批。")).toBeTruthy();
+});

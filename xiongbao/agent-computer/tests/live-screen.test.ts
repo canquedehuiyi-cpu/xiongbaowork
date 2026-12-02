@@ -28,7 +28,7 @@ import { reservePort } from "../../tests/support/reserved-port";
  * to start, and whether input reaches a page it does not belong to.
  */
 
-const asked = process.env.OPENBOT_LIVE_SCREEN === "1";
+const asked = process.env.XIONGBAO_LIVE_SCREEN === "1";
 
 const TOKEN = "test-computer-token";
 
@@ -280,7 +280,7 @@ describe.skipIf(!asked)("a socket that another connection replaced", () => {
 
 describe.skipIf(!asked)("a superseded socket closing later", () => {
   test("does not take the screen down with it", async () => {
-    // What #191 fixed, at the level where it can actually go wrong again. Replacement does not close
+    // What an earlier fix addressed, at the level where it can actually go wrong again. Replacement does not close
     // the socket it superseded, so that socket closes on its own schedule, which on an ordinary
     // make-before-break reconnect is after the replacement is already casting. A close that stopped
     // whatever the slot held rather than naming its own socket would leave the person who just
@@ -352,7 +352,7 @@ describe.skipIf(!asked)("printable punctuation from the live screen", () => {
         modifiers: 0,
       }),
     );
-    // Older OpenBot surfaces did not send the browser keyCode. Keep their punctuation usable while
+    // Older XiongBao surfaces did not send the browser keyCode. Keep their punctuation usable while
     // a deployment rolls the frontend and computer images independently.
     viewer.socket.send(
       JSON.stringify({

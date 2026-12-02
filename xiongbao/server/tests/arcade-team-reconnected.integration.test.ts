@@ -1,6 +1,6 @@
-// fork X5：团队账号经 Arcade 重连时的 `reconnected` 审计标记。
+// X5：团队账号经 Arcade 重连时的 `reconnected` 审计标记。
 import { describe, expect } from "bun:test";
-// fork 的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
+// 本产品的数据库客户端要求租户帧：每个测试与钩子在 platform 帧里跑（X5）。
 import { afterAll, beforeAll, test } from "./support/platform-frame";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";

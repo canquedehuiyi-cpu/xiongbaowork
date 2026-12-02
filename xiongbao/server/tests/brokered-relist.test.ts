@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { RELIST_RETRY_MS, startBrokeredRelist } from "../src/plugins/relist";
 
 /**
- * 启动时重新列 broker 应用的那个后台循环（上游 #1185 的 `startBrokeredRelist`）。
+ * 启动时重新列 broker 应用的那个后台循环（`startBrokeredRelist`）。
  *
  * 不阻塞启动；还有应用落后就按退避的间隔再试；离线或没有出口时不能刷屏：同一个应用只报一次，
  * 整轮抛错也只报一次。

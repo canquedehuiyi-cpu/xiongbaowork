@@ -1,5 +1,5 @@
 /**
- * `--verify` 的空类别语义（Codex 审查意见 #498 之 3）。
+ * `--verify` 的空类别语义（Codex 审查意见之 3）。
  *
  * 修复前：agents.yaml 或 skills.yaml 任一为空就报问题，于是“只带专家”或“只带技能”的合法包
  * 会被验证拒绝。修复后：只拒绝三类能力条目（agents / skills / connectors）全部为空的包。

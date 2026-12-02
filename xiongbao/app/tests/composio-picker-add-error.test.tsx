@@ -18,7 +18,8 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route as ComposioRoute } from "@/routes/_authed/admin/plugins/composio";
+import { authKeys } from "@/lib/auth/queries";
+import { Route as ComposioRoute } from "@/routes/_authed/settings/connections/apps/browse.composio";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -147,12 +148,12 @@ function renderPicker() {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
@@ -161,21 +162,30 @@ function renderPicker() {
       update: (options: unknown) => typeof ComposioRoute;
     }
   ).update({
-    id: "/plugins/composio",
-    path: "/plugins/composio",
+    id: "/apps/browse/composio",
+    path: "/apps/browse/composio",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
     authedRoute.addChildren([adminRoute.addChildren([pluginsRoute, wired])]),
   ]);
-  const router = createRouter({
-    routeTree: tree,
-    history: createMemoryHistory({
-      initialEntries: ["/admin/plugins/composio"],
-    }),
-  });
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
+  });
+  // 目录页只给个人版和团队版管理员（守卫读当前用户）：以管理员打开。
+  queryClient.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
+  const router = createRouter({
+    routeTree: tree,
+    context: { queryClient },
+    history: createMemoryHistory({
+      initialEntries: ["/settings/connections/apps/browse/composio"],
+    }),
   });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -188,9 +198,9 @@ test("an add that fails while a second one is pressed still says what went wrong
   const view = renderPicker();
 
   // Both rows, in the order the screen sorts them: Gmail then Slack.
-  // `composio-…`: 熊宝中文版的目录页只服务 Composio（上游与 Arcade 共用的目录页不收）。
-  const slackRow = await view.findByTestId("composio-slack");
-  const gmailRow = await view.findByTestId("composio-gmail");
+  // `directory-…`：两个目录页（Composio、Arcade）合成共用的那一页以后，测试 id 只说是目录页（Task 22）。
+  const slackRow = await view.findByTestId("directory-slack");
+  const gmailRow = await view.findByTestId("directory-gmail");
 
   // The press that will fail, held open by the stub.
   await userEvent.click(

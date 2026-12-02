@@ -15,8 +15,8 @@ Setting it up takes two people, and neither can do the other's half:
 
 | Who               | Does                                                    | Where                                    |
 | ----------------- | ------------------------------------------------------- | ---------------------------------------- |
-| An administrator  | Registers the OAuth client and enables the connector    | Google Cloud console, then `/admin/plugins/google-drive` |
-| Each person       | Consents with their own Google account                  | `/connections/google-drive`              |
+| An administrator  | Registers the OAuth client and enables the connector    | Google Cloud console, then `/settings/connections/apps/google-drive` |
+| Each person       | Consents with their own Google account                  | `/settings/connections/apps/google-drive`              |
 
 There is deliberately no endpoint for an administrator to connect an account on somebody's behalf.
 
@@ -42,22 +42,22 @@ credential is otherwise good is most often this API not being enabled on the pro
 Type **Web application**. Under **Authorised redirect URIs**, add this deployment's callback:
 
 ```
-<OPENBOT_PUBLIC_URL>/api/plugins/oauth/callback
+<XIONGBAO_PUBLIC_URL>/api/plugins/oauth/callback
 ```
 
 Locally that is `http://localhost:3001/api/plugins/oauth/callback` — port 3001, the API, not 3010,
 the app. The callback lands on the API and redirects back to the app afterwards.
 
-It has to match character for character: scheme, host, port, path, no trailing slash. OpenBot shows
+It has to match character for character: scheme, host, port, path, no trailing slash. XiongBao Work shows
 the exact string to paste under the **Connection** section of the plugin page, built from
-`OPENBOT_PUBLIC_URL` rather than from the incoming request — a redirect URI assembled from a request
+`XIONGBAO_PUBLIC_URL` rather than from the incoming request — a redirect URI assembled from a request
 header is one an attacker has a say in. Copy it from there rather than typing it.
 
 Keep the client ID and client secret for the next step.
 
-### 4. Enable the connector in OpenBot
+### 4. Enable the connector in XiongBao Work
 
-At `/admin/plugins/google-drive`:
+At `/settings/connections/apps/google-drive`:
 
 1. Turn on **Enable for this deployment**.
 2. Open **OAuth client** and paste the client ID and secret. The secret is encrypted with
@@ -65,7 +65,7 @@ At `/admin/plugins/google-drive`:
 3. Press **Refresh tools**, which records the four read tools this connector implements.
 
 That completes setup. No personal account is needed to get this far — the tool list for this
-connector is OpenBot's own code rather than an answer from a remote server, so there is nothing to
+connector is XiongBao Work's own code rather than an answer from a remote server, so there is nothing to
 authenticate in order to read it. For the same reason, after an upgrade the server brings the
 recorded tools up to date with the new release when it starts; nobody has to press Refresh again.
 Which Bots hold them is left as it was.
@@ -83,12 +83,12 @@ audit row.
 
 ## What each person does
 
-At `/connections`, Google Drive appears once an administrator has enabled it. Open it
-and press **Connect**. That leaves OpenBot for Google's own consent screen — the arrow on the button
+At `/settings/connections/apps`, Google Drive appears once an administrator has enabled it. Open it
+and press **Connect**. That leaves XiongBao Work for Google's own consent screen — the arrow on the button
 says so — and returns to the same page, which then reads **Connected** with the scope Google actually
 granted.
 
-Nothing is cached. OpenBot stores the refresh token and mints a short-lived access token for each
+Nothing is cached. XiongBao Work stores the refresh token and mints a short-lived access token for each
 call, so revoking access at Google takes effect on the next call rather than whenever a cache
 expires.
 
@@ -101,7 +101,7 @@ that would report access withdrawn when it had not been.
 
 ## Troubleshooting
 
-Every message below is what OpenBot actually shows. They are worth reading literally: the connector
+Every message below is what XiongBao Work actually shows. They are worth reading literally: the connector
 distinguishes "the credential was refused" from "the credential was accepted and the request was
 refused", and those have completely different fixes.
 
@@ -116,12 +116,12 @@ event type is the answer to "whose problem is this":
 
 A Bot that appears to have no access and leaves **no rows at all** never called the tool, which is a
 grant problem rather than a connection problem: check that the tool is granted to *that* Bot at
-`/admin/plugins/google-drive`. Enabling the connector and connecting your account both being done
+`/settings/connections/apps/google-drive`. Enabling the connector and connecting your account both being done
 still leaves each tool ungranted.
 
 ### `redirect_uri_mismatch` on the consent screen
 
-Google is comparing the `redirect_uri` OpenBot sent against the list on the OAuth client, as exact
+Google is comparing the `redirect_uri` XiongBao Work sent against the list on the OAuth client, as exact
 strings. Compare the value shown under **Connection** on the plugin page with what is registered,
 character for character. Common mismatches: `127.0.0.1` against `localhost`, the app's port instead
 of the API's, `https` against `http`, a trailing slash.
@@ -132,7 +132,7 @@ Google client can have the URI registered on the wrong one.
 ### "Google Drive refused this request (401)."
 
 Google will not accept the token at all. Reconnecting the account at
-`/connections/google-drive` is the usual fix. If it persists, the scopes granted do
+`/settings/connections/apps/google-drive` is the usual fix. If it persists, the scopes granted do
 not cover this connector — check what the **Access** section reports as granted against the
 `drive.readonly` scope this connector asks for.
 
@@ -158,12 +158,12 @@ than about the account.
 ### "You have not connected your Google Drive account."
 
 The Bot was asked to read as somebody with no connection stored. Connect at
-`/connections/google-drive`. There is no fallback to a deployment-wide credential —
+`/settings/connections/apps/google-drive`. There is no fallback to a deployment-wide credential —
 by design, since a fallback would answer with somebody else's access.
 
 ### The connection worked and stopped about an hour later
 
-That is an access token with no refresh token behind it, which OpenBot refuses to store precisely so
+That is an access token with no refresh token behind it, which XiongBao Work refuses to store precisely so
 this cannot happen; if you see it, say so, because it means something got past that check. Google
 returns no refresh token when it believes the person already consented, which is why the
 authorization URL sends both `access_type=offline` and `prompt=consent`.
@@ -176,7 +176,7 @@ rather than handed an empty string it would fill in from memory.
 ## See also
 
 - [Architecture](../architecture.md) — where plugins, grants, policy and audit sit.
-- [Configuration](../configuration.md) — `OPENBOT_PUBLIC_URL`, `OPENBOT_APP_URL`,
+- [Configuration](../configuration.md) — `XIONGBAO_PUBLIC_URL`, `XIONGBAO_APP_URL`,
   `KEY_ENCRYPTION_KEY`.
 - [Google Drive API](https://developers.google.com/workspace/drive/api/reference/rest/v3) — the REST
   API this connector calls.

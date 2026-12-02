@@ -143,8 +143,6 @@ describe("a server that was not listening when it changed", () => {
      * Simulated the way it happens: the rule changes while this server has no subscription, and then
      * the subscription is established. `onlisten` fires on every establish, including reconnects, so
      * the row is re-read at exactly the moments a notification could have been missed.
-     *
-     * Thanks to @NathanTarbert, whose #94 caught this.
      */
     const wroteIt = createPolicyStore(DEFAULT_ACTION_POLICY, database);
     const wasDown = createPolicyStore(DEFAULT_ACTION_POLICY, database);

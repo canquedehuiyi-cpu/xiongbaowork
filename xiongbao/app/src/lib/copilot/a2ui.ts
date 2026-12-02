@@ -1,4 +1,4 @@
-import type { CopilotKitProviderProps } from "@copilotkit/react-core/v2";
+import type { CopilotKitProviderProps as ChatRuntimeProviderProps } from "@copilotkit/react-core/v2";
 import {
   createGenerativeUI,
   type GenerativeUITheme,
@@ -10,6 +10,7 @@ import {
   BREAKDOWN_DESCRIPTION,
   breakdownProps,
 } from "./a2ui-breakdown";
+import { XIONGBAO_UI_ID } from "./a2ui-catalog-id";
 import { A2UICode, A2UIMarkdown } from "./a2ui-markdown";
 import { A2UITextField } from "./a2ui-text-field";
 
@@ -29,7 +30,7 @@ export const OMITTED_STANDARD_COMPONENTS = [
 ] as const;
 
 /**
- * The components a Bot can draw an interface from: CopilotKit's standard catalog, which carries the
+ * The components a Bot can draw an interface from: the agent SDK's standard catalog, which carries the
  * A2UI 1.0 basic components under their A2UI names, less the ones above. These are declarative
  * primitives, not the separately granted XiongBao gallery components.
  *
@@ -44,8 +45,8 @@ export const OMITTED_STANDARD_COMPONENTS = [
  * `Breakdown` is XiongBao's own: amounts that add up to a total, each editable and in its own colour,
  * with a bar of how the total splits; see a2ui-breakdown.tsx.
  */
-export const OPENBOT_UI = createGenerativeUI({
-  id: "openbot/ui@1",
+export const XIONGBAO_UI = createGenerativeUI({
+  id: XIONGBAO_UI_ID,
   extends: [standardUI.omit([...OMITTED_STANDARD_COMPONENTS])],
   overrides: {
     Code: { component: A2UICode },
@@ -72,7 +73,7 @@ const radius = (scale: number) => `calc(var(--radius) * ${scale})`;
  * The font is spelled out rather than `var(--font-sans)`: that one lives in `@theme inline`, which
  * Tailwind inlines into utilities instead of emitting as a variable.
  */
-export const OPENBOT_UI_THEME: GenerativeUITheme = {
+export const XIONGBAO_UI_THEME: GenerativeUITheme = {
   "--a2ui-font-family":
     '"Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif',
   "--a2ui-color-text-default": "var(--foreground)",
@@ -121,9 +122,9 @@ export const OPENBOT_UI_THEME: GenerativeUITheme = {
 };
 
 const GENERATIVE_UI = {
-  ui: OPENBOT_UI,
-  theme: OPENBOT_UI_THEME,
-} satisfies NonNullable<CopilotKitProviderProps["generativeUI"]>;
+  ui: XIONGBAO_UI,
+  theme: XIONGBAO_UI_THEME,
+} satisfies NonNullable<ChatRuntimeProviderProps["generativeUI"]>;
 
 /**
  * Prop presence is what makes the browser send the catalog, so an unresolved or disabled capability

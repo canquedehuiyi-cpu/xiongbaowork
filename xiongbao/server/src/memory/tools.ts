@@ -18,13 +18,21 @@ import {
 } from "./types";
 
 /** 个人记忆中间件放进 `RunAgentInput.context` 的那一条的描述；对话侧栏按它把这部分算作「记忆」。 */
-export const PERSONAL_MEMORY_CONTEXT = "OpenBot personal memory";
+export const PERSONAL_MEMORY_CONTEXT = "XiongBao personal memory";
+
+/** 同一条记录在对话行里的 id：每次运行由这个中间件放在最前面，进来的同名行先去掉。 */
+export const PERSONAL_MEMORY_ROW_ID = "xiongbao:personal-memory";
+
+/** 这一条上下文是不是个人记忆。 */
+export function isPersonalMemoryContext(description: string): boolean {
+  return description === PERSONAL_MEMORY_CONTEXT;
+}
 
 /**
  * The server half of every ref XiongBao's own memory tools carry (`memory/recall_personal_memory`).
  *
- * M3: upstream keeps this in plugins/plugin-store/model.ts, where adding a custom server under it is
- * refused; the fork's plugins have no such module yet, so it is spelled here.
+ * M3: there is no plugins/plugin-store/model.ts here (where adding a custom server under it would be
+ * refused), so it is spelled here.
  */
 const MEMORY_TOOLS_SERVER = "memory";
 
@@ -84,19 +92,19 @@ export class PersonalMemoryMiddleware extends Middleware {
               ...(content
                 ? [
                     {
-                      id: "openbot:personal-memory",
+                      id: PERSONAL_MEMORY_ROW_ID,
                       role: "system" as const,
                       content,
                     },
                   ]
                 : []),
               ...input.messages.filter(
-                (message) => message.id !== "openbot:personal-memory",
+                (message) => message.id !== PERSONAL_MEMORY_ROW_ID,
               ),
             ],
             context: [
               ...input.context.filter(
-                (entry) => entry.description !== PERSONAL_MEMORY_CONTEXT,
+                (entry) => !isPersonalMemoryContext(entry.description),
               ),
               ...(content
                 ? [{ description: PERSONAL_MEMORY_CONTEXT, value: content }]

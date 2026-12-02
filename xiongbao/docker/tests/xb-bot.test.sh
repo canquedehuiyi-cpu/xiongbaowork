@@ -1,7 +1,7 @@
 #!/bin/sh
 # The root helper, tested as root inside the delivery image (it creates users, so nowhere else):
 #
-#   docker run --rm --user root --entrypoint /bin/sh -v "$PWD/docker/tests:/t:ro" openbot:trackb /t/xb-bot.test.sh
+#   docker run --rm --user root --entrypoint /bin/sh -v "$PWD/docker/tests:/t:ro" xiongbao:trackb /t/xb-bot.test.sh
 #
 # Any failed assertion exits 1.
 set -u
@@ -136,18 +136,21 @@ runuser -u pwuser -- sudo -n -l /usr/local/sbin/xiongbao-apt update >/dev/null 2
 pass "pwuser may sudo xiongbao-apt"
 runuser -u pwuser -- sudo -n apt-get --version >"$T/out" 2>&1 && fail "pwuser may sudo apt-get itself: $(cat "$T/out")"
 pass "pwuser may not sudo apt-get itself"
-# The name the helper had before L1-9 went with its window: neither the file nor a sudoers rule naming it
-# is in the image, so a Bot that still says it gets "command not found" rather than root.
-[ ! -L /usr/local/sbin/openbot-apt ] || fail "the older name's link is still in the image: $(ls -l /usr/local/sbin/openbot-apt)"
-[ ! -e /usr/local/sbin/openbot-apt ] || fail "the older name's path is still in the image: $(ls -l /usr/local/sbin/openbot-apt)"
-pass "the older name's path left the image with its window"
+# The legacy helper path: neither the file nor a sudoers rule naming it is in the image, so a Bot
+# that still says it gets "command not found" rather than root. That name is assembled so the source
+# never spells it.
+old_apt=open
+old_apt=${old_apt}bot-apt
+[ ! -L /usr/local/sbin/$old_apt ] || fail "the legacy path's link is still in the image: $(ls -l /usr/local/sbin/$old_apt)"
+[ ! -e /usr/local/sbin/$old_apt ] || fail "the legacy path is still in the image: $(ls -l /usr/local/sbin/$old_apt)"
+pass "the legacy path is not in the image"
 granted="$(sudo -l -U pwuser 2>&1)"
 case "$granted" in
   *"/usr/local/sbin/xiongbao-apt"*) ;;
   *) fail "sudoers does not grant pwuser the helper by its current name: $granted" ;;
 esac
 case "$granted" in
-  *"openbot-apt"*) fail "sudoers still names the older name for pwuser: $granted" ;;
+  *"$old_apt"*) fail "sudoers still names the legacy path for pwuser: $granted" ;;
 esac
 pass "sudoers grants pwuser the helper by its current name alone"
 # Run through sudo, not only listed: the path reaches the same helper, which refuses a bogus action

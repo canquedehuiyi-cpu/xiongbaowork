@@ -67,9 +67,9 @@ function useAvatarAgentId(): string | undefined {
 /**
  * 侧栏最底下的账户行：头像、名字（下面一行是现在的套餐）和服务端的版本号，旁边是直达套餐与用量的图标；
  * 点开向上弹出账户菜单——
- * 我的分身、套餐与用量（第二行写着现在的套餐）、设置、管理（仅管理员）、主题、语言、退出登录。
+ * 我的分身、套餐与用量（第二行写着现在的套餐）、设置、主题、语言、退出登录。「管理」随管理后台解散删了（A32）。
  *
- * 套餐、设置、管理三项读自 `lib/navigation.ts` 的 `account` 分区，皮肤用的是同一份清单。
+ * 套餐、设置两项读自 `lib/navigation.ts` 的 `account` 分区，皮肤用的是同一份清单。
  * 套餐名每次会话读一次（`planSummaryQueryOptions`），和套餐页共用缓存；读到之前那一行只写「套餐与用量」。
  */
 export function SidebarAccount() {

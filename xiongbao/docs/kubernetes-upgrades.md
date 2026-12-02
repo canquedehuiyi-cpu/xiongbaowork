@@ -1,6 +1,6 @@
 # Kubernetes release promotion
 
-`bun scripts/update.ts kubernetes plan|apply|gitops` is operator tooling around the existing Helm chart. The running application receives no cluster deployment permission. Promotion uses the manifest's exact monolithic `openbot` image digest, chart archive checksum, independent distribution policy and explicit customer values files.
+`bun scripts/update.ts kubernetes plan|apply|gitops` is operator tooling around the existing Helm chart. The running application receives no cluster deployment permission. Promotion uses the manifest's exact monolithic image digest as GHCR holds it (`images.ghcr`, from the release record's `ghcr`), chart archive checksum, independent distribution policy and explicit customer values files.
 
 The release pipeline packages the existing chart and records its version, release-asset URL and SHA-256 in `release-manifest.json`. Download the approved package; this command checks its checksum before invoking Helm. The separate desktop `server` image cannot substitute for the monolithic image used by chart server/computer workloads.
 
@@ -10,10 +10,10 @@ bun scripts/update.ts kubernetes plan \
   --candidate /srv/approved/release-manifest.json \
   --candidate-sha256 "$APPROVED_MANIFEST_SHA256" \
   --policy /srv/customer-update-policy.json \
-  --chart /srv/approved/openbot-0.1.4.tgz \
-  --namespace customer --release openbot \
+  --chart /srv/approved/xiongbao-0.1.4.tgz \
+  --namespace customer --release xiongbao \
   --values /srv/customer-values.yaml \
-  --output /srv/promotions/openbot \
+  --output /srv/promotions/xiongbao \
   --backup-reference /srv/backups/this-promotion \
   --backup-command-json '["/usr/local/bin/customer-database-backup","--verify"]'
 ```
@@ -23,6 +23,10 @@ The policy file contains `distributionId`, `repository` and `channel`, as descri
 Apply also keeps what the release already has. It reads the release's user-supplied values with `helm get values` and records them as `previous-values.json` under `--output`, then passes them to Helm ahead of the customer files, so a value set with `--set` at install survives and later files win. The new chart's own defaults still apply to anything nobody set, which is what `helm upgrade --reset-then-reuse-values` does. Plan/check reads no cluster state, so it plans without those values. When the customer's files or the release's values name an `image.repository` other than the release's (a registry mirror), that repository is kept and only the tag and digest are pinned. The digest fixes the bytes whichever registry serves them.
 
 For a declared database schema transition, preflight locally renders the checksum-validated target chart with the exact customer values and pinned release values. The effective render must include the target image's guarded `scripts/migrate.ts` Job as a `pre-upgrade` hook. Disabling migrations, omitting the Job or replacing it with a different image/runner refuses promotion before any cluster operation.
+
+## From v0.2.15 or earlier
+
+This release is reached only from v0.2.16. A release still on the v0.2.15 chart upgrades to v0.2.16 first, as the v0.2.16 tag of this document describes (the chart name and the database roles are migrated there). Against a database v0.2.16 has not migrated, this release's migration Job refuses before it changes anything, naming what it found: no v0.2.16 data-structure migrations in the journal, application roles under their names from before v0.2.16, or credentials still sealed under kid `k1` (`deployment-xiongbao.md`, section 4).
 
 ## Live Helm execution
 

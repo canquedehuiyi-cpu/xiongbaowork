@@ -91,7 +91,7 @@ const DEFAULT_TEAM: ApprovalTeamSettings = {
   customRulesEnabled: true,
   hostCommandsCap: "allow",
   enforceDangerousCommands: false,
-  // 上游：每种动作默认「打开」。本部署的审批底线不随它放宽（见 approvals/policy.ts 的 decideAction）。
+  // 每种动作默认「打开」；本部署的审批底线不因此放宽（见 approvals/policy.ts 的 decideAction）。
   actionKinds: {},
 };
 
@@ -155,7 +155,7 @@ const ruleScope = (action: ApprovalAction) =>
     eq(approvalRules.toolRef, action.toolRef),
     eq(approvalRules.effect, action.effect),
     eq(approvalRules.scope, action.scope),
-    // 一个账号保存的规则从不回答另一个账号；不点名账号的调用只由不点名账号的规则回答（上游 #1298）。
+    // 一个账号保存的规则从不回答另一个账号；不点名账号的调用只由不点名账号的规则回答。
     accountBindingOf(action)
       ? sql`${ruleAccount} = ${accountBindingOf(action)}`
       : sql`${ruleAccount} is null`,
@@ -323,7 +323,7 @@ export function createApprovalStore(
           );
         // 只给「允许一次」的底线（删除类、对外发送、分享、公开发布）问的动作在任何规则之后都还要
         // 问，存一条「总是允许」或「在这段对话里都允许」只会误导人。管理员设成「每次都问」的种类、
-        // 从 check-in 开始的任务（M3/upstream）同理：每一步都要问。
+        // 从 check-in 开始的任务（M3）同理：每一步都要问。
         if (
           (decision === "allow_always" || decision === "allow_conversation") &&
           !offersStandingRule(request.action)
@@ -422,7 +422,7 @@ export function createApprovalStore(
             })
             .onConflictDoNothing();
           await tx.execute(
-            sql`select pg_notify('openbot_work_offered', 'approval.resume')`,
+            sql`select pg_notify('xiongbao_work_offered', 'approval.resume')`,
           );
         }
         // The person answered; the parked task runs again or ends denied.
@@ -836,7 +836,7 @@ function createPolicyStore(database: Database): ApprovalPolicyStore {
     },
     /*
      * 本部署是多租户：在管理员自己的帧里读，行级安全只放出这个帧看得见的请求，不会为了重放去读别的
-     * 租户（上游是「每个人的」）。要跨人重放，另定读法再放开。
+     * 租户。要跨人重放，另定读法再放开。
      */
     async recentRequests(limit) {
       return database
@@ -1049,7 +1049,7 @@ function createPolicyStore(database: Database): ApprovalPolicyStore {
             })
             .onConflictDoNothing();
           await tx.execute(
-            sql`select pg_notify('openbot_work_offered', 'approval.resume')`,
+            sql`select pg_notify('xiongbao_work_offered', 'approval.resume')`,
           );
           return true;
         });

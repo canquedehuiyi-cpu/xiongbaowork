@@ -3,6 +3,8 @@ import { PageShell } from "@/components/layout/page-shell";
 import { SetupChecklist } from "@/components/setup/setup-checklist";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { useSettingsAudience } from "@/lib/settings/audience";
+import { movedHref } from "@/lib/settings/moves";
 import { mayOpenSetup } from "@/lib/setup/queries";
 
 /**
@@ -28,12 +30,27 @@ export const Route = createFileRoute("/_authed/settings/setup")({
 
 function SetupSettingsPage() {
   const navigate = useNavigate();
+  const audience = useSettingsAudience();
+  // 从哪一节进来就回哪一节：团队版管理员回团队管理的部署设置，其他人回账户与外观的关于（§5.3.1、§5.3.7）。
+  const back =
+    audience.edition === "team" && audience.isAdmin
+      ? {
+          label: "团队管理",
+          linkProps: { to: "/settings/team" as const, hash: "setup" },
+        }
+      : {
+          label: "账户与外观",
+          linkProps: { to: "/settings" as const, hash: "about" },
+        };
   return (
     <PageShell
       description="看看哪些已经就绪、哪些还要设置。改完设置并重启后，回到这里再检查一遍。"
+      backButton={back}
       title="部署设置"
     >
-      <SetupChecklist openPage={(target) => navigate({ to: target.path })} />
+      <SetupChecklist
+        openPage={(target) => navigate({ href: movedHref(target.path) })}
+      />
     </PageShell>
   );
 }

@@ -193,7 +193,7 @@ const delivered: {
   code?: string;
 }[] = [];
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so each run here goes through it, and its
  * RUN_ERROR comes back on the run's own stream rather than to the platform.
  */
@@ -380,7 +380,7 @@ async function runError(
     const runId = `run-${crypto.randomUUID()}`;
     started.push(`thread-${runId}-${suite}`);
     const response = await runtime.handler.fetch(
-      new Request(`http://127.0.0.1/api/copilotkit/agent/${bot.id}/run`, {
+      new Request(`http://127.0.0.1/api/runtime/agent/${bot.id}/run`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -498,14 +498,14 @@ function harnessRefusedWith(
   });
   if (bot?.type !== "remote_ag_ui") throw new Error("the Bot did not parse");
   // The deployment's token, as `runtime-agents.ts` gives every endpoint this deployment runs.
-  bot.headers = { "x-openbot-agent-token": "managed-agent-token" };
+  bot.headers = { "x-xiongbao-agent-token": "managed-agent-token" };
   return runError(bot, {
     provider: vendor,
     defaultModel: vendor === "openai" ? "gpt-5.5" : "claude-sonnet-5-5",
   });
 }
 
-const REFUSED = "OPENBOT_MODEL_REFUSED";
+const REFUSED = "XIONGBAO_MODEL_REFUSED";
 
 test("the LangGraph harness's refusal seen on Desktop is told in words, from an image without the code too", async () => {
   const words =
@@ -568,14 +568,13 @@ test.each([
   20_000,
 );
 
-test("a harness refused the key is told to check the key, not to sign in, and the browser is sent the code under the new prefix", async () => {
+test("a harness refused the key is told to check the key, not to sign in", async () => {
   // Both Python harnesses send this for a 401, whether the credential is a key or a sign-in.
   const failure = await harnessRefusedWith({
     message: "Sign in to your model provider again.",
-    code: "OPENBOT_MODEL_AUTH_REQUIRED",
+    code: "XIONGBAO_MODEL_AUTH_REQUIRED",
   });
   expect(failure.message).toBe(said.key("OpenAI"));
-  // The browser is sent the renamed code; the server's own readers saw the harness's old one before the rename.
   expect(failure.code).toBe("XIONGBAO_MODEL_AUTH_REQUIRED");
 }, 20_000);
 
@@ -583,7 +582,7 @@ test("a harness's billing sentence is already in words and is left alone", async
   const message =
     'OpenAI didn\'t answer: the account is out of credit or has reached its spending limit. Add credit or raise the limit with OpenAI, then try again. OpenAI said: "You exceeded your current quota."';
   expect(
-    (await harnessRefusedWith({ message, code: "OPENBOT_MODEL_BILLING" }))
+    (await harnessRefusedWith({ message, code: "XIONGBAO_MODEL_BILLING" }))
       .message,
   ).toBe(message);
 }, 20_000);

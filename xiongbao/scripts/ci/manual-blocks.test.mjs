@@ -240,13 +240,13 @@ test("README g7:linux is a bash block that bash can parse", () => {
 
 test("README g7:linux pulls the published image instead of building from source", () => {
   const body = linux.body;
-  expect(body).toContain(`${IMAGE}:$OPENBOT_TAG`);
+  expect(body).toContain(`${IMAGE}:$XIONGBAO_TAG`);
   expect(body).toMatch(
-    /^OPENBOT_TAG=\$\{OPENBOT_TAG:-v\d+\.\d+\.\d+(-rc\.\d+)?\}$/m,
+    /^XIONGBAO_TAG=\$\{XIONGBAO_TAG:-v\d+\.\d+\.\d+(-rc\.\d+)?\}$/m,
   );
-  expect(body).toContain('docker pull "$OPENBOT_IMAGE"');
+  expect(body).toContain('docker pull "$XIONGBAO_IMAGE"');
   expect(body).toContain(
-    `https://raw.githubusercontent.com/canquedehuiyi-cpu/xiongbaowork/\${OPENBOT_TAG}/xiongbao/docker/delivery.env.example`,
+    `https://raw.githubusercontent.com/canquedehuiyi-cpu/xiongbaowork/\${XIONGBAO_TAG}/xiongbao/docker/delivery.env.example`,
   );
   expect(body).toContain("openssl rand -base64 32");
   for (const forbidden of [
@@ -280,7 +280,7 @@ test("README g7:linux runs the container the way image-smoke.sh does", () => {
   expect(linux.body).toContain("http://127.0.0.1:3772/health");
   // The image runs last on the docker run line, so a pulled image is what starts.
   expect(linux.body).toMatch(
-    /-v xiongbao-local-profiles:\/profiles \\\n {2}"\$OPENBOT_IMAGE"\n/,
+    /-v xiongbao-local-profiles:\/profiles \\\n {2}"\$XIONGBAO_IMAGE"\n/,
   );
 });
 
@@ -309,7 +309,7 @@ test("manual g7:external-migrate migrates with the released digest and the owner
   expect(result.status).toBe(0);
   const body = externalMigrate.body;
   expect(body).toContain(
-    'OPENBOT_IMAGE="$(jq -r .images.openbot.reference container-images.json)"',
+    `XIONGBAO_IMAGE="$(jq -er '(.ghcr // .images.xiongbao).reference' container-images.json)"`,
   );
   expect(body).toContain("--env-file .env.migration");
   expect(body).toContain("scripts/migrate.ts");
@@ -328,12 +328,12 @@ test("manual g7:external-roles locks down both runtime roles", () => {
   expect(externalRoles.lang).toBe("sql");
   const body = externalRoles.body;
   expect(body).toMatch(
-    /^ALTER ROLE openbot_app WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<[^>]+>';$/m,
+    /^ALTER ROLE xiongbao_app WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<[^>]+>';$/m,
   );
   expect(body).toMatch(
-    /^ALTER ROLE openbot_role_writer WITH LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '<[^>]+>';$/m,
+    /^ALTER ROLE xiongbao_role_writer WITH LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '<[^>]+>';$/m,
   );
-  expect(body).toContain("'openbot_app', 'openbot_role_writer'");
+  expect(body).toContain("'xiongbao_app', 'xiongbao_role_writer'");
 });
 
 test("clean-deploy.yml fills every placeholder of the manual's role block", () => {
@@ -369,17 +369,17 @@ test("manual section 4 names every database URL an external-database API needs",
     manual.indexOf("## 5. "),
   );
   expect(section).toMatch(/^EMBEDDED_POSTGRES=off$/m);
-  expect(section).toMatch(/^DATABASE_URL=postgres:\/\/openbot_app:/m);
+  expect(section).toMatch(/^DATABASE_URL=postgres:\/\/xiongbao_app:/m);
   expect(section).toMatch(
-    /^ROLE_WRITER_DATABASE_URL=postgres:\/\/openbot_role_writer:/m,
+    /^ROLE_WRITER_DATABASE_URL=postgres:\/\/xiongbao_role_writer:/m,
   );
 });
 
 test("README g7:windows pulls the same image and tag (manual acceptance)", () => {
   expect(windows.lang).toBe("powershell");
-  expect(windows.body).toContain(`"${IMAGE}:$OpenbotTag"`);
-  expect(windows.body).toContain("docker pull $OpenbotImage");
-  const linuxTag = /OPENBOT_TAG:-(v[^}]+)\}/.exec(linux.body)?.[1];
+  expect(windows.body).toContain(`"${IMAGE}:$XiongbaoTag"`);
+  expect(windows.body).toContain("docker pull $XiongbaoImage");
+  const linuxTag = /XIONGBAO_TAG:-(v[^}]+)\}/.exec(linux.body)?.[1];
   expect(linuxTag).toBeTruthy();
   expect(windows.body).toContain(`else { '${linuxTag}' }`);
   for (const forbidden of [
@@ -427,10 +427,10 @@ test("deployment manual pins digests and explains how to verify them", () => {
   expect(manual).toContain(`${IMAGE}@sha256:`);
   expect(manual).toContain("container-images.json");
   expect(manual).toContain(
-    "jq -r .images.openbot.reference container-images.json",
+    "jq -er '(.ghcr // .images.xiongbao).reference' container-images.json",
   );
   expect(manual).toContain(
-    `gh attestation verify "oci://$OPENBOT_IMAGE" -R canquedehuiyi-cpu/xiongbaowork`,
+    `gh attestation verify "oci://$XIONGBAO_IMAGE" -R canquedehuiyi-cpu/xiongbaowork`,
   );
   expect(manual).toContain("clean-deploy.yml");
 });
@@ -440,16 +440,16 @@ test("delivery.env.example documents the image override without setting it", () 
     join(product, "docker", "delivery.env.example"),
     "utf8",
   );
-  expect(example).toMatch(/^# OPENBOT_TAG=v\d+\.\d+\.\d+/m);
-  expect(example).toContain(`# OPENBOT_IMAGE=${IMAGE}:`);
-  expect(example).toContain(`# OPENBOT_IMAGE=${IMAGE}@sha256:`);
-  expect(example).not.toMatch(/^OPENBOT_IMAGE=/m);
+  expect(example).toMatch(/^# XIONGBAO_TAG=v\d+\.\d+\.\d+/m);
+  expect(example).toContain(`# XIONGBAO_IMAGE=${IMAGE}:`);
+  expect(example).toContain(`# XIONGBAO_IMAGE=${IMAGE}@sha256:`);
+  expect(example).not.toMatch(/^XIONGBAO_IMAGE=/m);
   expect(example).not.toMatch(/^KEY_ENCRYPTION_KEY=/m);
   const compose = readFileSync(
     join(product, "docker", "compose.delivery.yml"),
     "utf8",
   );
-  expect(compose).toContain("image: ${OPENBOT_IMAGE:-");
+  expect(compose).toContain("image: ${XIONGBAO_IMAGE:-");
 });
 
 function filesUnder(dir) {
@@ -475,4 +475,91 @@ test("no gitee.com in the README, deployment manuals or docker files", () => {
       gitee: readFileSync(file, "utf8").includes("gitee.com"),
     }).toEqual({ file, gitee: false });
   }
+});
+
+// The v0.2.17 upgrade sheet (docs/acceptance/HUMAN-STEPS.md, section 22) is what the JD Cloud server runs,
+// pasted as it is. Every block must extract and parse as bash, and what the blocks spell out by hand must be
+// what the code holds: the hashes of v0.2.16's two data-structure migrations the upgrade gate recognises, the
+// baseline's and 0001's hashes the start-up leaves in the ledger, and the undo of 0001 exactly as
+// scripts/rollback-after-baseline.ts reads it, with the ledger put back the way the CHANGELOG says.
+// Those files never change once released (their hashes are in deployed ledgers), so this holds after
+// later migrations are added too.
+test("every v0.2.17 upgrade-sheet block parses and carries the code's hashes and undo SQL", async () => {
+  const sheet = readFileSync(
+    join(root, "docs", "acceptance", "HUMAN-STEPS.md"),
+    "utf8",
+  );
+  const names = [
+    ...new Set(
+      [...sheet.matchAll(/^<!-- (v0217:[a-z0-9-]+):begin -->$/gm)].map(
+        (match) => match[1],
+      ),
+    ),
+  ];
+  expect(names.length).toBeGreaterThanOrEqual(12);
+  const blocks = {};
+  for (const name of names) {
+    const { lang, body } = extractBlock(sheet, name);
+    expect({ name, lang }).toEqual({ name, lang: "bash" });
+    const parsed = spawnSync("bash", ["-n"], { input: body, encoding: "utf8" });
+    expect({ name, status: parsed.status, stderr: parsed.stderr }).toEqual({
+      name,
+      status: 0,
+      stderr: "",
+    });
+    blocks[name] = body;
+  }
+
+  const drizzle = join(product, "server", "drizzle");
+  const { SCHEMA_MIGRATIONS_V0216 } = await import(
+    "../../server/src/db/upgrade-gate.ts"
+  );
+  const { readMigrationFolder } = await import(
+    "../../server/src/db/migration-reach.ts"
+  );
+  const { rollbackBlock } = await import(
+    "../../server/scripts/rollback-after-baseline.ts"
+  );
+  expect(SCHEMA_MIGRATIONS_V0216.length).toBe(2);
+  for (const [, hash] of SCHEMA_MIGRATIONS_V0216)
+    expect(blocks["v0217:check"]).toContain(`'${hash}'`);
+
+  const [baseline, corrections] = await readMigrationFolder(drizzle);
+  expect([baseline?.tag, corrections?.tag]).toEqual([
+    "0000_baseline",
+    "0001_memory_corrections",
+  ]);
+  expect(blocks["v0217:check"]).toContain(`hash = '${baseline.hash}'`);
+  expect(sheet).toContain(
+    `\`ledger=2 ${baseline.hash.slice(0, 12)},${corrections.hash.slice(0, 12)}\``,
+  );
+
+  // One transaction: 0001's own undo, as rollback-after-baseline.ts reads it from the file, then the
+  // ledger put back from the rows the adoption kept.
+  const statements = rollbackBlock(
+    corrections.tag,
+    readFileSync(join(drizzle, `${corrections.tag}.sql`), "utf8"),
+  );
+  expect(statements).toHaveLength(3);
+  const transaction =
+    /owner_sql <<'SQL'\n(BEGIN;\n[\s\S]*?\nCOMMIT;)\nSQL/.exec(
+      blocks["v0217:rollback-b"],
+    )?.[1];
+  expect(typeof transaction).toBe("string");
+  const lines = String(transaction)
+    .split("\n")
+    .filter((line) => !line.startsWith("--"));
+  expect(lines).toEqual([
+    "BEGIN;",
+    "SET LOCAL lock_timeout = '10s';",
+    ...statements,
+    "DELETE FROM drizzle.__drizzle_migrations;",
+    "INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) SELECT id, hash, created_at FROM drizzle.__drizzle_migrations_before_baseline;",
+    "COMMIT;",
+  ]);
+  const restore =
+    "BEGIN; DELETE FROM drizzle.__drizzle_migrations; INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) SELECT id, hash, created_at FROM drizzle.__drizzle_migrations_before_baseline; COMMIT;";
+  expect(readFileSync(join(product, "CHANGELOG.md"), "utf8")).toContain(
+    restore,
+  );
 });

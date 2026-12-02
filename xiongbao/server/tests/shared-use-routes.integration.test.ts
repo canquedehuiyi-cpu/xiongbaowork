@@ -38,7 +38,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 共享使用的申请与批准路由（上游 `shared-use-routes.test.ts`，按 fork 改成经真实插件路由、管理员能力中间件
+ * 共享使用的申请与批准路由（经真实插件路由、管理员能力中间件
  * 和行级安全的集成测试）。
  *
  * 断言安全规则：只有持有能力的管理员列出、批准、驳回；只有员工的主人（或管理员）申请，提议由服务端定；
@@ -135,7 +135,7 @@ beforeAll(async () => {
       provenance: "composio",
       authScheme: "OAUTH2",
       accountMode: "shared",
-      sharedVendorUserId: `openbot-deployment:${suite}:R`,
+      sharedVendorUserId: `xiongbao-deployment:${suite}:R`,
       sharedConnectedAt: new Date(),
       sharedConnectedBy: ADMIN,
       sharedVerified: true,

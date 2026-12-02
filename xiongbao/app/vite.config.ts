@@ -23,9 +23,9 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
  * own middleware below.
  */
 function announceServerPort(port: number): Plugin {
-  const tag = `<script>window.__OPENBOT_WS_PORT__=${JSON.stringify(String(port))};</script>`;
+  const tag = `<script>window.__XIONGBAO_WS_PORT__=${JSON.stringify(String(port))};</script>`;
   const inject = (html: string) =>
-    html.includes("__OPENBOT_WS_PORT__")
+    html.includes("__XIONGBAO_WS_PORT__")
       ? html
       : html.replace("</head>", `    ${tag}\n  </head>`);
   return {
@@ -77,6 +77,13 @@ if (!apiPort.ok) {
   throw new Error(apiPort.reason.replace(/^PORT /, "SERVER_PORT "));
 }
 
+/** Whether the deployment names an address beyond this machine, read the way the server reads it. */
+export function answersBeyondThisMachine(
+  environment: Record<string, string | undefined>,
+): boolean {
+  return appListenHosts(environment)[0] === "::";
+}
+
 /**
  * Only this machine, unless the deployment names an address beyond it (`appListenHosts`).
  *
@@ -89,7 +96,7 @@ if (!apiPort.ok) {
 export function thisMachineOnly(
   environment: Record<string, string | undefined>,
 ): Plugin {
-  const beyond = appListenHosts(environment)[0] === "::";
+  const beyond = answersBeyondThisMachine(environment);
   const refuseOthers = (
     request: IncomingMessage,
     response: ServerResponse,
@@ -228,7 +235,7 @@ export default defineConfig({
   server: serving,
   preview: serving,
   build: {
-    // Source maps would hand the customer the upstream's file names and source (L1-25); off, explicitly.
+    // Source maps would hand the customer the source file names and source (L1-25); off, explicitly.
     sourcemap: false,
     rollupOptions: {
       output: routeBuildRollupOutputOptions,

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { Message } from "@ag-ui/core";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
@@ -17,7 +17,7 @@ import { settleReactWork } from "./settle-react-work";
  */
 
 const AI_SDK =
-  "Error: Model tried to call unavailable tool 'web_search'. Available tools: generateSandboxedUi, computer_navigate, computer_read, mcp__routines__create_routine, copilotkit_load_skill, AGUISendStateSnapshot.";
+  "Error: Model tried to call unavailable tool 'web_search'. Available tools: generateSandboxedUi, computer_navigate, computer_read, mcp__routines__create_routine, read_skill, AGUISendStateSnapshot.";
 const LANGGRAPH =
   "Error: web_search is not a valid tool, try one of [computer_navigate, mcp__routines__create_routine].";
 const SENTENCE = "这位员工调用了一个它没有的工具，于是没用它，接着做了下去。";
@@ -69,9 +69,9 @@ function call(id: string, name: string, args = "{}") {
 function draw(messages: Message[]) {
   return render(
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider>
+      <ChatRuntimeProvider>
         <ChatTranscript busy={false} messages={messages} restoring={false} />
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>,
   );
 }

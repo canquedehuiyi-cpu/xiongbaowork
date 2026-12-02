@@ -87,7 +87,7 @@ export type AcpDelivery = {
 
 /** Said when an external employee's turn ended with nothing to hand in, its card still being worked on. */
 export function nothingHandedIn(name: string): string {
-  return `${name}这一轮结束了，但它没交东西：没有改动，也没有附件。这件活还在「已接下 · 在做」，交了成果才会进「已交成果」。`;
+  return `${name}这一轮结束了，但它没交东西：没有改动，也没有附件。这件活还在「已接下 · 在做」，交了成果才会进「已提交 · 待验收」。`;
 }
 
 /** How a reply's self-check lines may be written: at most this many, each at most this long. */

@@ -17,7 +17,7 @@ export type GalleryKind = "chart" | "card" | "decision";
 
 export type GalleryComponent = {
   /**
-   * The tool name the model calls, the catalogue key, and the stable fork-facing component id.
+   * The tool name the model calls, the catalogue key, and the stable component id deployments build on.
    */
   name: string;
   /** What a person sees in Admin and in a refusal. */

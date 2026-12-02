@@ -1,3 +1,4 @@
+import { runStopReasonOf } from "@xiongbao/shared/run-stop";
 import { approvalPhrase } from "@xiongbao/shared/tool-name";
 import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { DECISION_KIND } from "../approvals/decision-waits";
@@ -70,9 +71,10 @@ const NEVER_STARTED = "it never started";
 export function plainFailure(error: string | null | undefined): string {
   if (!error) return CUT_OFF;
   if (error === NEVER_STARTED) return NEVER_STARTED;
-  const stopped = /stopped after (\d+)s/.exec(error);
-  if (stopped) {
-    const minutes = Math.max(1, Math.round(Number(stopped[1]) / 60));
+  // The timeout sentence is read where it is written (shared/run-stop), anchored to the whole sentence.
+  const stopped = runStopReasonOf(error);
+  if (stopped?.reason === "timeout" && stopped.seconds !== undefined) {
+    const minutes = Math.max(1, Math.round(stopped.seconds / 60));
     return `the run took longer than ${minutes} minute${minutes === 1 ? "" : "s"}`;
   }
   const rules: [RegExp, string][] = [

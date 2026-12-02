@@ -1,8 +1,9 @@
 #!/command/with-contenv sh
-# Create the cluster the first time, and hand the API a password every time.
+# Create the cluster the first time, and make sure its generated passwords are on the volume every time.
+# The connection strings that carry them are written by migrate.sh (database-urls.sh) after the migrations.
 #
 # Bound to loopback, but no longer trust-auth. The process beside it is not the only client: the
-# Bot's shell runs in this same container, and under trust it could `psql -h 127.0.0.1 -U openbot`
+# Bot's shell runs in this same container, and under trust it could `psql -h 127.0.0.1 -U xiongbao`
 # with no password and reach the audit trail, the policy store, and the credential vault as the
 # instance owner. A generated password closes that: the shell has no way to learn it (its own
 # environment is an allow-list that does not carry the URL), and scram refuses a connection without
@@ -50,26 +51,26 @@ if [ ! -s "$DATA/PG_VERSION" ]; then
   ( umask 077; printf '%s' "$PW" > "$PW_FILE" )
   chown postgres:postgres "$PW_FILE"
 
+  # The superuser and the database are both xiongbao.
+  #
   # initdb reads the superuser password from a file (never an argument, which would show in `ps`), and
   # sets scram for both local and TCP connections. The temp file is removed the moment initdb returns.
   PWTMP="$(mktemp)"
   printf '%s' "$PW" > "$PWTMP"
   chown postgres:postgres "$PWTMP"
-  s6-setuidgid postgres "$BIN/initdb" -D "$DATA" -A scram-sha-256 -U openbot --pwfile="$PWTMP" >/dev/null
+  s6-setuidgid postgres "$BIN/initdb" -D "$DATA" -A scram-sha-256 -U xiongbao --pwfile="$PWTMP" >/dev/null
   rm -f "$PWTMP"
 
   s6-setuidgid postgres "$BIN/pg_ctl" -D "$DATA" -o "-c listen_addresses=127.0.0.1" -w start >/dev/null
   # Over TCP with the password now, since the cluster no longer trusts an unauthenticated connection.
-  PGPASSWORD="$PW" s6-setuidgid postgres "$BIN/createdb" -h 127.0.0.1 -U openbot openbot
-  PGPASSWORD="$PW" s6-setuidgid postgres "$BIN/psql" -h 127.0.0.1 -U openbot -d openbot -c 'CREATE EXTENSION IF NOT EXISTS vector' >/dev/null
+  PGPASSWORD="$PW" s6-setuidgid postgres "$BIN/createdb" -h 127.0.0.1 -U xiongbao xiongbao
+  # No extension is created: the schema uses none (the history the baseline replaced dropped pgvector), and
+  # a new volume is exactly what the baseline builds, the structure every other volume is checked against.
   s6-setuidgid postgres "$BIN/pg_ctl" -D "$DATA" -w stop >/dev/null
 fi
 
-# Every boot, not only the first: hand the password-bearing URL to the services that connect over TCP
-# (`api` and `migrate`, both `with-contenv`). The password persists with the cluster; the container
-# environment is fresh each boot, so this has to run outside the first-init guard above. The file is
-# root-written here into s6's own environment directory, which pwuser cannot write and the Bot's shell
-# does not read.
+# Every boot, not only the first: the owner password persists with the cluster, and a volume from an
+# older release may lack the newer secrets, which are created here once and kept beside it.
 [ -s "$PW_FILE" ] || { echo 'postgres-init: owner password file is missing; restore it with the database volume.' >&2; exit 1; }
 # Also upgrades existing volumes: preserve the owner and create only the app secret.
 if [ ! -s "$APP_PW_FILE" ]; then
@@ -82,20 +83,3 @@ if [ ! -s "$WRITER_PW_FILE" ]; then
 fi
 chmod 600 "$PW_FILE" "$APP_PW_FILE" "$WRITER_PW_FILE"
 chown postgres:postgres "$PW_FILE" "$APP_PW_FILE" "$WRITER_PW_FILE"
-PW="$(cat "$PW_FILE")"
-APP_PW="$(cat "$APP_PW_FILE")"
-printf 'postgres://openbot:%s@127.0.0.1:5432/openbot' "$PW" \
-  > /run/s6/container_environment/MIGRATION_DATABASE_URL
-chmod 600 /run/s6/container_environment/MIGRATION_DATABASE_URL
-# Respect an explicit runtime URL, including a mistaken owner URL: refuse must
-# catch that configuration, rather than quietly replacing it with a safe one.
-if [ -z "${DATABASE_URL:-}" ]; then
-  printf 'postgres://openbot_app:%s@127.0.0.1:5432/openbot' "$APP_PW" \
-    > /run/s6/container_environment/DATABASE_URL
-fi
-# The server refuses to start without the role writer; same rule as DATABASE_URL for an explicit value.
-if [ -z "${ROLE_WRITER_DATABASE_URL:-}" ]; then
-  printf 'postgres://openbot_role_writer:%s@127.0.0.1:5432/openbot' "$(cat "$WRITER_PW_FILE")" \
-    > /run/s6/container_environment/ROLE_WRITER_DATABASE_URL
-  chmod 600 /run/s6/container_environment/ROLE_WRITER_DATABASE_URL
-fi

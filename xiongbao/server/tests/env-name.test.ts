@@ -1,14 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { envName } from "../../shared/env-aliases";
+import { OLD_ENV_PREFIX } from "../../scripts/brand/guard/words";
+import { envName } from "../../shared/env-name";
 import { loadConfig } from "../src/config";
 
 const environment = {
-  DATABASE_URL: "postgres://openbot:openbot@127.0.0.1:5432/xiongbao",
-  KEY_ENCRYPTION_KEY: "b3BlbmJvdC1wcm9kdWN0aW9uLXRlc3Qta2V5LTMyMzI=",
-  INTELLIGENCE_API_URL: "https://api.intelligence.copilotkit.ai",
-  INTELLIGENCE_GATEWAY_WS_URL: "wss://realtime.intelligence.copilotkit.ai",
-  INTELLIGENCE_API_KEY: "test-project-key",
-  OPENBOT_SINGLE_USER: "true",
+  DATABASE_URL: "postgres://xiongbao:xiongbao@127.0.0.1:5432/xiongbao",
+  KEY_ENCRYPTION_KEY: "eGlvbmdiYW8tcHJvZHVjdGlvbi10ZXN0LWtleS0zMjM=",
+  XIONGBAO_SINGLE_USER: "true",
 };
 
 function refusal(overrides: Record<string, string>): string {
@@ -24,22 +22,36 @@ describe("envName", () => {
   test("puts the XIONGBAO_ prefix on a suffix", () => {
     expect(envName("PUBLIC_URL")).toBe("XIONGBAO_PUBLIC_URL");
   });
+
+  test("a start-up refusal for a bad value names the setting by its name", () => {
+    const message = refusal({ XIONGBAO_BROKER_PROVIDER: "not-a-provider" });
+    expect(message).toContain("XIONGBAO_BROKER_PROVIDER");
+    expect(message).not.toContain(OLD_ENV_PREFIX);
+  });
 });
 
-describe("a start-up refusal names the setting by its new name", () => {
-  // The EDITION refusal is the same shape, but the existing config.test.ts still asserts its old spelling
-  // (appendix A of the gradual-rewrite plan), so it is held back; this one setting stands for the rest.
-  const bad = "not-an-extension-id";
+describe("a setting under the retired prefix", () => {
+  const snapshot = (overrides: Record<string, string> = {}) =>
+    JSON.parse(JSON.stringify(loadConfig({ ...environment, ...overrides })));
 
-  test("set under the new name", () => {
-    const message = refusal({ XIONGBAO_RECORDER_EXTRA_EXTENSION_IDS: bad });
-    expect(message).toContain("XIONGBAO_RECORDER_EXTRA_EXTENSION_IDS");
-    expect(message).not.toContain("OPENBOT_");
+  test("is not read: the configuration is the one with the setting unset", () => {
+    expect(
+      snapshot({ XIONGBAO_BROKER_PROVIDER: "composio" }).brokerProvider,
+    ).toBe("composio");
+    const old = snapshot({
+      [`${OLD_ENV_PREFIX}BROKER_PROVIDER`]: "composio",
+      [`${OLD_ENV_PREFIX}MAX_PARALLEL_CARDS`]: "7",
+    });
+    expect(old.brokerProvider).toBeUndefined();
+    expect(old).toEqual(snapshot());
   });
 
-  test("set only under the old name, the refusal still says the new one", () => {
-    const message = refusal({ OPENBOT_RECORDER_EXTRA_EXTENSION_IDS: bad });
-    expect(message).toContain("XIONGBAO_RECORDER_EXTRA_EXTENSION_IDS");
-    expect(message).not.toContain("OPENBOT_");
+  test("is not checked either: a value the new name would refuse starts nothing and stops nothing", () => {
+    expect(() =>
+      loadConfig({
+        ...environment,
+        [`${OLD_ENV_PREFIX}BROKER_PROVIDER`]: "not-a-provider",
+      }),
+    ).not.toThrow();
   });
 });

@@ -1,8 +1,7 @@
 /*
- * 应用外壳的版式（M5b 第二阶段：页面结构改成上游 main，用户拍板）：侧栏从上到下是品牌和「新对话」、
+ * 应用外壳的版式（M5b 第二阶段，用户拍板）：侧栏从上到下是品牌和「新对话」、
  * 搜索、全部对话的列表、主导航、「更多」、账户菜单；没有中间栏；设置页保留应用侧栏，设置导航作为
- * 第二栏。原来照 QoderWake 参考图钉的两组导航、员工 / 群组名册和中间栏已经去掉（docs/plans/
- * 2026-11-07-qoderwake-cn-frontend-parity.md 的结构被上游信息架构取代）。
+ * 第二栏。原来照参考图钉的两组导航、员工 / 群组名册和中间栏已经去掉，换成了现在的信息架构。
  */
 import {
   afterAll,
@@ -182,7 +181,6 @@ function renderShell(path: string, options: Options = {}) {
   queryClient.setQueryData(userPreferencesQueryOptions("user").queryKey, {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: true,
-    narration: null,
     skin: "xiongbao",
     proactive: "on",
   });
@@ -256,7 +254,7 @@ function renderShell(path: string, options: Options = {}) {
       leaf("/bots"),
       leaf("/bot"),
       leaf("/settings"),
-      leaf("/settings/passwords"),
+      leaf("/settings/connections/logins"),
       leaf("/channel/new"),
       leaf("/channel/$channelId"),
       leaf("/group/$channelId"),
@@ -312,7 +310,7 @@ test("top to bottom: 新对话, the search, the conversations, the destinations,
   expect(follows(list, nav)).toBe(true);
   expect(follows(nav, more)).toBe(true);
   expect(follows(more, account)).toBe(true);
-  // 用户决定找回 #452 去掉的熊宝分组标题「工作管理」「员工资源」，六项按组排。
+  // 用户决定找回改版时去掉的熊宝分组标题「工作管理」「员工资源」，六项按组排。
   expect(textOf(nav)).toBe(
     "工作管理任务看板自主工作@Waker员工资源人才市场能力连接",
   );
@@ -379,7 +377,7 @@ test("the search narrows the list to what it has loaded", async () => {
 });
 
 /*
- * 经用户同意修改：用户决定找回 #452 去掉的熊宝中间栏，所以这一条从「对话旁边没有中间栏」改成锁定找回后的样子——
+ * 经用户同意修改：用户决定找回改版时去掉的熊宝中间栏，所以这一条从「对话旁边没有中间栏」改成锁定找回后的样子——
  * 外壳照 `_app.tsx` 那样带上中间栏时，对话旁边有一栏讲这位员工、带「对话任务 / 自动任务」页签；侧栏里仍然没有
  * 页签；窄屏不画这一栏；离开对话页就没有它。
  */
@@ -432,14 +430,13 @@ test("the account row names who is signed in and opens the account menu upward",
   );
 });
 
-test("an administrator's menu also offers 管理", async () => {
+test("an administrator's menu is the same: no 管理 (管理后台解散, A32)", async () => {
   const { view } = renderShell("/tasks", { role: "admin" });
   const menu = await openAccountMenu(view);
   expect(within(menu).getAllByRole("menuitem").map(textOf)).toEqual([
     "我的分身",
     "套餐与用量专业版",
     "设置",
-    "管理",
     "主题",
     "语言",
     "退出登录",
@@ -458,7 +455,7 @@ test("the shell floats no 小管家 over the page: it lives in a workbench page'
 /* ------------------------------------------------------------------------------------------------ */
 
 test("settings keep the app sidebar and add their own column with a way back", async () => {
-  const { view } = renderShell("/settings/passwords", {
+  const { view } = renderShell("/settings/connections/logins", {
     secondary: "settings",
   });
   expect(await view.findByRole("navigation", { name: "主导航" })).toBeTruthy();
@@ -472,12 +469,13 @@ test("settings keep the app sidebar and add their own column with a way back", a
   const entries = within(settings)
     .getAllByRole("link")
     .filter((link) => textOf(link) !== "返回");
-  expect(entries.map(hrefOf)).toContain("/settings/passwords");
+  // 已保存的登录是连接与技能的子页（Task 25），亮的是连接与技能。
+  expect(entries.map(hrefOf)).toContain("/settings/connections");
   expect(
     entries
       .filter((link) => link.getAttribute("aria-current") === "page")
       .map(textOf),
-  ).toEqual(["密码"]);
+  ).toEqual(["连接与技能"]);
   expect(
     follows(view.getByRole("navigation", { name: "主导航" }), settings),
   ).toBe(true);

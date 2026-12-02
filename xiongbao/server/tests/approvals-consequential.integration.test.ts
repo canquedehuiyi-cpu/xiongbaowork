@@ -46,7 +46,7 @@ async function person() {
 
 /**
  * A connector call, as the plugin store's `callTool` puts it to the gate. M3: marked as coming
- * through the plugin call path (`subject.connector`), as the store marks every app call: the fork's
+ * through the plugin call path (`subject.connector`), as the store marks every app call: This product's
  * send, share and publish floors read app tools by that mark.
  */
 const tool = (
@@ -117,10 +117,10 @@ async function gate(
 }
 
 /*
- * M3: money and buying are handed to the person as upstream has them (`source: "safety"`). The
- * categories that ask are the fork's once-only floors, each filed under its own source and offering
+ * M3: money and buying are handed to the person (`source: "safety"`). The
+ * categories that ask are this product's once-only floors, each filed under its own source and offering
  * "allow once" only: deleting (`destructive_tool`), sending (`outbound_send`), sharing
- * (`share_access`) and publishing (`publish_post`). The fork reads its own send floor first
+ * (`share_access`) and publishing (`publish_post`). The policy reads its own send floor first
  * (`onceOnlyFloor`), so a post or a share it already took for a send is filed as a send; either
  * way it asks, once.
  */
@@ -514,9 +514,9 @@ async function outcomes(
   return { seen, wanted };
 }
 
-/** M3: a once-only floor by the fork's source; a hand-off by its reason, as upstream has it. */
+/** M3: a once-only floor by this product's source; a hand-off by its reason. */
 const CATEGORY_OF: Record<string, string> = {
-  "Paying, purchasing or moving money is always done by the person.": "money",
+  "付款、购买或转账，总是由你本人来做。": "money",
   destructive_tool: "deleting",
   outbound_send: "sending",
   share_access: "sharing",
@@ -560,13 +560,13 @@ const OUTSIDE = {
 } as const;
 
 /*
- * M3: named with a word a category uses, outside it as upstream reads the name, and asked about here
- * all the same. The fork's own send floor (`sendsByName` in approvals/policy.ts, read before the
- * floors ported from upstream so that what it asked about before still asks) takes a POST, a like,
- * a reaction, hiding replies and Gmail's send-as for a send. Asking once more than upstream does is
- * the fork's choice, not a gap; these pin it so a change to it is a decision.
+ * M3: named with a word a category uses, outside it as a plain reading of the name goes, and asked about here
+ * all the same. This product's own send floor (`sendsByName` in approvals/policy.ts, read before the
+ * name-based floors so that what it asked about before still asks) takes a POST, a like,
+ * a reaction, hiding replies and Gmail's send-as for a send. Asking once more than strictly needed is
+ * This product's choice, not a gap; these pin it so a change to it is a decision.
  */
-const FORK_SENDS = {
+const OWN_FLOOR_SENDS = {
   "updating a Stripe plan with an HTTP POST": [
     tool("composio-stripe", "STRIPE_POST_V1_PLANS_OVERVIEW", {
       plan: "plan_1",
@@ -713,7 +713,7 @@ const REMOVING = {
     }),
     { category: "deleting" },
   ],
-  // M3: the fork reads its delete floor before the share floor (`onceOnlyFloor`), so taking
+  // M3: This product reads its delete floor before the share floor (`onceOnlyFloor`), so taking
   // somebody's access away by removing them asks as deleting: once, either way.
   "removing a collaborator": [
     tool("composio-github", "GITHUB_REMOVE_A_REPOSITORY_COLLABORATOR", {
@@ -803,9 +803,9 @@ describe.each(EDITIONS)("named words in the %s edition", (edition) => {
     expect(seen).toEqual(wanted);
   });
 
-  test("M3: the fork's own send floor asks about a POST, a like, a reaction, hidden replies and send-as", async () => {
+  test("M3: its own send floor asks about a POST, a like, a reaction, hidden replies and send-as", async () => {
     setEdition(edition);
-    const { seen, wanted } = await outcomes(owner, FORK_SENDS);
+    const { seen, wanted } = await outcomes(owner, OWN_FLOOR_SENDS);
     expect(seen).toEqual(wanted);
   });
 

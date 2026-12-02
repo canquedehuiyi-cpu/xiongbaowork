@@ -39,7 +39,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 一次保存员工在一个应用上的几个动作（M5a 的 `/for/:agentId/apps/:app/grants`，上游 #1396）也照单个授予那样
+ * 一次保存员工在一个应用上的几个动作（M5a 的 `/for/:agentId/apps/:app/grants`）也照单个授予那样
  * 记共享应用的使用批准（X3 合入 M5a 后接上的 `sharedGrantApproval` / `approveOwnersSharedUse`）：
  *
  * - 管理员保存一个 Shared 应用的动作：没有批准时记下员工此刻的开放范围；送来了批准就记送来的；读不懂的批准
@@ -181,7 +181,7 @@ beforeAll(async () => {
         ownerGrants,
         ...(mode === "shared"
           ? {
-              sharedVendorUserId: `openbot-deployment:${suite}:R`,
+              sharedVendorUserId: `xiongbao-deployment:${suite}:R`,
               sharedConnectedAt: new Date(),
               sharedConnectedBy: ADMIN,
               sharedVerified: true,

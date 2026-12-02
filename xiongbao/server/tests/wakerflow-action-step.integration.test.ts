@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import type { WakerFlowPlan } from "../../shared/wakerflows";
 import { BotPausedError } from "../src/agents/lifecycle";
@@ -344,7 +344,7 @@ test("only MCP tools: a computer, host, hand-off or built-in tool is refused on 
     "computer_run_command",
     "host/run_command",
     "bot/handoff",
-    "openbot/share_private_information",
+    "xiongbao/share_private_information",
     "files/computer_click",
   ])
     expect({ ref, mcp: isMcpToolRef(ref) }).toEqual({ ref, mcp: false });
@@ -491,7 +491,7 @@ test("ADR-0001 lock: the deployment runs worker steps only through createPipelin
   expect(wiring).toContain("guardTurn: (input) => guardBotTurn(input),");
   expect(wiring).toContain("refusal: (input) => headlessTurnRefusal(input),");
   // The approval worker asserts an action run's owner and resumes it in that frame (G01-E R10, R14),
-  // beside the crew resume it leaves exactly as it was. M3: upstream moved that worker out of
+  // beside the crew resume it leaves exactly as it was. M3: that worker lives outside
   // index.ts into approvals/resume-sweep.ts, where the owner check is its `ownedBy`.
   const sweep = readFileSync(
     new URL("../src/approvals/resume-sweep.ts", import.meta.url),

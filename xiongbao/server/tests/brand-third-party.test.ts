@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { CopilotRuntime, InMemoryAgentRunner } from "@copilotkit/runtime/v2";
+import { OLD_PRODUCT } from "../../scripts/brand/guard/words";
 import { frameworkLabel } from "../src/agents/framework";
 import { resetBrand, setBrand } from "../src/brand";
 import { CATALOGUE } from "../src/plugins/catalogue";
@@ -109,10 +110,10 @@ describe("Composio auth config provenance", () => {
     ]);
   });
 
-  // Provenance is read from the NAME, so a config made before the rename must still be found or
+  // Provenance is read from the NAME, so a config carrying the legacy suffix must still be found or
   // enabling the app again would create the split this suffix exists to prevent.
   test.each([
-    ["written before the rename", "Linear (OpenBot)"],
+    ["written under the legacy suffix", `Linear (${OLD_PRODUCT})`],
     ["written under the current brand", "Linear (Example Work)"],
   ])(
     "a config %s is found and no second one is created",
@@ -143,7 +144,7 @@ describe("Composio auth config provenance", () => {
 describe("the framework the model is told", () => {
   test("is the product's English name for a Bot that runs here, and unchanged for others", () => {
     setBrand({ productName: "示例", englishName: "Example Work" });
-    expect(frameworkLabel("OpenBot")).toBe("Example Work");
+    expect(frameworkLabel("XiongBao")).toBe("Example Work");
     expect(frameworkLabel("Claude Agent SDK")).toBe("Claude Agent SDK");
   });
 });
@@ -173,15 +174,15 @@ describe("runtime telemetry", () => {
     expect(copilot).toContain("disableRuntimeTelemetryByDefault();");
   });
 
-  test("the vendor's opt-out variable defaults on and respects an explicit choice", () => {
+  test("DO_NOT_TRACK defaults on and respects an explicit choice", () => {
     const unset: Record<string, string | undefined> = {};
     disableRuntimeTelemetryByDefault(unset);
-    expect(unset.COPILOTKIT_TELEMETRY_DISABLED).toBe("1");
+    expect(unset.DO_NOT_TRACK).toBe("1");
     const chosen: Record<string, string | undefined> = {
-      COPILOTKIT_TELEMETRY_DISABLED: "0",
+      DO_NOT_TRACK: "0",
     };
     disableRuntimeTelemetryByDefault(chosen);
-    expect(chosen.COPILOTKIT_TELEMETRY_DISABLED).toBe("0");
+    expect(chosen.DO_NOT_TRACK).toBe("0");
   });
 
   test("the image also sets the variable", () => {
@@ -189,6 +190,6 @@ describe("runtime telemetry", () => {
       new URL("../../docker/defaults.env", import.meta.url),
       "utf8",
     );
-    expect(defaults).toMatch(/^COPILOTKIT_TELEMETRY_DISABLED=1$/m);
+    expect(defaults).toMatch(/^#third-party\nDO_NOT_TRACK=1$/m);
   });
 });

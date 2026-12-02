@@ -9,19 +9,19 @@ import {
 import { LLMock } from "@copilotkit/aimock";
 import { MODEL_TOOL_LIMIT } from "@xiongbao/shared/model-tool-limit";
 import { ownToolLabel } from "@xiongbao/shared/tool-name";
+import type { GrantedTool } from "@xiongbao/toolkit/granted-tool";
 import {
   RUNTIME_STATE_TOOLS,
   TOOL_LIMIT_EXCEEDED,
   toolNamesSent,
-} from "@xiongbao/toolkit/copilotkit/agents";
-import type { GrantedTool } from "@xiongbao/toolkit/granted-tool";
+} from "@xiongbao/toolkit/runtime/agents";
 import { lastValueFrom, toArray } from "rxjs";
 import { z } from "zod";
 import {
-  OPENBOT_TOOL_LIMIT,
   toolLimitFor,
   toolLimitRecorder,
   toolLimitRefusal,
+  XIONGBAO_TOOL_LIMIT,
 } from "../src/agents/tool-limit";
 import {
   loadedBySearch,
@@ -157,7 +157,7 @@ async function assistant(
   if (extra.selection) args[8] = extra.selection;
   const recorded = extra.recorded;
   if (recorded)
-    args[17] = async (...call) => {
+    args[16] = async (...call) => {
       recorded.push(call);
     };
   return (await buildAgents(...args))["general-assistant"];
@@ -465,7 +465,7 @@ describe.each(PROVIDERS)("a Bot holding 279 tools, on $name", (current) => {
       expect(recorded).toHaveLength(1);
       // Chat Completions' limit is the provider's; anywhere else 128 is XiongBao's own.
       expect(recorded[0]?.[1].provider).toBe(
-        current.wire === "chat" ? "OpenAI" : OPENBOT_TOOL_LIMIT,
+        current.wire === "chat" ? "OpenAI" : XIONGBAO_TOOL_LIMIT,
       );
     } finally {
       await llm.restore();
@@ -640,7 +640,7 @@ describe("which tools wait behind search", () => {
   });
 
   // M3: "a web search tool stays, because the computer's instructions send searching to it" is not
-  // kept: it needs upstream's research roles (`researchRoleFor` in plugins/catalogue), which the fork
+  // kept: it needs research roles (`researchRoleFor` in plugins/catalogue), which this product
   // does not adopt; tool-search.ts answers no role for every tool.
 });
 
@@ -717,8 +717,8 @@ describe("what one step is sent", () => {
 });
 
 // M3: "what the Bot is told it holds" (it names the tools it can see and counts the ones it finds
-// with search) is dropped: it needs upstream's `grantedToolGuidance(tools, vendors, waiting)`, and the
-// fork's plugins/tools.ts, which the plugins session keeps, does not take the waiting set.
+// with search) is dropped: it needs `grantedToolGuidance(tools, vendors, waiting)`, and the
+// This product's plugins/tools.ts, which the plugins session keeps, does not take the waiting set.
 
 describe("the pre-flight count", () => {
   test("leaves out what waits behind search", () => {
@@ -766,7 +766,7 @@ describe("the pre-flight count", () => {
     );
     expect(
       toolLimitRefusal("General Assistant", 131, {
-        provider: OPENBOT_TOOL_LIMIT,
+        provider: XIONGBAO_TOOL_LIMIT,
         limit: 128,
       }),
     ).toBe(

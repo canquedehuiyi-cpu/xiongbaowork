@@ -43,7 +43,7 @@ export function rolesOf(
 
 /**
  * 看板上的「派给岗位」：写一张卡，说明派给哪个岗位。这个岗位上开了心跳的员工会按优先级自己来领，领了就开工，
- * 做完照常交付、等你验收。下面列着还没人领的卡，可以撤掉；被领走的卡会出现在看板上，标着「员工已认领」。
+ * 做完照常提交给你验收。下面列着还没人领的卡，可以撤掉；被领走的卡会出现在看板上，标着「员工已认领」。
  */
 export function PostRoleCard() {
   const queryClient = useQueryClient();
@@ -105,7 +105,7 @@ export function PostRoleCard() {
           <DialogHeader>
             <DialogTitle>派给岗位</DialogTitle>
             <DialogDescription>
-              写一张卡，选一个岗位。这个岗位上开了心跳的员工会自己来领，领了就开工，做完等你验收。
+              写一张卡，选一个岗位。这个岗位上开了心跳的员工会自己来领，领了就开工，做完提交给你验收。
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3 overflow-y-auto">

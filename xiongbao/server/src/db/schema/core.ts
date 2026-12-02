@@ -89,7 +89,7 @@ export const users = pgTable("users", {
    * The person's groups, for a group-based rule to be evaluated against.
    *
    * Empty on every row: no sign-in path, claim mapping or admin screen writes this, and nothing
-   * reads it. It is the other half of `channels.allowedGroups`, and #82 is about the pair. Anything
+   * reads it. It is the other half of `channels.allowedGroups`, and the two belong together. Anything
    * that starts deciding access on a group has to populate this first, or it decides on an empty
    * list for everybody.
    */
@@ -280,6 +280,12 @@ export const deploymentPackages = pgTable("deployment_packages", {
   loadedAt: timestamp("loaded_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  /**
+   * SHA-256 (hex) of the name this deployment went by before its package id was renamed (0240), or
+   * null. Only the digest is kept: it is what a thread id carries (channels/thread-identity.ts), and
+   * `deploymentNameOf` hands it on so new threads keep the prefix the old ones have.
+   */
+  formerNameDigest: text("former_name_digest"),
 });
 
 export const agents = pgTable("agents", {

@@ -37,16 +37,16 @@ async function run(envFile: string) {
 }
 
 async function fresh(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), "openbot-personal-env-"));
+  const directory = await mkdtemp(join(tmpdir(), "xiongbao-personal-env-"));
   directories.push(directory);
   return join(directory, ".env");
 }
 
 const PERSONAL = {
-  OPENBOT_EDITION: "personal",
-  OPENBOT_SINGLE_USER: "true",
+  XIONGBAO_EDITION: "personal",
+  XIONGBAO_SINGLE_USER: "true",
   TENANT_PACKAGE_DIR: "../examples/personal",
-  OPENBOT_ONE_COMPUTER_EACH: "false",
+  XIONGBAO_ONE_COMPUTER_EACH: "false",
   COMPUTER_SUPERVISOR_URL: "",
   AGENT_COMPUTER_URL: "http://localhost:4100",
   AUDIT_RETENTION_DAYS: "90",
@@ -69,7 +69,7 @@ test("starts from .env.example when there is no .env yet", async () => {
   const envFile = await fresh();
   await run(envFile);
   const lines = values(await readFile(envFile, "utf8"));
-  expect(lines.get("OPENBOT_EDITION")).toEqual(["personal"]);
+  expect(lines.get("XIONGBAO_EDITION")).toEqual(["personal"]);
   // Everything else .env.example carries is still there to fill in.
   expect(lines.has("OPENAI_API_KEY")).toBe(true);
 });
@@ -82,7 +82,7 @@ test("the result starts as a personal edition once the secrets are filled in", a
     environment[name] = found.at(-1) ?? "";
   // What a person fills in by hand; the shipped example leaves them empty.
   Object.assign(environment, {
-    DATABASE_URL: environment.DATABASE_URL || "postgres://localhost/openbot",
+    DATABASE_URL: environment.DATABASE_URL || "postgres://localhost/xiongbao",
     INTELLIGENCE_API_URL:
       environment.INTELLIGENCE_API_URL || "http://localhost:7100",
     INTELLIGENCE_GATEWAY_WS_URL:

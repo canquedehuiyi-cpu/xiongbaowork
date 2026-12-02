@@ -522,7 +522,7 @@ const credentialsStub: CredentialSecretReader & CredentialStore = {
  * touches is swept on the way out; `audit_events` is not, and the omission is the database's rule
  * rather than an oversight here. The trail is append-only, enforced by a trigger rather than by the
  * application (`0007_audit_retention_window.sql`): a plain `delete` raises "Audit events are
- * append-only", and the one exemption — a session that sets `openbot.audit_retention_days` to a
+ * append-only", and the one exemption — a session that sets `xiongbao.audit_retention_days` to a
  * positive whole number — still refuses any row younger than that many days. The rows this file
  * writes are seconds old at the moment it would sweep them, so NO setting makes them deletable;
  * `3650` is refused for the same reason `1` is. A cleanup here would be a statement that always
@@ -1344,7 +1344,7 @@ test("an offboarding carries the vendor's answer per app, in a fixed order", () 
  * REASON. A throw out of `revoke` used to leave the loop before the delete and before the trail, so
  * an account already gone at Composio kept its row and its `(toolkit, user_id)` gate and left
  * nothing on the trail saying it had ended. That was survivable while repeating the act did
- * nothing — and #574 made repeating it the documented recovery, so the second pass asks again for
+ * nothing — and a later fix made repeating it the documented recovery, so the second pass asks again for
  * that app, the vendor answers `false` because the account is already gone, and the row that
  * finally lands says `vendorRevocationRequested: false` about a withdrawal this deployment asked
  * for and got. `vendorRevocationRequested` exists to tell an account we acted on from one that

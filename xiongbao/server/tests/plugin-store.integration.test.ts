@@ -2950,7 +2950,7 @@ describe("a dynamic client the vendor has evicted", () => {
     }));
 
   /*
-   * A replica that cannot read the deployment's client must not register around it (upstream #922).
+   * A replica that cannot read the deployment's client must not register around it.
    *
    * The client is ONE row shared by every replica. Reading "I could not decrypt it" as "there is
    * none" sends the vendor a fresh registration and points the server row at it, which replaces the
@@ -3263,7 +3263,7 @@ describe("a dynamic client the vendor has evicted", () => {
   }
 
   /*
-   * Missing or revoked is still none (upstream #922 keeps this, and so must we): only a FAULT stops
+   * Missing or revoked is still none: only a FAULT stops
    * Connect. An administrator who revoked the client in the vault expects the next Connect to register
    * a fresh one, not a 503 and a read-failure row on every press.
    */
@@ -4110,7 +4110,7 @@ describe("a custom server may not be named after one of the app's own screens", 
 });
 
 /*
- * Nor the id XiongBao's own memory tools are spelled under (upstream proactive-connected-reads).
+ * Nor the id XiongBao's own memory tools are spelled under.
  * Their refs are `memory/<tool>`, so a server at `memory` would list a second
  * `memory/recall_personal_memory` beside the person's own.
  */
@@ -4126,7 +4126,7 @@ describe("the memory tools' own id", () => {
       await expect(added).rejects.toBeInstanceOf(CustomServerRefusedError);
       await expect(added).rejects.toThrow("memory tools");
       // Scoped to the row THIS call would have written, by id and url, not to the id alone:
-      // `openbot_test` is a shared database, so an id-wide count cannot tell "the guard let the
+      // `xiongbao_test` is a shared database, so an id-wide count cannot tell "the guard let the
       // write through" from "a row was already sitting there from before the guard existed". The
       // second reads as the first, and this case then reports a broken guard on a machine where the
       // guard is fine.
@@ -5527,7 +5527,7 @@ test("SEC1: a connector call the gate refuses or holds never reaches the vendor"
   }));
 
 /*
- * A call the approval gate turns away is on the trail as refused (upstream #1106, plugin store). The
+ * A call the approval gate turns away is on the trail as refused (plugin store). The
  * row says who was refused and by what, never what was sent: no argument values, and it is filed in
  * the caller's own tenant frame like the other refusals this method writes. A call already waiting
  * for the person turns nothing new away and writes nothing.
@@ -5603,7 +5603,7 @@ test("a connector call the approval gate turns away is a refused row, with no ar
   }));
 
 /*
- * What the person's own "no" leaves on the trail (upstream #1106, `declined`). The call hands the
+ * What the person's own "no" leaves on the trail (`declined`). The call hands the
  * gate the refused row it would have written itself, so the approval store can write it, once, the
  * moment the person denies: refusal "person_declined", this tool and this Bot, never the arguments.
  * A call the gate answers again with what it said before (an answer already given) turns nothing
@@ -5670,7 +5670,7 @@ test("a connector call hands the approval gate the refused row for the person's 
   }));
 
 /*
- * A check-in only reads (upstream proactive-connected-reads), and the plugin store is the one door
+ * A check-in only reads, and the plugin store is the one door
  * every call passes, so the rule is held there too and not only where a check-in's tools are loaded.
  *
  * Seeded the way a refresh records them: a vendor-labelled read; an action Composio said nothing
@@ -5733,7 +5733,7 @@ test("a tool with no read-only label is not a read to a check-in", () =>
     await seedCheckInTools(database, store);
     try {
       // M3: a check-in's reads are its scope (`proactive/scope.ts`) over this store's catalogue, not
-      // upstream's read-only classifier. Both servers count as the person's own here, so only the
+      // read-only classifier. Both servers count as the person's own here, so only the
       // labels decide.
       const reads = await createCheckInScope({
         catalogue: checkInCatalogue(store),
@@ -5854,14 +5854,14 @@ test("a person's own call to a write is not a check-in's refusal", () =>
   }));
 
 /*
- * 上游 proactive-connected-reads 的用例「Notion, connected with the person's own account: its
+ * 用例「Notion, connected with the person's own account: its
  * read-only tool is read, its unlabeled and destructive tools are never offered, and chat still asks
- * first」，按 fork 的接口改写。
+ * first」，按本产品的接口改写。
  *
- * fork 没有上游那套端到端搭建（aimock、ownConnections、checkInToolsFor），也不记服务器自报的
- * `readOnlyHint`（上游 0072 的 declared_read），所以这里：
+ * 这里没有端到端搭建（aimock、ownConnections、checkInToolsFor），也不记服务器自报的
+ * `readOnlyHint`，所以这里：
  * - Notion 的工具用 `storableTools` 按一次真实刷新的样子存下：自报只读的、什么标签都没有的、
- *   标了 destructiveHint 的，外加上游审查名单里的 `notion-search`。前两个在 fork 里存下来是一样的，
+ *   标了 destructiveHint 的，外加审查名单里的 `notion-search`。前两个在本产品里存下来是一样的，
  *   都没有厂商记录的效果。
  * - check-in 的工具清单是 `restrictToolsForRun` 包住 `grantedTools` 的结果，读集合是
  *   `createReadOnlyClassifier(store)`，和 index.ts 的接法一样。
@@ -5922,7 +5922,7 @@ async function seedNotionForCheckIn(database: Database, store: PluginStore) {
 
 /**
  * M3: a check-in's reads are its scope (`proactive/scope.ts`) over this store's catalogue, as index.ts
- * wires it, not upstream's read-only classifier. Every server counts as the person's own here, so only
+ * wires it, not read-only classifier. Every server counts as the person's own here, so only
  * the labels decide, which is what these cases are about.
  */
 function checkInScopeOf(store: PluginStore) {
@@ -6243,7 +6243,7 @@ test("a Notion tool off its reviewed read list is a write in chat and unavailabl
   }));
 
 /*
- * Google Drive 和百度网盘是 fork 自己写的内置传输，工具定义就在 google-drive-rest.ts 和
+ * Google Drive 和百度网盘是本产品自己写的内置传输，工具定义就在 google-drive-rest.ts 和
  * baidu-netdisk-rest.ts 里，每个都只发 GET 请求。目录条目列了 `readTools` 以后，check-in 重新能读
  * 它们：工具在 check-in 的清单里，store 的门放行，接着才去问审批门。
  *

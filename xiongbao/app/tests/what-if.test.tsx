@@ -13,8 +13,9 @@ import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuditPage } from "@/components/manage/audit-page";
 import { agentKeys } from "@/lib/agents/queries";
-import { Route as WhatIfRoute } from "@/routes/_authed/admin/what-if";
+import { Route as WhatIfRoute } from "@/routes/_authed/settings/approvals/what-if";
 import { settleReactWork } from "./settle-react-work";
+import { seedTeamAdmin } from "./team-admin-client";
 import answers from "./what-if.fixture.json";
 
 /**
@@ -72,14 +73,20 @@ function client() {
 
 function renderWhatIf() {
   /*
-   * The page reads its search through its own route, `/_authed/admin/what-if`, so it is mounted at
-   * that id, under the same layout routes the app has. Mounted at `/admin/what-if`, its
+   * The page reads its search through its own route, `/_authed/settings/approvals/what-if`, so it is
+   * mounted at that id, under the same layout routes the app has. Mounted elsewhere, its
    * `Route.useSearch()` found no match and threw whenever the shard ran it after other route tests.
+   * 守卫（只有团队版管理员进得去）读缓存里的团队版管理员放行。
    */
   const root = createRootRoute({ component: Outlet });
   const authed = createRoute({
     id: "/_authed",
     getParentRoute: () => root,
+    component: Outlet,
+  });
+  const settings = createRoute({
+    path: "/settings",
+    getParentRoute: () => authed,
     component: Outlet,
   });
   const admin = createRoute({
@@ -90,32 +97,41 @@ function renderWhatIf() {
   const page = (
     WhatIfRoute as unknown as { update: (options: unknown) => never }
   ).update({
-    id: "/what-if",
-    path: "/what-if",
-    getParentRoute: () => admin,
+    id: "/approvals/what-if",
+    path: "/approvals/what-if",
+    getParentRoute: () => settings,
   });
   // The pages the rows link to, so a link resolves; nothing here opens them.
-  const pages = [
-    "plugins",
-    "permissions",
-    "computers",
-    "boundaries",
-    "approvals",
-  ].map((name) =>
+  const pages = ["plugins", "permissions"].map((name) =>
     createRoute({
       getParentRoute: () => admin,
       path: `/${name}`,
       component: () => null,
     }),
   );
+  const settingsPages = ["devices", "approvals", "approvals/boundaries"].map(
+    (name) =>
+      createRoute({
+        getParentRoute: () => settings,
+        path: `/${name}`,
+        component: () => null,
+      }),
+  );
+  const queryClient = seedTeamAdmin(client());
   const router = createRouter({
+    context: { queryClient },
     routeTree: root.addChildren([
-      authed.addChildren([admin.addChildren([page, ...pages])]),
+      authed.addChildren([
+        settings.addChildren([page, ...settingsPages]),
+        admin.addChildren(pages),
+      ]),
     ]),
-    history: createMemoryHistory({ initialEntries: ["/admin/what-if"] }),
+    history: createMemoryHistory({
+      initialEntries: ["/settings/approvals/what-if"],
+    }),
   });
   return render(
-    <QueryClientProvider client={client()}>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -186,6 +202,17 @@ test("a question becomes chips, and Check shows every control in order with the 
   expect(boundaries.textContent).toContain(
     "规则：No email when nobody is watching",
   );
+  // 每一层的「去设置」指向那一页的新地址，链接词是新的页名（服务器发的仍是旧地址，经 movedHref 换）。
+  expect(
+    within(boundaries)
+      .getByRole("link", { name: "打开边界规则" })
+      .getAttribute("href"),
+  ).toBe("/settings/approvals/boundaries");
+  expect(
+    within(rows[5] as HTMLElement)
+      .getByRole("link", { name: "打开审批与安全" })
+      .getAttribute("href"),
+  ).toBe("/settings/approvals#team-approvals");
   // The safety floor would ask, but a refused action never reaches it.
   expect(rows[4]?.getAttribute("data-unreached")).toBe("true");
   expect(rows[4]?.textContent).toContain("走不到这一步");

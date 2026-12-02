@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "@/lib/client";
-// This import closes a cycle: `./provider-vocabulary` imports a type from this file (and upstream reads
+// This import closes a cycle: `./provider-vocabulary` imports a type from this file (and would read
 // `pluginsProvider` from here). It is safe for one reason, and the reason is the rule: the binding
 // that crosses it, `directoryReadFailure`, is an `export function` declaration, fully initialised
 // during module instantiation, and it is only ever called from inside a `queryFn`, long after both
@@ -88,7 +88,7 @@ export type PluginServer = {
    */
   authScheme: string | null;
   /**
-   * Whether only an administrator may connect this app (upstream #950). True for an app connected
+   * Whether only an administrator may connect this app. True for an app connected
    * on this deployment's own OAuth client, a server-to-server grant (`S2S_OAUTH2`, Shopify is one):
    * the credential is the deployment's, so an account on it is the organization's access and only an
    * administrator holds one. The server's verdict about the app; whether the person reading is an
@@ -97,23 +97,23 @@ export type PluginServer = {
   adminConnectOnly: boolean;
   /**
    * The Microsoft Entra scope a server added by URL is reached with as the person asking, or null
-   * for one reached on the deployment's own token (upstream #931). Optional because a server replica
+   * for one reached on the deployment's own token. Optional because a server replica
    * older than this field does not send it, mid-rollout.
    */
   entraScope?: string | null;
   /**
    * Whether this app is PERSONAL, held one credential per person, or SHARED, with a single
-   * deployment-held account that every Bot holding a grant acts as (X1 #427).
+   * deployment-held account that every Bot holding a grant acts as (X1).
    *
    * 熊宝服务端只在 broker 行上下发（默认 `personal`），非 broker 行没有这个字段，所以这里是可选的；
-   * 上游是必有、可为 null。缺省读作个人账号。
+   * 缺省读作个人账号。
    */
   accountMode?: "personal" | "shared" | null;
   /**
-   * 熊宝服务端下发的 Shared 应用团队账号状态（X1 #427）：是否已连接、何时、由谁、是否经过检查。vendor 处的
+   * 熊宝服务端下发的 Shared 应用团队账号状态（X1）：是否已连接、何时、由谁、是否经过检查。vendor 处的
    * 身份不下发。非 Shared 应用为 null，非 broker 行没有这个字段。
    *
-   * 上游把同一件事拆成 `sharedVendorConnected`（服务器上）和连接列表里的 deployment 行
+   * 另一种读法把同一件事拆成 `sharedVendorConnected`（服务器上）和连接列表里的 deployment 行
    * （`holder/connected/connectedBy/displayName`）；熊宝服务端不下发那些，读这里。
    */
   sharedAccount?: {
@@ -123,14 +123,14 @@ export type PluginServer = {
     verified: boolean;
   } | null;
   /**
-   * 上游字段：Shared 应用的团队账号是否已连接。**熊宝服务端不下发**，同一个事实在
-   * {@link PluginServer.sharedAccount}`.connected`；留成可选只为让恢复的上游组件能编译，读它的地方应改读
+   * Shared 应用的团队账号是否已连接。**熊宝服务端不下发**，同一个事实在
+   * {@link PluginServer.sharedAccount}`.connected`；留成可选只为让读它的组件能编译，读它的地方应改读
    * `sharedAccount`。
    */
   sharedVendorConnected?: boolean;
   /**
    * Whether this app may only hold the deployment's one shared account: it connects on this
-   * deployment's own OAuth client (upstream #950's `sharedOnly`). The same judgement as
+   * deployment's own OAuth client (`sharedOnly`). The same judgement as
    * {@link PluginServer.adminConnectOnly}; 熊宝 Personal 模式下管理员仍可以自己的名义连接。Optional:
    * only broker rows carry it, and absent reads as false.
    */
@@ -145,7 +145,7 @@ export type PluginServer = {
   ownerGrantsChosen?: "any" | "admin" | null;
   /**
    * What the last refresh left out for its names. A warning: the rest were stored. **熊宝服务端不下发**；
-   * optional, as upstream's is for an older replica.
+   * optional for an older replica.
    */
   skippedTools?: string[];
   tools: PluginTool[];
@@ -243,10 +243,10 @@ export type ComposioApp = {
   actionCount: number;
   /**
    * How many of those actions the provider classified, how many distinct non-empty scope sets they
-   * ask for, and how many carry a scope at all (upstream #770). `0` means measured and none; `null`
+   * ask for, and how many carry a scope at all. `0` means measured and none; `null`
    * means the provider does not publish it.
    *
-   * 上游是必有、可为 null；熊宝服务端（`server/src/plugins/broker.ts`）只在 Arcade 目录上给，Composio 目录不给，
+   * 熊宝服务端（`server/src/plugins/broker.ts`）只在 Arcade 目录上给，Composio 目录不给，
    * 所以这里是可选的，缺省和 null 一样读作「没公布」。
    */
   classifiedCount?: number | null;
@@ -255,7 +255,7 @@ export type ComposioApp = {
   enabled: boolean;
   /**
    * How a person connects it, as the server decided from what the app publishes. Only the part
-   * this page reads: an app on this deployment's own client (upstream #950) arrives as
+   * this page reads: an app on this deployment's own client arrives as
    * `{ kind: "fields", authScheme: "S2S_OAUTH2" }` once its client is saved, and is hidden until then.
    */
   connection?: { kind: string; authScheme?: string };
@@ -263,7 +263,7 @@ export type ComposioApp = {
 
 /**
  * One OAuth client this deployment holds for a brokered app that connects server to server
- * (upstream #950; Shopify is one). The id and when it was saved; the secret is never read back.
+ * (Shopify is one). The id and when it was saved; the secret is never read back.
  * `clientId` and `storedAt` are null for a client whose record carries neither.
  */
 export type DeploymentClient = {
@@ -312,7 +312,7 @@ export type PluginsPage = {
    * Whether this deployment's broker authorizes ONE ACTION AT A TIME (Arcade's per-action grant
    * list). A declared capability, read with a presence test and never a vendor name.
    *
-   * 上游必有；熊宝服务端 X8-4 起下发（Arcade 是活动 broker 时为 true）。更早的服务端不下发，所以仍是可选的，
+   * 熊宝服务端 X8-4 起下发（Arcade 是活动 broker 时为 true）。更早的服务端不下发，所以仍是可选的，
    * 缺省读作 false。
    */
   authorizesPerAction?: boolean;
@@ -540,14 +540,14 @@ export type PluginConnection = {
    * Whether the credential behind this row has been withdrawn or deleted, present only on a HELD
    * row. A ROW IS NOT ACCESS: revoking a credential leaves this row pointing at it, so anything
    * drawing the word "connected" has to read this. Undefined reads as not revoked.
-   * **熊宝服务端不下发**（上游字段，`lib/plugins/directory-state.ts` 读它）。
+   * **熊宝服务端不下发**（`lib/plugins/directory-state.ts` 读它）。
    */
   revoked?: boolean;
   /**
    * Whose account this row is: the signed-in person's own, or the one standing account of a Shared
    * app. Undefined reads as `"person"` — see {@link personalConnections}.
    *
-   * 上游字段；**熊宝服务端不下发**：团队账号的状态记在应用行上（{@link PluginServer.sharedAccount}），连接
+   * **熊宝服务端不下发**：团队账号的状态记在应用行上（{@link PluginServer.sharedAccount}），连接
    * 列表里只有本人的行。下面三项同理。
    */
   holder?: "person" | "deployment";
@@ -568,7 +568,7 @@ export type PluginConnections = {
  * The connections that are the signed-in person's own. A Shared app's row is the deployment's, and
  * every screen that asks "is this mine" must never read it as yes.
  *
- * 熊宝服务端的连接列表里只有本人的行（团队账号记在应用行上），所以这道筛选眼下什么也不筛；照上游写，规则
+ * 熊宝服务端的连接列表里只有本人的行（团队账号记在应用行上），所以这道筛选眼下什么也不筛；写，规则
  * 只有这一处。
  */
 export function personalConnections(
@@ -605,7 +605,7 @@ export function pluginsPageQueryOptions() {
     queryKey: pluginKeys.page(),
     queryFn: async (): Promise<PluginsPage> => {
       const response = await client("/api/plugins", {
-        fallback: "读不到插件。",
+        fallback: "读不到应用列表。",
       });
       return response.json();
     },
@@ -622,8 +622,8 @@ export function pluginsPageQueryOptions() {
 export type ConnectionSiblings = { siblings: string[]; unanswered: number };
 
 /**
- * 上游 #1298 的 `GET /api/plugins/servers/:id/connection/siblings`。**熊宝服务端没有这个接口**（Arcade 断开时
- * 只在 `DELETE .../connection` 的回应里带 `siblings`），请求会 404；留着只为恢复的上游组件能编译，接线时
+ * `GET /api/plugins/servers/:id/connection/siblings`。**熊宝服务端没有这个接口**（Arcade 断开时
+ * 只在 `DELETE .../connection` 的回应里带 `siblings`），请求会 404；留着只为读它的组件能编译，接线时
  * 由连接组决定去留。
  */
 export function connectionSiblingsQueryOptions(serverId: string) {

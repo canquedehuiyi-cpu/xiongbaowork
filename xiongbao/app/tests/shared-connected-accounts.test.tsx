@@ -16,7 +16,7 @@ import {
   sharedAccountsListedOn,
 } from "../src/lib/plugins/listed";
 import type { PluginServer } from "../src/lib/plugins/queries";
-import { brokeredFor } from "../src/routes/_authed/_app/connections.$key";
+import { brokeredFor } from "../src/routes/_authed/settings/connections/apps/$key";
 
 beforeAll(() => GlobalRegistrator.register());
 afterEach(cleanup);

@@ -5,85 +5,130 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 export type BrokerDirectory = "composio" | "arcade";
 
+/** 应用列表的名字：设置 › 连接与技能 › 连接（§5.8），两个版本一样。 */
+const APPS_LABEL = "连接";
+
 /**
- * Where the pages that set up what Bots can reach live: under Admin in the team edition. In the
- * personal one, where there is no Admin, apps are part of 连接 (Connections) and the rest is under
- * 设置（M5b 起与上游一致）。Both render the same page components, so every link between those pages
- * goes through here rather than naming `/admin`.
+ * 回到应用列表的返回按钮。看得见的字是「连接」（§5.8）；读屏念「返回连接」：应用页上自己就有一个叫「连接」的
+ * 按钮（去厂商那边授权），两个同名的控件分不清哪个是走开、哪个是连上。
+ */
+function backTo<T>(linkProps: T) {
+  return { label: APPS_LABEL, ariaLabel: `返回${APPS_LABEL}`, linkProps };
+}
+
+/**
+ * 应用页的返回按钮：两个版本、不论谁在看，都回连接子页顶上（团队版管理员的工具页、员工页另回团队的应用
+ * 一节，见 `managePaths().pluginsBack`）。
+ */
+export const APPS_BACK = backTo(
+  linkOptions({ to: "/settings/connections/apps" }),
+);
+
+/**
+ * 员工能碰到的东西在哪里设置：两个版本都在设置的话题页下（管理后台解散，Task 28），同一份页面组件，页面之间的
+ * 链接都从这里取，不各自写地址。应用在 设置 › 连接与技能 › 连接（Task 22），技能在 › 技能（Task 24），密钥在
+ * › 密钥（Task 25），审批与安全的子页（Task 11）、审计记录、模型库两个版本同一处。
+ *
+ * 只有几处确有差别，按版本取：团队版落到「团队的……」一节（团队的应用、团队的电脑、团队的模型）或团队管理，个人版
+ * 没有这些节，落到自己的那一节；个人版每位员工都有已连接应用的每个工具，没有单个工具、单个员工的页。旧的 `/admin`
+ * 地址只由 `SETTINGS_MOVES` 接（§7），这里不写。
  */
 export function managePaths(edition: "team" | "personal") {
-  if (edition === "personal") {
-    return {
-      /** What the list of apps is called where a back button names it. */
-      pluginsLabel: "全部连接",
-      plugins: () => linkOptions({ to: "/connections" }),
-      plugin: (key: string) =>
-        linkOptions({ to: "/connections/$key", params: { key } }),
-      /*
-       * The app's own page for both: every Bot has every tool of a connected app here, so there is
-       * no page for one tool or one Bot. See `personal-defaults.ts` on the server.
-       */
-      pluginTool: (key: string, _tool: string) =>
-        linkOptions({ to: "/connections/$key", params: { key } }),
-      pluginBot: (key: string, _agentId: string) =>
-        linkOptions({ to: "/connections/$key", params: { key } }),
-      brokerDirectory: (directory: BrokerDirectory) =>
-        directory === "composio"
-          ? linkOptions({ to: "/connections/browse/composio" })
-          : linkOptions({ to: "/connections/browse/arcade" }),
-      skills: () => linkOptions({ to: "/settings/skills" }),
-      newSkill: () => linkOptions({ to: "/settings/skills/new" }),
-      skill: (slug: string) =>
-        linkOptions({ to: "/settings/skills/$slug", params: { slug } }),
-      // Under Settings, and linked from Connections beside the apps that use them.
-      credentialsLabel: "密钥",
-      credentials: () => linkOptions({ to: "/settings/credentials" }),
-      newCredential: () => linkOptions({ to: "/settings/credentials/new" }),
-      computers: () => linkOptions({ to: "/settings/computer" }),
-      /*
-       * What the trail is called, on its page and wherever another page sends a person to it:
-       * 活动 where one person reads what their own Bots did, 审计 under Admin, where an admin reviews
-       * everybody's Bots for policy.
-       */
-      auditLabel: "活动",
-      audit: () => linkOptions({ to: "/settings/activity" }),
-      /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
-      deploymentName: productName(),
-      /** Which edition these paths are for, for the sentences that differ beyond a name. */
-      edition: "personal" as const,
-    };
-  }
+  const team = edition === "team";
+  // 应用列表：团队版是连接子页里团队的应用一节（U11），个人版是连接子页本身（U04）。
+  const appsList = () =>
+    team
+      ? linkOptions({ to: "/settings/connections/apps", hash: "team-apps" })
+      : linkOptions({ to: "/settings/connections/apps" });
+  const appPage = (key: string) =>
+    linkOptions({ to: "/settings/connections/apps/$key", params: { key } });
   return {
-    pluginsLabel: "插件",
-    plugins: () => linkOptions({ to: "/admin/plugins" }),
-    plugin: (key: string) =>
-      linkOptions({ to: "/admin/plugins/$key", params: { key } }),
+    /*
+     * What the list of apps is called where a back button names it: 连接 in both editions (§5.8).
+     * A back button says it through `pluginsBack`, which also gives it the spoken name 返回连接: an
+     * app's page has a Connect button of its own called 连接.
+     */
+    pluginsLabel: APPS_LABEL,
+    plugins: appsList,
+    // 工具页、员工页、目录页是管理员从团队的应用一节进去的，回到那一节；个人版回连接子页顶上。
+    pluginsBack: () => backTo(appsList()),
+    // 应用页（Task 22）：两个版本、管理员和成员同一页，团队版管理员多一节团队设置。
+    plugin: appPage,
+    /*
+     * 个人版落在应用页本身：每位员工都有已连接应用的每个工具，没有单个工具、单个员工的页。见服务器的
+     * `personal-defaults.ts`。
+     */
     pluginTool: (key: string, tool: string) =>
-      linkOptions({
-        to: "/admin/plugins/$key/tools/$tool",
-        params: { key, tool },
-      }),
+      team
+        ? linkOptions({
+            to: "/settings/connections/apps/$key/tools/$tool",
+            params: { key, tool },
+          })
+        : appPage(key),
     pluginBot: (key: string, agentId: string) =>
-      linkOptions({
-        to: "/admin/plugins/$key/bots/$agentId",
-        params: { key, agentId },
-      }),
+      team
+        ? linkOptions({
+            to: "/settings/connections/apps/$key/bots/$agentId",
+            params: { key, agentId },
+          })
+        : appPage(key),
     brokerDirectory: (directory: BrokerDirectory) =>
       directory === "composio"
-        ? linkOptions({ to: "/admin/plugins/composio" })
-        : linkOptions({ to: "/admin/plugins/arcade" }),
-    skills: () => linkOptions({ to: "/admin/skills" }),
-    newSkill: () => linkOptions({ to: "/admin/skills/new" }),
+        ? linkOptions({ to: "/settings/connections/apps/browse/composio" })
+        : linkOptions({ to: "/settings/connections/apps/browse/arcade" }),
+    // 技能子页里团队的技能一节（U23；个人版的技能管理同一个锚点，U26）；写技能、详情是它下面的两页。
+    skills: () =>
+      linkOptions({ to: "/settings/connections/skills", hash: "team-skills" }),
+    newSkill: () => linkOptions({ to: "/settings/connections/skills/new" }),
     skill: (slug: string) =>
-      linkOptions({ to: "/admin/skills/$slug", params: { slug } }),
-    credentialsLabel: "凭据",
-    credentials: () => linkOptions({ to: "/admin/credentials" }),
-    newCredential: () => linkOptions({ to: "/admin/credentials/new" }),
-    computers: () => linkOptions({ to: "/admin/computers" }),
-    auditLabel: "审计",
-    audit: () => linkOptions({ to: "/admin/audit" }),
-    deploymentName: "本部署",
-    edition: "team" as const,
+      linkOptions({
+        to: "/settings/connections/skills/$slug",
+        params: { slug },
+      }),
+    // 设置 › 连接与技能 › 密钥（U19–U22）；添加密钥是它下面的一页。两个版本同名同地址（§5.8）。
+    credentialsLabel: "密钥",
+    credentials: () => linkOptions({ to: "/settings/connections/keys" }),
+    newCredential: () => linkOptions({ to: "/settings/connections/keys/new" }),
+    // 电脑与设备里团队的电脑一节（U51），个人版的电脑一节（U52）。
+    computers: () =>
+      linkOptions({
+        to: "/settings/devices",
+        hash: team ? "team-computers" : "this-computer",
+      }),
+    /*
+     * What the trail is called, on its page and wherever another page sends a person to it: 审计记录
+     * in both editions, a page under 审批与安全. In the personal edition a person reads what their own
+     * Bots did; in the team edition an admin reads everybody's.
+     */
+    auditLabel: "审计记录",
+    audit: () => linkOptions({ to: "/settings/approvals/audit" }),
+    /*
+     * 审批与安全里团队版管理员那几行指向的子页（N17、N18、N04、N45）。个人版进不去这些页（守卫送回
+     * /settings），两个版本一样只是为了形状一致。
+     */
+    reviewerGuidance: () => linkOptions({ to: "/settings/approvals/guidance" }),
+    describeTeamRules: () =>
+      linkOptions({ to: "/settings/approvals/describe" }),
+    boundaries: () => linkOptions({ to: "/settings/approvals/boundaries" }),
+    whatIf: () => linkOptions({ to: "/settings/approvals/what-if" }),
+    // 能力开关（使用员工等）在 团队管理 › 权限 一节（U55）；个人版没有这一页，回到设置。
+    capabilities: () =>
+      team
+        ? linkOptions({ to: "/settings/team", hash: "permissions" })
+        : linkOptions({ to: "/settings" }),
+    // 员工与模型里的模型库（U33）。
+    modelLibrary: () =>
+      linkOptions({ to: "/settings/models", hash: "model-library" }),
+    // 团队的模型一节（提供方、允许的模型，U34）；个人版没有团队的模型，「去允许」也落在模型库。
+    providers: () =>
+      linkOptions({
+        to: "/settings/models",
+        hash: team ? "team-models" : "model-library",
+      }),
+    /** What a sentence calls the product itself: its name alone, "本部署" for an admin. */
+    deploymentName: team ? "本部署" : productName(),
+    /** Which edition these paths are for, for the sentences that differ beyond a name. */
+    edition,
   };
 }
 
@@ -93,41 +138,6 @@ export function atStart(text: string): string {
 }
 
 export type ManagePaths = ReturnType<typeof managePaths>;
-
-/**
- * Where an app's address goes in the personal edition, given what followed `/plugins` in its old
- * address: the same page under Connections, with the directories under `/connections/browse`.
- */
-export function personalAppsAddress(rest: string): string {
-  const path = rest.replace(/^\/+|\/+$/g, "");
-  if (path === "composio" || path === "arcade")
-    return `/connections/browse/${path}`;
-  return path ? `/connections/${path}` : "/connections";
-}
-
-/** Each other Admin page the personal edition keeps, and where it is now. */
-const MOVED: readonly (readonly [admin: string, settings: string])[] = [
-  ["/admin/skills", "/settings/skills"],
-  ["/admin/credentials", "/settings/credentials"],
-  ["/admin/computers", "/settings/computer"],
-  ["/admin/audit", "/settings/activity"],
-];
-
-/**
- * Where an old Admin address goes in the personal edition: an app's page under 连接, the same page
- * under 设置 with whatever followed it (`/admin/credentials/new` keeps `/new`), or Settings itself
- * for a page the personal edition does not have.
- */
-export function personalAdminRedirect(pathname: string): string {
-  if (pathname === "/admin/plugins" || pathname.startsWith("/admin/plugins/"))
-    return personalAppsAddress(pathname.slice("/admin/plugins".length));
-  for (const [admin, settings] of MOVED) {
-    if (pathname === admin || pathname.startsWith(`${admin}/`)) {
-      return `${settings}${pathname.slice(admin.length)}`.replace(/\/$/, "");
-    }
-  }
-  return "/settings";
-}
 
 /**
  * The paths for this deployment. The edition is read once per page load and cached for good, so

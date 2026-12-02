@@ -71,8 +71,11 @@ export function LabelSelect<T extends string>({
   value,
   disabled,
   onChange,
+  settingKey,
 }: {
   id?: string;
+  /** The setting this control writes (`data-setting-key`), where the page lists it among its settings. */
+  settingKey?: string;
   /** The trigger's accessible name, where no visible label names it. */
   label?: string;
   labels: Record<T, string>;
@@ -88,7 +91,7 @@ export function LabelSelect<T extends string>({
       }}
       value={value}
     >
-      <SelectTrigger aria-label={label} id={id}>
+      <SelectTrigger aria-label={label} data-setting-key={settingKey} id={id}>
         <SelectValue>{labels[value]}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -143,7 +146,7 @@ function folderWords(
 }
 
 /**
- * 上游 main 的版本（fork 曾删掉，审批设置画在 inbox.tsx 里），中文化后留给第二阶段的员工详情和管理页接上。
+ * 版本（曾删掉，审批设置画在 inbox.tsx 里），中文化后留给第二阶段的员工详情和管理页接上。
  *
  * One saved rule, as a row: what it matches, and what a Bot does about it. A locked rule — a team
  * rule seen by a member, or a personal rule the team has switched off — states its behaviour and
@@ -253,8 +256,11 @@ export function RuleForm({
   save,
   botField = true,
   forBot,
+  settingKey,
 }: {
   label: string;
+  /** The setting the dialog's save writes (`data-setting-key`), on the row that opens it. */
+  settingKey?: string;
   /** The write that adds the rule. The dialog closes when it succeeds and shows why when it fails. */
   save: UseMutationResult<unknown, Error, ApprovalRuleInput>;
   /** Off where the rule applies to every Bot, so there is no Bot to name. */
@@ -293,7 +299,11 @@ export function RuleForm({
   );
   return (
     <>
-      <Item render={<button onClick={show} type="button" />} size="sm">
+      <Item
+        data-setting-key={settingKey}
+        render={<button onClick={show} type="button" />}
+        size="sm"
+      >
         <ItemMedia variant="icon">
           <IconPlus />
         </ItemMedia>

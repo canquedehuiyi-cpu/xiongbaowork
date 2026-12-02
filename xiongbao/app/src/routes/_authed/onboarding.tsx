@@ -44,7 +44,7 @@ const PRODUCT = appConfig.brand.productName;
  */
 const STEP_NUMBER = {
   welcome: 1,
-  // 2 was upstream's Book a demo, which this deployment leaves out; the number stays unused.
+  // 2 was a Book a demo step, which this deployment leaves out; the number stays unused.
   name: 3,
   sources: 4,
 } as const;
@@ -89,8 +89,8 @@ export const Route = createFileRoute("/_authed/onboarding")({
 
 /*
  * THREE CLICKS AT MOST INTO THE APP, plus this deployment's own step. Welcome, then where the
- * person's 分身 finds their material (story F1, skippable), then the name. Upstream's Book a demo
- * step (an upstream sales calendar for somebody trying the app alone) is left out. Everything else
+ * person's 分身 finds their material (story F1, skippable), then the name. A Book a demo
+ * step (a sales calendar for somebody trying the app alone) is left out. Everything else
  * waits for the app: apps are connected when a Bot needs one, and notifications are offered once
  * the first task has started (`NotifyPrompt`), when what they are for is plain.
  */
@@ -261,11 +261,11 @@ function RouteComponent() {
   const [finished, setFinished] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
   /*
-   * Where the fade lands. The model guide's way out goes to 能力's model library tab
-   * (`/capabilities/models`), which the person can only reach once onboarding is finished.
+   * Where the fade lands. The model guide's way out goes to the model library on 设置 › 员工与模型
+   * (`/settings/models#model-library`), which the person can only reach once onboarding is finished.
    */
   const [destination, setDestination] = React.useState<
-    "/" | "/capabilities/models"
+    "/" | "/settings/models"
   >("/");
   const finish = async () => {
     await complete.mutateAsync(undefined);
@@ -280,8 +280,8 @@ function RouteComponent() {
     // Navigation must also complete in a background tab, where animation frames may pause.
     const timer = setTimeout(
       () =>
-        destination === "/capabilities/models"
-          ? navigate({ to: "/capabilities/models" })
+        destination === "/settings/models"
+          ? navigate({ to: "/settings/models", hash: "model-library" })
           : navigate({ to: "/" }),
       reduced ? 0 : 300,
     );
@@ -313,12 +313,10 @@ function RouteComponent() {
     welcome: welcomeStep(
       !computerMissing,
       <ModelLibraryGuide
-        connecting={
-          complete.isPending && destination === "/capabilities/models"
-        }
+        connecting={complete.isPending && destination === "/settings/models"}
         onConnect={() => {
           // Finishing comes first: every screen behind it sends somebody unfinished straight back.
-          setDestination("/capabilities/models");
+          setDestination("/settings/models");
           void finish().catch(() => setDestination("/"));
         }}
       />,
@@ -352,7 +350,7 @@ function RouteComponent() {
       primaryDone: finished,
       primaryPending: complete.isPending,
       // A step's own primary decides whether it moves on (it is handed the finish); a step without
-      // one finishes. No step here has its own today; upstream's Book a demo step was one.
+      // one finishes. No step here has its own today; a Book a demo step would be one.
       onPrimary: step.onPrimary ? () => step.onPrimary?.(out) : out,
       secondary: step.secondary
         ? { label: step.secondary.label, onClick: out }

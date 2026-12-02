@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { connectAppRefusal } from "@xiongbao/shared/connect-prompt";
+import { isSystemMarker } from "@xiongbao/shared/xiongbao-actor";
 import {
   and,
   asc,
@@ -191,10 +192,10 @@ import { withVendorDeadline } from "./vendor-deadline";
  * What a grant is a grant OF.
  *
  * `bot` is one Bot's permission to hand work to another, and it lives here rather than in a table of
- * its own on purpose: an administrator already understands "this Bot may use that", a fork's policy
+ * its own on purpose: an administrator already understands "this Bot may use that", a deployment's policy
  * layer already applies to grants, and reachability between Bots is the same kind of decision as
  * reachability to a vendor's tools. A second table would be a second thing to reason about and a
- * second thing for a fork to reimplement.
+ * second thing for a deployment that customises it to reimplement.
  */
 export type PluginKind = "mcp" | "skill" | "bot";
 
@@ -295,8 +296,8 @@ export type ServerRecord = {
    */
   authScheme: string | null;
   /**
-   * Whether only an administrator may connect this app (upstream #950's `sharedOnly`, reshaped for a
-   * fork with no shared accounts). True for an app connected on this deployment's own OAuth client,
+   * Whether only an administrator may connect this app (`sharedOnly`, for a
+   * deployment with no shared accounts). True for an app connected on this deployment's own OAuth client,
    * a server-to-server grant: what a person would type is a store subdomain and the credential is
    * the deployment's, so a person's account would be the organization's access under their name.
    * Read off the recorded scheme by `adminConnectOnly`, so a screen decides what to offer from this
@@ -305,12 +306,12 @@ export type ServerRecord = {
   adminConnectOnly: boolean;
   /**
    * The Entra scope a server added by URL is reached with as the signed-in person, or null where it
-   * is reached on the deployment's own credential. See `mcpServers.entraScope`. 上游 #931。
+   * is reached on the deployment's own credential. See `mcpServers.entraScope`.
    */
   entraScope?: string | null;
   /**
-   * 上游 #950 的 `sharedOnly`：这个应用只能作为共享的团队账号连接（部署自己的 S2S 客户端）。与
-   * `adminConnectOnly` 同一个判断；fork 在 Personal 模式下仍允许管理员以自己的名义连接（既有行为），切到
+   * `sharedOnly`：这个应用只能作为共享的团队账号连接（部署自己的 S2S 客户端）。与
+   * `adminConnectOnly` 同一个判断；在 Personal 模式下仍允许管理员以自己的名义连接（既有行为），切到
    * Shared 后由团队账号承担（X1）。可选，只在 broker 行上出现。
    */
   sharedOnly?: boolean;
@@ -326,26 +327,26 @@ export type ServerRecord = {
     verified: boolean;
   } | null;
   /**
-   * Shared 应用的团队账号是否已连接（上游的 `sharedVendorConnected`）。应用不是 Shared 时恒为 false：
+   * Shared 应用的团队账号是否已连接（`sharedVendorConnected`）。应用不是 Shared 时恒为 false：
    * Personal 应用的调用从不进团队账号，说它「已连接」只会让页面讲一件对调用毫无影响的事。和
-   * `sharedAccount.connected` 是同一个事实，上游前端读这个名字，fork 原有的读法留着。
+   * `sharedAccount.connected` 是同一个事实，两种读法都留着。
    *
    * 这一个和下面三个在类型上都是可选的，为的是已有测试里手写的 `ServerRecord` 字面量不用改；
    * `listServers` 实际每一行都给。
    */
   sharedVendorConnected?: boolean;
   /**
-   * 上一次存下清单时因为名字不能交给模型而略过的动作，照厂商的拼法（上游的 `skippedTools`，
+   * 上一次存下清单时因为名字不能交给模型而略过的动作，照厂商的拼法（`skippedTools`，
    * `mcp_servers.skipped_tools`）。是提醒，不是失败；没有略过时是空数组。
    */
   skippedTools?: string[];
   /**
-   * 谁可以把这个应用给员工，现在生效的（上游的 `ownerGrants`）：员工的主人（`any`）或只有管理员
+   * 谁可以把这个应用给员工，现在生效的（`ownerGrants`）：员工的主人（`any`）或只有管理员
    * （`admin`），没有人选过时是按账号的默认值。和 `GET /servers/:id/owner-grants` 同一个算法。
    */
   ownerGrants?: "any" | "admin";
   /**
-   * 管理员明确选的那个值，没有管理员选过为 null（上游的 `ownerGrantsChosen`）。
+   * 管理员明确选的那个值，没有管理员选过为 null（`ownerGrantsChosen`）。
    *
    * `mcp_servers.owner_grants` 里的 `admin` 有三个来源：管理员的 PUT、升级时的回填（迁移 0197 把已有应用
    * 都写成 `admin`）、切换账号模式（每次切换都写回 `admin`）。只有管理员的 PUT 在
@@ -915,7 +916,7 @@ export function storableTools(
 }
 
 /**
- * {@link storableTools} 的那些行，加上因为名字不能交给模型而略过的动作（上游 `storableTools` 的
+ * {@link storableTools} 的那些行，加上因为名字不能交给模型而略过的动作（`storableTools` 的
  * `{ rows, skipped }`）。刷新用这一个，好把略过的名字说出来；只要行的调用方照旧用上面那个。
  *
  * 准则：没有一行的名字是模型用不了的；因此略过的每个名字都在 `skipped` 里，各一次，照厂商列出的拼法——
@@ -948,7 +949,7 @@ export function storableListing(
   for (const tool of listed) {
     const name = tool.name.replaceAll(NUL, "");
     /*
-     * 记下的名字必须是模型工具名能用的字符，在每一种传输层的清单进库之前的这一处把关（上游同一处）。
+     * 记下的名字必须是模型工具名能用的字符，在每一种传输层的清单进库之前的这一处把关。
      *
      * 模型的工具名只能是 `^[a-zA-Z0-9_-]+$`，而 `name` 会被 {@link toolNameFor} 拼进去。带点的名字存下来，
      * 拒绝要到很久以后、在完全不相干的地方才出现：模型请求返回 400，说的是 `tools[47]`，不提是哪个应用、
@@ -1143,7 +1144,7 @@ export type AppAccessRequestRecord = {
   tenantId: string;
   /**
    * `mcp_servers.id`，应用行本身。申请的是一个还没有行的应用时（X2，迁移 0187，列为 NULL）这里是空串：
-   * 字段的类型是 fork 既有测试钉住的 `string`；是哪个应用看 `appKey`。
+   * 字段的类型是 既有测试钉住的 `string`；是哪个应用看 `appKey`。
    */
   serverId: string;
   /** 应用的标识：目录键，没有目录键时是行自己的 id。上架和授予的 ref 都按它写。 */
@@ -1161,9 +1162,9 @@ export type AppAccessRequestRecord = {
   decidedAt: string | null;
   createdAt: string;
   /*
-   * 上游 `AppAccessRequestRecord` 的字段名（X2）：同一条申请，上游前端按这些名字读。`agentId` 即 `botId`，
-   * `requestedBy` 即 `requesterUserId`，`resolvedAt` / `resolvedBy` 即 `decidedAt` / `decidedBy`（fork 记的是
-   * 处理人的邮箱，上游是用户 id；收件箱照旧显示邮箱）。
+   * `AppAccessRequestRecord` 的字段名（X2）：同一条申请，前端按这些名字读。`agentId` 即 `botId`，
+   * `requestedBy` 即 `requesterUserId`，`resolvedAt` / `resolvedBy` 即 `decidedAt` / `decidedBy`（这里记的是
+   * 处理人的邮箱，不是用户 id；收件箱照旧显示邮箱）。
    */
   agentId: string;
   requestedBy: string;
@@ -1171,7 +1172,7 @@ export type AppAccessRequestRecord = {
   resolvedBy: string | null;
   /**
    * 批准作用在哪（X3，X2 评审 M3）：`team_bot` 是已发布的 Team Bot——授予写在员工身上，批准后每一个能用
-   * 这位员工的人都拿到它，不只是申请人；`bot` 是其余的员工。行为不变（上游的设计），只是说清楚。
+   * 这位员工的人都拿到它，不只是申请人；`bot` 是其余的员工。行为不变，只是说清楚。
    */
   appliesTo: "team_bot" | "bot";
   /**
@@ -1240,7 +1241,7 @@ export const UNATTRIBUTED_ACTOR = "unattributed";
 /*
  * How an app's tool call is put to the boundary, live and in replay.
  *
- * M5: 上游放在 `plugin-store/call-policy.ts`（#1367、#1402）；fork 没有采用拆分，所以并进这里。
+ * M5: 没有单独的 `plugin-store/call-policy.ts`，所以放在这里。
  *
  * One place for both because they must agree. `callTool` builds this context to decide a call; the
  * boundaries backtest (`computer/policy-dry-run.ts`) rebuilds it from the call's audit row to say what
@@ -1788,7 +1789,7 @@ export type PluginStoreOptions = {
    */
   brokerProvider?: BrokerProvider;
   /**
-   * 一个人的账号在厂商那边记在哪个名字下（上游 #927）。不给时就是本人的用户 id，与以前完全一样。
+   * 一个人的账号在厂商那边记在哪个名字下。不给时就是本人的用户 id，与以前完全一样。
    * 单用户安装把它那一个人换成这台安装自己的名字（`./single-user-identity`）：每一次厂商调用以那个名字
    * 发出，本地的行、授予和审计仍在本人的用户 id 下。
    */
@@ -1797,7 +1798,7 @@ export type PluginStoreOptions = {
   redirectUri?: string;
   /**
    * Tokens Entra issues for a person on their behalf, for a server an admin marked as reached as
-   * the signed-in person (`auth/entra.ts`, 上游 #931). Absent on a deployment with no Microsoft
+   * the signed-in person (`auth/entra.ts`). Absent on a deployment with no Microsoft
    * sign-in, where such a server cannot be added and a call to one already stored is refused.
    * Carries the resources the deployment registered for it (`MICROSOFT_OAUTH_OBO_RESOURCES`) and
    * XiongBao's own API, which no scope may name; see `plugins/entra-access.ts`.
@@ -2044,7 +2045,7 @@ export function createPluginStore(options: PluginStoreOptions) {
   // No default, unlike the seams above: there is no real implementation in this tree to fall back
   // to, and a deployment with no Composio key is supposed to have no broker. See `./broker`.
   /*
-   * 一个人的账号在厂商那边的名字（上游 #927）。broker 在这里就包上换名：之后这个 store 里每一次带用户 id
+   * 一个人的账号在厂商那边的名字。broker 在这里就包上换名：之后这个 store 里每一次带用户 id
    * 的厂商调用（确认、重查、断开、逐个列账号、离职处理）都经过它，没有哪个调用点能漏掉。
    */
   const vendorNameOf: VendorNameOf =
@@ -2134,7 +2135,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     new ServerWriteRefusedError(
       `${title} 的团队账号状态没有写进去：这次请求不能修改这个应用。没有改变任何东西。`,
     );
-  /** 一个人在每个 broker 应用上的多个账号（上游 #1298）；见 `./brokered-accounts`。 */
+  /** 一个人在每个 broker 应用上的多个账号；见 `./brokered-accounts`。 */
   const accounts = createAccountBook({
     database,
     broker,
@@ -2143,7 +2144,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     vendorNameOf,
   });
   /**
-   * 结束这个人在一个应用上「另一个账号」在厂商那边的授权（上游 #1298 的 Arcade 一半）。
+   * 结束这个人在一个应用上「另一个账号」在厂商那边的授权（Arcade 一半）。
    *
    * Arcade 每个 id 一个账号，一个人的第二个账号记在他自己的另一个 id 下。断开整个应用、离职处理、移除
    * 应用时只撤他名字下的那一个，其余的会留在厂商那边继续有效，而本地再没有行能找到它们。所以三条路径
@@ -2243,8 +2244,8 @@ export function createPluginStore(options: PluginStoreOptions) {
   }
 
   /**
-   * 断开、移除、切换之后，结束这个人在同一认证提供商下、厂商也已经结束了的兄弟应用的连接行（上游 #770
-   * 的级联，fork 放在 store 里给不经过断开路由的路径用）。
+   * 断开、移除、切换之后，结束这个人在同一认证提供商下、厂商也已经结束了的兄弟应用的连接行（
+   * 级联放在 store 里给不经过断开路由的路径用）。
    *
    * Arcade 按「用户 + 认证提供商」存连接：撤掉一个应用的授权，也结束了同一提供商下其他应用的连接。那些
    * 应用的行留着，页面会一直说「已连接」，调用却全部被拒。只结束「提供商相同、厂商也答没有连接」的，
@@ -2581,7 +2582,7 @@ export function createPluginStore(options: PluginStoreOptions) {
    *
    * A team server's token and OAuth client are sealed to `team`, and no person's frame may SELECT a
    * `team` credential (an administrator holding the capability may, to rotate it, but reads it the same
-   * way here). So in a person's frame the secret comes from `openbot_team_server_secret(server_id)`:
+   * way here). So in a person's frame the secret comes from `xiongbao_team_server_secret(server_id)`:
    * the one credential that named team server points at, and nothing else. `platform` reads every row
    * and keeps the vault reader; so does any server that is not `team` (the `system` catalogue).
    */
@@ -2609,7 +2610,7 @@ export function createPluginStore(options: PluginStoreOptions) {
   ): Promise<BrokeredSecret | null> {
     const rows = Array.from(
       (await executor.execute(
-        sql`select id, encrypted_value, revoked_at, tenant_id, kind, created_at from public.openbot_team_server_secret(${serverId})`,
+        sql`select id, encrypted_value, revoked_at, tenant_id, kind, created_at from public.xiongbao_team_server_secret(${serverId})`,
       )) as unknown as ArrayLike<{
         id: string;
         encrypted_value: string;
@@ -2823,7 +2824,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       if (schemeKind(appScheme) === "none") return {};
 
       /*
-       * 谁的账号（X1，上游 #757）：由应用的账号模式决定，只在 `accountFor` 一处判定。Shared 应用进部署
+       * 谁的账号（X1）：由应用的账号模式决定，只在 `accountFor` 一处判定。Shared 应用进部署
        * 的团队账号，不论谁问；它必须已由管理员连接。谁可以驾驶团队账号在 `callTool` 的共享闸门里已判过。
        */
       const answer = accountFor(
@@ -2896,7 +2897,7 @@ export function createPluginStore(options: PluginStoreOptions) {
 
       /*
        * AN ACCOUNT ON THE DEPLOYMENT'S OWN CLIENT IS ONLY EVER AN ADMINISTRATOR'S, AND THAT IS ASKED
-       * ON EVERY CALL, NOT ONLY WHEN IT WAS MADE (upstream #950; review I-1).
+       * ON EVERY CALL, NOT ONLY WHEN IT WAS MADE (review I-1).
        *
        * A server-to-server app connects with the client this deployment registered, so the account
        * is the organization's access filed under one person. The connect route and
@@ -2916,14 +2917,14 @@ export function createPluginStore(options: PluginStoreOptions) {
       }
 
       /*
-       * 调用以这个人在厂商那边的名字发出（上游 #927）。对登录进来的人就是他自己的 id，什么也不带；
+       * 调用以这个人在厂商那边的名字发出。对登录进来的人就是他自己的 id，什么也不带；
        * 单用户安装的那个人带上这台安装自己的名字，否则这次调用会跑在共享名 `dev-local-user` 下。
        */
       return filedAs(actorId);
     }
 
     /*
-     * A server reached as the signed-in person through Microsoft (上游 #931): a token Entra issues
+     * A server reached as the signed-in person through Microsoft: a token Entra issues
      * for the person asking, from their own Microsoft sign-in, for this server's scope. Never the
      * deployment's credential, for the reason the `person-oauth` branch below gives. Held in memory
      * by `auth/entra.ts` until shortly before it expires, never written down here.
@@ -3715,8 +3716,8 @@ export function createPluginStore(options: PluginStoreOptions) {
   }
 
   /**
-   * The vault key one brokered app's deployment client is stored under, sealed to `team` (upstream
-   * #950, `deployment-clients.ts`). `team` because it is the deployment's and not anybody's: every
+   * The vault key one brokered app's deployment client is stored under, sealed to `team`
+   * (`deployment-clients.ts`). `team` because it is the deployment's and not anybody's: every
    * administrator holding the capability reaches it, and no member's frame can select it.
    */
   const deploymentClientVaultKey = (toolkit: string) => ({
@@ -4448,7 +4449,7 @@ export function createPluginStore(options: PluginStoreOptions) {
        * What that reaches is narrower on this path, because the URL is the catalogue's rather than
        * the caller's, so a credential cannot be delivered to an address somebody chose. That is a
        * property of today's catalogue rather than of this function: the one entry it holds is
-       * `user-oauth`, and the catalogue's own comment invites a fork to re-add the vendors that were
+       * `user-oauth`, and the catalogue's own comment invites a deployment to re-add the vendors that were
        * taken out. The first `deployment-bearer` entry restores the full shape, so the check belongs
        * here now rather than in the review that re-adds one.
        */
@@ -4635,7 +4636,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       url: string;
       credentialId?: string;
       /**
-       * The Entra scope to reach this server with as the signed-in person (上游 #931), for example
+       * The Entra scope to reach this server with as the signed-in person, for example
        * `api://hr-api/.default`. Null puts it back on `credentialId`. Absent keeps whatever the
        * server already has, as `credentialId` does. See `decideEntraScope`.
        */
@@ -4792,7 +4793,7 @@ export function createPluginStore(options: PluginStoreOptions) {
        */
       requireNotBrokered(input.id, existing);
 
-      // How it is reached once this write lands, or why it may not be (上游 #931).
+      // How it is reached once this write lands, or why it may not be.
       const entra = decideEntraScope(
         input,
         existing,
@@ -5066,7 +5067,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * The brokered apps this deployment holds its own OAuth client for (upstream #950).
+     * The brokered apps this deployment holds its own OAuth client for.
      *
      * Read in the caller's frame: an administrator holding the capability finds every one, and a
      * member finds none, which leaves those apps `unsupported` in what a member browses. Only the
@@ -5315,7 +5316,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       /*
        * A server-to-server grant's config carries this deployment's own client, read out of the vault
        * here and handed to the broker, which refuses the enable by name when there is none
-       * (upstream #950; `deployment-clients.ts`). Every other kind is sent no secret at all.
+       * (`deployment-clients.ts`). Every other kind is sent no secret at all.
        */
       const client =
         input.connection.kind === "fields" &&
@@ -5949,7 +5950,7 @@ export function createPluginStore(options: PluginStoreOptions) {
         await reach(() => accounts.forgetApp(toolkit));
 
         /*
-         * 兄弟应用的级联（上游 #770，移除应用时）。Arcade 按「用户 + 认证提供商」存连接：上面撤掉这个
+         * 兄弟应用的级联（移除应用时）。Arcade 按「用户 + 认证提供商」存连接：上面撤掉这个
          * 应用的授权，也就结束了这个人在同一提供商下其他应用的连接（移除 Gmail，Google 日历跟着失效）。
          * 那些应用的行留着，页面会一直说「已连接」，调用却全部被拒。所以对每个真的被撤销了的人，把同一
          * 提供商下、厂商也说已经没有连接的应用一并结束，并各记一条审计（`endedWith` 说是随哪个应用结束
@@ -6434,7 +6435,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       }
 
       /*
-       * 因为名字被略过的动作，说在按了刷新的人会读到的地方（上游同一段）。
+       * 因为名字被略过的动作，说在按了刷新的人会读到的地方。
        *
        * 准则：被略过的名字记在 `skippedTools`，应用的页面把它画成提醒；同时记一行带服务器 id 的日志。它只
        * 花掉它自己：清单里别的动作照常记下。
@@ -6639,7 +6640,7 @@ export function createPluginStore(options: PluginStoreOptions) {
 
     /**
      * 把工具清单就是本部署代码的应用（Routines、Google Drive、百度网盘）保存的工具刷新到正在运行的
-     * 这一版。回答刷新了哪些行。上游 #1130。
+     * 这一版。回答刷新了哪些行。
      *
      * 标准：升级之后，Bot 拿到的是它所运行的这一版的工具名、描述和 schema，而不是添加应用那一版的。
      *
@@ -6703,7 +6704,7 @@ export function createPluginStore(options: PluginStoreOptions) {
 
     /**
      * 只能按个人凭据列出工具的应用，在一个工具都没有时，以刚连接的这个人的身份问它提供什么。
-     * 上游 #1073。
+     *
      *
      * 标准：第一个人连接这类应用之后，它的工具就列出来、提供给 Bot，不需要谁去按「刷新工具」。
      *
@@ -6714,7 +6715,7 @@ export function createPluginStore(options: PluginStoreOptions) {
      * 只在一个工具都没有时：刷新会替换每个 Bot 拿到的工具，那是管理员的按钮。填满一张空清单不拿走
      * 任何人的东西；每个成员连接时都替换整张清单，就等于让每个人都成了它的作者。
      *
-     * 租户帧（fork 特有）：调用方在这个人自己的帧里（连接回调就是），只能替自己列，帧不是这个人就
+     * 租户帧（本产品特有）：调用方在这个人自己的帧里（连接回调就是），只能替自己列，帧不是这个人就
      * 拒绝。行在本人帧里解析；取 token 和问 vendor 也在本人帧里，和这个人自己调用工具时一样，所以
      * P10 的写权限检查照常生效。之后的写（工具行、服务器行、审计）属于服务器（`team`），只有管理员
      * 或平台帧能写，只有这一段放进平台帧（`writeAs`）。
@@ -6748,7 +6749,7 @@ export function createPluginStore(options: PluginStoreOptions) {
 
     /**
      * 把 broker（Composio）的每个应用里、工具按旧版读法存下的（`mcpServers.listingRevision` 落后于
-     * {@link LISTING_REVISION}），重新列一次。回答仍然落后的行。上游 #1185。
+     * {@link LISTING_REVISION}），重新列一次。回答仍然落后的行。
      *
      * 标准：升级之后，应用的动作记成和全新安装一样，不需要谁去按「刷新工具」。
      *
@@ -6929,7 +6930,7 @@ export function createPluginStore(options: PluginStoreOptions) {
             appOf(row.url) !== null &&
             adminConnectOnly(brokeredApps.get(row.url)?.authScheme ?? null),
           entraScope: row.entraScope,
-          // 上游前端在行上读的几样；各自的规则写在 `ServerRecord` 的字段上。
+          // 前端在行上读的几样；各自的规则写在 `ServerRecord` 的字段上。
           sharedVendorConnected:
             appOf(row.url) !== null &&
             brokeredApps.get(row.url)?.accountMode === "shared" &&
@@ -7472,7 +7473,7 @@ export function createPluginStore(options: PluginStoreOptions) {
      *
      * The join keeps a grant held by a Bot that no longer exists from counting.
      *
-     * 个人版里是其余每一位没删除的员工，授予与否都一样（上游 personal-defaults 同一处）：只有一个人，每位员工
+     * 个人版里是其余每一位没删除的员工，授予与否都一样：只有一个人，每位员工
      * 都是他的，没有谁需要被挡在另一位员工外面，也没有别人来授予。读的是这一帧行安全看得见的员工，所以
      * 别人租户里的员工永远不在里面。团队版照旧只认授予。
      */
@@ -7587,7 +7588,7 @@ export function createPluginStore(options: PluginStoreOptions) {
         targetType: grantTargetType(kind),
         targetId: ref,
         // XiongBao 自己替人做的授予（granted_by 带系统前缀，见 `./personal-defaults`）记为部署发起，不读成有人按了按钮。
-        ...(by.startsWith("openbot:")
+        ...(isSystemMarker(by)
           ? { initiator: { kind: "deployment" } as AuditInitiator }
           : {}),
         payload: {
@@ -7635,7 +7636,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 一次给员工同一个应用的几个动作，轨迹上只写一行：目标是应用，payload 里列出 `refs`（上游 #1315）。
+     * 一次给员工同一个应用的几个动作，轨迹上只写一行：目标是应用，payload 里列出 `refs`。
      *
      * 给 XiongBao 自己替人做的授予用（个人版里每个应用的全部动作，见 `./personal-defaults`）：逐个调用
      * {@link grant} 时，一次升级给三位员工各加七个动作，Activity 上就是二十一行「有人改了设置」。`by` 是
@@ -7674,7 +7675,7 @@ export function createPluginStore(options: PluginStoreOptions) {
         eventType: "configuration.changed",
         targetType: "mcp_server",
         targetId: app,
-        ...(by.startsWith("openbot:")
+        ...(isSystemMarker(by)
           ? { initiator: { kind: "deployment" } as AuditInitiator }
           : {}),
         payload: {
@@ -7690,7 +7691,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 收回员工的主人在一个应用上给的（X3，上游 `revokeOwnerGrants`）：这些服务器行上主人做的每一条授予，
+     * 收回员工的主人在一个应用上给的（X3，`revokeOwnerGrants`）：这些服务器行上主人做的每一条授予，
      * 管理员做的一条都不动。答收回了哪些，每一条各写一行轨迹，和 {@link revoke} 一样。
      */
     async revokeOwnerGrants(
@@ -8033,7 +8034,7 @@ export function createPluginStore(options: PluginStoreOptions) {
           kind: request.kind,
         },
       });
-      // 上游的词汇（X2）：审计页按 `app_access.*` 读申请的来龙去脉；fork 的 configuration.changed 行照旧保留。
+      // X2 的词汇：审计页按 `app_access.*` 读申请的来龙去脉；configuration.changed 行照旧保留。
       await recordAuditEvent(auditStore, {
         eventType: "app_access.requested",
         targetType: "mcp_server",
@@ -8525,7 +8526,7 @@ export function createPluginStore(options: PluginStoreOptions) {
 
     /**
      * 每个 Shared 应用的团队账号，连没连上都列出来，`GET /connections?shared=1` 把它们排在本人自己的连接
-     * 旁边（上游的 `sharedConnections`）。
+     * 旁边（`sharedConnections`）。
      *
      * 没连上的也列，`connected: false`：不列会读成「这个应用什么都不需要」，而这恰恰是管理员要动手的那个
      * 状态，页面的「连接」就是照这一行画的。
@@ -8539,9 +8540,9 @@ export function createPluginStore(options: PluginStoreOptions) {
      *   已经连接的问。它常常就是一个邮箱（Composio 的显示名、Arcade 的 `email`），小团队里往往是管理员
      *   自己的，所以不给成员；不给的时候也不去问厂商，成员刷新页面不花部署在厂商那边的配额。
      * - `connectedBy` 是连接它的管理员的邮箱（人已经不在时退回存的 id）。
-     * 成员要知道的是应用有没有连上，这一行照样告诉他。上游对每个登录的人都给这两样。
+     * 成员要知道的是应用有没有连上，这一行照样告诉他。每个登录的人都拿到这两样。
      *
-     * `checkable` 恒为 false：fork 从不拿团队账号的密钥去试一个动作（团队账号的「重新检查」是再问一次厂商
+     * `checkable` 恒为 false：本产品从不拿团队账号的密钥去试一个动作（团队账号的「重新检查」是再问一次厂商
      * 它在不在），所以没有可以再花一次的检查。`probe` 照列里记的给。
      *
      * 团队账号在厂商那边的身份不在答案里。
@@ -8746,7 +8747,7 @@ export function createPluginStore(options: PluginStoreOptions) {
      * records null, and both of those are correct and permanent. An administrator presses Refresh,
      * the app gains a safe versioned read, and the button is STILL withheld — because the record
      * still says, truthfully, that nothing was spent. And pressing that button is the only thing in
-     * this product that can ever put an action into the record. The state is stable, wrong, and
+     * This product that can ever put an action into the record. The state is stable, wrong, and
      * unreachable from inside itself: the single act that would end it is the act being withheld.
      *
      * SO A CALLER TAKES THE PAST FROM ONE AND THE PRESENT FROM THE OTHER, and must take neither out
@@ -8888,14 +8889,14 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 这个 store 读写哪一家提供商的行（上游 `store.brokerProvider`）。路由在没有接上 broker 时据此解析
+     * 这个 store 读写哪一家提供商的行（`store.brokerProvider`）。路由在没有接上 broker 时据此解析
      * 应用地址，所以 store 与路由对「这些行属于谁」只有一个答案。
      */
     brokerProvider,
 
     /**
      * 记下一个厂商已经持有、而这里还没有行（或要补记一次重新连接）的个人授权——只给「连接」那一按用
-     * （上游 `confirmBrokeredConnection({ pressed: "connect" })`，Arcade）。
+     * （`confirmBrokeredConnection({ pressed: "connect" })`，Arcade）。
      *
      * 为什么它不是「确认」的一部分：页面一打开就会跑确认，任何人打开页面都能触发；让它新建连接，就是让
      * 「厂商说有」绕过回程验证直接变成一条连接。这里只在本人自己按下「连接」、厂商答「你的账号已经允许
@@ -9030,7 +9031,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 这个应用是否公布了一个名字恰好是这样的动作（上游 `serverPublishesAction`）。
+     * 这个应用是否公布了一个名字恰好是这样的动作（`serverPublishesAction`）。
      *
      * 按厂商的名字问（`vendor_name`，没有时就是 `name`），而且区分大小写：逐个动作授权从头到尾说的都是
      * 厂商的拼法——授权清单列的是 Arcade 报的名字，「授权」按钮把它送回来，尝试行记下它，厂商也只认这个
@@ -9052,7 +9053,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 一个人自己的账号：本人的用户 id，加上他在厂商那边被记在哪个名字下（上游 #927 的 `personAccount`）。
+     * 一个人自己的账号：本人的用户 id，加上他在厂商那边被记在哪个名字下（`personAccount`）。
      *
      * 路由开始一次带回程验证的授权、核对回来的浏览器时用它，所以「这个人今天的名字」只有这一个答案。
      * 对登录进来的人两个值相同；单用户安装的那个人是这台安装自己的名字。
@@ -9289,7 +9290,7 @@ export function createPluginStore(options: PluginStoreOptions) {
         verified: input.verified,
         verifiedAt,
         probeAction: input.probeAction,
-        // 厂商刚以这个名字答过这条连接，所以行也记在这个名字下（上游 #927）；与用户 id 相同时不写。
+        // 厂商刚以这个名字答过这条连接，所以行也记在这个名字下；与用户 id 相同时不写。
         ...filedAs(input.userId),
         updatedAt: new Date(),
       };
@@ -9460,7 +9461,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       const { result, answered } = await composioAskAction(
         {
           url: `composio://${input.toolkit}`,
-          // 探测与调用一样，以这个人在厂商那边的名字发出（上游 #927）。
+          // 探测与调用一样，以这个人在厂商那边的名字发出。
           actorId: vendorNameOf(input.userId),
           // Spread rather than passed as `undefined`, so "any account of theirs" reaches the wire
           // as a body with no such key. See {@link ComposioActions.execute}.
@@ -9972,7 +9973,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       }
 
       /*
-       * AND A PERSON IS NEVER CONNECTED ON THE DEPLOYMENT'S OWN CLIENT (upstream #950). The connect
+       * AND A PERSON IS NEVER CONNECTED ON THE DEPLOYMENT'S OWN CLIENT. The connect
        * route refuses this before the form is drawn; it is asked again here, before the values
        * travel, because this method is callable without that route and what it would make is the
        * organization's access filed as one person's account (see `adminConnectOnly`).
@@ -10644,7 +10645,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 一个 broker 应用的账号模式与团队账号（X1，上游 #757），读自应用的应答行。非 broker 应用答 null。
+     * 一个 broker 应用的账号模式与团队账号（X1），读自应用的应答行。非 broker 应用答 null。
      */
     async appAccount(toolkit: string): Promise<{
       appId: string;
@@ -10697,7 +10698,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 持有这个应用任何一个动作的每位员工，不论是谁的（账号模式切换的预览，上游的 `botsHolding`）：切到
+     * 持有这个应用任何一个动作的每位员工，不论是谁的（账号模式切换的预览，`botsHolding`）：切到
      * Shared 时管理员要看到的是会用上团队账号的每一位员工，而管理员自己的帧里只看得到团队员工和自己的
      * 员工的授予，别人私人员工的看不到。经 {@link reachEveryPersonOn}，和同一个预览里数连接的
      * {@link countPeopleConnectedTo} 是同一道门：先要管理员能力，只读以这个应用为键的授予，离开的只有员工
@@ -10865,7 +10866,7 @@ export function createPluginStore(options: PluginStoreOptions) {
      * 写应用的账号模式（只由 `./account-mode` 调用）。切到 Shared 时带上新铸的团队身份，切回 Personal 时
      * 团队账号的连接状态一起清空（CHECK 也这样要求）。
      *
-     * 两个方向都结束这个应用的每一条共享使用批准（X3，上游 `deleteApprovalsFor`）：批准是关于一个团队账号的，
+     * 两个方向都结束这个应用的每一条共享使用批准（X3，`deleteApprovalsFor`）：批准是关于一个团队账号的，
      * 切走再切回来是另一个账号，留下的批准会在再切回 Shared 的那一刻把它交回去。按应用地址上的每一行删，
      * 包括应答行以外的重复行；跨每位员工的主人，所以经 {@link reachEveryPersonOn}，之前先要管理员能力。
      */
@@ -10951,7 +10952,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 谁可以把这个应用给员工（X3，上游 `setOwnerGrants`）：员工的主人（`any`）、只有管理员（`admin`），或
+     * 谁可以把这个应用给员工（X3，`setOwnerGrants`）：员工的主人（`any`）、只有管理员（`admin`），或
      * 按账号的默认值（null）。写在应用地址上的每一行，重复行答得一样；进轨迹。只有持有能力的管理员写（应用
      * 行是 `team` 标记）。没有这个应用答 null。
      *
@@ -11079,7 +11080,7 @@ export function createPluginStore(options: PluginStoreOptions) {
 
     /**
      * 管理员用输入的内容（密钥，或部署自己的 S2S 客户端需要的店铺子域名等）连接团队账号（X1）。只记
-     * 「已连接、未检查」：上游对个人密钥做的试调用与失败撤回，团队账号在 X1 不做，管理员可以随时断开重连。
+     * 「已连接、未检查」：个人密钥会做的试调用与失败撤回，团队账号在 X1 不做，管理员可以随时断开重连。
      */
     async connectSharedWithFields(input: {
       toolkit: string;
@@ -11188,7 +11189,7 @@ export function createPluginStore(options: PluginStoreOptions) {
     },
 
     /**
-     * 这个人在一个应用上的账号，按 vendor 现在列出的重建后答出（上游 #1298）；见
+     * 这个人在一个应用上的账号，按 vendor 现在列出的重建后答出；见
      * `./brokered-accounts` 的 `sync`。
      */
     async syncBrokeredAccounts(input: {
@@ -11310,7 +11311,7 @@ export function createPluginStore(options: PluginStoreOptions) {
           ),
         )
         .returning({ toolkit: composioConnections.toolkit });
-      // 整个连接结束了：vendor 那里这个人的每个账号都已撤销，账号行一并忘掉（上游 #1298）。
+      // 整个连接结束了：vendor 那里这个人的每个账号都已撤销，账号行一并忘掉。
       await accounts.forget({ toolkit: input.toolkit, userId: input.userId });
 
       if (deleted || ended) {
@@ -11476,7 +11477,7 @@ export function createPluginStore(options: PluginStoreOptions) {
        * ONE APP'S REFUSAL IS ONE APP'S REFUSAL, and until now it was everybody's. A throw out of
        * `revoke` left this loop before the delete and before the trail, so three accounts already
        * withdrawn at Composio kept their rows and got no row on the trail. That was survivable while
-       * repeating the act did nothing — and #574 made repeating it the documented recovery, so the
+       * repeating the act did nothing — and a later fix made repeating it the documented recovery, so the
        * second pass asks again for those three, Composio answers `false` because the accounts are
        * gone, and each writes `vendorRevocationRequested: false` about a withdrawal this deployment
        * asked for and got. That field exists to tell an account we acted on from one that outlives
@@ -11649,7 +11650,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       /**
        * The conversation the call is made in, when the caller knows it (a conversation's own run says
        * it through the approval context instead). Routines and goals use it to post where they were
-       * asked, rather than asking which conversation (upstream #1159, #1161).
+       * asked, rather than asking which conversation.
        */
       threadId?: string;
     }): Promise<{ text: string; isError: boolean }> {
@@ -11794,13 +11795,13 @@ export function createPluginStore(options: PluginStoreOptions) {
       }
 
       /*
-       * 选哪一个账号（上游 #1298）。broker 应用的工具多一个可选的 `account` 参数（见
+       * 选哪一个账号。broker 应用的工具多一个可选的 `account` 参数（见
        * `./account-argument`），在这里从参数里拿掉，所以 vendor 从来看不到它，也不进动作摘要的参数部分。
        * 它只是一个名字，只和「调用所开账号的主人」自己的账号名比较；对不上的，在策略、审批和 vendor 之前
        * 就被拒绝。不点名时用这个人的默认账号；他在这里一个账号都没记下（账号被列出之前的连接）时，调用
        * 照旧不指定账号。动作自己的 schema 里有 `account` 的，参数原样交给 vendor。
        *
-       * fork 比上游更严的一条：Team Bot 的队友用的是主人的账号时（`credentialActorId` 不是提问者），
+       * 更严的一条：Team Bot 的队友用的是主人的账号时（`credentialActorId` 不是提问者），
        * 不能点名账号——调用钉到主人的默认账号（`ownersDefault`，评审 N1），拿不到主人别的邮箱；主人的
        * 账号名不进队友的审批卡与审计（评审 M5）。
        */
@@ -11896,7 +11897,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       }
 
       /*
-       * 谁可以驾驶团队账号（X1，上游 #757 的共享使用闸门）。Shared 应用对所有人都是同一个团队账号，所以
+       * 谁可以驾驶团队账号（X1 的共享使用闸门）。Shared 应用对所有人都是同一个团队账号，所以
        * 一个员工被开放给比管理员批准的更多的人，就等于把这个账号交给了他们。每次调用都在这里判：
        * - check-in 只能读本人自己连接的账号，团队账号不行；
        * - 发起者必须说得出是谁在驾驶（`steeringOf`）：部署自身、没有起点的转交、认不出的开始方式都拒绝；
@@ -11935,7 +11936,7 @@ export function createPluginStore(options: PluginStoreOptions) {
         );
         if (steering.kind === "refuse") await refuseShared(steering.why);
         /*
-         * 没有批准就拒绝（评审 C1，与上游 `createSharedUseGate` 一致）：先查这位员工对这个应用的共享使用
+         * 没有批准就拒绝（评审 C1，与`createSharedUseGate` 一致）：先查这位员工对这个应用的共享使用
          * 批准，没有批准行就拒绝，管理员本人也不例外；有批准才按受众（`admits`）判。没接上闸门的部署无从
          * 回答这个问题，同样拒绝——包括成员自助安装、或给自己的员工授权之后。
          */
@@ -12404,7 +12405,7 @@ export function createPluginStore(options: PluginStoreOptions) {
       }
 
       /*
-       * 厂商以「需要授权」拒绝了这次调用（Arcade，上游 #927 的「重新连接」卡片）。两种情况答的是同一句：
+       * 厂商以「需要授权」拒绝了这次调用（Arcade 的「重新连接」卡片）。两种情况答的是同一句：
        * 授权在厂商那边整个没了，或者这个账号只授权了应用的其他动作（逐个动作授权留下的正是这样）。两种都
        * 靠再连接一次补齐，所以都给带「重新连接」的卡片，而不是一句让模型去转述的失败。
        *
@@ -12448,7 +12449,7 @@ export function createPluginStore(options: PluginStoreOptions) {
            * 「已连接」），丢掉的账号只能靠「再连一个账号」换一个新 id 找回。账号页的同步在厂商不再列出它
            * 时仍会删掉它。
            *
-           * 它若是默认账号，默认交给剩下账号里厂商说还活着的那个（与上游一致）：否则不点名的调用每一次都
+           * 它若是默认账号，默认交给剩下账号里厂商说还活着的那个：否则不点名的调用每一次都
            * 跑进这个没了的账号、每一次都被拒。逐个问的正是上面判「没了」的同一个问题；答不上的当作不活着，
            * 一个都不活时默认不动（见 `passOverDefault`）。点名它仍得到带着这一行的卡片。
            */
@@ -12478,7 +12479,7 @@ export function createPluginStore(options: PluginStoreOptions) {
           ).length > 0
         ) {
           /*
-           * 他名字下的那个没了，另一个账号还在（上游 `othersRemain`）：只忘掉名字下的那一行，连接留着，
+           * 他名字下的那个没了，另一个账号还在（`othersRemain`）：只忘掉名字下的那一行，连接留着，
            * 另一个账号照样能用；删了连接行，那个账号就成了清扫路径找不到的授权。
            */
           const lost = (await accounts.rowsFor(refusedToolkit, holder)).find(

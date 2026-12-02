@@ -39,7 +39,7 @@ import { settleReactWork } from "./settle-react-work";
  * the last profile. The person's own 分身 wears the page's one local red. Each card's actions stay
  * reachable in a row that hover or keyboard focus reveals.
  *
- * M5b：这面墙并进了上游的员工页（`/bots`，标题「员工」），卡片画在上游的分区里：你的员工一格（分身在第一位，
+ * M5b：这面墙并进了员工页（`/bots`，标题「员工」），卡片画在分区里：你的员工一格（分身在第一位，
  * 新建卡在最后），共享给你的另一格，编号跨分区接着数。
  */
 let registeredHere = false;

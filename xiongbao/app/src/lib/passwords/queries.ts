@@ -96,7 +96,7 @@ export function savedLoginsQueryOptions() {
     }> =>
       (
         await client("/api/passwords", {
-          fallback: "读不到你保存的密码",
+          fallback: "读不到已保存的登录",
         })
       ).json(),
   });

@@ -1,5 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { client } from "@/lib/client";
+import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 /**
  * The setup checklist, as the server decided it for the person asking. See
@@ -10,12 +12,7 @@ import { client } from "@/lib/client";
  * their admin sets it up. The browser draws what it is given and never decides who may see a fix.
  * Nothing on it is a secret's value: a key is reported as there or not there.
  */
-export type SetupRowId =
-  | "intelligence"
-  | "model"
-  | "computer"
-  | "apps"
-  | "chat";
+export type SetupRowId = "model" | "computer" | "apps" | "chat";
 
 export type SetupFix =
   | {
@@ -80,4 +77,28 @@ export function mayOpenSetup(
   capabilities: { localEvaluation: boolean } | undefined,
 ): boolean {
   return user?.role === "admin" || capabilities?.localEvaluation === true;
+}
+
+/**
+ * How many of these rows an admin can act on: needing setup and saying how. One count for the
+ * sidebar badge ({@link useSetupToFix}) and 团队管理 › 部署设置's summary, so the two never disagree.
+ */
+export function setupRowsToFix(rows: readonly SetupRow[]): number {
+  return rows.filter((row) => row.status === "needs_setup" && row.fix !== null)
+    .length;
+}
+
+/**
+ * How many checklist rows an admin can act on ({@link setupRowsToFix}). Onboarding leaves the
+ * checklist out, so this is where somebody learns something waits on them. Zero, and the checklist
+ * is never asked for, when the person cannot open setup: they could not fix any of it.
+ */
+export function useSetupToFix(): number {
+  const user = useQuery(currentUserQueryOptions()).data;
+  const capabilities = useQuery(deploymentCapabilitiesQueryOptions()).data;
+  const checklist = useQuery({
+    ...setupChecklistQueryOptions(),
+    enabled: mayOpenSetup(user, capabilities),
+  }).data;
+  return checklist?.audience === "admin" ? setupRowsToFix(checklist.rows) : 0;
 }

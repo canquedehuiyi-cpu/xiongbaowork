@@ -36,7 +36,7 @@ import { afterAll, afterEach, test } from "./support/platform-frame";
  * the routine sweep do and read the answer back, because the list is a query over them and the
  * only way to know the query is right is to run it.
  *
- * Fork (G01): the harness runs as `platform`; every row a person's run would write, and every read a
+ * G01: the harness runs as `platform`; every row a person's run would write, and every read a
  * person's request makes, is done in that person's own tenant frame, the way the server does it.
  */
 

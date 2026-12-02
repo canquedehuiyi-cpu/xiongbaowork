@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { runCommand } from "./update-local";
 
 test("startup closes updater pipes while its background services remain live", async () => {
-  const root = await mkdtemp(join(tmpdir(), "openbot-start-detached-"));
+  const root = await mkdtemp(join(tmpdir(), "xiongbao-start-detached-"));
   const bin = join(root, "bin");
   const pids: number[] = [];
   let invocation: Promise<string> | undefined;
@@ -55,10 +55,10 @@ test("startup closes updater pipes while its background services remain live", a
   await writeFile(
     join(root, ".env"),
     [
-      "OPENBOT_ONE_COMPUTER_EACH=false",
-      "OPENBOT_LEARNING_AUTO_ASSIGN=false",
+      "XIONGBAO_ONE_COMPUTER_EACH=false",
+      "XIONGBAO_LEARNING_AUTO_ASSIGN=false",
       "COMPOSIO_API_KEY=synthetic-configured-key",
-      "OPENBOT_BROKER_PROVIDER=composio",
+      "XIONGBAO_BROKER_PROVIDER=composio",
       "MANAGED_AGENT_TOKEN=synthetic-managed-token",
       "AGENT_TOOL_TOKEN=synthetic-tool-token",
     ].join("\n"),
@@ -84,12 +84,12 @@ test("startup closes updater pipes while its background services remain live", a
   await executable(
     "curl",
     `case "$*" in
-  *"/api/copilotkit/info"*)
+  *"/api/runtime/info"*)
     [ -f "$TEST_ROOT/server.pid" ] || exit 7
     printf '{"licenseStatus":"valid","mode":"test","agents":{"test":{}}}' ;;
   *"http://localhost:3010/"*)
     [ -f "$TEST_ROOT/app.pid" ] || exit 7
-    printf '<title>OpenBot</title>' ;;
+    printf '<title>XiongBao</title>' ;;
 esac`,
   );
   await executable(

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright";
+import { OLD_PRODUCT_LOWER } from "../../scripts/brand/guard/words";
 import { parseAriaSnapshot } from "../src/aria-snapshot";
 import {
   HIDDEN_FIELD_SELECTOR,
@@ -19,16 +20,16 @@ import { LOGIN_ATTRIBUTE } from "../src/sign-in";
 
 /**
  * The attributes the computer writes into a third-party page carry no product name (L1-17), and
- * renaming them did not open a hole in the masking: every reader goes through the same constants, so
+ * that does not open a hole in the masking: every reader goes through the same constants, so
  * a password, a supplied secret and a field a person filled are still hidden from the snapshot and
  * masked in the screenshot.
  *
  * The browser half launches a real Chromium, like sign-in.test.ts, and is asked for by name:
  *
  *   cd agent-computer && bunx playwright install chromium
- *   OPENBOT_COMPUTER_BROWSER=1 bun test tests/neutral-page-marks.test.ts
+ *   XIONGBAO_COMPUTER_BROWSER=1 bun test tests/neutral-page-marks.test.ts
  */
-const asked = process.env.OPENBOT_COMPUTER_BROWSER === "1";
+const asked = process.env.XIONGBAO_COMPUTER_BROWSER === "1";
 const PASSWORD = "hunter2-not-for-the-model";
 const TOKEN = "tok_live_abc123";
 const TELEPHONE = "555-0100";
@@ -44,10 +45,10 @@ test("the page mark names carry no product name", () => {
     PERSON_FILLED_ATTRIBUTE,
     LOGIN_ATTRIBUTE,
   ])
-    expect(name).not.toMatch(/openbot|xiongbao/i);
+    expect(name).not.toMatch(new RegExp(`${OLD_PRODUCT_LOWER}|xiongbao`, "i"));
 });
 
-test("the masking selectors are built from the renamed attributes", () => {
+test("the masking selectors are built from the data-xb-* attributes", () => {
   expect(SENSITIVE_FIELD_SELECTOR).toContain("input[type=password]");
   expect(SENSITIVE_FIELD_SELECTOR).toContain("[data-xb-secret]");
   expect(HIDDEN_FIELD_SELECTOR).toContain("input[type=password]");
@@ -55,7 +56,7 @@ test("the masking selectors are built from the renamed attributes", () => {
   expect(HIDDEN_FIELD_SELECTOR).toContain("[data-xb-person-filled]");
 });
 
-test("no source spells a data-openbot- attribute", () => {
+test("no source spells the legacy data- attribute prefix", () => {
   const spelled: string[] = [];
   for (const entry of readdirSync(SRC, { recursive: true })) {
     const file = String(entry);
@@ -63,7 +64,7 @@ test("no source spells a data-openbot- attribute", () => {
     readFileSync(join(SRC, file), "utf8")
       .split("\n")
       .forEach((line, index) => {
-        if (line.includes("data-openbot-"))
+        if (line.includes(`data-${OLD_PRODUCT_LOWER}-`))
           spelled.push(`${file}:${index + 1}`);
       });
   }
@@ -71,7 +72,7 @@ test("no source spells a data-openbot- attribute", () => {
 });
 
 describe.skipIf(!asked)(
-  "a password field is still masked after the rename",
+  "a password field is still masked with the data-xb-* attributes",
   () => {
     let browser: Browser;
 
@@ -79,7 +80,7 @@ describe.skipIf(!asked)(
       const { chromium } = await import("playwright");
       browser = await chromium.launch({ channel: "chromium" });
       // One launch for the whole describe, and it cannot be cut: a cold Chromium start on a CI runner
-      // can pass bun's 5000ms default (it did on PR #565), so the hooks get an explicit budget.
+      // can pass bun's 5000ms default (it has in CI), so the hooks get an explicit budget.
     }, BROWSER_HOOK_MS);
 
     afterAll(async () => {
@@ -106,7 +107,7 @@ describe.skipIf(!asked)(
       return tab;
     }
 
-    test("a password field is still masked in the snapshot and the screenshot after the rename", async () => {
+    test("a password field is still masked in the snapshot and the screenshot", async () => {
       const tab = await markedPage();
       try {
         // The marks the page now carries are the neutral ones.

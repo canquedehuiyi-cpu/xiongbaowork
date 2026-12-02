@@ -23,7 +23,7 @@ import { runAsTenant } from "../src/tenant/context";
 import recorded from "./fixtures/reviewer-guidance-recorded.json";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 /*
- * M5: fork 是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。上游这份测试没有租户帧：
+ * M5: 本产品是多租户的，数据库读写都要在租户帧里（runAsTenant/asPlatform）。这份测试原来没有租户帧：
  * 钩子和用例在平台帧里跑（tests/support/platform-frame）；每个人的审批（闸门、请求）在本人的帧里，
  * 和真正的运行一样；管理员的角色经受限的角色写入者写入，团队设置的保存在数据库的策略里才认得他。
  */
@@ -45,7 +45,7 @@ import {
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /*
- * M5: 和上游不同的地方。上游 #1394 让发送等动作「默认打开」、安全要求是先问；用户定了保留熊宝的审批底线：
+ * M5: 用户定了保留熊宝的审批底线（发送等动作不「默认打开」）：
  * 删除、对外发送、分享、发帖只能「允许一次」（底线以自己的来源 `outbound_send` 等回答），付款、改凭据、
  * 改安全设置交给本人（`hand_off`）。所以下面关于安全要求的断言按熊宝的底线写；指引越不过底线这一点不变。
  */
@@ -400,7 +400,7 @@ test("built-in safety still wins over guidance that tries to loosen it", async (
 
   // Without guidance, safety decides a reset of someone's sign-in factors: a change to security
   // settings. M5: under 熊宝's floor a security change is handed to the person, never asked (see the
-  // file's header), so it is `hand_off` where upstream asks.
+  // file's header), so it is `hand_off` rather than `ask`.
   expect((await gate("mfaReset"))?.action.policy).toMatchObject({
     behaviour: "hand_off",
     source: "safety",

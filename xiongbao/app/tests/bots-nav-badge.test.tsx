@@ -8,7 +8,7 @@ import { outOfSight } from "./out-of-sight.fixture";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * 熊宝：恢复自上游，断言改成熊宝的中文说法（「件事需要你」「有未读消息」）；测试数据里员工的名字照旧。
+ * 熊宝：断言是熊宝的中文说法（「件事需要你」「有未读消息」）；测试数据里员工的名字照旧。
  *
  * The badge on the sidebar's Bots item: how many things wait on the person across every Bot, or a
  * dot when only something unread does. It replaced one sidebar row per Bot, so it also carries the

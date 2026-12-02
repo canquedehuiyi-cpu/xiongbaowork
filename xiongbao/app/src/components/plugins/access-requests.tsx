@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { PageRows, PageSection } from "@/components/layout/page-shell";
+import { SettingsPart } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -47,26 +48,34 @@ import { queryClient } from "@/query-client";
  * Bot's page. The row says so before the press, and links to that page where it can.
  *
  * REQUESTS, NOT CONNECTIONS. Each row names who asked, because they asked; nothing here says who has
- * connected what, which stays private to each person (see the note on `admin/plugins/$key.tsx`).
+ * connected what, which stays private to each person (see the note on `manage/plugin-page.tsx`).
  *
  * Nothing at all while the read is open or when nothing is waiting: an empty section on every app's
  * page would teach an administrator to scroll past the heading.
  */
-export function AccessRequestsSection({ app }: { app?: string }) {
+export function AccessRequestsSection({
+  app,
+  part = false,
+}: {
+  app?: string;
+  /** 画成设置节里的一块（h3 小标题），而不是页面上的一节：应用页「团队设置」一节里用。 */
+  part?: boolean;
+}) {
   const inbox = useQuery(appAccessInboxQueryOptions(true, app));
+  const Frame = part ? SettingsPart : PageSection;
   if (inbox.isPending) return null;
   if (inbox.error)
     return (
-      <PageSection title="申请">
+      <Frame title="申请">
         <p className="mt-4 text-destructive text-sm" role="alert">
           读不到使用申请。请刷新页面。
         </p>
-      </PageSection>
+      </Frame>
     );
   const requests = inbox.data?.requests ?? [];
   if (requests.length === 0) return null;
   return (
-    <PageSection
+    <Frame
       description={
         app
           ? "大家对这个应用的申请。点「批准」会立即按申请处理。"
@@ -82,7 +91,7 @@ export function AccessRequestsSection({ app }: { app?: string }) {
           </Fragment>
         ))}
       </PageRows>
-    </PageSection>
+    </Frame>
   );
 }
 

@@ -1,4 +1,4 @@
-# OpenBot, whole, in one container.
+# XiongBao, whole, in one container.
 #
 # WHAT THIS IS FOR. Everything a laptop runs, minus the database, in one image on one port. Deploy it
 # anywhere that runs a container and you get what `scripts/start.sh` gives you locally: the app, the
@@ -71,7 +71,6 @@ COPY worker/package.json worker/package.json
 COPY runner/package.json runner/package.json
 COPY shared/package.json shared/package.json
 COPY toolkit/package.json toolkit/package.json
-COPY extension/package.json extension/package.json
 RUN bun install --frozen-lockfile
 
 # The lockfile travels with the manifest, because `--frozen-lockfile` with no lockfile in the context
@@ -85,14 +84,13 @@ RUN cd agent-computer && bun install --frozen-lockfile
 # A second tree with the build-time dependencies left out, for the runtime stage to take. Vite,
 # biome and the test tooling are a gigabyte that nothing in a running container imports.
 RUN mkdir -p /prod && cp package.json bun.lock /prod/ && cp -R patches /prod/patches \
-  && cd /prod && mkdir -p app server worker runner shared toolkit extension \
+  && cd /prod && mkdir -p app server worker runner shared toolkit \
   && cp /src/app/package.json app/package.json \
   && cp /src/server/package.json server/package.json \
   && cp /src/worker/package.json worker/package.json \
   && cp /src/runner/package.json runner/package.json \
   && cp /src/shared/package.json shared/package.json \
   && cp /src/toolkit/package.json toolkit/package.json \
-  && cp /src/extension/package.json extension/package.json \
   && bun install --frozen-lockfile --production
 
 
@@ -124,7 +122,6 @@ RUN set -eu; mkdir -p /out/server/dist; \
     bundle server/scripts/fire-routines.ts fire-routines; \
     bundle server/scripts/cull-idle-computers.ts cull-idle-computers; \
     bundle server/scripts/cull-staged-attachments.ts cull-staged-attachments main; \
-    bundle server/src/learning/ensure-container.ts ensure-container main; \
     bundle scripts/composio-smoke.ts composio-smoke
 
 # The source half of the runtime tree, with what a running container never reads taken out. The
@@ -184,8 +181,6 @@ COPY toolkit toolkit
 # The server's source as well: the app's prebuild step reads the tenant package through
 # `server/src/tenant-package`, so the app cannot be built without it.
 COPY server server
-# The About page imports ../../../../../LICENSE?raw, so Vite needs the file at /src/LICENSE.
-COPY LICENSE LICENSE
 COPY examples examples
 RUN bun run --cwd app build
 
@@ -210,7 +205,7 @@ ARG TARGETARCH
 # checksums s6 publishes with the release (`<name>.sha256`), so a bump changes the version, the
 # three checksums and the three asset ids together.
 #
-# The retries are this fork's longer ones: GitHub's release downloads answered 504 often enough that
+# The retries are longer than the defaults: GitHub's release downloads answered 504 often enough that
 # the image job broke several times in one day, and an outage there has lasted over a minute, so each
 # source keeps retrying for up to five minutes before the next is tried.
 ARG S6_OVERLAY_NOARCH_SHA256=42e038a9a00fc0fef70bf0bc42f625a9c14f8ecdfe77d4ad93281edf717e10c5
@@ -295,17 +290,17 @@ COPY --from=runtime-src /out/scripts scripts
 # not a convenience: two origins would simply fail.
 COPY --from=app-build /src/app/dist app/dist
 
-# MIT requires the copyright notice and license text to travel with the code. LICENSE and NOTICE are
-# ours; THIRD-PARTY-NOTICES.md is written by the app-build stage's prebuild (generate:app-config) from
+# MIT requires the copyright notice and license text to travel with the code. LICENSE is ours;
+# THIRD-PARTY-NOTICES.md (which opens with the MIT notice of the code the product was first built from) is written by the app-build stage's prebuild (generate:app-config) from
 # the full install, before the prune above removes anything.
-COPY LICENSE NOTICE /licenses/
+COPY LICENSE /licenses/
 COPY --from=app-build /src/THIRD-PARTY-NOTICES.md /licenses/THIRD-PARTY-NOTICES.md
 ENV APP_DIST_DIR=/app/app/dist
 ENV TENANT_PACKAGE_DIR=../examples/xiongbao
 
 # The image's defaults (RLS_ENFORCE=refuse, SELF_HOST_BANNER=false, IN_CONTAINER=true) are not ENV. The
-# env-aliases oneshot writes each under its XIONGBAO_ name only when the deployment sets neither that
-# nor the legacy name, so whatever a customer sets, under either name, wins over the image.
+# env-defaults oneshot writes each under its XIONGBAO_ name only when the deployment does not set that
+# name, so whatever a customer sets wins over the image.
 COPY docker/defaults.env /etc/xiongbao/defaults.env
 
 COPY docker/s6 /etc/s6-overlay
@@ -346,10 +341,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # in a directory that is root's, so the Bot cannot change what sudo runs. `sudo xiongbao-apt install
 # jq` is what a model runs here, as pwuser. `sudo apt-get` is refused.
 #
-# THE WINDOW OF THE OLDER NAME HAS CLOSED. A Bot's memory and the skills it learned could say this helper's
-# earlier name, so the image used to carry a root-owned link under that name and name both paths in sudoers (sudo
-# matches a command by its path, so a link needs a rule of its own). Two releases have passed, the link and its rule
-# are gone, and a skill that still says the earlier name fails as "command not found" until it is re-run under this one.
+# Only this path exists and only this path is in sudoers (sudo matches a command by its path). A skill that names
+# the helper under another path fails as "command not found" until it is re-run under this one.
 #
 # The environment stays sudo's to reset (`env_reset` in Ubuntu's /etc/sudoers) and the helper
 # clears it again, so nothing the Bot exports reaches apt-get. DEBIAN_FRONTEND is set by the
@@ -488,10 +481,10 @@ ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2
 # workflow passes none today, so its images report the same unknown identity they always did).
 #
 # NOT ENV: A LINE OF THE DEFAULTS FILE, AND ONLY WHEN SET. An unset argument still becomes an EMPTY
-# variable, and baked into ENV under either name it would stand in for, or be copied over, the
+# variable, and baked into ENV it would stand in for, or be copied over, the
 # identity a deployment supplies at run time. So each argument that is set becomes `BUILD_<X>=<value>`
-# in /etc/xiongbao/defaults.env, which the env-aliases oneshot writes under the new name only when the
-# deployment sets the identity under neither name; an unset one writes nothing. A value is one line:
+# in /etc/xiongbao/defaults.env, which the env-defaults oneshot writes under its XIONGBAO_ name only when
+# the deployment does not set the identity itself; an unset one writes nothing. A value is one line:
 # one holding a line break could add a key of its own to the file, so it fails the build instead.
 # The image's last RUN, so a new commit's arguments rebuild this layer and nothing before it.
 #
@@ -517,11 +510,11 @@ RUN set -eu; \
     add CHANNEL "${XIONGBAO_BUILD_CHANNEL:-}"
 
 # The usage-reporting switch of the agent runtime library is not an ENV here: it is in docker/defaults.env,
-# which the env-aliases step reads and writes under its own name, only when the deployment has not set it.
+# which the env-defaults step reads and writes under its own name, only when the deployment has not set it.
 # So it reaches the s6 services (the server among them, which also silences it itself), not a process
 # started by hand with `docker exec`.
 
-# Where this server runs, said by the image so no deployment has to. On a single-user OpenBot outside a
+# Where this server runs, said by the image so no deployment has to. On a single-user XiongBao outside a
 # container only callers on this machine are the administrator; in here every caller arrives through
 # the container engine's network, so that rule would refuse everybody. See `singleUserAccess` in
 # server/src/config.ts. It is IN_CONTAINER=true in docker/defaults.env (above).

@@ -135,7 +135,6 @@ async function builtInBot(
     undefined,
     undefined,
     undefined,
-    undefined,
     () => catalogue.choose(saved),
   );
   const agent = agents[bot.id]?.clone();
@@ -240,7 +239,7 @@ describe("a Bot on XiongBao's own harness, on an API key", () => {
       );
       const starter = agents.find((agent) => agent.id === "personal-assistant");
       if (!starter) throw new Error("the personal package ships no starter");
-      expect(starter.title).toContain("Powered by OpenBot");
+      expect(starter.title).toContain("Powered by XiongBao Work");
       const registered = registeredAgentFromRow(starter);
       if (!registered) throw new Error("the starter does not register");
 
@@ -271,7 +270,7 @@ function planHarness() {
     hostname: "127.0.0.1",
     port: 0,
     fetch: async (request) => {
-      if (request.headers.get("x-openbot-agent-token") !== "managed-token")
+      if (request.headers.get("x-xiongbao-agent-token") !== "managed-token")
         return Response.json({ error: "unauthorised" }, { status: 401 });
       if (
         request.method === "GET" &&
@@ -419,7 +418,7 @@ describe("a Bot on a harness this deployment runs", () => {
               name: "Personal Assistant",
               type: "remote_ag_ui",
               endpoint,
-              headers: { "x-openbot-agent-token": "managed-token" },
+              headers: { "x-xiongbao-agent-token": "managed-token" },
               standingMessage: {
                 id: "standing-role:picked-harness",
                 role: "system",
@@ -431,7 +430,6 @@ describe("a Bot on a harness this deployment runs", () => {
           "synthetic-key",
           undefined,
           async () => [],
-          undefined,
           undefined,
           undefined,
           undefined,
@@ -471,7 +469,7 @@ describe("a Bot on a harness this deployment runs", () => {
 
   test.each([
     [
-      "ghcr.io/copilotkit/openbot-agent-langgraph-agui@sha256:0123",
+      "ghcr.io/acme/xiongbao-agent-langgraph-agui@sha256:0123",
       "LangChain",
       { provider: "openai", defaultModel: "gpt-5.5" },
       "GPT-6.1 Terra",
@@ -479,7 +477,7 @@ describe("a Bot on a harness this deployment runs", () => {
       "GPT-6.1 Sol",
     ],
     [
-      "ghcr.io/copilotkit/openbot-agent-claude-sdk:latest",
+      "ghcr.io/acme/xiongbao-agent-claude-sdk:latest",
       "Claude Agent SDK",
       { provider: "anthropic", defaultModel: "claude-sonnet-4-5" },
       "Claude Sonnet 5.5",
@@ -510,7 +508,7 @@ describe("a Bot on a harness this deployment runs", () => {
 
   test("a harness somebody brought themselves picks its own model, so none is named", async () => {
     process.env.PICKED_HARNESS_IMAGE =
-      "ghcr.io/copilotkit/openbot-agent-langgraph-agui@sha256:0123";
+      "ghcr.io/acme/xiongbao-agent-langgraph-agui@sha256:0123";
     process.env.PICKED_HARNESS_SOURCE = "byo";
     const model: RuntimeModel = { provider: "openai", defaultModel: "gpt-5.5" };
     const [role] = await standingRoles(
@@ -525,7 +523,7 @@ describe("a Bot on a harness this deployment runs", () => {
 
   test("a Bot on someone else's framework picks its own model, so none is named", async () => {
     process.env.PICKED_HARNESS_IMAGE =
-      "ghcr.io/copilotkit/openbot-agent-langgraph-agui@sha256:0123";
+      "ghcr.io/acme/xiongbao-agent-langgraph-agui@sha256:0123";
     const model: RuntimeModel = { provider: "openai", defaultModel: "gpt-5.5" };
     const [role] = await standingRoles(
       "https://their-bot.test/ag-ui",

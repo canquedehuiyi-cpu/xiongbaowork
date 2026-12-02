@@ -1,5 +1,5 @@
 /*
- * 侧栏的「会话 · 员工 · 群组」：上游的全部会话列表照旧（默认），熊宝 v0.2.7 的员工 / 群组名册找回来——单聊从
+ * 侧栏的「会话 · 员工 · 群组」：全部会话列表照旧（默认），熊宝 v0.2.7 的员工 / 群组名册找回来——单聊从
  * 员工进，群聊和群组合成「群组」一节——顶部「新对话」旁边有「新建群组」。
  */
 import {
@@ -29,7 +29,6 @@ import { agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { avatarSourceKeys } from "@/lib/avatar/sources";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
-import { browserKeys } from "@/lib/browser/queries";
 import { type ChannelSummary, channelKeys } from "@/lib/channels/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import { portraitKeys } from "@/lib/portraits/queries";
@@ -186,7 +185,6 @@ function renderSidebar(
   queryClient.setQueryData(userPreferencesQueryOptions("user").queryKey, {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: true,
-    narration: null,
     skin: "xiongbao",
     proactive: "on",
   });
@@ -221,12 +219,6 @@ function renderSidebar(
   queryClient.setQueryData(botLifecycleKeys.attention, {
     bots,
     lastPingId: null,
-  });
-  queryClient.setQueryData(browserKeys.state, {
-    available: false,
-    computerId: "",
-    open: false,
-    tabs: [],
   });
   queryClient.setQueryData(portraitKeys.all, portraits);
   if (groups) queryClient.setQueryData(wakerGroupKeys.list(), groups);
@@ -302,7 +294,7 @@ test("「新建群组」 sits beside 「新对话」 at the top and opens the �
   );
 });
 
-test("the switch opens on 会话, upstream's whole list, with 员工 and 群组 beside it", async () => {
+test("the switch opens on 会话, the whole list, with 员工 and 群组 beside it", async () => {
   const { view } = renderSidebar("/bots", { groups: [] });
   const switcher = await view.findByRole("group", { name: "侧栏列表" });
   expect(

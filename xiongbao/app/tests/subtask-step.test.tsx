@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { Message } from "@ag-ui/core";
 import {
+  CopilotKitProvider as ChatRuntimeProvider,
   CopilotChatConfigurationProvider,
-  CopilotKitProvider,
 } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -31,9 +31,7 @@ beforeAll(() => {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL) => {
       const path = new URL(String(input), "http://localhost/").pathname;
-      const id = /^\/api\/copilotkit\/threads\/([^/]+)\/messages$/.exec(
-        path,
-      )?.[1];
+      const id = /^\/api\/runtime\/threads\/([^/]+)\/messages$/.exec(path)?.[1];
       const messages = id ? served.get(decodeURIComponent(id)) : undefined;
       return messages
         ? Response.json({ messages })
@@ -91,14 +89,14 @@ function turn(subtask: RecordedSubtask, settled: boolean): Message[] {
 function wrap(parentThreadId: string, transcript: ReactElement) {
   return (
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider>
+      <ChatRuntimeProvider>
         <CopilotChatConfigurationProvider
           agentId="general-assistant"
           threadId={parentThreadId}
         >
           {transcript}
         </CopilotChatConfigurationProvider>
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>
   );
 }

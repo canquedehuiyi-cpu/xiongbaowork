@@ -58,6 +58,8 @@ import { EventType } from "@ag-ui/client";
 import { NOT_RUN_WHILE_WAITING } from "@xiongbao/shared/approval-outcomes";
 import { NOT_SHOWN } from "@xiongbao/shared/component-markers";
 import { frameFiring } from "@xiongbao/shared/routine-firing";
+import { routineTimeoutMessage } from "@xiongbao/shared/run-stop";
+import { waitingIn } from "@xiongbao/shared/waiting";
 import type { Observable } from "rxjs";
 import type { ApprovalContinuation } from "./continuation";
 import {
@@ -65,7 +67,7 @@ import {
   HeadlessToolSuspension,
   HeadlessToolsMiddleware,
   type HeadlessWaiting,
-  OPENBOT_WAITING_METADATA,
+  isHeadlessWaitingEvent,
 } from "./headless-tools";
 import { sanitizeSeededHistory } from "./history-sanitize";
 import type { AuditInitiator } from "./initiator";
@@ -78,11 +80,6 @@ import type {
   TurnAnswered,
   TurnScope,
 } from "./ports";
-import {
-  observeDetachedRun,
-  type StopRecorder,
-  stopRecorder,
-} from "./run-stop";
 import { historyOrEmpty } from "./thread-history";
 
 /** Everything a headless turn needs, injectable so tests never dial a model. */
@@ -142,16 +139,6 @@ export type TurnRunner = (input: {
   boardCard?: boolean;
   /** How deep in a Bot-to-Bot chain this turn is. Absent is a person's own turn, depth zero. */
   depth?: number;
-  /** Trusted host context, never a browser-provided analytics claim. */
-  telemetry?: {
-    trigger: "human" | "routine" | "followup" | "subagent" | "unknown";
-    surface?: "web" | "desktop" | "mobile" | "external_channel" | "unknown";
-    rootTaskId?: string;
-    /** The root task this turn works for, as its parent run's context already states it. */
-    inheritedRootTaskId?: string;
-    parentRunId?: string;
-    attempt?: number;
-  };
   /** The reply so far, each time more of it arrives, for a surface that shows a turn in progress. */
   onText?: (text: string) => void;
   /**
@@ -211,7 +198,7 @@ type ThreadHistoryMessage = {
  * The platform client, named by the methods this file calls and nothing else.
  *
  * Narrow and structural on purpose. It is what lets the tests drive every exit path without a
- * gateway, and it is the honest documentation of how much of `CopilotKitIntelligence` a headless turn
+ * gateway, and it is the honest documentation of how much of the platform client a headless turn
  * depends on. The real client satisfies it; see the seam note above about the `ɵ` shapes being
  * restatements rather than imports.
  */
@@ -220,7 +207,6 @@ export type IntelligenceLike = {
     threadId: string;
     userId: string;
     agentId: string;
-    learningContainerId?: string;
   }): Promise<unknown>;
   getThreadMessages(params: {
     threadId: string;
@@ -232,13 +218,6 @@ export type IntelligenceLike = {
     userId: string;
     agentId: string;
     ttlSeconds?: number;
-    learningContainerId?: string;
-    /**
-     * The run's analytics context, which the platform records with the run. Sent on the wire only
-     * by a runtime that knows the field, as the one OpenBot installs does; `@copilotkit/runtime`
-     * 1.83.0 dropped it and locked as before.
-     */
-    analyticsContext?: Record<string, unknown>;
   }): Promise<unknown>;
   /** NOTE: no `userId` and no `agentId` — renew is identified by the thread and the run alone. */
   ɵrenewThreadLock(params: {
@@ -249,14 +228,6 @@ export type IntelligenceLike = {
   ɵcleanupThreadLock(params: {
     threadId: string;
     runId: string;
-  }): Promise<void>;
-  /** Records a stop OpenBot made; absent before `@copilotkit/runtime` has it. See `run-stop.ts`. */
-  ɵrecordRunStop?(params: {
-    threadId: string;
-    runId: string;
-    userId: string;
-    agentId: string;
-    signal?: AbortSignal;
   }): Promise<void>;
 };
 
@@ -279,8 +250,6 @@ export type RunnerLike = {
     agent: AbstractAgent;
     input: RunAgentInput;
     persistedInputMessages?: Message[];
-    /** Called by a runner that records its own stops; ignored by one that does not. */
-    recordStop?: StopRecorder;
   }): EventStream;
   stop(request: {
     threadId: string;
@@ -475,7 +444,7 @@ function notRunBeside(
  * runtime reads it (`server/src/plugins/picked-skill.ts`) beside the `/<command>` a browser message
  * starts with.
  */
-export const PICKED_SKILL_PROP = "openbotSkill";
+export const PICKED_SKILL_PROP = "xiongbaoSkill";
 
 export function turnInput(input: {
   threadId: string;
@@ -518,40 +487,6 @@ export function turnInput(input: {
 }
 
 /**
- * Where a host leaves a run's analytics context: the forwardedProps key CopilotKit's runtime reads
- * for a browser run and sends, as `analyticsContext`, on the thread lock. This file is that engine
- * for a turn with no browser, so it reads the same key.
- */
-const ANALYTICS_CONTEXT = "__copilotkitAnalyticsContext";
-
-/** The run's input without the analytics context, and the context when it is an object. */
-function takeAnalyticsContext(input: RunAgentInput): {
-  input: RunAgentInput;
-  analyticsContext?: Record<string, unknown>;
-} {
-  const props: unknown = input.forwardedProps;
-  if (
-    typeof props !== "object" ||
-    props === null ||
-    Array.isArray(props) ||
-    !Object.hasOwn(props, ANALYTICS_CONTEXT)
-  )
-    return { input };
-  const { [ANALYTICS_CONTEXT]: context, ...rest } = props as Record<
-    string,
-    unknown
-  >;
-  return {
-    input: { ...input, forwardedProps: rest },
-    ...(typeof context === "object" &&
-    context !== null &&
-    !Array.isArray(context)
-      ? { analyticsContext: context as Record<string, unknown> }
-      : {}),
-  };
-}
-
-/**
  * The thread's lock for one run, held until it is released.
  *
  * Acquired with this run's own id and renewed on a heartbeat with the same id, so the lock the
@@ -578,8 +513,6 @@ async function takeLease(input: {
   userId: string;
   agentId: string;
   ttlSeconds: number;
-  learningContainerId?: string;
-  analyticsContext?: Record<string, unknown>;
   heartbeatMs: number;
   onLost: (error: unknown) => void;
 }): Promise<Lease> {
@@ -590,8 +523,6 @@ async function takeLease(input: {
     userId,
     agentId,
     ttlSeconds,
-    learningContainerId,
-    analyticsContext,
     heartbeatMs,
     onLost,
   } = input;
@@ -601,8 +532,6 @@ async function takeLease(input: {
     userId,
     agentId,
     ttlSeconds,
-    ...(learningContainerId ? { learningContainerId } : {}),
-    ...(analyticsContext ? { analyticsContext } : {}),
   });
 
   const heartbeat = keepLease({
@@ -649,7 +578,7 @@ export type TurnEvidence = {
   heartbeatError?: unknown;
   /** Whether the deadline stopped the run. */
   stopped: boolean;
-  /** The waiting the run announced through its `openbot.headless.waiting` event. */
+  /** The waiting the run announced through its `xiongbao.headless.waiting` event. */
   waiting?: HeadlessToolSuspension;
   /** The messages this run added to the agent. */
   added: Message[];
@@ -657,7 +586,50 @@ export type TurnEvidence = {
   chunks: string[];
   pendingInterrupts: AbstractAgent["pendingInterrupts"];
   componentNames: ReadonlySet<string>;
+  /**
+   * Whether a tool result is the turn's hand-in (the host's `handedIn`, see {@link createTurnRunner}).
+   * Absent, no tool result is.
+   */
+  handedIn?: (toolName: string, result: string) => boolean;
+  /**
+   * The whole conversation as the agent holds it once the run is over, history and what a continuation
+   * carried in included. The hand-in is looked for in the turn: everything after the person's latest
+   * message. Absent, only `added` is looked at.
+   */
+  conversation?: Message[];
 };
+
+/**
+ * Whether this turn made a hand-in the host accepts: a tool call whose result `handedIn` says yes to,
+ * after the person's latest message.
+ *
+ * The same boundary as the agent's own "delivery ends the turn" (`stepsSinceHandIn` in
+ * `runtime/last-step.ts`), which counts from the person's latest message so a turn the host cut into
+ * several runs counts the same. A turn that handed its card in, was let one more step for a reminder,
+ * stopped in it for an approval and was carried on after the decision ends at once, with nothing
+ * added by this run: its hand-in is in what the continuation carried in, and it still answered. A
+ * hand-in from before the person's latest message is an earlier turn's and makes nothing an answer.
+ */
+function handedInDuring(
+  turn: readonly Message[],
+  handedIn: ((toolName: string, result: string) => boolean) | undefined,
+): boolean {
+  if (!handedIn) return false;
+  const since = turn.slice(
+    turn.map((message) => message.role).lastIndexOf("user") + 1,
+  );
+  const names = new Map<string, string>();
+  for (const message of since)
+    if (message.role === "assistant")
+      for (const call of message.toolCalls ?? [])
+        names.set(call.id, call.function.name);
+  return since.some(
+    (message) =>
+      message.role === "tool" &&
+      typeof message.content === "string" &&
+      handedIn(names.get(message.toolCallId) ?? "", message.content),
+  );
+}
 
 /**
  * The one decision about how a turn ended, in this order and no other.
@@ -686,7 +658,7 @@ export function settle(evidence: TurnEvidence): TurnOutcome {
 
   // The waiting details, when the CUSTOM event did not survive the trip, ride on the interrupt.
   const carried = evidence.pendingInterrupts
-    .map((interrupt) => interrupt.metadata?.[OPENBOT_WAITING_METADATA])
+    .map((interrupt) => waitingIn(interrupt.metadata))
     .find(
       (value): value is HeadlessWaiting & { message?: string } =>
         !!value &&
@@ -702,7 +674,18 @@ export function settle(evidence: TurnEvidence): TurnOutcome {
       ),
     };
   if (evidence.pendingInterrupts.length > 0) return { kind: "interrupted" };
-  if (replyText.length === 0) return { kind: "empty" };
+  /*
+   * Silence after an accepted hand-in is an answer, not an empty turn. The host's "delivery ends the
+   * turn" (server `tasks/delivery-end.ts`) stops the run right after `deliver_task` is accepted, with
+   * nothing more said by design: what was handed in is in the call itself. Reported as empty, the
+   * approval resume loop took the finished turn for a failure and ran the rest of the conversation
+   * again, handing the same card in on every try.
+   */
+  if (
+    replyText.length === 0 &&
+    !handedInDuring(evidence.conversation ?? evidence.added, evidence.handedIn)
+  )
+    return { kind: "empty" };
   return {
     kind: "completed",
     replyText,
@@ -715,6 +698,9 @@ export function settle(evidence: TurnEvidence): TurnOutcome {
  * every turn but one: a check-in that read what it was asked to and found nothing new often ends
  * without a closing line, and for it silence is the answer. Its own class so that caller can tell
  * this apart by type; everyone else meets it as the error it always was, word for word.
+ *
+ * Never raised for a turn that made a hand-in its host accepts (`handedIn`) and then stopped: that
+ * turn completed, with an empty reply.
  */
 export class EmptyTurnError extends Error {
   constructor() {
@@ -743,9 +729,7 @@ async function conclude(
       throw outcome.error;
     case "timedOut":
       await stopped;
-      throw new Error(
-        `The routine's turn was stopped after ${Math.round(turnTimeoutMs / 1000)}s.`,
-      );
+      throw new Error(routineTimeoutMessage(Math.round(turnTimeoutMs / 1000)));
     case "suspended":
       throw outcome.suspension;
     case "interrupted":
@@ -766,11 +750,6 @@ export function createTurnRunner(options: {
   runner: RunnerLike;
   /** Checked before anything else; see `serverTurnAdmission` in agents/turn-admission.ts. */
   admission: TurnAdmission;
-  learningContainerForThread?: (input: {
-    threadId: string;
-    agentId: string;
-    userId: string;
-  }) => Promise<string | undefined>;
   /** The owner's coworkers, resolved as the owner. Built per turn, keyed by registry id. */
   buildAgentFor: (input: {
     ownerUserId: string;
@@ -812,23 +791,19 @@ export function createTurnRunner(options: {
    * leave those events unheard. Added to `abortGraceMs`.
    */
   observeGraceMs?: number;
-  /** Host-owned input enrichment before the runner publishes RUN_STARTED.input. */
-  prepareRunInput?: (
-    input: RunAgentInput,
-    turn: Parameters<TurnRunner>[0],
-  ) => Promise<RunAgentInput>;
-  /** A cancellation/timeout this host actually observed, separate from stream completion. */
-  onKnownStop?: (
-    actorUserId: string,
-    runId: string,
-    outcome: "cancelled" | "timeout",
-  ) => Promise<void>;
   /** Reads the model a streamed event names; the first one named is what `answered` is told. */
   modelNamedIn?: ModelObserver;
   /** What the host does with a turn that answered, beyond handing back the reply. */
   answered?: TurnAnswered;
   /** Wraps the whole turn, for the host's own per-turn context (whose board card it is). */
   scope?: TurnScope;
+  /**
+   * Whether a tool result is the turn's hand-in (for the server, an accepted `deliver_task`). A turn
+   * that made one and then said nothing completed with an empty reply: it answered by handing in,
+   * and the agent may well have been stopped right after on purpose. Absent, a turn that said
+   * nothing is always {@link EmptyTurnError}.
+   */
+  handedIn?: (toolName: string, result: string) => boolean;
   /**
    * Looks at the whole stream of a turn that runs tools between the model's steps. The model's steps
    * are separate runs of the agent and the tools run between them, outside any one step's stream, so
@@ -845,7 +820,6 @@ export function createTurnRunner(options: {
     runner,
     admission,
     buildAgentFor,
-    learningContainerForThread,
     toolsForTurn,
     components,
     turnTimeoutMs: lightTurnTimeoutMs = TURN_LIMITS.turnTimeoutMs,
@@ -859,6 +833,7 @@ export function createTurnRunner(options: {
     answered,
     scope,
     observeTurn,
+    handedIn,
   } = options;
 
   /*
@@ -921,16 +896,10 @@ export function createTurnRunner(options: {
      * of. `getOrCreateThread` is public API, idempotent, and already handles the 409 create-race
      * (`client.d.mts:603-621`), so it is safe on the thousandth firing as well as the first.
      */
-    const learningContainerId = await learningContainerForThread?.({
-      threadId,
-      agentId,
-      userId: ownerUserId,
-    });
     await intelligence.getOrCreateThread({
       threadId,
       userId: ownerUserId,
       agentId,
-      ...(learningContainerId ? { learningContainerId } : {}),
     });
 
     /*
@@ -990,28 +959,6 @@ export function createTurnRunner(options: {
       ...(depth ? { depth } : {}),
     });
     agent.threadId = threadId;
-    /*
-     * A Stop this turn did not make itself: a person pressing Stop on the thread, which Intelligence
-     * relays to the runner. Known here as a cancel, like the turn's own. A lost lock is the turn's
-     * own stop and is not reported as one.
-     */
-    let stoppingHere = false;
-    observeDetachedRun(
-      agent,
-      () => stoppingHere,
-      () => {
-        void options
-          .onKnownStop?.(ownerUserId, runId, "cancelled")
-          .catch(() => {
-            console.warn(
-              JSON.stringify({
-                type: "product-telemetry",
-                reason: "stop_observation_failed",
-              }),
-            );
-          });
-      },
-    );
     agent.setMessages(messages);
     if (continuation) agent.setState(continuation.snapshot.state);
     const computerTools =
@@ -1051,7 +998,7 @@ export function createTurnRunner(options: {
     }
     if (signal?.aborted) throw new Error("The headless turn was cancelled.");
 
-    let input = turnInput({
+    const input = turnInput({
       threadId,
       runId,
       messages,
@@ -1060,29 +1007,6 @@ export function createTurnRunner(options: {
       ...(continuation ? { continuation } : {}),
       ...(skill ? { skill } : {}),
     });
-
-    let stated = false;
-    if (options.prepareRunInput) {
-      try {
-        input = await options.prepareRunInput(input, hostTurn);
-        stated = true;
-      } catch {
-        console.warn(
-          JSON.stringify({
-            type: "product-telemetry",
-            reason: "headless_context_failed",
-          }),
-        );
-      }
-    }
-    /*
-     * The analytics context goes on the lock and nowhere else, as the runtime does for a browser
-     * run: the agent and the run's stored events never see it. Only a context the host stated for
-     * THIS turn is sent; one left in a resumed run's forwardedProps is dropped with the key.
-     */
-    const taken = takeAnalyticsContext(input);
-    input = taken.input;
-    const analyticsContext = stated ? taken.analyticsContext : undefined;
 
     /*
      * The reply is recovered by diffing the agent, because the runner throws away what `runAgent`
@@ -1141,7 +1065,6 @@ export function createTurnRunner(options: {
     let deadline: ReturnType<typeof setTimeout> | undefined;
     let backstop: ReturnType<typeof setTimeout> | undefined;
     let heartbeatError: unknown;
-    let lockLost = false;
     let waiting: HeadlessToolSuspension | undefined;
     /** The first model the stream named — what a remote Bot, which chooses its own, is recorded as. */
     let observedModel: string | undefined;
@@ -1162,7 +1085,6 @@ export function createTurnRunner(options: {
 
     /** Stop this exact run, both ends: the agent's own abort and the runner's stop flag. */
     const stopTurn = () => {
-      stoppingHere = true;
       try {
         agent.abortRun();
       } catch {
@@ -1181,8 +1103,6 @@ export function createTurnRunner(options: {
       userId: ownerUserId,
       agentId,
       ttlSeconds: lockTtlSeconds,
-      ...(learningContainerId ? { learningContainerId } : {}),
-      ...(analyticsContext ? { analyticsContext } : {}),
       heartbeatMs,
       /*
        * A lock we no longer hold means somebody else is in this thread — the person, most likely,
@@ -1191,7 +1111,6 @@ export function createTurnRunner(options: {
        */
       onLost: (error) => {
         heartbeatError = error;
-        lockLost = true;
         stopTurn();
       },
     });
@@ -1199,16 +1118,6 @@ export function createTurnRunner(options: {
     try {
       const cancelled = new Promise<never>((_resolve, reject) => {
         cancelTurn = () => {
-          void options
-            .onKnownStop?.(ownerUserId, runId, "cancelled")
-            .catch(() => {
-              console.warn(
-                JSON.stringify({
-                  type: "product-telemetry",
-                  reason: "stop_observation_failed",
-                }),
-              );
-            });
           stopTurn();
           reject(new Error("The headless turn was cancelled."));
         };
@@ -1218,23 +1127,12 @@ export function createTurnRunner(options: {
       const completed = new Promise<void>((resolve, reject) => {
         let terminal: Error | undefined;
         let began = false;
-        /*
-         * A stop this turn makes (its cancel, a pause, the deadline) is recorded with Intelligence
-         * before the run's terminal event, so the run reads as cancelled. The runner does the
-         * recording and bounds it; see `run-stop.ts`.
-         */
-        const recordStop = stopRecorder(
-          intelligence,
-          { threadId, runId, userId: ownerUserId, agentId },
-          () => !lockLost,
-        );
         runner
           .run({
             threadId,
             agent,
             input,
             persistedInputMessages,
-            ...(recordStop ? { recordStop } : {}),
           })
           .subscribe({
             /*
@@ -1260,7 +1158,7 @@ export function createTurnRunner(options: {
                 observedModel = modelNamedIn(event);
               if (
                 event.type === EventType.CUSTOM &&
-                event.name === "openbot.headless.waiting"
+                isHeadlessWaitingEvent(event.name)
               ) {
                 const value = event.value as HeadlessWaiting & {
                   message?: string;
@@ -1289,16 +1187,6 @@ export function createTurnRunner(options: {
       const timeout = new Promise<never>((_resolve, reject) => {
         deadline = setTimeout(() => {
           stopped = true;
-          void options
-            .onKnownStop?.(ownerUserId, runId, "timeout")
-            .catch(() => {
-              console.warn(
-                JSON.stringify({
-                  type: "product-telemetry",
-                  reason: "stop_observation_failed",
-                }),
-              );
-            });
           stopTurn();
         }, turnTimeoutMs);
         deadline.unref?.();
@@ -1350,6 +1238,7 @@ export function createTurnRunner(options: {
       chunks,
       pendingInterrupts: agent.pendingInterrupts,
       componentNames: components?.names ?? new Set(),
+      ...(handedIn ? { handedIn, conversation: [...agent.messages] } : {}),
     });
     const reply = await conclude(outcome, stopPromise, turnTimeoutMs);
     /*

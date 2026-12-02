@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Renders charts/openbot the way an install would and checks what the API is handed.
+# Renders charts/xiongbao the way an install would and checks what the API is handed.
 #
 # Run from xiongbao/ with helm on PATH (the root CI `chart` job). Small on purpose: a lint, and a
 # handful of `helm template` renders read with grep, no cluster. Each check names the install it
 # stands for, because every one of these is an install that would otherwise crash-loop.
 set -euo pipefail
 
-chart=charts/openbot
+chart=charts/xiongbao
 key="$(openssl rand -base64 32)"
-external="$chart/ci/eks-values.yaml"     # postgresql off, database.existingSecret: openbot-database
+external="$chart/ci/eks-values.yaml"     # postgresql off, database.existingSecret: xiongbao-database
 bundled="$chart/ci/self-hosted-values.yaml" # postgresql on
 
 render() {
@@ -33,9 +33,9 @@ writer_env() { env_after ROLE_WRITER_DATABASE_URL "$1" "$2"; }
 
 inline=(
   --set-string database.existingSecret=
-  --set-string database.url=postgres://openbot_app:x@db.internal:5432/openbot
+  --set-string database.url=postgres://xiongbao_app:x@db.internal:5432/xiongbao
 )
-owner=(--set-string database.migrationUrl=postgres://openbot:o@db.internal:5432/openbot)
+owner=(--set-string database.migrationUrl=postgres://xiongbao:o@db.internal:5432/xiongbao)
 
 helm dependency build "$chart" >/dev/null
 for values in "$external" "$bundled"; do
@@ -52,15 +52,20 @@ echo "ok: external database via Secret carries the role-writer URL"
 [[ "$(env_after MIGRATION_DATABASE_URL 5 "$out")" == *"key: migration-database-url"*"optional: true"* ]] ||
   fail "External database via Secret: the migrations Job is not given MIGRATION_DATABASE_URL from the database Secret."
 echo "ok: external database via Secret gives the migrations Job the owner's URL key"
+# ... and the key encryption key, optionally (a pre-install hook runs before the chart's Secret exists):
+# the v0.2.16 migration rekeys stored credentials with it. Only the Job's reference is optional.
+[[ "$(grep -A1 'key: key-encryption-key$' <<<"$out" | grep -c 'optional: true' || true)" -eq 1 ]] ||
+  fail "External database via Secret: the migrations Job is not given KEY_ENCRYPTION_KEY from the chart's Secret, optionally."
+echo "ok: the migrations Job gets the key encryption key for the credential rekey"
 
 # External database given inline: an inline role-writer URL reaches the API.
 out="$(render --values "$external" "${inline[@]}" "${owner[@]}" \
-  --set-string database.roleWriterUrl=postgres://openbot_role_writer:y@db.internal:5432/openbot)"
-[[ "$(writer_env 1 "$out")" == *"openbot_role_writer:y@db.internal"* ]] ||
+  --set-string database.roleWriterUrl=postgres://xiongbao_role_writer:y@db.internal:5432/xiongbao)"
+[[ "$(writer_env 1 "$out")" == *"xiongbao_role_writer:y@db.internal"* ]] ||
   fail "External database inline: database.roleWriterUrl did not reach the API."
 echo "ok: external database inline carries the role-writer URL"
-# The migrations Job migrates as the owner, never as the API's openbot_app.
-[[ "$out" == *'value: "postgres://openbot:o@db.internal:5432/openbot"'* ]] ||
+# The migrations Job migrates as the owner, never as the API's xiongbao_app.
+[[ "$out" == *'value: "postgres://xiongbao:o@db.internal:5432/xiongbao"'* ]] ||
   fail "External database inline: the migrations Job is not given database.migrationUrl."
 echo "ok: external database inline migrates with the owner's URL"
 
@@ -74,7 +79,7 @@ echo "ok: inline external database without a role writer is refused"
 
 # Inline without the owner's URL: refused at render, by the migration rule.
 if refusal="$(render --values "$external" "${inline[@]}" \
-  --set-string database.roleWriterUrl=postgres://openbot_role_writer:y@db.internal:5432/openbot 2>&1)"; then
+  --set-string database.roleWriterUrl=postgres://xiongbao_role_writer:y@db.internal:5432/xiongbao 2>&1)"; then
   fail "An inline external database with no migration URL rendered; it must be refused."
 fi
 [[ "$refusal" == *"database.migrationUrl"* ]] ||
@@ -86,9 +91,9 @@ echo "ok: inline external database without an owner URL for migrations is refuse
 out="$(render --values "$bundled")"
 [[ "$out" == *"-database-roles"*"role-writer-password: "* ]] ||
   fail "Bundled database: no role-writer password Secret was rendered."
-[[ "$(writer_env 1 "$out")" == *'postgres://openbot_role_writer:$(ROLE_WRITER_PASSWORD)@'* ]] ||
+[[ "$(writer_env 1 "$out")" == *'postgres://xiongbao_role_writer:$(ROLE_WRITER_PASSWORD)@'* ]] ||
   fail "Bundled database: the API is not given ROLE_WRITER_DATABASE_URL from the role-writer password."
-[[ "$out" == *"ALTER ROLE openbot_role_writer WITH LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD"* ]] ||
+[[ "$out" == *"ALTER ROLE xiongbao_role_writer WITH LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD"* ]] ||
   fail "Bundled database: the migrations Job does not set the role writer's password."
 echo "ok: bundled database makes, wires and sets the role writer's password"
 
@@ -130,8 +135,8 @@ echo "ok: a role-writer password that is not letters and digits is refused"
 # External with a separate owner URL: the Job is given the API's URL as well, and checks both reach
 # the same database before migrating.
 out="$(render --values "$external" "${inline[@]}" "${owner[@]}" \
-  --set-string database.roleWriterUrl=postgres://openbot_role_writer:y@db.internal:5432/openbot)"
-[[ "$(env_after APP_DATABASE_URL 1 "$out")" == *'postgres://openbot_app:x@db.internal'* ]] ||
+  --set-string database.roleWriterUrl=postgres://xiongbao_role_writer:y@db.internal:5432/xiongbao)"
+[[ "$(env_after APP_DATABASE_URL 1 "$out")" == *'postgres://xiongbao_app:x@db.internal'* ]] ||
   fail "External database inline: the migrations Job is not given the API's URL to compare with."
 [[ "$out" == *"pg_postmaster_start_time()"*"refusing to migrate"* ]] ||
   fail "External database inline: the migrations Job does not check the two URLs reach one database."
@@ -139,6 +144,17 @@ echo "ok: the migrations Job checks the owner's and the API's URLs reach the sam
 
 # With migrations off the chart migrates nothing, so it asks for no owner URL.
 render --values "$external" "${inline[@]}" --set migrations.enabled=false \
-  --set-string database.roleWriterUrl=postgres://openbot_role_writer:y@db.internal:5432/openbot >/dev/null ||
+  --set-string database.roleWriterUrl=postgres://xiongbao_role_writer:y@db.internal:5432/xiongbao >/dev/null ||
   fail "With migrations.enabled=false an inline database without database.migrationUrl was refused."
 echo "ok: migrations.enabled=false needs no owner URL"
+
+# The bundled superuser renders once the operator names the RLS mode.
+render --values "$bundled" --set "config.extraEnv[0].name=XIONGBAO_RLS_ENFORCE" \
+  --set-string "config.extraEnv[0].value=warn" >/dev/null ||
+  fail "Bundled superuser with XIONGBAO_RLS_ENFORCE named in config.extraEnv: the chart refused to render."
+if refusal="$(render --values "$bundled" --set config.extraEnv=null 2>&1)"; then
+  fail "The bundled superuser with no RLS mode named rendered; it must be refused."
+fi
+[[ "$refusal" == *"XIONGBAO_RLS_ENFORCE"* ]] ||
+  fail "The bundled superuser was refused, but the refusal does not name XIONGBAO_RLS_ENFORCE: $refusal"
+echo "ok: the bundled superuser needs the RLS mode named"

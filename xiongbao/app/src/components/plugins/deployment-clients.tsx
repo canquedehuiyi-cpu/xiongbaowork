@@ -74,7 +74,7 @@ function formatDay(iso: string): string {
 
 /**
  * The OAuth clients this deployment registered itself, for the apps that connect server to server
- * (upstream #950; Shopify's `S2S_OAUTH2` is one).
+ * (Shopify's `S2S_OAUTH2` is one).
  *
  * Such an app does not appear in the directory until its client is saved here, and adding it there
  * before that is refused with the server's own sentence. The secret is typed once, sent once and

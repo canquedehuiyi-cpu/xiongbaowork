@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 import { queryClient } from "@/query-client";
 
 /**
- * 「消息发到哪里」（M5b 从熊宝员工详情页的 `bot-profile/profile.tsx` 搬来，跟上游一样放在设置 › 通知里，
+ * 「消息发到哪里」（M5b 从熊宝员工详情页的 `bot-profile/profile.tsx` 搬来，放在设置 › 通知里，
  * 对这个人所有员工生效）。
  *
  * How each channel is turned on: Slack and Teams through an OpenTag pairing, text messages through Twilio, push through

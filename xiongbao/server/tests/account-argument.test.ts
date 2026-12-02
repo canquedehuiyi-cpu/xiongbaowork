@@ -6,7 +6,7 @@ import {
 } from "../src/plugins/account-argument";
 
 /**
- * broker 工具可选的 `account` 参数（上游 `account-argument.ts`，其行为在上游
+ * broker 工具可选的 `account` 参数（`account-argument.ts`，其行为在
  * `brokered-multiple-accounts.integration.test.ts` 里经 `grantedTools` 断言；这里先把纯函数钉住）。
  */
 const schema = {

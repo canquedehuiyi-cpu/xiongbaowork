@@ -35,7 +35,7 @@ const TOKEN_PREFIX = "obot_agt_";
 const TOKEN_BYTES = 32;
 
 /** Signed under its own label, so a signature here can never be replayed as a visitor's cookie. */
-const RUN_LABEL = "openbot:agent-run";
+const RUN_LABEL = "xiongbao:agent-run";
 
 /**
  * How long an assertion is good for.
@@ -44,6 +44,26 @@ const RUN_LABEL = "openbot:agent-run";
  * covers a slow tool loop with room to spare, and bounds what a captured assertion is worth.
  */
 const RUN_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * The run property (AG-UI `forwardedProps`) the signed assertion travels under: to the agent, back on
+ * its tool calls, and into an approval's stored continuation.
+ */
+export const RUN_ASSERTION_PROP = "xiongbaoRun";
+
+/** The assertion a run's properties carry. Not checked: see `readRunAssertion`. */
+export function runAssertionIn(forwardedProps: unknown): unknown {
+  if (!forwardedProps || typeof forwardedProps !== "object") return undefined;
+  return (forwardedProps as Record<string, unknown>)[RUN_ASSERTION_PROP];
+}
+
+/** The same properties without the assertion. */
+export function withoutRunAssertion<T extends Record<string, unknown>>(
+  forwardedProps: T,
+): Omit<T, typeof RUN_ASSERTION_PROP> {
+  const { [RUN_ASSERTION_PROP]: _assertion, ...rest } = forwardedProps;
+  return rest;
+}
 
 export function mintCallbackToken(): string {
   return `${TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString("base64url")}`;
@@ -347,7 +367,7 @@ export function parseAgentToolCallInput(
  * an agent may only act as the Bot its token was issued for. Everything unclear is a refusal.
  */
 export async function authoriseAgentCall(options: {
-  /** The `x-openbot-agent-token` header, as presented. */
+  /** The `x-xiongbao-agent-token` header, as presented. */
   presented: string;
   /** The `run` field from the body, as presented. */
   run: unknown;

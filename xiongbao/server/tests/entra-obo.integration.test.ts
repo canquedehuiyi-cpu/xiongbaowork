@@ -581,7 +581,7 @@ describe("an app calls XiongBao with a person's Entra token", () => {
         asPlatform(() => createRoleRepository(database).rolesForUser(id)),
     });
     const actor = await resolveRequestActor(
-      new Request("http://127.0.0.1:7480/api/copilotkit", {
+      new Request("http://127.0.0.1:7480/api/runtime", {
         method: "POST",
         headers: { authorization: `Bearer ${await tokenToXiongBao(ada)}` },
       }),
@@ -684,10 +684,10 @@ describe("an app calls XiongBao with a person's Entra token", () => {
   });
 
   /*
-   * M3: upstream's cases from here to the end of the file — a server marked as reached as the
+   * M3: cases from here to the end of the file — a server marked as reached as the
    * signed-in person (`entraScope`), a routine reaching it on the person's stored Microsoft sign-in,
    * and what does not change for an unmarked server — are not kept. They exercise the plugin store
-   * reaching an MCP server on Entra on-behalf-of tokens, which the fork's plugin store does not have
+   * reaching an MCP server on Entra on-behalf-of tokens, which this product's plugin store does not have
    * (no `entra` option, no `entraScope` on a server). The helpers above that only they used
    * (`signedInWithMicrosoft`, `storedRefreshToken`, `backgroundCall`) stay for when it does.
    */

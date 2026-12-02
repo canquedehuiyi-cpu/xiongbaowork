@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { Message } from "@ag-ui/core";
-import { CopilotKitProvider, useFrontendTool } from "@copilotkit/react-core/v2";
+import {
+  CopilotKitProvider as ChatRuntimeProvider,
+  useFrontendTool,
+} from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
@@ -72,7 +75,7 @@ const CLAUDE_CODE_REFUSED = JSON.stringify({
     "<tool_use_error>InputValidationError: mcp__ag_ui__showTable was called with input that could not be parsed as JSON</tool_use_error>",
 });
 
-/** CopilotKit's own answer to a call whose arguments it couldn't parse (`executeToolHandler`). */
+/** The agent SDK's own answer to a call whose arguments it couldn't parse (`executeToolHandler`). */
 const BROWSER_REFUSED = `Error: Unexpected token ',', ..."s":"Event","When","... is not valid JSON`;
 
 const UNREADABLE = FAILED_UNREADABLE;
@@ -157,7 +160,7 @@ function draw(messages: Message[], busy = false) {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider>
+      <ChatRuntimeProvider>
         {ALL.map((component) => (
           <Registered
             component={component}
@@ -166,7 +169,7 @@ function draw(messages: Message[], busy = false) {
           />
         ))}
         <ChatTranscript busy={busy} messages={messages} restoring={false} />
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>,
   );
 }
@@ -259,7 +262,7 @@ test("a decision stopped while it waited keeps the question it asked", async () 
   );
 
   expect(await view.findByText("Refund this order?")).toBeTruthy();
-  expect(view.queryByText(failure("Approval"))).toBeNull();
+  expect(view.queryByText(failure("向你确认"))).toBeNull();
 });
 
 test("a failure has the card's frame, not a refusal's", async () => {
@@ -272,9 +275,9 @@ test("a failure has the card's frame, not a refusal's", async () => {
 });
 
 /*
- * 以下是 fork 原有的单元用例：直接测 galleryCallFailure 与 FailedCard。
+ * 以下是 原有的单元用例：直接测 galleryCallFailure 与 FailedCard。
  *
- * gallery 调用结束了却没有可画的内容（上游 #1132）：Claude Code 因为参数不是合法 JSON 拒绝了调用，
+ * gallery 调用结束了却没有可画的内容：Claude Code 因为参数不是合法 JSON 拒绝了调用，
  * 结果就是那条错误，卡片却一直「正在等待完整的表格数据…」，重新打开对话也一样。
  * 结束了的失败调用改画成「没能显示」加一句原因。
  */

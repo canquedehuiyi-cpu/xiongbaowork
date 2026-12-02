@@ -123,7 +123,7 @@ function conversation() {
   });
   const approvals = createRoute({
     getParentRoute: () => root,
-    path: "/settings/approvals",
+    path: "/approvals",
     component: () => null,
   });
   const router = createRouter({
@@ -151,7 +151,7 @@ async function links() {
 test("a waiting line links to the one approval it is stopped on", async () => {
   messages = [line(`m-1:${ADA}`, ADA, { approvalId: APPROVAL })];
   const [href] = await links();
-  expect(href).toContain("/settings/approvals");
+  expect(href).toContain("/approvals");
   expect(href).toContain(`focus=${APPROVAL}`);
 });
 
@@ -160,6 +160,6 @@ test("a waiting line with no approval of its own still links to the list", async
   // approval row to land on. The list is where the answer is, so that is where it goes.
   messages = [line(`m-1:${GRACE}`, GRACE)];
   const [href] = await links();
-  expect(href).toContain("/settings/approvals");
+  expect(href).toContain("/approvals");
   expect(href).not.toContain("focus=");
 });

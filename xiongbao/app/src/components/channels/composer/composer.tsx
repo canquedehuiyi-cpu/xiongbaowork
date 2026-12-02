@@ -53,7 +53,12 @@ import {
   type CommandOption,
   type ComposerDraft,
   canSendDraft,
+  clearStashedDraft,
   enforceSingleAgent,
+  peekReturnPoint,
+  readStashedDraft,
+  stashDraft,
+  takeReturnPoint,
   toDraft,
 } from "./draft";
 import { screenPickedFiles } from "./picked-files";
@@ -142,6 +147,11 @@ export type ComposerProps = {
    * conversation; the composer only gives it a place. Absent draws nothing.
    */
   modelPicker?: ReactNode;
+  /**
+   * 输入框上方的一行（发送区状态行，`ComposerStatusLine`）：收件员工、执行环境和相关能力。由屏幕给，输入框只给
+   * 位置。不给就不画。
+   */
+  statusLine?: ReactNode;
   /** Agents that `@` can address. Empty means the mention menu reports an empty channel. */
   agents?: readonly AgentOption[];
   /** Crew flows `@` can start, alongside the agents. Empty offers no crew entry. */
@@ -222,7 +232,12 @@ export type ComposerProps = {
    * Defaults to `pending`, which is the right answer for a caller with no gap between the two.
    */
   stoppable?: boolean;
-  initialValue?: string;
+  /**
+   * What the box opens with, read once when it mounts. Plain words, or segments when it should open
+   * with chips already in it: a home page example opens addressed to the Bot it recommends, with the
+   * same `@` chip a person would have picked.
+   */
+  initialValue?: string | readonly Segment[];
   /**
    * Files a caller's queue left behind, and WHY, reported so they read as a refusal rather than
    * vanishing.
@@ -270,6 +285,12 @@ export type ComposerProps = {
    * routine to post. Drawn by the compact layout, the one a conversation uses.
    */
   routine?: { agentId: string; channelId: string };
+  /**
+   * Told whether the box has any words in it, on mount and whenever that changes. For a screen that
+   * would otherwise put something into the box over what a person already wrote: the home page asks
+   * first before an example replaces it.
+   */
+  onEmptyChange?: (empty: boolean) => void;
 };
 
 /**
@@ -350,6 +371,7 @@ export function Composer({
   compact = false,
   voiceCall,
   modelPicker,
+  statusLine,
   agents = [],
   crews = NO_CREWS,
   commands = NO_COMMANDS,
@@ -367,11 +389,36 @@ export function Composer({
   // Nothing parked is the right answer for every caller without a queue, which is most of them.
   queuedAttachmentCount = 0,
   routine,
+  onEmptyChange,
 }: ComposerProps) {
-  const [value, setValue] = useState<Segment[]>(
-    initialValue ? [{ type: "text", text: initialValue }] : [],
+  /*
+   * 去连接、去申请授权之前存下的草稿（`draft.ts` 的返回点）：回到这段对话时从这里接着写，字和传好的附件都在。
+   * 读而不清，清在下面挂载后的 effect 里：React 可能把初始化跑两遍。
+   */
+  const [restored] = useState(() =>
+    channelId ? readStashedDraft(channelId) : null,
+  );
+  const [value, setValue] = useState<Segment[]>(() =>
+    restored
+      ? [...restored.segments]
+      : typeof initialValue === "string"
+        ? initialValue
+          ? [{ type: "text", text: initialValue }]
+          : []
+        : [...(initialValue ?? [])],
+  );
+  /**
+   * 从存下的草稿带回来的附件。服务器上的行还在，只是这一次挂载的上传钩子不知道它们，所以单独放着，和钩子里的
+   * 附件拼成一份（见下面的 `attachments`）。
+   */
+  const [carried, setCarried] = useState<Attachment[]>(
+    () => restored?.attachments ?? [],
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const empty = isSegmentsEmpty(value);
+  useEffect(() => {
+    onEmptyChange?.(empty);
+  }, [empty, onEmptyChange]);
   const submitInFlight = useRef(false);
   const promptAreaRef = useRef<PromptAreaHandle>(null);
   /**
@@ -542,14 +589,53 @@ export function Composer({
    * throws.
    */
   const {
-    attachments,
+    attachments: hookAttachments,
     enabled: attachmentsEnabled,
     fileInputRef,
     processFiles,
     handleDragOver,
     handleDragLeave,
-    removeAttachment,
+    removeAttachment: removeHookAttachment,
   } = useAttachments({ config: attachmentsConfig });
+
+  /**
+   * 这个输入框上的全部附件：从存下的草稿带回来的在前，这次挂载传的在后。下面每一处都读这一份，所以带回来的附件
+   * 和新传的一样计数、显示、随消息发出。
+   */
+  const attachments = useMemo(
+    () =>
+      carried.length === 0 ? hookAttachments : [...carried, ...hookAttachments],
+    [carried, hookAttachments],
+  );
+
+  /** 取下一个附件：带回来的从自己那份里删，钩子里的交给钩子。两边都问，id 不会重。 */
+  const removeAttachment = useCallback(
+    (id: string) => {
+      setCarried((current) =>
+        current.some((attachment) => attachment.id === id)
+          ? current.filter((attachment) => attachment.id !== id)
+          : current,
+      );
+      removeHookAttachment(id);
+    },
+    [removeHookAttachment],
+  );
+
+  /*
+   * 回到了这段对话：存下的草稿已经读进来了，清掉；带回来的附件的服务器行记进 `uploadedRows`，取下时照样还给
+   * 服务器，发出时照样交给消息。返回点也取走，连接页不再提醒回来。
+   */
+  useEffect(() => {
+    if (!channelId) return;
+    if (restored) {
+      clearStashedDraft(channelId);
+      for (const attachment of restored.attachments) {
+        const rowId = stagedRowId(attachment);
+        if (rowId !== undefined) uploadedRows.current.add(rowId);
+      }
+    }
+    if (peekReturnPoint()?.channelId === channelId) takeReturnPoint();
+  }, [channelId, restored]);
 
   /**
    * THERE IS A CHANNEL TO UPLOAD TO **AND** THIS CONVERSATION CAN STILL TAKE A MESSAGE.
@@ -599,6 +685,24 @@ export function Composer({
     () => attachments.filter((attachment) => !sending.includes(attachment.id)),
     [attachments, sending],
   );
+
+  /*
+   * 离开时存下草稿，只在离开前记了回到这段对话的返回点时（发送区状态行的「去连接」「申请管理员授权」）。读最新
+   * 的字和附件要用 ref：卸载时的清理函数只看得到挂载那一刻的值。ref 在每次提交后的 effect 里更新；卸载时的清理
+   * 在最后一次提交之后才跑，读到的就是屏幕上最后的样子。
+   */
+  const latestDraft = useRef({ segments: value, attachments: staged });
+  // 提交后再记，不在渲染时写 ref：被丢弃的渲染不会留下没发生过的草稿。
+  useEffect(() => {
+    latestDraft.current = { segments: value, attachments: staged };
+  });
+  useEffect(() => {
+    if (!channelId) return;
+    return () => {
+      if (peekReturnPoint()?.channelId !== channelId) return;
+      stashDraft(channelId, latestDraft.current);
+    };
+  }, [channelId]);
 
   /**
    * Take a chip off the strip. That is all this does, and the row it stood for is deliberately
@@ -1404,6 +1508,20 @@ export function Composer({
    * lie told to exactly the people who cannot see the queue it lands in.
    */
   const sendLabel = parking ? "排队发送" : "发送消息";
+  /*
+   * 正在运行时，发送按钮旁写清这条消息进哪一轮（§5.7.3）：本轮完成后发送，进 `queue.ts` 的队列。运行器不支持
+   * 在运行中补进消息（同一段对话再起一轮只会顶掉正在跑的那轮），所以不画「补充本轮」。按钮自己的名字已经说了
+   * 「排队发送」，这行字只给眼睛看。
+   */
+  const queueHint = parking ? (
+    <span
+      aria-hidden
+      className="whitespace-nowrap text-muted-foreground text-xs"
+      data-slot="composer-queue-hint"
+    >
+      本轮完成后发送
+    </span>
+  ) : null;
   const callAction =
     draft.isEmpty && draft.attachments.length === 0 ? voiceCall : undefined;
   const actionClassName = cn(
@@ -1548,6 +1666,7 @@ export function Composer({
       <div className="flex flex-col" ref={containerRef} {...dropZone}>
         <RejectedFiles onDismiss={dismissRejections} rejected={rejected} />
         {tooManyStagedNotice}
+        {statusLine}
         <form
           aria-busy={isBusy}
           data-slot="composer"
@@ -1640,6 +1759,7 @@ export function Composer({
                   dictation={dictation}
                   disabled={disabled || voiceCall?.active === true}
                 />
+                {queueHint}
                 {primaryAction}
               </div>
             </div>
@@ -1659,6 +1779,7 @@ export function Composer({
     >
       <RejectedFiles onDismiss={dismissRejections} rejected={rejected} />
       {tooManyStagedNotice}
+      {statusLine}
       <form
         aria-busy={isBusy}
         // The same frame as the compact composer: graphite, a hairline that brightens on focus.
@@ -1723,6 +1844,7 @@ export function Composer({
                 dictation={dictation}
                 disabled={disabled || voiceCall?.active === true}
               />
+              {queueHint}
               {primaryAction}
             </div>
           </div>

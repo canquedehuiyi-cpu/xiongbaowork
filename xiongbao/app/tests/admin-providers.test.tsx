@@ -20,22 +20,30 @@ import userEvent from "@testing-library/user-event";
 import type { ModelSource } from "@/lib/models/queries";
 import { queryClient } from "@/query-client";
 import { settleReactWork } from "./settle-react-work";
+import { seedTeamAdmin } from "./team-admin-client";
 import { vendoredMarkFor } from "./vendored-marks";
 
 /*
- * Admin, Providers and Permissions: the pages Enterprise controls was split into. The server is
+ * 团队的模型（员工与模型 › `#team-models`，原 管理 › 模型提供方，U34）和 团队管理 › 权限（原 管理 › 权限，U55）。The server is
  * faked at the fetch boundary with the shapes `GET /api/admin/enterprise` and
- * `GET /api/models/available` answer with, and the writes are the enterprise routes' own. Marks
- * resolve as the app resolves them, from the files vendored in `shared/marks`.
+ * `GET /api/model-catalogue/available` answer with, and the writes are the enterprise routes' own.
+ * Marks resolve as the app resolves them, from the files vendored in `shared/marks`. The section is
+ * a team admin's, so a team admin is put in the cache before each draw.
  */
 mock.module("@/lib/marks", () => ({ markFor: vendoredMarkFor }));
 
 // After the stub: a static import is hoisted and would load the real marks module first.
-const { allowedSummary } = await import(
+const { allowedSummary, TeamModelsSection } = await import(
   "@/components/admin/controls/model-sections"
 );
-const { PermissionsPage } = await import("@/routes/_authed/admin/permissions");
-const { ProvidersPage } = await import("@/routes/_authed/admin/providers");
+const { CapabilitiesSection } = await import(
+  "@/components/admin/controls/capabilities-section"
+);
+
+/** 员工与模型页上团队的模型那一节，单独画。 */
+function ProvidersPage() {
+  return <TeamModelsSection />;
+}
 
 beforeAll(() => GlobalRegistrator.register());
 afterEach(cleanup);
@@ -132,13 +140,13 @@ beforeEach(() => {
     inactiveComputerDays: 30,
     modelAllowlist: { enabled: true, models: ["openai/gpt-5.6-terra"] },
     mcpAllowlist: { enabled: false, servers: [] },
-    skillSharing: false,
     proactiveDailyRuns: 24,
     modelSelection: false,
   };
   source = "openai";
   exposure = "allowed";
   queryClient.clear();
+  seedTeamAdmin(queryClient);
   serving();
 });
 
@@ -216,6 +224,7 @@ test("Providers names what actually serves the models, with a vendor's mark only
   for (const [served, name, mark] of cases) {
     source = served;
     queryClient.clear();
+    seedTeamAdmin(queryClient);
     const view = await draw(ProvidersPage);
     const title = await view.findByText(name);
     const row = title.closest("[data-slot=item]") as HTMLElement;
@@ -301,9 +310,10 @@ test("unticking the default says it stays offered, and what Only allowed models 
   );
 });
 
-test("Permissions holds the organization's switches", async () => {
-  const view = await draw(PermissionsPage);
-  fireEvent.click(await view.findByRole("switch", { name: "Use Bots" }));
+test("团队管理 › 权限 holds the organization's switches, named in Chinese", async () => {
+  const view = await draw(CapabilitiesSection);
+  fireEvent.click(await view.findByRole("switch", { name: "使用员工" }));
+  expect(view.queryByText("Use Bots")).toBeNull();
   await waitFor(() =>
     expect(writes).toContainEqual({
       path: "/api/admin/enterprise/capabilities",

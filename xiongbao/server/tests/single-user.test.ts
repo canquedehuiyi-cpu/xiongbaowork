@@ -22,20 +22,20 @@ describe("running with no sign-in", () => {
   test("a configured provider always wins, whatever else is set", () => {
     // A provider means sign-in, so the flag cannot half-disable it. Asserted with the flag on,
     // because the dangerous reading is "the flag opens a deployment that has a provider".
-    expect(singleUserEnabled({ OPENBOT_SINGLE_USER: "true" }, true)).toBe(
+    expect(singleUserEnabled({ XIONGBAO_SINGLE_USER: "true" }, true)).toBe(
       false,
     );
     expect(singleUserEnabled({}, true)).toBe(false);
   });
 
   test("no provider and the flag set runs open, because somebody said so", () => {
-    expect(singleUserEnabled({ OPENBOT_SINGLE_USER: "true" }, false)).toBe(
+    expect(singleUserEnabled({ XIONGBAO_SINGLE_USER: "true" }, false)).toBe(
       true,
     );
   });
 
   test("the older name for the flag still works, so an existing .env keeps running", () => {
-    expect(singleUserEnabled({ OPENBOT_DEV_NO_AUTH: "true" }, false)).toBe(
+    expect(singleUserEnabled({ XIONGBAO_DEV_NO_AUTH: "true" }, false)).toBe(
       true,
     );
   });
@@ -59,27 +59,27 @@ describe("running with no sign-in", () => {
     ).toThrow();
     expect(
       singleUserEnabled(
-        { NODE_ENV: "production", OPENBOT_SINGLE_USER: "true" },
+        { NODE_ENV: "production", XIONGBAO_SINGLE_USER: "true" },
         false,
       ),
     ).toBe(true);
   });
 
   test("a flag set to anything but true is not a yes", () => {
-    // Read exactly, so `OPENBOT_SINGLE_USER=false` and a stray `1` both refuse rather than opening.
+    // Read exactly, so `XIONGBAO_SINGLE_USER=false` and a stray `1` both refuse rather than opening.
     for (const value of ["false", "1", "yes", "TRUE", ""]) {
       expect(() =>
-        singleUserEnabled({ OPENBOT_SINGLE_USER: value }, false),
+        singleUserEnabled({ XIONGBAO_SINGLE_USER: value }, false),
       ).toThrow();
     }
   });
 });
 
 /*
- * M3: the routes this fork appends in index.ts (the board, quota, devices, models, platform and the
+ * M3: the routes this product appends in index.ts (the board, quota, devices, models, platform and the
  * rest) mounted `createDevRequireUser()` with no access, which is the strictest reading: this machine
  * only. Inside the image that refused every request, because the engine's proxy is the peer of all of
- * them, while upstream's own routes (app.ts) were handed the deployment's access and answered. The
+ * them, while the other routes (app.ts) were handed the deployment's access and answered. The
  * image smoke check caught it as eight 403s. Every single-user guard takes the deployment's access.
  */
 describe("every single-user guard takes the deployment's access", () => {

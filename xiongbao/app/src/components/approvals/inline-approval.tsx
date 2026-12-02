@@ -1,3 +1,4 @@
+import { IconCheck, IconLoader2, IconShieldCheck } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { offersStandingRule } from "@xiongbao/shared/standing-rule";
 import { approvalPhrase } from "@xiongbao/shared/tool-name";
@@ -13,8 +14,10 @@ import {
 import { DecisionCard } from "@/components/decisions/decision-card";
 import type { Tone } from "@/components/gallery/frame";
 import {
+  APPROVED_RUNNING_MS,
   type ApprovalDecision,
   approvalInboxOptions,
+  carryingOnFrom,
   decideApproval,
 } from "@/lib/approvals";
 import { noteWatched } from "@/lib/computers/activity";
@@ -69,7 +72,7 @@ const CHOICE_WORDS: Record<
   allow_always: {
     label: "在这里总是允许",
     description: "员工现在就做，以后在这里不再问你。",
-    done: "已总是允许",
+    done: "已在这里总是允许",
     tone: "positive",
   },
   deny: {
@@ -85,6 +88,25 @@ const CHOICE_WORDS: Record<
     tone: "positive",
   },
 };
+
+/**
+ * 系统审批卡顶部固定的一条标签（spec §5.6）：盾牌加「系统审批」，让它和员工自己画的「向你确认」卡一眼分开。
+ * 只有这里画它，生成式组件拿不到；已处理过的那一行（`ApprovalOutcome`）没有按钮，不戴它。
+ */
+function SystemApprovalTag() {
+  return (
+    <div
+      className="flex items-center gap-1.5 border-approval-accent/30 border-b bg-approval-accent/10 px-4 py-1.5 font-medium text-approval-accent text-xs"
+      data-approval-tag=""
+    >
+      <IconShieldCheck aria-hidden className="size-3.5 shrink-0" />
+      系统审批
+    </div>
+  );
+}
+
+/** 系统审批卡的外框：审批专用强调色，不是普通卡片的边线。 */
+const APPROVAL_FRAME = "border-approval-accent/60";
 
 export function InlineApproval({
   toolCallId,
@@ -173,22 +195,27 @@ export function InlineApproval({
             }}
           >
             {acp ? (
-              <AcpPermissionCard
-                answered={
-                  answered === "allow_once" ||
-                  answered === "deny" ||
-                  answered === "allow_conversation"
-                    ? answered
-                    : null
-                }
-                card={acp}
-                error={decisionErrorText(decision.error)}
-                onDecide={(choice: AcpChoice) => decision.mutate(choice)}
-                raw={acpRawText(request.action.args)}
-                submitting={decision.isPending}
-              />
+              <>
+                <SystemApprovalTag />
+                <AcpPermissionCard
+                  answered={
+                    answered === "allow_once" ||
+                    answered === "deny" ||
+                    answered === "allow_conversation"
+                      ? answered
+                      : null
+                  }
+                  card={acp}
+                  error={decisionErrorText(decision.error)}
+                  onDecide={(choice: AcpChoice) => decision.mutate(choice)}
+                  raw={acpRawText(request.action.args)}
+                  submitting={decision.isPending}
+                />
+              </>
             ) : (
               <DecisionCard
+                frameClassName={APPROVAL_FRAME}
+                tag={<SystemApprovalTag />}
                 answer={
                   answered
                     ? {
@@ -218,8 +245,72 @@ export function InlineApproval({
           </motion.section>
         ) : null}
       </AnimatePresence>
-      {pending ? null : fallback}
+      {pending ? null : (
+        <>
+          {/*
+           * 被拒的不画：工具行本身已经写着没做成（「你拒绝了这一步」），再来一行「已拒绝」是重复。
+           */}
+          {request?.decision && request.decision !== "deny" ? (
+            <ApprovalOutcome
+              decision={request.decision}
+              /*
+               * 批准了、服务器还在接着做（审批还没记为 completed，见 `carryingOnFrom`）：这一行先说「已批准，
+               * 正在执行」（spec §5.7.5），续跑结束再说决定本身。「我自己做了」不是批准，照旧。
+               */
+              running={
+                request.decision !== "handled" &&
+                carryingOnFrom(request, Date.now(), APPROVED_RUNNING_MS)
+              }
+              title={title}
+            />
+          ) : null}
+          {fallback}
+        </>
+      )}
     </>
+  );
+}
+
+/**
+ * 已经处理过的审批留下的一行：「已允许一次：保存文件 notes.txt」。
+ *
+ * 读的是收件箱里那条请求自己的 `decision`，所以刷新以后还在（收件箱只列最近 100 条，更早的退回只画工具行）。
+ * 拒绝不走这里，见上面的调用处。
+ * 没有按钮：决定已经做了，要改规则去审批页。
+ */
+function ApprovalOutcome({
+  decision,
+  running,
+  title,
+}: {
+  decision: Exclude<ApprovalDecision, "deny">;
+  /** 批准以后服务器还在接着做这一轮。 */
+  running: boolean;
+  title: string;
+}) {
+  const words = CHOICE_WORDS[decision];
+  if (!words) return null;
+  const said = running ? "已批准，正在执行" : words.done;
+  return (
+    <div
+      className="inline-flex min-w-0 max-w-full items-center gap-[7px] self-start rounded-[10px] border border-border bg-card px-[10px] py-[5px] text-muted-foreground text-sm"
+      data-approval-outcome={decision}
+    >
+      {running ? (
+        <IconLoader2
+          aria-hidden
+          className="size-[14px] shrink-0 animate-spin motion-reduce:animate-none"
+        />
+      ) : (
+        <IconCheck
+          aria-hidden
+          className="size-[14px] shrink-0 text-emerald-600 dark:text-emerald-400"
+        />
+      )}
+      <span className="min-w-0 truncate">
+        {title ? `${said}：${title}` : said}
+      </span>
+    </div>
   );
 }
 

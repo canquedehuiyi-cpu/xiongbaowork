@@ -473,7 +473,8 @@ function WakerFlowWorkbench({
                 {!choices.error ? (
                   <Link
                     className="text-foreground underline underline-offset-2"
-                    to="/capabilities/models"
+                    hash="model-library"
+                    to="/settings/models"
                   >
                     去接入模型
                   </Link>

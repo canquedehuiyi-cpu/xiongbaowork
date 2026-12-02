@@ -6,7 +6,7 @@
  * itself (the gateway, its policy, approvals and the audit trail) runs the same in both; the edition
  * only fixes what feeds it.
  */
-import { envName } from "../../shared/env-aliases";
+import { envName } from "../../shared/env-name";
 import type { Capability } from "./admin/capabilities";
 import type { EnterpriseSettings } from "./admin/settings-store";
 
@@ -51,7 +51,6 @@ export const PERSONAL_ENTERPRISE_SETTINGS: EnterpriseSettings = {
   inactiveComputerDays: 0,
   modelAllowlist: { enabled: false, models: [] },
   mcpAllowlist: { enabled: false, servers: [] },
-  skillSharing: false,
   proactiveDailyRuns: 24,
   modelSelection: true,
 };
@@ -99,7 +98,7 @@ export function personalMemoryEnabled(
  * Whether this edition has memory: what a person's Bots remember about them, the apps they learn it
  * from, and the background sync that reads them. Both editions have it. The personal edition used to
  * be left out (the desktop's local back end is licensed without memory), but memory is kept in
- * this product's own tables whenever that back end cannot hold it, so there was never a safety or billing
+ * This product's own tables whenever that back end cannot hold it, so there was never a safety or billing
  * reason to withhold it there: it was a product choice, and it is now the other one. The one person
  * can switch it off with `XIONGBAO_PERSONAL_MEMORY=off`, and then the personal edition is what it was:
  * no screens, no routes, no tools, no sources and no place in a Bot's context.
@@ -143,8 +142,8 @@ export function askAdminTo(step: string): string {
 }
 
 /**
- * {@link appsPage} for a sentence written in Chinese, as the fork's own sentences are: 插件页 in the
- * team edition, 连接页 in the personal one (upstream #1277).
+ * {@link appsPage} for a sentence written in Chinese, as its own sentences are: 插件页 in the
+ * team edition, 连接页 in the personal one.
  */
 export function appsPageZh(): "插件页" | "连接页" {
   return currentEdition() === "personal" ? "连接页" : "插件页";

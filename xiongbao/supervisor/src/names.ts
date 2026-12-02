@@ -21,16 +21,17 @@ const ALLOWED = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 /**
  * The deployment a computer belongs to.
  *
- * Container and volume names are global to a Docker host, so two OpenBot deployments sharing a host
+ * Container and volume names are global to a Docker host, so two XiongBao deployments sharing a host
  * would otherwise derive the same names for the same Bot id and each would treat the other's
  * containers as its own. The namespace is part of every derived name, and is held to the same
  * character rules for the same reason.
  */
-export const DEFAULT_NAMESPACE = "openbot";
+export const DEFAULT_NAMESPACE = "xiongbao";
 
-export const NAMESPACE = (() => {
+/** `COMPUTER_NAMESPACE` when the deployment sets one, checked; undefined when it leaves it to the host. */
+export const CONFIGURED_NAMESPACE = (() => {
   const configured = process.env.COMPUTER_NAMESPACE?.trim();
-  if (!configured) return DEFAULT_NAMESPACE;
+  if (!configured) return undefined;
   if (!ALLOWED.test(configured) || configured.length > MAX_BOT_ID) {
     throw new Error(
       "COMPUTER_NAMESPACE may contain only letters, digits, hyphen and underscore, and must start with a letter or digit.",
@@ -38,6 +39,9 @@ export const NAMESPACE = (() => {
   }
   return configured;
 })();
+
+/** The namespace every name and label here is derived from: the configured one, or the default. */
+export const NAMESPACE: string = CONFIGURED_NAMESPACE ?? DEFAULT_NAMESPACE;
 
 /**
  * Whose computer it is.
@@ -73,7 +77,7 @@ export type NameResult =
   | { ok: false; reason: string };
 
 /** The label every container and volume the supervisor owns carries. */
-export const OWNER_LABEL = "openbot.supervisor";
+export const OWNER_LABEL = "xiongbao.supervisor";
 
 /**
  * The label holding the Bot a computer belongs to, on a Bot's own computer.
@@ -82,16 +86,24 @@ export const OWNER_LABEL = "openbot.supervisor";
  * on. Computers from before one per person carry it too, without {@link KIND_LABEL}, which is how
  * they are told apart.
  */
-export const BOT_LABEL = "openbot.bot-id";
+export const BOT_LABEL = "xiongbao.bot-id";
 
 /** The label holding the person a computer belongs to, on a person's computer. */
-export const PERSON_LABEL = "openbot.person-id";
+export const PERSON_LABEL = "xiongbao.person-id";
 
 /** Whether a computer is a person's or a Bot's. Absent on a computer from before that existed. */
-export const KIND_LABEL = "openbot.computer-kind";
+export const KIND_LABEL = "xiongbao.computer-kind";
 
 /** The label holding the deployment a container belongs to. */
-export const NAMESPACE_LABEL = "openbot.namespace";
+export const NAMESPACE_LABEL = "xiongbao.namespace";
+
+/** A label's value on a container or volume. */
+export function labelOf(
+  labels: Record<string, string> | undefined,
+  label: string,
+): string | undefined {
+  return labels?.[label];
+}
 
 /** A person or Bot id, checked before it becomes any part of a name. */
 function checkId(id: unknown, what: string): string | undefined {

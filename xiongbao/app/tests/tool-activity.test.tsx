@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { CopilotKitContext } from "@copilotkit/react-core/v2/context";
+import { CopilotKitContext as ChatRuntimeContext } from "@copilotkit/react-core/v2/context";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, renderHook } from "@testing-library/react";
@@ -44,7 +44,7 @@ const search = (id = "search", result = '"Results"') =>
   call(id, "mcp__exa__web_search_exa", { query: "top 5 GDP 2025" }, result);
 const fetch = (urls: string[], id = "fetch") =>
   call(id, "mcp__exa__web_fetch_exa", { urls }, '"Page text"');
-// The names this app draws itself, as CopilotKit's renderer registry would list them.
+// The names this app draws itself, as the agent SDK's renderer registry would list them.
 const drawn = (name: string) =>
   name === "showBarChart" || name === "computer_request_help";
 const text = (id: string): VisibleChatItem => ({
@@ -195,9 +195,9 @@ test("a tool step is named in words and counted as tools", () => {
   ).toBe("搜索了网络，用了 2 个工具");
 });
 
-test("the tools CopilotKit has a renderer for are the ones the app draws", () => {
+test("the tools the agent SDK has a renderer for are the ones the app draws", () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <CopilotKitContext.Provider
+    <ChatRuntimeContext.Provider
       value={
         {
           copilotkit: {
@@ -208,7 +208,7 @@ test("the tools CopilotKit has a renderer for are the ones the app draws", () =>
       }
     >
       {children}
-    </CopilotKitContext.Provider>
+    </ChatRuntimeContext.Provider>
   );
   const { result } = renderHook(() => useDrawnTool(), { wrapper });
   expect(result.current("showBarChart")).toBe(true);

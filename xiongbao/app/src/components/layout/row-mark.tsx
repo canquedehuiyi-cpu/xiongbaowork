@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * A DELIBERATE DEVIATION from the default row anatomy, which is `ItemMedia variant="icon"` and
  * nothing else. Stated here because the layout skill asks for a reason when a screen departs from it.
  *
- * FOR ONE LIST ONLY: the connectors on `admin/plugins`. Every row there is another company, and the
+ * FOR ONE LIST ONLY: the connectors in 团队的应用 (`settings/team/team-apps-section.tsx`). Every row there is another company, and the
  * tile carries that vendor's own mark — so it is doing work no other row in the app needs, which is
  * telling third parties apart at a glance. `variant="icon"` puts a 15px glyph straight against the
  * text, and a list of vendors read that way has no fixed left edge for the eye to run down.

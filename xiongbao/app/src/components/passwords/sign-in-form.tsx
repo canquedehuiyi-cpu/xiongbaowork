@@ -337,7 +337,7 @@ export function SignInForm({
                 checked={save}
                 onCheckedChange={(checked) => setSave(checked === true)}
               />
-              保存到密码
+              保存登录信息
             </label>
           ) : null}
           {failure ? (

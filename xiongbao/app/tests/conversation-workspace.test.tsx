@@ -1,5 +1,5 @@
 /*
- * 对话页旁边的中间栏（熊宝 v0.2.7，#452 去掉后找回）：当前员工的头像、名字和「管理」，「对话任务 / 自动任务」
+ * 对话页旁边的中间栏（熊宝 v0.2.7，改版时去掉后找回）：当前员工的头像、名字和「管理」，「对话任务 / 自动任务」
  * 两个页签，「+ 新建」，以及这位员工的会话或它自己在做的自动任务。外壳由 `_app.tsx` 把它作为 secondary 传进来，
  * 这里照那样装配；不在对话页时不画。
  */
@@ -37,7 +37,6 @@ import { automationKeys } from "@/lib/automations/queries";
 import { autonomousKeys } from "@/lib/autonomous/queries";
 import { avatarSourceKeys } from "@/lib/avatar/sources";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
-import { browserKeys } from "@/lib/browser/queries";
 import { type ChannelSummary, channelKeys } from "@/lib/channels/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import { portraitKeys } from "@/lib/portraits/queries";
@@ -202,7 +201,6 @@ function renderApp(
   queryClient.setQueryData(userPreferencesQueryOptions("user").queryKey, {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: true,
-    narration: null,
     skin: "xiongbao",
     proactive: "on",
   });
@@ -240,12 +238,6 @@ function renderApp(
   queryClient.setQueryData(botLifecycleKeys.attention, {
     bots: [],
     lastPingId: null,
-  });
-  queryClient.setQueryData(browserKeys.state, {
-    available: false,
-    computerId: "",
-    open: false,
-    tabs: [],
   });
   queryClient.setQueryData(portraitKeys.all, []);
   queryClient.setQueryData(automationKeys.list(), [

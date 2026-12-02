@@ -5,7 +5,7 @@ import type { PolicyContext } from "../src/computer/policy";
 import { setEdition } from "../src/edition";
 
 /*
- * 应用白名单对常开应用的豁免（M5a 预留给 X4 的位置，上游 `isAlwaysOn`）。fork 按版本判断：只有个人版里
+ * 应用白名单对常开应用的豁免（M5a 预留给 X4 的位置，`isAlwaysOn`）。按版本判断：只有个人版里
  * Routines 常开、关不掉，白名单不拦它；团队版里 Routines 是管理员逐个授予的能力，白名单照样管它。所以接的是
  * `alwaysOnHere`，不是只看名字的 `isAlwaysOn`。
  */

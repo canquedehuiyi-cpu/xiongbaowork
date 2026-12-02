@@ -1,9 +1,9 @@
-// 上游 server/tests/provider-undecided.test.ts 的前两组（X5 移植）。第三组（插件路由按存储的提供商读行）随路由一起移植。
+// 提供商未定时的两组（X5）。第三组（插件路由按存储的提供商读行）在路由的测试里。
 /**
  * "Which provider" has THREE ways of having no answer, and none of them is "Composio is active".
  *
  * `activeProvider` answers null when no key is set, when both keys are set and
- * `OPENBOT_BROKER_PROVIDER` names neither, and when the variable names a provider whose key is
+ * `XIONGBAO_BROKER_PROVIDER` names neither, and when the variable names a provider whose key is
  * unset. The entrypoint and the plugins routes both used to flatten all three with `?? "composio"`,
  * so a deployment part-way through a migration — both keys set, variable not yet set, which
  * `docs/plugins/arcade.md` calls legal — read its live Arcade rows through Composio's filter and

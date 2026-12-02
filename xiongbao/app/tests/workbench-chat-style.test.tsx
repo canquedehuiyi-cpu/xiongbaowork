@@ -82,7 +82,7 @@ beforeEach(() => {
     ["GET /api/channels", { channels: [], nextCursor: null }],
     ["GET /api/channels/c1", { channel: CHANNEL }],
     ["GET /api/bots/attention", { bots: [], lastPingId: null }],
-    ["GET /api/copilotkit/info", { version: "test", agents: {} }],
+    ["GET /api/runtime/info", { version: "test", agents: {} }],
     ["GET /api/plugins/for/a1", { tools: [], skills: [] }],
     ["GET /api/agents/presence", { items: presence }],
   ]);
@@ -159,7 +159,6 @@ function preferences(skin: UserPreferences["skin"]): UserPreferences {
   return {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: true,
-    narration: null,
     skin,
     proactive: "on",
   };

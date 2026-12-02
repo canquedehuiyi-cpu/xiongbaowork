@@ -24,7 +24,7 @@ import { shortName } from "@/lib/brand";
  * uses its tools with none of its own. The panel says so and offers nothing to generate: it used to
  * tell the personal starter it "can't use tools" while it searched the web and used the browser.
  */
-export const KEY_FROM_XIONGBAO = `这位员工由${shortName()}自己运行，不需要凭据也能用授予它的工具。`;
+export const KEY_FROM_XIONGBAO = `这位员工由${shortName()}自己运行，不需要密钥也能用授予它的工具。`;
 
 export function CallbackTokenPanel({
   agentId,
@@ -64,8 +64,8 @@ export function CallbackTokenPanel({
 
       <p className="text-muted-foreground text-sm">
         {hasToken
-          ? "这位员工持有凭据，所以能使用授予它的工具。轮换会换掉它，旧的立刻失效。"
-          : "这位员工没有凭据，所以能对话，但用不了授予它的任何工具。生成一个，放进这位员工的配置里。"}
+          ? "这位员工持有密钥，所以能使用授予它的工具。轮换会换掉它，旧的立刻失效。"
+          : "这位员工没有密钥，所以能对话，但用不了授予它的任何工具。生成一个，放进这位员工的配置里。"}
       </p>
 
       {token ? (
@@ -79,7 +79,7 @@ export function CallbackTokenPanel({
             {token}
           </code>
           <p className="text-muted-foreground text-xs">
-            部署只保存它的哈希，所以这里没有办法再给你看一次。
+            这里只保存它的哈希，所以没有办法再给你看一次。
           </p>
           <Button onClick={() => setToken(null)} size="sm" variant="outline">
             完成
@@ -93,7 +93,7 @@ export function CallbackTokenPanel({
             size="sm"
             variant="outline"
           >
-            {issue.isPending ? "正在生成…" : hasToken ? "轮换令牌" : "生成令牌"}
+            {issue.isPending ? "正在生成…" : hasToken ? "轮换密钥" : "生成密钥"}
           </Button>
           {hasToken ? (
             <Button

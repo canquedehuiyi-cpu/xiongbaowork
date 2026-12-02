@@ -1,7 +1,7 @@
 import type { ActivityMessage, Message } from "@ag-ui/core";
 import type { Attachment } from "@copilotkit/react-core/v2";
 import {
-  useCopilotKit,
+  useCopilotKit as useChatRuntime,
   useRenderActivityMessage,
   useRenderToolCall,
 } from "@copilotkit/react-core/v2";
@@ -81,6 +81,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { acpStepDetail } from "@/lib/channels/acp-args";
 import { attachmentUrl } from "@/lib/channels/attachments";
+import { ConversationWorkingContext } from "@/lib/channels/conversation-working";
 import { readResponsibilityTurn } from "@/lib/channels/responsibility-turn";
 import { readFiring } from "@/lib/channels/routine-firing";
 import { type RunStage, stageWords } from "@/lib/channels/run-stage";
@@ -114,7 +115,6 @@ import {
   UNOFFERED_TOOL_SENTENCE,
   unofferedTool,
 } from "@/lib/plugins/tool-result";
-import { useResultVisibility } from "@/lib/product-telemetry";
 import { elapsedSuffix } from "@/lib/spent-of";
 import { readTeamBotConsent } from "@/lib/team-bots";
 import { cn } from "@/lib/utils";
@@ -1063,18 +1063,14 @@ const TranscriptMessage = memo(function TranscriptMessage({
   commandLabels = "",
   role,
   streaming = false,
-  settled = true,
   text,
-  threadId,
   messageId,
 }: {
   commandLabels?: string;
   role: "user" | "assistant";
-  threadId?: string;
   messageId: string;
   /* This is the Bot's reply still being written: the last row of a turn in flight. */
   streaming?: boolean;
-  settled?: boolean;
   text: string;
 }) {
   const isUser = role === "user";
@@ -1090,10 +1086,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
    * chip split, the end alignment and the bubble are all wrong for it, and each one of them would
    * have to learn about firings separately if this branched any later.
    */
-  const resultRef = useResultVisibility(
-    threadId ? { threadId, messageId } : undefined,
-    !isUser && settled && revealed.trim().length > 0,
-  );
   const firing = isUser ? readFiring(text) : null;
   if (firing !== null) {
     return (
@@ -1191,7 +1183,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
                  * closing token arrives, so the answer visibly rewrites itself as it lands. This
                  * closes them for the duration.
                  */
-                <div ref={resultRef}>
+                <div>
                   <Streamdown
                     components={markdownComponents}
                     mode={mode}
@@ -2019,7 +2011,7 @@ const ToolRow = memo(function ToolRow({
  * Named from the reader's side: what was done, against which server, with the server's own words
  * behind a disclosure. The identifier the model was offered never reaches the screen.
  *
- * Exported for its tests, which draw it without the CopilotKit provider `ToolCallBody` needs.
+ * Exported for its tests, which draw it without the agent SDK provider `ToolCallBody` needs.
  */
 export function ServerToolLine({
   name,
@@ -2392,11 +2384,11 @@ function TranscriptRenderersWatch({
 }: {
   onVersion: (version: number) => void;
 }) {
-  const { copilotkit } = useCopilotKit();
+  const { copilotkit: copilotCore } = useChatRuntime();
   const { data: capabilities } = useQuery(deploymentCapabilitiesQueryOptions());
   return (
     <LateRenderersWatch
-      core={copilotkit}
+      core={copilotCore}
       onVersion={onVersion}
       settled={capabilities?.generativeUi}
     />
@@ -2867,9 +2859,7 @@ export function ChatTranscript({
         {...openingProps(item.id)}
       >
         <TranscriptMessage
-          threadId={threadId}
           messageId={item.id}
-          settled={!busy || index < turnStart}
           commandLabels={commandLabels}
           role={item.role}
           streaming={
@@ -2915,173 +2905,180 @@ export function ChatTranscript({
       {hasActivities ? (
         <TranscriptRenderersWatch onVersion={setRenderersVersion} />
       ) : null}
-      <FolderNamesContext.Provider value={folders}>
-        <LateRenderersContext.Provider value={renderersVersion}>
-          <MessageScrollerProvider
-            autoScroll={follow.following}
-            scrollPreviousItemPeek={48}
-          >
-            <MessageScroller className="@container">
-              <MessageScrollerViewport
-                {...follow.viewportHandlers}
-                data-following={follow.following}
-                onScroll={(event) => {
-                  follow.viewportHandlers.onScroll?.(event);
-                  drawEarlierNearTop(pagesFrom);
-                  readActiveTurn();
-                  if (introBar) updateIntroPin();
-                }}
-                ref={viewportRef}
-              >
-                <MessageScrollerContent
-                  aria-busy={busy}
-                  className={cn("py-6", column)}
-                  data-transcript-column
-                  spacerClassName="order-2"
+      {/* 画在转录里的卡片（接活回执）要知道这段对话还在不在跑：见 `ConversationWorkingContext`。 */}
+      <ConversationWorkingContext.Provider value={busy || Boolean(working)}>
+        <FolderNamesContext.Provider value={folders}>
+          <LateRenderersContext.Provider value={renderersVersion}>
+            <MessageScrollerProvider
+              autoScroll={follow.following}
+              scrollPreviousItemPeek={48}
+            >
+              <MessageScroller className="@container">
+                <MessageScrollerViewport
+                  {...follow.viewportHandlers}
+                  data-following={follow.following}
+                  onScroll={(event) => {
+                    follow.viewportHandlers.onScroll?.(event);
+                    drawEarlierNearTop(pagesFrom);
+                    readActiveTurn();
+                    if (introBar) updateIntroPin();
+                  }}
+                  ref={viewportRef}
                 >
-                  {/*
-                   * THE INTRO IS THE FIRST CHILD, AND ONLY ONCE THE EARLIEST PAGE IS DRAWN. The scroller
-                   * reads "the first child moved" as rows prepended and holds the reader's place (see the
-                   * block below). Drawn while older pages are still to come, the intro would stay the
-                   * first child and every page drawn under it would be read as appended rows instead.
-                   * Drawn in the same commit as the earliest page, it is the prepend.
-                   */}
-                  {pages.from === 0 && intro ? (
-                    <div ref={introPin.introRef}>{intro}</div>
-                  ) : null}
-                  {/*
-                   * DRAWN LAST, WRITTEN FIRST, AND THE SCROLLER IS WHY. Three reviewers have now arrived
-                   * at this block, worked the mechanism out from the library's bundle, and reached the
-                   * same place; it had no comment for any of them to read. This is that comment.
-                   *
-                   * `MessageScrollerContent` is `flex flex-col`, so `order` is live: the spacer takes
-                   * `order-2`, these children take `order-1`, and the transcript rows below keep the
-                   * default `0`. Visual order is therefore items, then anything parked or in flight, then
-                   * the spacer — while DOM order puts this block first.
-                   *
-                   * IT CANNOT SIMPLY BE MOVED DOWN. The scroller finds a newly appended row POSITIONALLY.
-                   * On every content change it takes `Array.from(content.children)` minus the spacer,
-                   * compares the length against the previous length, and when it grew scans FROM THE OLD
-                   * LENGTH FORWARD for the next `data-scroll-anchor="true"` (`je(a, T)` in
-                   * `@shadcn/react/dist/message-scroller`). A new row is only found when it lands at the
-                   * very end of that list. Put this block after `items.map` and every appended row lands
-                   * one slot short of the end, the scan finds this div instead, returns null, and the
-                   * caller falls through to its follow-the-bottom branch — so a new turn stops aligning
-                   * to the top of the viewport with a peek of the previous one, silently, with no test
-                   * failing.
-                   *
-                   * OLDER PAGES GO BEFORE THIS BLOCK, AND THAT IS THE SAME MECHANISM USED ON PURPOSE.
-                   * When the reader nears the top, the page before is drawn (`useTranscriptPages`). Drawn
-                   * here, ahead of this block, it moves whatever was the first child, and a first child
-                   * that moved is the scroller's own "rows were prepended" case: it puts the row the
-                   * reader was looking at back where it was (`de()`), and never runs the scan above, which
-                   * would read the shifted rows as new ones and jump to an old turn. Rows that arrive
-                   * live still go after this block, at the end, where that scan looks for them.
-                   *
-                   * ONE CASE IT DOES NOT COVER. The scroller takes one path per batch of changes, so a page
-                   * drawn above and a sent message landing in the SAME commit would be held in place and
-                   * the new turn not aligned to the top. They come from different updates (a scroll near
-                   * the top, a send at the bottom) and in practice never commit together; if they ever
-                   * do, the turn is not aligned when it arrives, and a later change that keeps the row
-                   * count can align to it then instead (the scroller's `Ge`), a beat late.
-                   *
-                   * `display: contents` IS LOAD-BEARING FOR THE SAME REASON, and not a layout trick. It
-                   * promotes these children to flex items of the column so they can carry `order`, while
-                   * the div itself stays a single, always-present entry in `content.children` — one
-                   * stable slot the row count can be offset by. Wrapping `items.map` the same way would
-                   * be the natural symmetry and is fatal: the rows would leave `content.children`
-                   * entirely and the scroller would see a transcript of two elements, neither carrying a
-                   * `data-message-id`, so nothing would register, be tracked as visible, or anchor.
-                   *
-                   * WHAT THIS COSTS, STATED RATHER THAN LEFT TO BE REDISCOVERED. `order` moves paint and
-                   * not the DOM, so it moves neither focus order nor the reading order of the enclosing
-                   * `role="log"`. A keyboard user tabbing in reaches the "Remove queued message: …"
-                   * button of every parked message before any control in the conversation, though those
-                   * lines are drawn at the very bottom (WCAG 2.4.3); a screen reader reading the log
-                   * linearly hears the parked messages, and `Stopped`, ahead of the conversation they
-                   * follow on screen (WCAG 1.3.2).
-                   *
-                   * THAT IS A KNOWN, UNPAID DEBT AND NOT AN OVERSIGHT. The fixes available from inside
-                   * this file were each tried on paper and each breaks something worse: `aria-owns` needs
-                   * a generated id per row and re-sequences only the accessibility tree, leaving tab
-                   * order inverted; positive `tabIndex` hijacks the tab sequence of the whole page;
-                   * hoisting the queue out of `MessageScrollerContent` into a sibling region — the
-                   * cleanest END STATE, since a parked message is genuinely not a log entry — puts it
-                   * outside a column that is `min-h-full`, so it lands below the fold on a short
-                   * transcript, outside the `gap-6` rhythm, and outside the spacer's height arithmetic.
-                   * Paying it properly means the scroller identifying new rows by identity rather than by
-                   * position, which is the library's to change and is worth asking for.
-                   */}
-                  <ArrivalsLiveContext.Provider value={AT_REST}>
+                  <MessageScrollerContent
+                    aria-busy={busy}
+                    className={cn("py-6", column)}
+                    data-transcript-column
+                    spacerClassName="order-2"
+                  >
+                    {/*
+                     * THE INTRO IS THE FIRST CHILD, AND ONLY ONCE THE EARLIEST PAGE IS DRAWN. The scroller
+                     * reads "the first child moved" as rows prepended and holds the reader's place (see the
+                     * block below). Drawn while older pages are still to come, the intro would stay the
+                     * first child and every page drawn under it would be read as appended rows instead.
+                     * Drawn in the same commit as the earliest page, it is the prepend.
+                     */}
+                    {pages.from === 0 && intro ? (
+                      <div ref={introPin.introRef}>{intro}</div>
+                    ) : null}
+                    {/*
+                     * DRAWN LAST, WRITTEN FIRST, AND THE SCROLLER IS WHY. Three reviewers have now arrived
+                     * at this block, worked the mechanism out from the library's bundle, and reached the
+                     * same place; it had no comment for any of them to read. This is that comment.
+                     *
+                     * `MessageScrollerContent` is `flex flex-col`, so `order` is live: the spacer takes
+                     * `order-2`, these children take `order-1`, and the transcript rows below keep the
+                     * default `0`. Visual order is therefore items, then anything parked or in flight, then
+                     * the spacer — while DOM order puts this block first.
+                     *
+                     * IT CANNOT SIMPLY BE MOVED DOWN. The scroller finds a newly appended row POSITIONALLY.
+                     * On every content change it takes `Array.from(content.children)` minus the spacer,
+                     * compares the length against the previous length, and when it grew scans FROM THE OLD
+                     * LENGTH FORWARD for the next `data-scroll-anchor="true"` (`je(a, T)` in
+                     * `@shadcn/react/dist/message-scroller`). A new row is only found when it lands at the
+                     * very end of that list. Put this block after `items.map` and every appended row lands
+                     * one slot short of the end, the scan finds this div instead, returns null, and the
+                     * caller falls through to its follow-the-bottom branch — so a new turn stops aligning
+                     * to the top of the viewport with a peek of the previous one, silently, with no test
+                     * failing.
+                     *
+                     * OLDER PAGES GO BEFORE THIS BLOCK, AND THAT IS THE SAME MECHANISM USED ON PURPOSE.
+                     * When the reader nears the top, the page before is drawn (`useTranscriptPages`). Drawn
+                     * here, ahead of this block, it moves whatever was the first child, and a first child
+                     * that moved is the scroller's own "rows were prepended" case: it puts the row the
+                     * reader was looking at back where it was (`de()`), and never runs the scan above, which
+                     * would read the shifted rows as new ones and jump to an old turn. Rows that arrive
+                     * live still go after this block, at the end, where that scan looks for them.
+                     *
+                     * ONE CASE IT DOES NOT COVER. The scroller takes one path per batch of changes, so a page
+                     * drawn above and a sent message landing in the SAME commit would be held in place and
+                     * the new turn not aligned to the top. They come from different updates (a scroll near
+                     * the top, a send at the bottom) and in practice never commit together; if they ever
+                     * do, the turn is not aligned when it arrives, and a later change that keeps the row
+                     * count can align to it then instead (the scroller's `Ge`), a beat late.
+                     *
+                     * `display: contents` IS LOAD-BEARING FOR THE SAME REASON, and not a layout trick. It
+                     * promotes these children to flex items of the column so they can carry `order`, while
+                     * the div itself stays a single, always-present entry in `content.children` — one
+                     * stable slot the row count can be offset by. Wrapping `items.map` the same way would
+                     * be the natural symmetry and is fatal: the rows would leave `content.children`
+                     * entirely and the scroller would see a transcript of two elements, neither carrying a
+                     * `data-message-id`, so nothing would register, be tracked as visible, or anchor.
+                     *
+                     * WHAT THIS COSTS, STATED RATHER THAN LEFT TO BE REDISCOVERED. `order` moves paint and
+                     * not the DOM, so it moves neither focus order nor the reading order of the enclosing
+                     * `role="log"`. A keyboard user tabbing in reaches the "Remove queued message: …"
+                     * button of every parked message before any control in the conversation, though those
+                     * lines are drawn at the very bottom (WCAG 2.4.3); a screen reader reading the log
+                     * linearly hears the parked messages, and `Stopped`, ahead of the conversation they
+                     * follow on screen (WCAG 1.3.2).
+                     *
+                     * THAT IS A KNOWN, UNPAID DEBT AND NOT AN OVERSIGHT. The fixes available from inside
+                     * this file were each tried on paper and each breaks something worse: `aria-owns` needs
+                     * a generated id per row and re-sequences only the accessibility tree, leaving tab
+                     * order inverted; positive `tabIndex` hijacks the tab sequence of the whole page;
+                     * hoisting the queue out of `MessageScrollerContent` into a sibling region — the
+                     * cleanest END STATE, since a parked message is genuinely not a log entry — puts it
+                     * outside a column that is `min-h-full`, so it lands below the fold on a short
+                     * transcript, outside the `gap-6` rhythm, and outside the spacer's height arithmetic.
+                     * Paying it properly means the scroller identifying new rows by identity rather than by
+                     * position, which is the library's to change and is worth asking for.
+                     */}
+                    <ArrivalsLiveContext.Provider value={AT_REST}>
+                      {items
+                        .slice(pages.from, pages.split)
+                        .map((item, offset) =>
+                          renderRow(item, pages.from + offset),
+                        )}
+                    </ArrivalsLiveContext.Provider>
+                    <div className="contents [&>*]:order-1">
+                      {stopped ? (
+                        <Stopped reason={stopped} />
+                      ) : waitingOnTheModel || stageLine ? (
+                        <Thinking
+                          elapsed={elapsedMs}
+                          observed={elapsedObserved}
+                          stage={stageLine}
+                          typist={typist}
+                        />
+                      ) : null}
+                      {working}
+                      {/* 只在说了可能有外部员工的对话里（`acpApprovals`，对话页总是给）：别处画转录的不读审批收件箱。 */}
+                      {acpApprovals && threadId ? (
+                        <UnplacedAcpApprovals
+                          threadId={threadId}
+                          toolCallIds={drawnToolCallIds(messages)}
+                        />
+                      ) : null}
+                      {queued.map((message) => (
+                        <Queued
+                          attachments={message.attachments}
+                          key={message.id}
+                          onRemove={
+                            onRemoveQueued
+                              ? () => onRemoveQueued(message.id)
+                              : undefined
+                          }
+                          text={message.text}
+                        />
+                      ))}
+                    </div>
                     {items
-                      .slice(pages.from, pages.split)
+                      .slice(pages.split)
                       .map((item, offset) =>
-                        renderRow(item, pages.from + offset),
+                        renderRow(item, pages.split + offset),
                       )}
-                  </ArrivalsLiveContext.Provider>
-                  <div className="contents [&>*]:order-1">
-                    {stopped ? (
-                      <Stopped reason={stopped} />
-                    ) : waitingOnTheModel || stageLine ? (
-                      <Thinking
-                        elapsed={elapsedMs}
-                        observed={elapsedObserved}
-                        stage={stageLine}
-                        typist={typist}
-                      />
-                    ) : null}
-                    {working}
-                    {/* 只在说了可能有外部员工的对话里（`acpApprovals`，对话页总是给）：别处画转录的不读审批收件箱。 */}
-                    {acpApprovals && threadId ? (
-                      <UnplacedAcpApprovals
-                        threadId={threadId}
-                        toolCallIds={drawnToolCallIds(messages)}
-                      />
-                    ) : null}
-                    {queued.map((message) => (
-                      <Queued
-                        attachments={message.attachments}
-                        key={message.id}
-                        onRemove={
-                          onRemoveQueued
-                            ? () => onRemoveQueued(message.id)
-                            : undefined
-                        }
-                        text={message.text}
-                      />
-                    ))}
-                  </div>
-                  {items
-                    .slice(pages.split)
-                    .map((item, offset) =>
-                      renderRow(item, pages.split + offset),
-                    )}
-                </MessageScrollerContent>
-              </MessageScrollerViewport>
-              {/*
-               * The full intro sits above the earliest page. While earlier pages are not mounted it is
-               * above the visible history by definition, so the compact bar shows.
-               */}
-              {introBar && intro
-                ? introBar(pages.from > 0 ? true : introPin.away)
-                : null}
-              <MessageScrollerButton
-                onClick={(event) => {
-                  // Ours, not the scroller's: it would scroll before it had been told to follow again.
-                  event.preventDefault();
-                  dispatchFollow({ type: "button" });
-                }}
-              />
-              <ScrollNewestQueuedIntoView
-                newest={queued.at(-1)?.id ?? null}
-                onQueued={followOnQueued}
-              />
-              <FollowScroll request={follow.request} />
-              <TranscriptRail active={activeTurn} onJump={jump} turns={turns} />
-            </MessageScroller>
-          </MessageScrollerProvider>
-        </LateRenderersContext.Provider>
-      </FolderNamesContext.Provider>
+                  </MessageScrollerContent>
+                </MessageScrollerViewport>
+                {/*
+                 * The full intro sits above the earliest page. While earlier pages are not mounted it is
+                 * above the visible history by definition, so the compact bar shows.
+                 */}
+                {introBar && intro
+                  ? introBar(pages.from > 0 ? true : introPin.away)
+                  : null}
+                <MessageScrollerButton
+                  onClick={(event) => {
+                    // Ours, not the scroller's: it would scroll before it had been told to follow again.
+                    event.preventDefault();
+                    dispatchFollow({ type: "button" });
+                  }}
+                />
+                <ScrollNewestQueuedIntoView
+                  newest={queued.at(-1)?.id ?? null}
+                  onQueued={followOnQueued}
+                />
+                <FollowScroll request={follow.request} />
+                <TranscriptRail
+                  active={activeTurn}
+                  onJump={jump}
+                  turns={turns}
+                />
+              </MessageScroller>
+            </MessageScrollerProvider>
+          </LateRenderersContext.Provider>
+        </FolderNamesContext.Provider>
+      </ConversationWorkingContext.Provider>
     </ArrivalsLive>
   );
 }

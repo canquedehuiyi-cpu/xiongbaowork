@@ -1,4 +1,4 @@
-import { envName } from "../../../shared/env-aliases";
+import { envName } from "../../../shared/env-name";
 import type { BrokerProvider } from "./access";
 import type { DeploymentClient } from "./deployment-clients";
 import type { AccountRef } from "./shared-accounts";
@@ -37,7 +37,7 @@ const FIELD_SCHEME_NAMES = [
   "BEARER_TOKEN",
   "BASIC_WITH_JWT",
   /*
-   * A client-credentials grant, typed like the rest (upstream #950): the administrator types the
+   * A client-credentials grant, typed like the rest: the administrator types the
    * fields the connection asks for, a store subdomain, and the client itself is the deployment's
    * (`deployment-clients.ts`). Offered only when that client is held.
    */
@@ -335,7 +335,7 @@ export type BrokerApp = {
    */
   actionCount: number;
   /**
-   * Arcade 的目录（上游 #770）多给三个数：厂商标了做什么的动作数、不同权限组数、要权限的动作数。
+   * Arcade 的目录多给三个数：厂商标了做什么的动作数、不同权限组数、要权限的动作数。
    * Composio 的目录不给，所以是可选的；没有时页面照旧只显示 `actionCount`。
    */
   classifiedCount?: number | null;
@@ -362,7 +362,7 @@ export type AuthConfigOutcome = "created" | "standing" | "not-needed";
  * dial.
  */
 /**
- * Where the broker says an app's key is made (upstream #1297), held BESIDE the broker rather than on
+ * Where the broker says an app's key is made, held BESIDE the broker rather than on
  * it (review M-6).
  *
  * Every method on {@link ComposioBroker} is a door whose failure reaches a person, and the adapter
@@ -474,7 +474,7 @@ export type ComposioBroker = {
      */
     returnUrl: string;
     /**
-     * 这个人在该应用上已经有账号，这次是在旁边再加一个（上游 #1298）。
+     * 这个人在该应用上已经有账号，这次是在旁边再加一个。
      *
      * Composio 的 SDK 对已持有账号的人拒绝再发链接，除非明说要多个（`allowMultiple`）。只有在本人的连接
      * 行已存在、且他明确按了「再连一个账号」时才置位；平常的 Connect 不带它，vendor 照旧替这里执行
@@ -485,7 +485,7 @@ export type ComposioBroker = {
   /** Whether this person currently has an account attached to this app at the vendor. */
   isConnected(request: { userId: string; toolkit: string }): Promise<boolean>;
   /**
-   * 这个人在该应用上每一个仍有效的账号，按 vendor 列出的，最早的在前（上游 #1298）。
+   * 这个人在该应用上每一个仍有效的账号，按 vendor 列出的，最早的在前。
    *
    * 应用页面按名字列出的、Bot 的调用可以指向的，就是这些。`accountId` 是 vendor 用来区分一个人多个账号的
    * id（Composio 的 connected account id）；`identity` 是 vendor 公布的显示名（邮箱、登录名），从不从令牌
@@ -625,7 +625,7 @@ export type ComposioBroker = {
   revokeAccount(accountId: string): Promise<void>;
   /**
    * 一个应用的连接记在哪个认证提供商下；不知道、或这个 broker 不按认证提供商存连接时没有这个方法或答
-   * null（上游 `authProviderOf`）。只有 Arcade 有：它按「用户 + 认证提供商」存连接，撤销一个应用的授权
+   * null（`authProviderOf`）。只有 Arcade 有：它按「用户 + 认证提供商」存连接，撤销一个应用的授权
    * 会结束同一提供商下的其他应用，移除应用时据此把那些已经失效的连接行一并结束。
    */
   authProviderOf?(toolkit: string): Promise<string | null>;
@@ -701,7 +701,7 @@ export class BrokerUnconfiguredError extends BrokerRefusalError {
  * ITS OWN CLASS BECAUSE ITS REMEDY IS ITS OWN. Every other refusal in this file is about Composio —
  * a key that is not set, a config this deployment never made, a consent the vendor answered with no
  * page. This one is about this deployment's own address for itself, and the person who can act on it
- * is an operator with `OPENBOT_APP_URL` in front of them. A caller that could not tell the two apart
+ * is an operator with `XIONGBAO_APP_URL` in front of them. A caller that could not tell the two apart
  * would send somebody to check a Composio key that is perfectly fine.
  *
  * A {@link BrokerRefusalError} because it keeps that class's promise about the message: the sentence
@@ -727,7 +727,7 @@ export class BrokerReturnUrlError extends BrokerRefusalError {
  *
  * TWO REFUSALS, BECAUSE THEY ARE TWO DIFFERENT MISTAKES. An empty address is a caller that built
  * none — the guard in front of this one did not run, or ran against the wrong value. An address that
- * is not a web page is a configured one that cannot work: `OPENBOT_APP_URL` set to
+ * is not a web page is a configured one that cannot work: `XIONGBAO_APP_URL` set to
  * `xiongbao.example.com`, which no browser can resolve from Composio's origin, or to `localhost:3001`,
  * where `localhost:` is read as the scheme. Both are reachable from the settings this deployment
  * actually ships — the variable is an environment string and nothing between it and the vendor looks
@@ -806,7 +806,7 @@ export function brokerSentence(error: unknown): string | null {
 }
 
 /**
- * 配置说哪个 broker 是活动的，以及它什么都没说时的原因（上游 #770）。
+ * 配置说哪个 broker 是活动的，以及它什么都没说时的原因。
  *
  * 三种「没有提供商」不是一回事：没配 key 是没有 broker；两个 key 都配了却没指明是迁移中途，
  * 两边都可能有连接行；指明了却没配 key 是运维笔误，必须让服务起不来。单一个 `null` 会让
@@ -816,9 +816,9 @@ export type ProviderDecision =
   | { kind: "active"; provider: BrokerProvider }
   /** 一个 key 都没配：这个部署没有 broker。 */
   | { kind: "unconfigured" }
-  /** 两个 key 都配了，`OPENBOT_BROKER_PROVIDER` 没有指明。 */
+  /** 两个 key 都配了，`XIONGBAO_BROKER_PROVIDER` 没有指明。 */
   | { kind: "ambiguous"; configured: BrokerProvider[] }
-  /** `OPENBOT_BROKER_PROVIDER` 指明的提供商没有配 key。 */
+  /** `XIONGBAO_BROKER_PROVIDER` 指明的提供商没有配 key。 */
   | { kind: "misnamed"; named: BrokerProvider };
 
 /** 空串或全是空白的 key 不是 key。`providerDecision` 与 `./provider-wiring` 用同一个定义。 */
@@ -829,7 +829,7 @@ export const credential = (key: string | undefined): boolean =>
  * 只看配置（不读数据库）决定这个部署用哪个 broker。只配一个 key 就是它；两个都配时由
  * `brokerProvider` 决定——两个都配是合法的，因为在旧厂商那边结束账号还需要它的 key。
  *
- * 不设 `OPENBOT_BROKER_PROVIDER` 且只配了 `COMPOSIO_API_KEY` 时答 Composio，与以前完全一样。
+ * 不设 `XIONGBAO_BROKER_PROVIDER` 且只配了 `COMPOSIO_API_KEY` 时答 Composio，与以前完全一样。
  */
 export function providerDecision(c: {
   composioApiKey?: string;
@@ -886,7 +886,7 @@ export function assertActivatable(
 }
 
 /**
- * 厂商已经为这个人、这个应用持有一个账号，而本部署没有对应的行（上游 #770）。连接路由据此去确认并
+ * 厂商已经为这个人、这个应用持有一个账号，而本部署没有对应的行。连接路由据此去确认并
  * 记下那个账号，而不是给人一个指向不存在的「断开」按钮的拒绝。
  */
 export class BrokerAccountHeldError extends BrokerRefusalError {
@@ -897,7 +897,7 @@ export class BrokerAccountHeldError extends BrokerRefusalError {
 }
 
 /**
- * 一个账号在一个应用上逐个动作持有什么（上游 #770），本部署自己的词汇，不是厂商的行。
+ * 一个账号在一个应用上逐个动作持有什么，本部署自己的词汇，不是厂商的行。
  * `held` 是有人同意过的授权，`not-required` 是厂商根本不要授权；两者都能调用。
  */
 export type GrantState =
@@ -930,8 +930,8 @@ export type AuthorizationFlow = {
 };
 
 /**
- * Arcade 的 broker（上游的 `ConnectedAppBroker` 形状）：每个方法拿 X1 的 {@link AccountRef}，
- * 只向厂商发送 `vendorUserId`。fork 的 store 和路由用的是 {@link ComposioBroker} 的形状
+ * Arcade 的 broker（`ConnectedAppBroker` 形状）：每个方法拿 X1 的 {@link AccountRef}，
+ * 只向厂商发送 `vendorUserId`。本产品的 store 和路由用的是 {@link ComposioBroker} 的形状
  * （`userId` 就是 vendor 的用户 id），由 `arcade-adapter.ts` 的 `asComposioBroker` 桥接。
  *
  * `authorize` 必须答出 mint 的 id（非空）：回程路由用它核对授权完成的回调是不是这次发起的。

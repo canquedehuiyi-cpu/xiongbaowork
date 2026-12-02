@@ -17,15 +17,15 @@ import {
 import { act, cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
-import type { AgentProfile } from "@/lib/agents/queries";
 import {
   ISOLATION_NOT_ALLOWED,
   ISOLATION_UNAVAILABLE,
 } from "@/lib/agents/isolation";
+import type { AgentProfile } from "@/lib/agents/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 
 /**
- * 熊宝的新建向导并入了上游 New Bot sheet 的「独立运行」开关（M5b）：问在「它在哪里运行」那一步，字段名照上游
+ * 熊宝的新建向导有「独立运行」开关（M5b）：问在「它在哪里工作」那一步，字段名
  * （`POST /api/agents` 的 `isolated`）。部署给不了、管理员关掉了，都照样画出来、勾不上、说明原因；没勾就什么都
  * 不发，创建和以前一模一样；个人版只有一个人一台电脑，不问。
  */
@@ -119,14 +119,14 @@ async function settle() {
   });
 }
 
-/** Through the first two steps to 「它在哪里运行？」, with 内置 picked. */
+/** Through the first two steps to 「它在哪里工作？」, with 自己的云端工作区 picked. */
 async function toWhereItRuns(view: ReturnType<typeof draw>) {
   const user = userEvent.setup({ document: view.container.ownerDocument });
   await user.type(await view.findByLabelText("名字"), "报销专员");
-  await user.type(view.getByLabelText("头衔"), "财务运营");
-  await user.type(view.getByLabelText("角色"), "审核票据。");
   await user.click(view.getByRole("button", { name: "下一步" }));
   await view.findByText("第 2 步，共 3 步");
+  await user.type(view.getByLabelText("头衔"), "财务运营");
+  await user.type(view.getByLabelText("角色"), "审核票据。");
   await user.click(view.getByRole("button", { name: "下一步" }));
   await view.findByText("第 3 步，共 3 步");
   const builtIn = view.container.ownerDocument.querySelector(

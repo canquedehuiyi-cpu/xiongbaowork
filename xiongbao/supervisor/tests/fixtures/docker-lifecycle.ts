@@ -8,7 +8,17 @@ import {
 } from "bun:test";
 import type Docker from "dockerode";
 import { environmentFor } from "../../src/environment";
-import { legacyNamesFor, NAMESPACE, namesFor } from "../../src/names";
+import {
+  BOT_LABEL,
+  KIND_LABEL,
+  labelOf,
+  legacyNamesFor,
+  NAMESPACE,
+  NAMESPACE_LABEL,
+  namesFor,
+  OWNER_LABEL,
+  PERSON_LABEL,
+} from "../../src/names";
 
 // Launched by docker.integration.test.ts in a fresh process: names.ts reads its namespace once.
 const namespace = NAMESPACE;
@@ -35,8 +45,8 @@ function withDocker() {
   return runtime;
 }
 
-const IMAGE = `openbot-supervisor-fixture:${namespace}-one`;
-const OTHER = `openbot-supervisor-fixture:${namespace}-two`;
+const IMAGE = `xiongbao-supervisor-fixture:${namespace}-one`;
+const OTHER = `xiongbao-supervisor-fixture:${namespace}-two`;
 const fixtureImages: string[] = [];
 
 const BOT = "supervisortestbot";
@@ -56,11 +66,11 @@ const LEGACY_BOT = "notesbot";
 const legacyFound = legacyNamesFor(LEGACY_BOT);
 if (!legacyFound.ok) throw new Error(legacyFound.reason);
 const LEGACY = legacyFound.names;
-/** What every computer of this supervisor's carried before kinds existed. */
+/** What every computer of this supervisor's carried before kinds existed: no kind label. */
 const LEGACY_LABELS = {
-  "openbot.supervisor": "true",
-  "openbot.namespace": namespace,
-  "openbot.bot-id": LEGACY_BOT,
+  [OWNER_LABEL]: "true",
+  [NAMESPACE_LABEL]: namespace,
+  [BOT_LABEL]: LEGACY_BOT,
 };
 
 function isMissing(error: unknown): boolean {
@@ -78,10 +88,10 @@ async function remove(container: string) {
     const info = await docker.getContainer(container).inspect();
     const labels = info.Config?.Labels;
     if (
-      labels?.["openbot.test-fixture"] !== namespace &&
+      labels?.["xiongbao.test-fixture"] !== namespace &&
       !(
-        labels?.["openbot.namespace"] === namespace &&
-        labels?.["openbot.bot-id"] === BOT
+        labelOf(labels, NAMESPACE_LABEL) === namespace &&
+        labelOf(labels, BOT_LABEL) === BOT
       )
     ) {
       throw new Error("Refusing to clean a container outside this fixture.");
@@ -104,8 +114,8 @@ async function removeVolumes() {
     try {
       const info = await withDocker().docker.getVolume(volume).inspect();
       if (
-        info.Labels?.["openbot.namespace"] !== namespace ||
-        info.Labels?.["openbot.bot-id"] !== BOT
+        labelOf(info.Labels ?? undefined, NAMESPACE_LABEL) !== namespace ||
+        labelOf(info.Labels ?? undefined, BOT_LABEL) !== BOT
       ) {
         throw new Error("Refusing to clean a volume outside this fixture.");
       }
@@ -160,7 +170,7 @@ afterAll(async () => {
   await removeNamespace();
   for (const image of fixtureImages) {
     const info = await withDocker().docker.getImage(image).inspect();
-    if (info.Config.Labels?.["openbot.test-fixture"] !== namespace)
+    if (info.Config.Labels?.["xiongbao.test-fixture"] !== namespace)
       throw new Error("Foreign fixture image");
     await withDocker().docker.getImage(image).remove();
   }
@@ -181,7 +191,7 @@ async function plant(labels: Record<string, string>, health?: boolean) {
   await withDocker().docker.createContainer({
     name: names.container,
     Image: IMAGE,
-    Labels: { ...labels, "openbot.test-fixture": namespace },
+    Labels: { ...labels, "xiongbao.test-fixture": namespace },
     ...(health
       ? {}
       : {
@@ -197,10 +207,10 @@ async function plant(labels: Record<string, string>, health?: boolean) {
 }
 
 const OURS = {
-  "openbot.supervisor": "true",
-  "openbot.namespace": namespace,
-  "openbot.computer-kind": "bot",
-  "openbot.bot-id": BOT,
+  [OWNER_LABEL]: "true",
+  [NAMESPACE_LABEL]: namespace,
+  [KIND_LABEL]: "bot",
+  [BOT_LABEL]: BOT,
 };
 
 /**
@@ -209,10 +219,14 @@ const OURS = {
  */
 async function removeNamespace() {
   const docker = withDocker().docker;
-  const containers = await docker.listContainers({
-    all: true,
-    filters: { label: [`openbot.namespace=${namespace}`] },
-  });
+  const labels = [`${NAMESPACE_LABEL}=${namespace}`];
+  const containers = (
+    await Promise.all(
+      labels.map((label) =>
+        docker.listContainers({ all: true, filters: { label: [label] } }),
+      ),
+    )
+  ).flat();
   for (const container of containers) {
     await docker
       .getContainer(container.Id)
@@ -221,10 +235,16 @@ async function removeNamespace() {
         if (!isMissing(error)) throw error;
       });
   }
-  const { Volumes } = await docker.listVolumes({
-    filters: { label: [`openbot.namespace=${namespace}`] },
-  });
-  for (const volume of Volumes ?? []) {
+  const Volumes = (
+    await Promise.all(
+      labels.map(
+        async (label) =>
+          (await docker.listVolumes({ filters: { label: [label] } })).Volumes ??
+          [],
+      ),
+    )
+  ).flat();
+  for (const volume of Volumes) {
     await docker
       .getVolume(volume.Name)
       .remove()
@@ -248,8 +268,8 @@ async function inVolumes(binds: string[], script: string): Promise<string> {
   const container = await docker.createContainer({
     Image: IMAGE,
     Labels: {
-      "openbot.test-fixture": namespace,
-      "openbot.namespace": namespace,
+      "xiongbao.test-fixture": namespace,
+      [NAMESPACE_LABEL]: namespace,
     },
     Entrypoint: ["sh", "-c"],
     Cmd: [script],
@@ -497,7 +517,7 @@ describe("a computer built from an older image", () => {
   }, 180_000);
 
   /*
-   * Found on OpenBot Desktop: quit and opened again, compose removed its network and made a new one,
+   * Found on XiongBao Desktop: quit and opened again, compose removed its network and made a new one,
    * and the person's stopped computer still named the old one. Docker refused to start it ("network
    * not found") and the Bot said Docker was unreachable.
    */
@@ -506,7 +526,7 @@ describe("a computer built from an older image", () => {
     const network = `${namespace}-net`;
     await docker.createNetwork({
       Name: network,
-      Labels: { "openbot.namespace": namespace },
+      Labels: { [NAMESPACE_LABEL]: namespace },
     });
     try {
       await withDocker().supervisor.ensure(names, {
@@ -523,7 +543,7 @@ describe("a computer built from an older image", () => {
       await docker.getNetwork(network).remove();
       const remade = await docker.createNetwork({
         Name: network,
-        Labels: { "openbot.namespace": namespace },
+        Labels: { [NAMESPACE_LABEL]: namespace },
       });
       const live = (await remade.inspect()).Id;
 
@@ -617,31 +637,31 @@ describe("package installation on a computer", () => {
     // on an external package mirror. The executable really comes from an installed .deb.
     const output = await inComputer(String.raw`
 set -eu
-repo=/tmp/openbot-packages
+repo=/tmp/xiongbao-packages
 mkdir -p "$repo/build/DEBIAN" "$repo/build/usr/local/bin"
 cat > "$repo/build/DEBIAN/control" <<'CONTROL'
-Package: openbot-test-tool
+Package: xiongbao-test-tool
 Version: 1.0
 Architecture: all
-Maintainer: OpenBot Tests <test@example.invalid>
+Maintainer: XiongBao Tests <test@example.invalid>
 Description: Local package installation regression fixture
 CONTROL
-cat > "$repo/build/usr/local/bin/openbot-test-tool" <<'TOOL'
+cat > "$repo/build/usr/local/bin/xiongbao-test-tool" <<'TOOL'
 #!/bin/sh
 echo installed-by-apt
 TOOL
-chmod 755 "$repo/build/usr/local/bin/openbot-test-tool"
-chown 65534:65534 "$repo/build/usr/local/bin/openbot-test-tool"
+chmod 755 "$repo/build/usr/local/bin/xiongbao-test-tool"
+chown 65534:65534 "$repo/build/usr/local/bin/xiongbao-test-tool"
 dpkg-deb --build "$repo/build" "$repo/tool.deb" >/dev/null
 cp "$repo/build/DEBIAN/control" "$repo/Packages"
 printf 'Filename: ./tool.deb\nSize: %s\nSHA256: %s\n' "$(stat -c %s "$repo/tool.deb")" "$(sha256sum "$repo/tool.deb" | cut -d ' ' -f 1)" >> "$repo/Packages"
 printf 'deb [trusted=yes] file:%s ./\n' "$repo" > "$repo/sources.list"
 apt-get -o Dir::Etc::sourcelist="$repo/sources.list" -o Dir::Etc::sourceparts=- update
-DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourcelist="$repo/sources.list" -o Dir::Etc::sourceparts=- install -y openbot-test-tool
-[ "$(stat -c %u:%g /usr/local/bin/openbot-test-tool)" = 65534:65534 ]
+DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourcelist="$repo/sources.list" -o Dir::Etc::sourceparts=- install -y xiongbao-test-tool
+[ "$(stat -c %u:%g /usr/local/bin/xiongbao-test-tool)" = 65534:65534 ]
 # Root must still be able to work with files a package installed for another user.
-chmod 700 /usr/local/bin/openbot-test-tool
-/usr/local/bin/openbot-test-tool
+chmod 700 /usr/local/bin/xiongbao-test-tool
+/usr/local/bin/xiongbao-test-tool
 `);
     expect(output).toContain("installed-by-apt");
     const info = await withDocker()
@@ -715,8 +735,8 @@ describe("one computer per person", () => {
       .docker.getContainer(ADA.container)
       .inspect();
     expect(info.Config.Labels).toMatchObject({
-      "openbot.computer-kind": "person",
-      "openbot.person-id": "ada",
+      [KIND_LABEL]: "person",
+      [PERSON_LABEL]: "ada",
     });
     const listed = await withDocker().supervisor.listOwned();
     expect(listed).toContainEqual(
@@ -734,10 +754,7 @@ describe("one computer per person", () => {
      * called `supervisortestbot` is named now. Ours by owner and namespace, but not this computer:
      * adopting it would hand one Bot another's logins.
      */
-    await plant(
-      { ...OURS, "openbot.computer-kind": "", "openbot.bot-id": `bot-${BOT}` },
-      true,
-    );
+    await plant({ ...OURS, [KIND_LABEL]: "", [BOT_LABEL]: `bot-${BOT}` }, true);
     await expect(
       withDocker().supervisor.ensure(names, { image: IMAGE, environment: [] }),
     ).rejects.toBeInstanceOf(withDocker().supervisor.NameHeldError);
@@ -860,7 +877,7 @@ describe("a private Bot's login, carried over to its owner", () => {
     await withDocker().docker.createContainer({
       name: LEGACY.container,
       Image: IMAGE,
-      Labels: { ...LEGACY_LABELS, "openbot.test-fixture": namespace },
+      Labels: { ...LEGACY_LABELS, "xiongbao.test-fixture": namespace },
       HostConfig: { Binds: [`${LEGACY.profileVolume}:/profiles`] },
     });
     await withDocker().docker.getContainer(LEGACY.container).start();

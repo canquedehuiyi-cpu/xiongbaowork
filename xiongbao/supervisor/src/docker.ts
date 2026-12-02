@@ -4,9 +4,9 @@ import {
   BOT_LABEL,
   type ComputerKind,
   type ComputerNames,
-  DEFAULT_NAMESPACE,
   isComputerKind,
   KIND_LABEL,
+  labelOf,
   legacyNamesFor,
   NAMESPACE,
   NAMESPACE_LABEL,
@@ -25,9 +25,9 @@ import {
  * root on the host, a supervisor that forwarded arbitrary calls would hand that straight back
  * through a politer door. Four verbs, expressed in whose computer it is, and nothing else.
  *
- * Every write is scoped by ownership. Containers are created carrying `openbot.supervisor`, and
- * stop, reset and inspect refuse anything without it. A container whose name happens to match but
- * lacks the label is treated as absent.
+ * Every write is scoped by ownership. Containers are created carrying the owner label
+ * (`OWNER_LABEL`), and stop, reset and inspect refuse anything without it. A container whose name
+ * happens to match but lacks the label is treated as absent.
  */
 
 const docker = new Docker(
@@ -202,15 +202,26 @@ export function parseHostPort(value: unknown): number | undefined {
   return port;
 }
 
-/**
- * Whether a labelled thing belongs to this deployment.
- *
- * Containers created before the namespace label existed carry the default namespace, so an existing
- * deployment keeps its own computers across an upgrade.
- */
+/** Whether a labelled thing belongs to this deployment: the owner label, and this namespace. */
 function ours(labels: Record<string, string> | undefined): boolean {
-  if (labels?.[OWNER_LABEL] !== "true") return false;
-  return (labels[NAMESPACE_LABEL] ?? DEFAULT_NAMESPACE) === NAMESPACE;
+  return (
+    labelOf(labels, OWNER_LABEL) === "true" &&
+    labelOf(labels, NAMESPACE_LABEL) === NAMESPACE
+  );
+}
+
+/** Containers carrying the owner label. */
+async function listOwnerLabelled(options: {
+  all?: boolean;
+  status?: string[];
+}): Promise<Docker.ContainerInfo[]> {
+  return docker.listContainers({
+    ...(options.all ? { all: true } : {}),
+    filters: {
+      label: [`${OWNER_LABEL}=true`],
+      ...(options.status ? { status: options.status } : {}),
+    },
+  });
 }
 
 /** The labels every container and volume this supervisor creates carries. */
@@ -227,9 +238,9 @@ function labelsFor(names: ComputerNames): Record<string, string> {
 function whoseLabels(
   labels: Record<string, string> | undefined,
 ): { kind: ComputerKind; id: string } | undefined {
-  const kind = labels?.[KIND_LABEL];
+  const kind = labelOf(labels, KIND_LABEL);
   if (!isComputerKind(kind)) return undefined;
-  const id = labels?.[kind === "bot" ? BOT_LABEL : PERSON_LABEL];
+  const id = labelOf(labels, kind === "bot" ? BOT_LABEL : PERSON_LABEL);
   return id ? { kind, id } : undefined;
 }
 
@@ -254,12 +265,7 @@ function isThisComputer(
 /** Every computer this supervisor owns, and only those. */
 export async function listOwned(): Promise<ComputerState[]> {
   try {
-    const containers = (
-      await docker.listContainers({
-        all: true,
-        filters: { label: [`${OWNER_LABEL}=true`] },
-      })
-    ).filter(
+    const containers = (await listOwnerLabelled({ all: true })).filter(
       // Today's computers only. One from before one per person is reached by nothing any more and
       // is stopped when the supervisor starts (see `retireLegacyComputers`).
       (container) => ours(container.Labels) && whoseLabels(container.Labels),
@@ -340,7 +346,7 @@ async function inspectOwned(names: ComputerNames): Promise<{
  * Whether the computer that exists is running the image this deployment now ships.
  *
  * `ensure` reused any container with the right name, whatever it was built from, so once a Bot had a
- * computer, upgrading OpenBot never reached it. Rebuilding the image moves the tag; the container
+ * computer, upgrading XiongBao never reached it. Rebuilding the image moves the tag; the container
  * goes on running the old one, indefinitely, and nothing says so. Found by rebuilding every image,
  * restarting the whole stack, and watching a Bot's computer answer with in-memory state from an hour
  * earlier: `docker compose down` does not touch these, because the supervisor makes them rather than
@@ -376,7 +382,7 @@ async function runsCurrentImage(
  *
  * Compose removes its network when the stack stops and makes a new one, with a new id, when it
  * starts. The computers are the supervisor's, not compose's, so a stopped one keeps the old id and
- * Docker refuses to start it: "network ... not found". Every Bot's computer was dead after OpenBot
+ * Docker refuses to start it: "network ... not found". Every Bot's computer was dead after XiongBao
  * was quit and opened again, or updated, and the Bot told the person Docker was unreachable.
  *
  * Unknown is answered as live, like `runsCurrentImage`: a failed inspect is no reason to replace a
@@ -806,9 +812,7 @@ export async function reset(names: ComputerNames): Promise<boolean> {
 export async function retireLegacyComputers(): Promise<string[]> {
   let running: Docker.ContainerInfo[];
   try {
-    running = await docker.listContainers({
-      filters: { label: [`${OWNER_LABEL}=true`], status: ["running"] },
-    });
+    running = await listOwnerLabelled({ status: ["running"] });
   } catch (error) {
     throw new DockerUnavailableError(String(error));
   }
@@ -844,8 +848,8 @@ export type CarryOverOutcome = "copied" | "kept" | "done" | "absent";
  * cannot reach it. Both volumes are mounted rather than tarred through a host directory, so nothing
  * of a person's logins or files ever lands on the host's disk.
  *
- * Once, recorded in the destination: a marker under `.openbot-carried-over/` says it was done, and
- * what the owner already has for that Bot is never overwritten. Staged under a dot-name and moved
+ * Once, recorded in the destination: a marker under `.xiongbao-carried-over/` says it was done, and what
+ * the owner already has for that Bot is never overwritten. Staged under a dot-name and moved
  * into place, so the computer never sees half of it; a dot-name is not a seat it lists.
  *
  * `ROOT` is where the owner's volume is mounted (`/profiles`, `/workspace`) and `DEST` the Bot's
@@ -855,12 +859,12 @@ export type CarryOverOutcome = "copied" | "kept" | "done" | "absent";
  * The exit code is the outcome, so nothing depends on parsing a log stream.
  */
 const CARRY_OVER_SCRIPT = `set -eu
-marks="$ROOT/.openbot-carried-over"
+marks="$ROOT/.xiongbao-carried-over"
 dest="$ROOT/$DEST"
 if [ -e "$marks/$BOT" ]; then exit 11; fi
 mkdir -p "$marks"
 if [ -e "$dest" ]; then touch "$marks/$BOT"; exit 10; fi
-staging="$ROOT/.openbot-carrying-$BOT"
+staging="$ROOT/.xiongbao-carrying-$BOT"
 rm -rf "$staging"
 mkdir "$staging"
 cp -a /carry-from/. "$staging"/
@@ -899,7 +903,7 @@ async function copyVolume(input: {
       Labels: {
         [OWNER_LABEL]: "true",
         [NAMESPACE_LABEL]: NAMESPACE,
-        "openbot.carry-over": input.botId,
+        "xiongbao.carry-over": input.botId,
       },
       Entrypoint: ["sh", "-c"],
       Cmd: [CARRY_OVER_SCRIPT],
@@ -970,7 +974,9 @@ export async function carryOverProfile(
 
   const attempt = (async (): Promise<CarryOverOutcome> => {
     const isLegacyOf = (labels: Record<string, string> | undefined) =>
-      ours(labels) && !whoseLabels(labels) && labels?.[BOT_LABEL] === botId;
+      ours(labels) &&
+      !whoseLabels(labels) &&
+      labelOf(labels, BOT_LABEL) === botId;
 
     const volume = await docker
       .getVolume(legacy.names.profileVolume)

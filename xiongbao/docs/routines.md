@@ -48,7 +48,7 @@ its firing first runs with `run_goal`. Never a goal its instruction only mention
 before 0.3.3 (`goal_by_title`) is read from its instruction, by the goal's id or its whole title in
 quotes. See `routineRunsGoal`.
 
-Its tools are OpenBot's own code, so the server brings the saved list up to date with the running
+Its tools are XiongBao Work's own code, so the server brings the saved list up to date with the running
 release at every start, before it gives them out: a tool a release renames, rewords or adds reaches an
 existing installation without anybody pressing Refresh. A start where nothing changed writes nothing.
 
@@ -123,7 +123,7 @@ Two settings carry this:
 
 On Kubernetes, the chart runs a CronJob of `fire-routines.ts` on `routines.schedule`, on by default
 (`routines.enabled`), and generates the shared secret for it and the API server unless one is
-supplied (see [the chart's routines sweep](../charts/openbot/README.md#the-routines-sweep)). It is a
+supplied (see [the chart's routines sweep](../charts/xiongbao/README.md#the-routines-sweep)). It is a
 CronJob the same way the computer culler is a CronJob rather than a timer inside the API: a timer fires in
 every replica, and a CronJob's single run does the whole sweep once. On a laptop, `scripts/start.sh`
 starts a worker process that runs that same sweep in a loop instead of once and exiting, so the two
@@ -143,9 +143,8 @@ separate, because as far as the channel is concerned, that is exactly what it is
 ## Scope
 
 This ships the core: creating, listing, changing and deleting routines from chat; the schedule, the
-cap and the fatigue rule; the worker that fires them. Four follow-ups were listed in
-[#193](https://github.com/CopilotKit/OpenBot/issues/193), which is now closed; the first of them has
-been built. Audit rows now say what started the run they came out of, so a
+cap and the fatigue rule; the worker that fires them. Four follow-ups were listed; the first of them
+has been built. Audit rows now say what started the run they came out of, so a
 routine's action is told apart from the same person's own by reading the row rather than by
 correlating timestamps against `routine_runs`. See [Architecture](architecture.md#what-started-a-run). Still open:
 there is no admin view of

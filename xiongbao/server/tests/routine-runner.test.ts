@@ -238,11 +238,6 @@ describe("createRoutineRunner", () => {
         ownerUserId: CONTEXT.ownerUserId,
         // Carried so the turn's audit rows say a routine ran this, not that the owner did.
         routineId: CONTEXT.routineId,
-        telemetry: {
-          trigger: "routine",
-          surface: "unknown",
-          rootTaskId: RUN_ID,
-        },
         agentId: CONTEXT.agentId,
         threadId: CHANNEL.threadId,
         instruction: CONTEXT.instruction,
@@ -357,7 +352,7 @@ describe("createRoutineRunner", () => {
     });
   });
 
-  // Audit #633 M2: the internal endpoint takes a run id and nothing else, so a finished id presented
+  // Audit M2: the internal endpoint takes a run id and nothing else, so a finished id presented
   // again must not fire the routine again.
   test.each(["succeeded", "failed", "skipped", "waiting"] as const)(
     "never runs again a run row already closed as %p",

@@ -29,7 +29,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 /**
  * 申请访问的收件箱接口（迁移 0153）：申请人看、撤回自己的申请；管理员列出、批准、驳回。
  *
- * 批准不新增授权路径：enable 调用 fork 现有的上架（`addInstallListing`），grant 走现有的授予（`asBotOwner` +
+ * 批准不新增授权路径：enable 调用现有的上架（`addInstallListing`），grant 走现有的授予（`asBotOwner` +
  * `enablementDecision` + `store.grant`），只授予应用标为只读、非破坏性的动作。任一步失败时申请保持 pending，
  * 并返回中文错误。只有持有管理员 capability 的人能批准或驳回。真实的表、真实的行安全、真实的 capability。
  */

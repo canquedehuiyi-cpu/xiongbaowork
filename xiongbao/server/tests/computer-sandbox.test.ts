@@ -296,7 +296,7 @@ function fakeCluster(initial: {
       name: "bot-general-abc",
       generation: state.generation,
       // Whose computer, as `desired` writes it on every Sandbox the server creates.
-      annotations: { "openbot.dev/bot-id": "general" },
+      annotations: { "xiongbao.dev/bot-id": "general" },
     },
     spec: {
       operatingMode: state.mode,
@@ -418,10 +418,9 @@ describe("a computer on an older image", () => {
 
 describe("which id a computer is for", () => {
   /*
-   * A computer of one id (a person's own browser, an isolated Bot) has to know it: it runs a person's browser only on a
-   * computer of its own (agent-computer's person-access.ts), and without `COMPUTER_BOT_ID` it reads as a computer Bots
-   * share and refuses. A person's computer carries several Bots and names none. Told on creation and on every new
-   * template, as the supervisor tells each container.
+   * A computer of one id (an isolated Bot) has to know it: without `COMPUTER_BOT_ID` it reads as a computer Bots share. A
+   * person's computer carries several Bots and names none. Told on creation and on every new template, as the
+   * supervisor tells each container.
    */
   const PERSON = "person-0123456789abcdef0123456789abcdef";
   const envOf = (template: unknown) =>
@@ -697,8 +696,8 @@ describe("whose computer a Sandbox is", () => {
       (created[0] as { metadata: { annotations: Record<string, string> } })
         .metadata.annotations,
     ).toEqual({
-      "openbot.dev/person-id": "ada",
-      "openbot.dev/computer": "person:ada",
+      "xiongbao.dev/person-id": "ada",
+      "xiongbao.dev/computer": "person:ada",
     });
     // A second Bot of Ada's reaches the same Sandbox and creates nothing.
     await provider.locate(personSeat("ada", "notes"));
@@ -719,10 +718,10 @@ describe("whose computer a Sandbox is", () => {
  */
 describe("the token a computer is given", () => {
   const DEPLOYMENT = "deployment-computer-token";
-  /** `HMAC-SHA256(COMPUTER_TOKEN, "openbot computer token v1\n<kind>:<id>")`, from the documented scheme. */
+  /** `HMAC-SHA256(COMPUTER_TOKEN, "xiongbao computer token v1\n<kind>:<id>")`, from the documented scheme. */
   const own = (computer: string) =>
     createHmac("sha256", DEPLOYMENT)
-      .update(`openbot computer token v1\n${computer}`)
+      .update(`xiongbao computer token v1\n${computer}`)
       .digest("hex");
   /** The chart's template before this change: the deployment's token, from its Secret. */
   const fromSecret = (tag: string) => ({

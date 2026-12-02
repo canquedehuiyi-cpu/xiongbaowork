@@ -6,8 +6,12 @@ import {
   NOT_RUN_WHILE_WAITING,
 } from "@xiongbao/shared/approval-outcomes";
 import {
+  routineTimeoutMessage,
+  runStopReasonOf,
+} from "@xiongbao/shared/run-stop";
+import {
   HeadlessToolSuspension,
-  OPENBOT_WAITING_METADATA,
+  XIONGBAO_WAITING_METADATA,
 } from "@xiongbao/toolkit/headless-tools";
 import type { TurnAdmission } from "@xiongbao/toolkit/ports";
 import {
@@ -709,7 +713,17 @@ describe("the lock is released on every exit path", () => {
       abortGraceMs: 50,
     });
 
-    await expect(run()).rejects.toThrow("was stopped after");
+    // The sentence comes from shared/run-stop, so the card history reads it as a stop (5 ms rounds to 0 s).
+    const error = await run().then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(routineTimeoutMessage(0));
+    expect(runStopReasonOf((error as Error).message)).toEqual({
+      reason: "timeout",
+      seconds: 0,
+    });
 
     expect(calls.cleaned).toEqual([
       { threadId: THREAD_ID, runId: calls.acquired[0]?.runId ?? "" },
@@ -1116,7 +1130,7 @@ describe("a turn's admission", () => {
 });
 
 /**
- * The waiting details travel two ways: as an `openbot.headless.waiting` CUSTOM event, and on the
+ * The waiting details travel two ways: as an `xiongbao.headless.waiting` CUSTOM event, and on the
  * interrupt's metadata for when that event did not survive the trip. Both must end the turn as a
  * suspension that names the open request, never as the generic "nobody to ask" failure, or the
  * request the person still has to answer is lost.
@@ -1136,7 +1150,7 @@ describe("a turn waiting on a person", () => {
     const { run, calls } = harness({
       drive: ({ agent, observer }) => {
         agent.pendingInterrupts = [
-          interruptCarrying({ [OPENBOT_WAITING_METADATA]: WAITING }),
+          interruptCarrying({ [XIONGBAO_WAITING_METADATA]: WAITING }),
         ];
         observer.complete();
       },
@@ -1154,7 +1168,7 @@ describe("a turn waiting on a person", () => {
       drive: ({ agent, observer }) => {
         agent.pendingInterrupts = [
           interruptCarrying({
-            [OPENBOT_WAITING_METADATA]: { kind: "question" },
+            [XIONGBAO_WAITING_METADATA]: { kind: "question" },
           }),
         ];
         observer.complete();
@@ -1168,7 +1182,7 @@ describe("a turn waiting on a person", () => {
     const { run } = harness({
       drive: (context) => {
         context.agent.pendingInterrupts = [
-          interruptCarrying({ [OPENBOT_WAITING_METADATA]: WAITING }),
+          interruptCarrying({ [XIONGBAO_WAITING_METADATA]: WAITING }),
         ];
         answers(context);
       },
@@ -1182,7 +1196,7 @@ describe("a turn waiting on a person", () => {
       drive: ({ agent, observer }) => {
         agent.pendingInterrupts = [
           interruptCarrying({
-            [OPENBOT_WAITING_METADATA]: { requestId: "request_1" },
+            [XIONGBAO_WAITING_METADATA]: { requestId: "request_1" },
           }),
         ];
         observer.complete();
@@ -1198,12 +1212,12 @@ describe("a turn waiting on a person", () => {
       drive: ({ agent, observer }) => {
         observer.next({
           type: EventType.CUSTOM,
-          name: "openbot.headless.waiting",
+          name: "xiongbao.headless.waiting",
           value: fromEvent,
           // biome-ignore lint/suspicious/noExplicitAny: the harness observer types only RUN_ERROR.
         } as any);
         agent.pendingInterrupts = [
-          interruptCarrying({ [OPENBOT_WAITING_METADATA]: WAITING }),
+          interruptCarrying({ [XIONGBAO_WAITING_METADATA]: WAITING }),
         ];
         observer.complete();
       },

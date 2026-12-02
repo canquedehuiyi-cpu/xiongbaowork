@@ -623,7 +623,7 @@ export function createAgentRoutes(
    */
   isolation?: { available: boolean },
   /**
-   * The name this server's container reaches the person's machine by (`OPENBOT_THIS_MACHINE_HOST`),
+   * The name this server's container reaches the person's machine by (`XIONGBAO_THIS_MACHINE_HOST`),
    * so a connection test dials an agent on their loopback where a run will. See onThisMachine.
    */
   dial?: { thisMachineHost?: string },
@@ -939,7 +939,7 @@ export function createAgentRoutes(
       typeof body?.endpoint === "string" &&
       isManagedEndpoint(body.endpoint, managedRun.endpoints);
     const headers = {
-      ...(ours ? { "x-openbot-agent-token": managedRun.token } : {}),
+      ...(ours ? { "x-xiongbao-agent-token": managedRun.token } : {}),
       ...parsed.value,
     };
     const result = await testAgentConnection(body?.endpoint, {
@@ -1187,7 +1187,7 @@ export function createAgentRoutes(
         });
         return updated;
       });
-      // M3: upstream's `sharedApps` (#757 shared use, `afterExposureChange`) is out of scope.
+      // M3: `sharedApps` (shared use, `afterExposureChange`) is out of scope.
       return context.json({ agent: await dtoOf(actor, agent) });
     } catch (error) {
       if (error instanceof IsolationRefusedError) {

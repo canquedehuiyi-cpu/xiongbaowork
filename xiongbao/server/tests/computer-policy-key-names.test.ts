@@ -8,7 +8,7 @@ import type { ComputerProvider } from "../src/computer/provider";
 import type { SnapshotResult } from "../src/computer/schema";
 
 /**
- * 部署策略里的键名（阶段 2f，#398 实现报告遗留）：管理员写 `key == "Enter"`、`intent == "activate"`，
+ * 部署策略里的键名（阶段 2f 遗留）：管理员写 `key == "Enter"`、`intent == "activate"`，
  * Bot 按 `"\r"`、`"\n"`、`ControlLeft+Enter` 这类同一个键的别的写法，不能绕过去。判定前按 Playwright
  * 的规则规范化（审批策略里的同一个函数），原始写法照样判定一次，哪次拒绝就拒绝；发给浏览器的键和
  * 审计行里记的键都是原样的。

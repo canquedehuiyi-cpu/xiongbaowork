@@ -32,6 +32,7 @@ import {
 import type { AgentPresenceReader } from "./agents/presence";
 import type { BotAccessCheck } from "./agents/profile-policy";
 import type { AgentProfileStore } from "./agents/profile-store";
+import { createReadinessRoutes } from "./agents/readiness";
 import { createAgentRoutes } from "./agents/routes";
 import type { SummonServices } from "./agents/summon";
 import { createReviewerGuidanceRoutes } from "./approvals/reviewer-guidance";
@@ -70,11 +71,6 @@ import {
   type BotBrowserRouteDeps,
   createBotBrowser,
 } from "./browser/bot-browser";
-import {
-  type BrowserRouteDeps,
-  browserConnectionRevoked,
-  createBrowserRoutes,
-} from "./browser/routes";
 import {
   createAttachmentRoutes,
   createChannelAttachmentRoutes,
@@ -126,19 +122,6 @@ import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
 import type { IdentityStore } from "./identity/store";
-import { createCapturePassOrigin } from "./intelligence-gateway-proxy";
-import {
-  type LearningModelEndpoint,
-  mountLearningModelEndpoint,
-} from "./learning/model-endpoint";
-import {
-  createLearningRoutes,
-  type LearningAdminDependencies,
-} from "./learning/routes";
-import {
-  createPersonalLearningRoutes,
-  type PersonalLearningRouteDeps,
-} from "./learning/sharing-routes";
 import type { LocalLearningEngine } from "./local-learning/engine";
 import { createLocalLearningRoutes } from "./local-learning/routes";
 import type { MemoryIngestion } from "./memory/ingestion";
@@ -161,7 +144,6 @@ import {
   COMPUTER_ADMIN_PATHS,
   createStaleAdminGate,
   ENTERPRISE_ADMIN_PATHS,
-  LEARNING_ADMIN_PATHS,
   QUOTA_ADMIN_PATHS,
   STALE_ADMIN_REFUSAL,
 } from "./plugins/admin-session-gate";
@@ -190,12 +172,6 @@ import {
   mountProviderOAuthProxy,
 } from "./provider-oauth";
 import type { QuotaService } from "./quota/limits";
-import {
-  createRequireRecorder,
-  RECORDER_BEARER_PREFIX,
-} from "./recorder/guard";
-import { createRecorderRoutes } from "./recorder/routes";
-import type { RecorderExtensionDeps } from "./recorder/wiring";
 import { createReleaseStatusRoutes } from "./release-status";
 import { createOriginGuard, createSingleUserGate } from "./request-trust";
 import type { ResponsibilityBindingStore } from "./responsibilities/bindings";
@@ -223,8 +199,6 @@ import type { TaskRunner } from "./tasks/runner";
 import type { TaskStore } from "./tasks/store";
 import { createTeamBotRoutes } from "./team-bots/routes";
 import type { TeamBots } from "./team-bots/team-bots";
-import type { ProductTelemetry } from "./telemetry/product";
-import { createProductTelemetryRoutes } from "./telemetry/product-routes";
 import { capabilityFor, currentTenant, runAsTenant } from "./tenant/context";
 import type { PackageStatusReader } from "./tenant-package";
 import {
@@ -324,11 +298,11 @@ export function createApp(
   credentialService?: CredentialAdminService,
   packageStatusReader?: PackageStatusReader,
   /**
-   * The CopilotKit endpoint, already built by the caller.
+   * The agent SDK endpoint, already built by the caller.
    *
    * Passed in rather than constructed here so this module never imports the runtime. The runtime
    * pulls in `eventsource`, which Bun cannot `require()` from a test, so importing it at module
-   * scope broke every server test that touches createApp even though none of them use CopilotKit.
+   * scope broke every server test that touches createApp even though none of them use the agent SDK.
    */
   copilotHandler?: HonoApp,
   /** The single governed computer module: policy, audit trail, transport, and provider lifecycle. */
@@ -504,20 +478,9 @@ export function createApp(
     /** AUT3: whether an automation may target a WakerFlow (its executor is registered). */
     wakerflowAutomations?: boolean;
     approvals?: ApprovalService;
-    productTelemetry?: ProductTelemetry;
-    /** The Recorder extension's routes and guards (recorder/wiring.ts). Absent, nothing about it is mounted. */
-    recorder?: RecorderExtensionDeps;
-    /** A person's own XiongBao browser, with the Recorder in it already connected (browser/routes.ts). Absent, nothing
-     * about it is mounted and the app shows no Browser button. */
-    browser?: Omit<BrowserRouteDeps, "requireUser" | "auditStore">;
-    /** A Bot's browser worked by a person: its bar and Record (browser/bot-browser.ts), under the computer routes. Absent,
-     * or with no computer, nothing about it is mounted. */
-    botBrowser?: Omit<
-      BotBrowserRouteDeps,
-      "gateway" | "auditStore" | "botName"
-    >;
-    /** Settings, Learning: who else's Bots use a person's own learned Skills. Absent, the screen has nothing to read. */
-    personalLearning?: PersonalLearningRouteDeps;
+    /** A Bot's browser worked by a person: its bar (browser/bot-browser.ts), under the computer routes. Absent, or with
+     * no computer, nothing about it is mounted. */
+    botBrowser?: Omit<BotBrowserRouteDeps, "gateway">;
     /** The private sign-in form and the Passwords vault. See passwords/service.ts. */
     passwords?: SignInService;
     delivery?: {
@@ -530,7 +493,7 @@ export function createApp(
     memory?: { store: MemoryStore; ingestion: MemoryIngestion };
     proactive?: { store: ProactiveStore; engine: ProactiveEngine };
     /**
-     * 本地学习（L1）的本人路由。`engine` 不在时（`OPENBOT_LOCAL_LEARNING=off`）路由照样回答设置页，
+     * 本地学习（L1）的本人路由。`engine` 不在时（`XIONGBAO_LOCAL_LEARNING=off`）路由照样回答设置页，
      * 说明这个部署没有开启。
      */
     /** Who may download a workspace file the conversation or a card announced (computer/artifact-access.ts). */
@@ -580,6 +543,11 @@ export function createApp(
      * `GET /api/agents/presence` (agents/presence.ts). Absent, that route answers 404.
      */
     presence?: AgentPresenceReader;
+    /**
+     * Whether a coworker can be given work right now, by the run gate's own judgment, for
+     * `GET /api/agents/:agentId/readiness` (agents/readiness.ts). Read-only. Absent, not mounted.
+     */
+    readiness?: { database: Database };
     /** Pause, reset, Activity and attention for a person's own Bots. See agents/lifecycle.ts. */
     lifecycle?: BotLifecycleServices;
     /**
@@ -591,11 +559,6 @@ export function createApp(
     models?: ModelCatalogueReader;
     /** Each person's pick per conversation. Absent, `/api/channels/:id/model` is not mounted. */
     modelChoices?: ModelChoices;
-    /**
-     * The model local Intelligence's Learning agent is pointed at on a Claude or ChatGPT plan. See
-     * learning/model-endpoint.ts. Absent, nothing is mounted.
-     */
-    learningModel?: LearningModelEndpoint;
     /**
      * The model proxy external employees' agents send their model requests to (agents/model-proxy).
      * Absent, nothing is mounted.
@@ -659,16 +622,7 @@ export function createApp(
    * work it cannot price, which is the same degraded direction every other optional here takes.
    */
   quota?: QuotaService,
-  /**
-   * Automatic Learning's admin seams (R0). Present only with a connected CopilotKit Intelligence:
-   * absent, `/api/admin/learning` answers that Intelligence is not connected, and voice treats no Bot
-   * as learning-enabled. Appended last, like everything above it.
-   */
-  learning?: LearningAdminDependencies,
-  /**
-   * Whether to offer help self-hosting, which also hides it from a deployment that pays for
-   * Intelligence. Absent falls back to the operator's switch alone (`OPENBOT_SELF_HOST_BANNER`).
-   */
+  /** Whether to offer help self-hosting. Absent falls back to the operator's switch (`XIONGBAO_SELF_HOST_BANNER`). */
   selfHostBanner?: SelfHostBanner,
   /** A person's own linked accounts. Absent answers 503 on /api/identity. */
   identity?: IdentityStore,
@@ -681,7 +635,6 @@ export function createApp(
   // See request-trust.ts for what passes and why.
   app.use("/api/*", createOriginGuard(config));
   mountProviderOAuthProxy(app, modelProviderProxy);
-  mountLearningModelEndpoint(app, coworker?.learningModel);
   mountAgentModelProxy(app, coworker?.agentModel);
 
   app.get("/health", (context) => context.json({ status: "ok" }));
@@ -716,8 +669,8 @@ export function createApp(
        * the WakerFlow target, so the form never offers a target the store would refuse.
        */
       wakerflowAutomations: coworker?.wakerflowAutomations === true,
-      // Whether to offer help self-hosting XiongBao. A fork running it for its own people turns it off,
-      // and a deployment that pays for Intelligence never sees it. See self-host-banner.ts.
+      // Whether to offer help self-hosting XiongBao. A company running it for its own people turns it off.
+      // See self-host-banner.ts.
       // Never in the personal edition: one person running it for themselves is not the audience.
       selfHostBanner:
         config.edition === "personal"
@@ -967,13 +920,8 @@ export function createApp(
   // Enterprise controls: capability switches and the model allowlist in front of the routes they
   // govern, the admin screen's API, and the SCIM verbs the GET/POST auth handler above does not take.
   app.use("/api/*", createEnterpriseGate(requireUser));
-  if (coworker?.productTelemetry)
-    app.route(
-      "/api/telemetry",
-      createProductTelemetryRoutes(requireUser, coworker.productTelemetry),
-    );
   /*
-   * M5: upstream's admin routes that replay a draft over the trail (#1381, #1398, #1399) read it with
+   * M5: admin routes that replay a draft over the trail read it with
    * the reader they are handed. Signed in through `requireAdminUser`, an administrator holds the
    * admin capability (`adminCapability`, G01-E P7) for the request, and `adminAuditReader` then reads
    * the whole deployment's trail as `platform`, as the list below does (`asAdminPlatform`). Anyone
@@ -1088,10 +1036,6 @@ export function createApp(
       channelStore,
       agentProfileStore,
       voiceSessions,
-      learning?.status
-        ? async (agentId) =>
-            (await learning.status?.(agentId))?.configured ?? false
-        : undefined,
     ),
   );
 
@@ -1266,43 +1210,6 @@ export function createApp(
 
     return context.json({ instructions: saved });
   });
-  /*
-   * Automatic Learning's admin page (R0). With a connected Intelligence, the settings and the
-   * read-only inspection upstream serves; without one, a plain answer the page can say in words
-   * rather than a 404 that reads like a broken deployment.
-   */
-  if (learning) {
-    // `learning_settings` has no row-level security: see `LEARNING_ADMIN_PATHS`.
-    app.use(
-      "/api/admin/learning/*",
-      createStaleAdminGate(requireAdminUser, LEARNING_ADMIN_PATHS),
-    );
-    app.route(
-      "/api/admin/learning",
-      createLearningRoutes(
-        learning,
-        requireUser,
-        [
-          ...(config.auth?.trustedOrigins ?? []),
-          ...(config.appUrl ? [config.appUrl] : []),
-        ],
-        auditStore,
-      ),
-    );
-  } else {
-    app.all("/api/admin/learning/*", requireUser, (context) => {
-      const denied = requireAdmin(context);
-      if (denied) return denied;
-      return context.json(
-        {
-          error:
-            "这个部署没有接入 CopilotKit Intelligence，自动学习不可用。设置 INTELLIGENCE_API_KEY 后重启即可启用。",
-          intelligence: false,
-        },
-        503,
-      );
-    });
-  }
   app.get("/api/admin/status", requireAdminUser, (context) => {
     const denied = requireAdmin(context) ?? staleAdminRefusal(context);
     return denied ?? context.json({ status: "ok" });
@@ -1902,36 +1809,19 @@ export function createApp(
       return context.json({ accepted: true }, 202);
     });
   }
-  // The CopilotKit runtime, behind the same session guard as every other API route. Mounted last so
-  // its own routing under /api/copilotkit cannot shadow an XiongBao route declared above.
+  // The agent runtime, behind the same session guard as every other API route. Mounted last so
+  // its own routing under /api/runtime cannot shadow an XiongBao route declared above.
   if (copilotHandler) {
     /*
      * The runtime admits the single-user administrator by itself (`resolveRequestActor`), from a
      * request its hooks may already have copied, so the connection it came on is checked here, in
-     * front of it. A Recorder bearer is not the administrator: it resolves to its own connection and
-     * is refused everywhere but the capture pass.
+     * front of it.
      */
     if (config.singleUser)
-      app.use(
-        "/api/copilotkit/*",
-        createSingleUserGate(config.singleUserAccess, (request) =>
-          Boolean(
-            request.headers
-              .get("authorization")
-              ?.startsWith(RECORDER_BEARER_PREFIX),
-          ),
-        ),
-      );
-    /*
-     * The Recorder's capture pass names the Intelligence gateway's socket, and where this server
-     * carries that socket with no public URL to write before it, as over a `kubectl port-forward`, the
-     * address is a path. The page resolves a path against itself; the Recorder is not on the page, so
-     * its pass is answered knowing this server's own origin as the Recorder reached it.
-     */
-    app.use("/api/copilotkit/*", createCapturePassOrigin(config));
+      app.use("/api/runtime/*", createSingleUserGate(config.singleUserAccess));
     // Mounted at the ROOT with the handler carrying its own basePath. Mounting it at
-    // "/api/copilotkit" as well double-prefixes it: Hono strips the prefix before the handler sees
-    // the path, so every route lands at /api/copilotkit/api/copilotkit/* and /info 404s. The browser
+    // "/api/runtime" as well double-prefixes it: Hono strips the prefix before the handler sees
+    // the path, so every route lands at /api/runtime/api/runtime/* and /info 404s. The browser
     // reports that as "Runtime info request failed with status 404" and every run fails before it
     // starts, with nothing at all in the server log.
     app.route("/", copilotHandler);
@@ -1992,13 +1882,6 @@ export function createApp(
           ? createBotBrowser({
               ...coworker.botBrowser,
               gateway: computerGateway,
-              ...(auditStore ? { auditStore } : {}),
-              ...(agentProfileStore
-                ? {
-                    botName: async (actor, botId) =>
-                      (await agentProfileStore.get(actor, botId))?.name ?? null,
-                  }
-                : {}),
             })
           : undefined,
         auditStore,
@@ -2036,6 +1919,19 @@ export function createApp(
   }
 
   if (agentProfileStore) {
+    // Before the agents router: `/:agentId/readiness` is answered here, read-only (agents/readiness.ts).
+    if (coworker?.readiness)
+      app.route(
+        "/api/agents",
+        createReadinessRoutes(
+          {
+            agentProfileStore,
+            database: coworker.readiness.database,
+            ...(coworker.presence ? { presence: coworker.presence } : {}),
+          },
+          requireUser,
+        ),
+      );
     app.route(
       "/api/agents",
       createAgentRoutes(
@@ -2243,37 +2139,6 @@ export function createApp(
       createDeliveryRoutes({ ...coworker.delivery.authenticated, requireUser }),
     );
   }
-  if (coworker?.recorder) {
-    app.route(
-      "/api/recorder",
-      createRecorderRoutes({
-        ...coworker.recorder,
-        // A Disconnect in Settings, Browsers reaches the person's own XiongBao browser at once.
-        ...(coworker.browser
-          ? { onRevoked: browserConnectionRevoked(coworker.browser) }
-          : {}),
-        requireUser,
-        requireRecorder: createRequireRecorder(
-          coworker.recorder.resolve,
-          coworker.recorder.onRefused,
-        ),
-        auditStore,
-      }),
-    );
-  }
-  if (coworker?.browser)
-    app.route(
-      "/api/browser",
-      createBrowserRoutes({ ...coworker.browser, requireUser, auditStore }),
-    );
-  if (coworker?.personalLearning)
-    app.route(
-      "/api/settings/learning",
-      createPersonalLearningRoutes(
-        { ...coworker.personalLearning, auditStore },
-        requireUser,
-      ),
-    );
   if (coworker?.lifecycle)
     app.route(
       "/api/bots",
@@ -2287,8 +2152,8 @@ export function createApp(
   if (coworker?.setup)
     app.route("/api/setup", createSetupRoutes(coworker.setup, requireUser));
   /*
-   * Upstream's model catalogue (what a person may pick for a built-in Bot's run) at
-   * `/api/model-catalogue`: `/api/models` is the fork's tenant model library (models/routes.ts),
+   * The model catalogue (what a person may pick for a built-in Bot's run) at
+   * `/api/model-catalogue`: `/api/models` is this product's tenant model library (models/routes.ts),
    * mounted by index.ts, and both answer `GET /`.
    */
   if (coworker?.models)
@@ -2403,8 +2268,8 @@ export function createApp(
       ),
     );
   /*
-   * Upstream's started work (a check-in item a person started runs as a task in a conversation of
-   * its own) at `/api/bot-tasks`: `/api/tasks` is the fork's task board (tasks/routes.ts), mounted
+   * The started work (a check-in item a person started runs as a task in a conversation of
+   * its own) at `/api/bot-tasks`: `/api/tasks` is this product's task board (tasks/routes.ts), mounted
    * by index.ts.
    */
   if (coworker?.tasks)
@@ -2584,7 +2449,7 @@ export function createApp(
       } | null;
 
       const verdict = await authoriseAgentCall({
-        presented: context.req.header("x-openbot-agent-token") ?? "",
+        presented: context.req.header("x-xiongbao-agent-token") ?? "",
         run: body?.run,
         encryptionKey: config.keyEncryptionKey,
         legacyToken,
@@ -2805,7 +2670,7 @@ export function createApp(
    *
    * WHY THE SAME PROCESS. The app's API calls get no CORS from this server, deliberately, so the app
    * has to reach `/api` on its own origin. (The runtime answers CORS for this deployment's own origins
-   * and the Recorder only; see `cors` in copilot.ts.) Two containers behind one ingress does that too, and costs a
+   * only; see `cors` in copilot.ts.) Two containers behind one ingress does that too, and costs a
    * path rule on every deployment plus a way for the two to disagree about which host they are on.
    * One process cannot disagree with itself.
    *

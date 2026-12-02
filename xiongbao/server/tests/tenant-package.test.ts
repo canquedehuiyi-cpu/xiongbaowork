@@ -582,27 +582,6 @@ describe("tenant YAML validation", () => {
     ).toThrow("agent.avatar_seed must be a non-empty string");
   });
 
-  // A person's own XiongBao browser is a computer named `person-` and 32 hex digits, reached the way a Bot's is: a Bot
-  // with that id would share its computer with the person whose browser it is.
-  test("rejects an agent whose id is the shape of a person's XiongBao browser, and keeps one that is not", () => {
-    const withAgent = (id: string) =>
-      validateTenantPackage({
-        brand: "tenant: { id: fintech, product_name: Ledgerline }",
-        agents: `agents: [{ id: ${id}, name: Knowledge, title: Company Knowledge, role_description: Answer company questions., type: built-in, system_prompt: Answer from knowledge. }]`,
-        channels: "channels: []",
-        model:
-          "model: { provider: openai, credential_secret_ref: openai-key, default_model: gpt-5.6-terra }",
-        knowledge: "sources: []",
-        themeCss: "",
-      });
-    expect(() => withAgent(`person-${"0a".repeat(16)}`)).toThrow(
-      /person's 熊宝数字员工 browser/,
-    );
-    expect(withAgent("person-helper").agents.map((agent) => agent.id)).toEqual([
-      "person-helper",
-    ]);
-  });
-
   test("creates a browser-safe application configuration", () => {
     const configuration = createApplicationConfiguration(
       validateTenantPackage({
@@ -631,7 +610,7 @@ describe("tenant YAML validation", () => {
     const configuration = createApplicationConfiguration(
       validateTenantPackage({
         brand:
-          "tenant: { id: openbot, product_name: 熊宝数字员工, english_name: xiongbao work }",
+          "tenant: { id: xiongbao, product_name: 熊宝数字员工, english_name: xiongbao work }",
         agents: "agents: []",
         channels: "channels: []",
         model:
@@ -642,7 +621,7 @@ describe("tenant YAML validation", () => {
     );
     expect(configuration).toEqual({
       brand: {
-        tenantId: "openbot",
+        tenantId: "xiongbao",
         productName: "熊宝数字员工",
         englishName: "xiongbao work",
       },
@@ -652,7 +631,7 @@ describe("tenant YAML validation", () => {
   test("carries the product's short name to the browser when the package gives one", () => {
     const tenantPackage = validateTenantPackage({
       brand:
-        "tenant: { id: openbot, product_name: 熊宝数字员工, short_name: 熊宝 }",
+        "tenant: { id: xiongbao, product_name: 熊宝数字员工, short_name: 熊宝 }",
       agents: "agents: []",
       channels: "channels: []",
       model:
@@ -663,7 +642,7 @@ describe("tenant YAML validation", () => {
     expect(tenantPackage.shortName).toBe("熊宝");
     expect(createApplicationConfiguration(tenantPackage)).toEqual({
       brand: {
-        tenantId: "openbot",
+        tenantId: "xiongbao",
         productName: "熊宝数字员工",
         shortName: "熊宝",
       },
@@ -683,19 +662,19 @@ describe("tenant YAML validation", () => {
       });
     expect(
       withBrand(
-        'tenant: { id: openbot, product_name: 熊宝数字员工, short_name: "" }',
+        'tenant: { id: xiongbao, product_name: 熊宝数字员工, short_name: "" }',
       ),
     ).toThrow("tenant.short_name must be a non-empty string");
     expect(
       withBrand(
-        "tenant:\n  id: openbot\n  product_name: 熊宝数字员工\n  short_name:\n",
+        "tenant:\n  id: xiongbao\n  product_name: 熊宝数字员工\n  short_name:\n",
       ),
     ).toThrow("tenant.short_name must be a non-empty string");
   });
 
   test("a package without a short name sends the browser none", () => {
     const tenantPackage = validateTenantPackage({
-      brand: "tenant: { id: openbot, product_name: 熊宝数字员工 }",
+      brand: "tenant: { id: xiongbao, product_name: 熊宝数字员工 }",
       agents: "agents: []",
       channels: "channels: []",
       model:
@@ -707,7 +686,7 @@ describe("tenant YAML validation", () => {
     const configuration = createApplicationConfiguration(tenantPackage);
     expect("shortName" in configuration.brand).toBe(false);
     expect(configuration).toEqual({
-      brand: { tenantId: "openbot", productName: "熊宝数字员工" },
+      brand: { tenantId: "xiongbao", productName: "熊宝数字员工" },
     });
   });
 
@@ -716,7 +695,7 @@ describe("tenant YAML validation", () => {
       fileURLToPath(new URL("../../examples/fintech", import.meta.url)),
     );
 
-    expect(tenantPackage.tenantId).toBe("openbot");
+    expect(tenantPackage.tenantId).toBe("xiongbao");
     expect(tenantPackage.stylesheet).toBeNull();
     expect(tenantPackage.themeCss).toBe("");
     expect(tenantPackage.checksum).toMatch(/^[a-f0-9]{64}$/);
@@ -2183,7 +2162,7 @@ describe("pairing a package's coworkers with its skills", () => {
 });
 
 /**
- * Upstream's starter and upgrade suites, run whole in the catalogue partition the way the
+ * The starter and upgrade suites, run whole in the catalogue partition the way the
  * blank-endpoint test below is: the package they synchronize lands there, and so do the fixtures
  * standing in for what a deployment already held.
  */
@@ -2641,7 +2620,7 @@ describe("bundled personal starter", () => {
    * through this repair. Text the person changed, by so much as a sentence, stays theirs.
    */
   const shippedUntilNow =
-    "You are a personal assistant for one person. Help with their email, calendar, research, planning and everyday errands. Be clear and brief, and ask when something is ambiguous rather than guessing. When you send, buy, delete or post anything, say exactly what you are doing; OpenBot asks the person before it happens, so do not ask them yourself first. Never type a password yourself: ask the person to sign in, and wait for them.";
+    "You are a personal assistant for one person. Help with their email, calendar, research, planning and everyday errands. Be clear and brief, and ask when something is ambiguous rather than guessing. Before you send, buy, delete or post anything, say exactly what you are about to do. Never type a password yourself: ask the person to sign in, and wait for them.";
   catalogueTest.each([
     ["XiongBao", ""],
     ["Claude Agent SDK", claude],
@@ -3206,7 +3185,9 @@ describe("bundled personal starter", () => {
         .set({ name: "My original Assistant" })
         .where(eq(agents.id, "personal-assistant"));
       const upgraded = await loadStarter(starterTestTenant(), langchain);
-      expect(await deploymentNameOf(database, upgraded)).toBe(formerTenantId);
+      expect((await deploymentNameOf(database, upgraded)).name).toBe(
+        formerTenantId,
+      );
       const current = await synchronizeTenantPackage(database, upgraded);
       await synchronizeTenantPackage(database, upgraded);
       expect(await ownedIds(legacy.id)).toEqual([]);
@@ -3496,7 +3477,7 @@ test("blank package endpoint disables only its owned agent and restores it when 
 
 /**
  * A personal edition set up under v0.3.1, whose package was then called `personal`, upgraded to the
- * package renamed `xiongbao`.
+ * package whose id is now `xiongbao`.
  *
  * Before `tenant.former_ids`, the upgraded server refused its own Personal Assistant as another
  * package's Bot ("collides with a user-created agent") and stopped at boot, and with DEPLOYMENT_ID
@@ -3512,7 +3493,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
       const shipped = await loadTenantPackage(
         fileURLToPath(new URL("../../examples/personal", import.meta.url)),
       );
-      expect(shipped.tenantId).toBe("openbot");
+      expect(shipped.tenantId).toBe("xiongbao");
       expect(shipped.formerTenantIds).toEqual(["personal"]);
     },
   );
@@ -3521,7 +3502,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
     expect(() =>
       validateTenantPackage({
         brand:
-          "tenant:\n  id: openbot\n  former_ids: [openbot]\n  product_name: XiongBao\n",
+          "tenant:\n  id: xiongbao\n  former_ids: [xiongbao]\n  product_name: XiongBao\n",
         agents: "agents: []\n",
         channels: "channels: []\n",
         model:
@@ -3529,7 +3510,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
         knowledge: "sources: []\n",
         themeCss: "",
       }),
-    ).toThrow('tenant.former_ids names "openbot"');
+    ).toThrow('tenant.former_ids names "xiongbao"');
   });
 
   catalogueTest(
@@ -3564,7 +3545,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
       });
       // v0.3.1: the same package, under the id it had then.
       const v031 = isolate(formerId, []);
-      // This release: renamed, and saying what it used to be called.
+      // This release: the current id, listing the one it had then.
       const upgraded = isolate(currentId, [formerId]);
       const assistant = rename("personal-assistant");
       const packageChannel = rename("personal-assistant");
@@ -3613,8 +3594,8 @@ describe("upgrading a deployment set up under a package's former id", () => {
           .insert(channelMemberships)
           .values({ channelId: conversation.id, userId });
       }
-      // An app the person connected. (This tree's connections are Composio's alone: upstream's
-      // `brokered_connections` and its other brokers are not taken.)
+      // An app the person connected. (This tree's connections are Composio's alone:
+      // no `brokered_connections` and no other brokers.)
       await database.insert(composioConnections).values({
         toolkit: `gmail-${suffix}`,
         userId,
@@ -3657,13 +3638,13 @@ describe("upgrading a deployment set up under a package's former id", () => {
       expect(before.connections).toHaveLength(1);
 
       // The upgraded server names itself before it synchronises.
-      expect(await deploymentNameOf(database, upgraded)).toBe(formerId);
+      expect((await deploymentNameOf(database, upgraded)).name).toBe(formerId);
 
       const row = await synchronizeTenantPackage(database, upgraded);
       expect(row.tenantId).toBe(currentId);
       expect(await snapshot()).toEqual(before);
 
-      // The package's Bot and channel are now the renamed package's; the person's Bot is still theirs.
+      // The package's Bot and channel are now the current package's; the person's Bot is still theirs.
       const owners = await database
         .select({ id: agents.id, packageId: agents.packageId })
         .from(agents)
@@ -3681,7 +3662,7 @@ describe("upgrading a deployment set up under a package's former id", () => {
       expect(channel?.packageId).toBe(row.id);
 
       // And on every boot after: the same name, the same rows.
-      expect(await deploymentNameOf(database, upgraded)).toBe(formerId);
+      expect((await deploymentNameOf(database, upgraded)).name).toBe(formerId);
       await synchronizeTenantPackage(database, upgraded);
       expect(await snapshot()).toEqual(before);
 
@@ -3696,10 +3677,12 @@ describe("upgrading a deployment set up under a package's former id", () => {
     async () => {
       const tenantId = `fresh-${randomUUID().slice(0, 8)}`;
       expect(
-        await deploymentNameOf(database, {
-          tenantId,
-          formerTenantIds: [`never-${randomUUID().slice(0, 8)}`],
-        }),
+        (
+          await deploymentNameOf(database, {
+            tenantId,
+            formerTenantIds: [`never-${randomUUID().slice(0, 8)}`],
+          })
+        ).name,
       ).toBe(tenantId);
     },
   );

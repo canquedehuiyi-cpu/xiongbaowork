@@ -4,11 +4,10 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 
 /**
- * Guard: no text a person reads names Intelligence. To a person it is all OpenBot, and the part of
- * OpenBot they mean is the back end (see .claude/skills/openbot-copy).
+ * Guard: no text a person reads names Intelligence. To a person it is all XiongBao, and the part of
+ * XiongBao they mean is the back end (see .claude/skills/xiongbao-copy).
  *
- * Read are the string literals, template text and JSX text of the app, the server, the Recorder
- * extension and the shared Recorder disclosure.
+ * Read are the string literals, template text and JSX text of the app and the server.
  * Not read: code identifiers and env names (`intelligenceStack`, `INTELLIGENCE_API_URL`; the check
  * is for the capitalised word), comments, tests, log calls, and docs/ and charts/, which operators
  * read to configure Intelligence by name.
@@ -21,73 +20,16 @@ const WORD = /\bIntelligence\b/;
  * refused before the server serves anything. Each entry must still match, so one that goes stale
  * is removed rather than kept as a hole.
  */
-const NOT_SHOWN: { file: string; text: string; why: string }[] = [
-  {
-    file: "server/src/config.ts",
-    text: "is optional, and is half configured",
-    why: "a boot refusal, printed to the operator's terminal before the server listens (Intelligence is optional in this tree, so the two refusals of a missing one are gone)",
-  },
-  {
-    file: "server/src/index.ts",
-    text: "Intelligence is not connected.",
-    why: "the rejection the setup checklist reads as unreachable (intelligenceFact keeps no message) and the banner only logs",
-  },
-  {
-    file: "server/src/recorder/trajectory-connect.ts",
-    text: "Could not connect to Intelligence",
-    why: "the runtime's own reply, matched for the Recorder; it reads only the code and status (extension/src/offscreen/grant.ts)",
-  },
-  {
-    file: "server/src/config.ts",
-    text: "must be the Intelligence project's numeric ID",
-    why: "a boot refusal, printed before the server listens",
-  },
-  {
-    file: "server/src/intelligence-entitlement-check.ts",
-    text: "Intelligence has no valid licence. Give Intelligence's own deployment",
-    why: "the boot log's advice, which names the Helm keys an operator sets",
-  },
-  {
-    file: "server/src/intelligence-entitlement-check.ts",
-    text: "Intelligence's licence has expired. Renew it and replace COPILOTKIT_LICENSE_TOKEN",
-    why: "the boot log's advice",
-  },
-  {
-    file: "server/src/intelligence-entitlement-check.ts",
-    text: "Managed Intelligence could not resolve this project's entitlement",
-    why: "the boot log's advice",
-  },
-  {
-    file: "server/src/intelligence-entitlement-check.ts",
-    text: "Intelligence answers that this deployment's entitlement is not active",
-    why: "the boot log's advice",
-  },
-  {
-    file: "server/src/intelligence-entitlement-check.ts",
-    text: "Intelligence did not confirm this deployment's entitlement",
-    why: "the boot log's advice",
-  },
-];
+const NOT_SHOWN: { file: string; text: string; why: string }[] = [];
 
 /**
- * Text that names Intelligence and is shown only to an administrator. Upstream counts every screen
- * in; this tree's copy rule lets an admin read exact names (.claude/skills/openbot-copy, "Admin is
+ * Text that names Intelligence and is shown only to an administrator. A stricter rule would count every screen
+ * in; this tree's copy rule lets an admin read exact names (.claude/skills/xiongbao-copy, "Admin is
  * allowed exact names"), and its brand allowlist keeps the third-party service an admin has to sign
  * up for (app/tests/brand-leak-allowlist.json, category third-party-name). Each entry must still
  * match, so one that goes stale is removed rather than kept as a hole.
  */
-const ADMIN_ONLY: { file: string; text: string; why: string }[] = [
-  {
-    file: "app/src/routes/_authed/admin/learning.tsx",
-    text: "Intelligence",
-    why: "the admin Learning page (the admin route refuses anyone whose role is not admin), which configures the Intelligence project Learning runs in",
-  },
-  {
-    file: "server/src/app.ts",
-    text: "Intelligence，自动学习不可用",
-    why: "/api/admin/learning/* when Intelligence is not connected, behind requireAdmin",
-  },
-];
+const ADMIN_ONLY: { file: string; text: string; why: string }[] = [];
 
 /** Calls whose arguments are written to a log, never shown. */
 const LOGGING =
@@ -146,10 +88,9 @@ function scriptText(path: string): string[] {
 
 function shown(): string[] {
   const found = [
-    ...["app/src", "server/src", "extension/src"].flatMap((root) => [
+    ...["app/src", "server/src"].flatMap((root) => [
       ...files(join(REPO, root), /\.tsx?$/),
     ]),
-    join(REPO, "shared/recorder-disclosure.ts"),
   ].flatMap(scriptText);
   return found;
 }
@@ -159,7 +100,7 @@ const isNotShown = (hit: string) =>
     (entry) => hit.startsWith(`${entry.file}:`) && hit.includes(entry.text),
   );
 
-test("no text a person reads in the app, the server or the Recorder says Intelligence", () => {
+test("no text a person reads in the app or the server says Intelligence", () => {
   expect(shown().filter((hit) => !isNotShown(hit))).toEqual([]);
 });
 

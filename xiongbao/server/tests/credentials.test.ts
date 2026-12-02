@@ -1133,7 +1133,7 @@ describe("credential envelopes bound to their row", () => {
       version: 2,
       alg: "A256GCM",
       bind: "credential",
-      kid: "k1",
+      kid: "k2",
       iv: expect.any(String),
       ciphertext: expect.any(String),
     });
@@ -1160,6 +1160,20 @@ describe("credential envelopes bound to their row", () => {
     await expect(decryptSecret(key, sealed)).rejects.toThrow(
       "Credential envelope is invalid",
     );
+  });
+
+  test("a kid names the label: relabelled envelopes and unknown kids do not open", async () => {
+    const k2 = JSON.parse(await sealCredential(key, binding, "k2-secret"));
+    // Only `k2` has a label: the pre-v0.2.16 kid `k1` is refused like any other (v0.2.16 resealed every
+    // k1 row, and a database that still holds one is refused before migrating: db/upgrade-gate.ts).
+    for (const kid of ["k1", "k3", "", "constructor", "__proto__"]) {
+      await expect(
+        openCredential(key, {
+          ...binding,
+          encryptedValue: JSON.stringify({ ...k2, kid }),
+        }),
+      ).rejects.toThrow("Credential envelope is invalid");
+    }
   });
 
   test("a legacy v1 envelope still opens through the credential path", async () => {

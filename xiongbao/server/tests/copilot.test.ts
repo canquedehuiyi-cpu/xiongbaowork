@@ -163,10 +163,10 @@ test("remote runs receive coordination tools and preserve the signed delivery sc
     agent.threadId = "scratch-thread";
     await agent.runAgent({
       runId: "actual-run",
-      forwardedProps: { openbotRun: "signed-delivery" },
+      forwardedProps: { xiongbaoRun: "signed-delivery" },
     });
     expect(seen[0]?.tools.map((tool) => tool.name)).toContain("ask_person");
-    expect(seen[0]?.forwardedProps.openbotRun).toBe("signed-delivery");
+    expect(seen[0]?.forwardedProps.xiongbaoRun).toBe("signed-delivery");
   } finally {
     run.mockRestore();
   }
@@ -321,7 +321,7 @@ describe("registered Copilot agents", () => {
       systemPrompt: "Be helpful.",
       title: "Everyday Work",
       // What runs it, whatever its subtitle says.
-      framework: "OpenBot",
+      framework: "XiongBao",
       // Always present on the record, null when nobody wrote one: the prompt builder asks the record
       // rather than the row, so this is where a missing persona becomes an absent section.
       persona: null,
@@ -386,7 +386,6 @@ describe("registered Copilot agents", () => {
       [],
       undefined,
       undefined,
-      undefined,
       new Set(),
       new Date("2026-11-05T15:44:00Z"),
     );
@@ -412,7 +411,7 @@ describe("registered Copilot agents", () => {
     );
     // 用户 2026-11-20 批准：瘦身默认开，这几段钉瘦身后的原文；关着时的原文见文件末尾的 off 对照。
     expect(sectionOf(prompt, "how_to_work")).toBe(SLIM_HOW_TO_WORK);
-    // M5: this fork's floors, worded for a run without a connected-app tool, then the closed test.
+    // M5: This product's floors, worded for a run without a connected-app tool, then the closed test.
     // 用户 2026-11-21 批准：瘦身默认开，提问段用短写法（网页按钮的批准规则一字不动，后面的「何时才问」压短）。
     expect(sectionOf(prompt, "asking")).toBe(
       slimAskingGuidance({ apps: false, web: true }),
@@ -982,7 +981,7 @@ describe("standing agent roles", () => {
       }),
     );
 
-    const request = new Request("http://xiongbao.test/api/copilotkit");
+    const request = new Request("http://xiongbao.test/api/runtime");
     const resolved = await factory({ request });
 
     expect(seen.request).toBe(request);
@@ -1016,7 +1015,7 @@ describe("standing agent roles", () => {
         resolveModelApiKey: async () => null,
       }),
     );
-    const request = new Request("http://xiongbao.test/api/copilotkit");
+    const request = new Request("http://xiongbao.test/api/runtime");
 
     const before = await factory({ request });
     roleDescription = "Reconcile corporate card statements.";
@@ -1273,7 +1272,7 @@ describe("what a Bot is told it holds", () => {
     );
   });
 
-  // M3: the show_app_access card (owner app grants / app access) is not adopted in this fork, so the
+  // M3: the show_app_access card (owner app grants / app access) is not adopted in this product, so the
   // three cases on what a Bot holding the card is told are not here.
 
   test("a Bot not offered the card is still told to name the administrator, as before", () => {
@@ -1315,13 +1314,13 @@ describe("what a Bot is told it holds", () => {
 });
 
 /*
- * M3: upstream's "which apps a Bot is told it can use" and "where each app stands, as the Bot's page
+ * M3: "which apps a Bot is told it can use" and "where each app stands, as the Bot's page
  * says it" are not carried: they test `builtInAgentConfiguration`'s `apps` argument (`BotApp`,
  * `grantedToolGuidance`), which this tree does not take; see the M3 note on that signature.
  */
-// M5: 留给 X 系列（应用状态 BotApp / account 模式）：上游 "which apps a Bot is told it can use" 和
+// M5: 留给 X 系列（应用状态 BotApp / account 模式）："which apps a Bot is told it can use" 和
 // "where each app stands, as the Bot's page says it" 两组测试依赖 `builtInAgentConfiguration` 的 `apps` 参数和
-// `grantedToolGuidance` 的应用状态参数，fork 的 plugins/tools.ts 还没有（见 copilot.ts 里的 M3 说明）。
+// `grantedToolGuidance` 的应用状态参数，本产品的 plugins/tools.ts 还没有（见 copilot.ts 里的 M3 说明）。
 
 /**
  * Whether the browser leaves searching to a search tool, decided by what this run holds.
@@ -1432,7 +1431,7 @@ describe("what a built-in Bot is told about searching", () => {
           resolveModelApiKey: async () => "openai-secret",
           computerGuidance: () => "COMPUTER GUIDANCE",
         }),
-      )({ request: new Request("http://127.0.0.1/api/copilotkit") });
+      )({ request: new Request("http://127.0.0.1/api/runtime") });
       const promptOfRun = async (tools: RunAgentInput["tools"]) => {
         const agent = built(agents, "general-assistant").clone();
         agent.setMessages([{ id: "ask", role: "user", content: "Hello" }]);
@@ -1734,7 +1733,7 @@ describe("when a Bot answers with a component", () => {
  * kept as `agent-claude-sdk/tests/fixtures/server-instructions.json`; the harness's own test
  * (`test_xiongbao_instructions.py`) runs that file through the adapter and checks Claude Code starts
  * with these sections. The two halves meet in the file, so the fixture is compared here byte for
- * byte, and a change to the prompt rewrites it with `OPENBOT_WRITE_FIXTURES=1`.
+ * byte, and a change to the prompt rewrites it with `XIONGBAO_WRITE_FIXTURES=1`.
  */
 describe("a Claude Agent SDK Bot on a routine", () => {
   const FIXTURE = join(
@@ -1811,7 +1810,7 @@ describe("a Claude Agent SDK Bot on a routine", () => {
       expect(sectionOf(role, "run_mode")).toBe(runModeGuidance("routine"));
 
       const fixture = `${JSON.stringify({ messages: instructions }, null, 2)}\n`;
-      if (process.env.OPENBOT_WRITE_FIXTURES === "1")
+      if (process.env.XIONGBAO_WRITE_FIXTURES === "1")
         await Bun.write(FIXTURE, fixture);
       expect(await Bun.file(FIXTURE).text()).toBe(fixture);
     } finally {
@@ -1960,7 +1959,7 @@ describe("when a Bot gives work to subagents", () => {
     expect(prompt.split(SLIM_HOW_TO_WORK)).toHaveLength(2);
     expect(prompt).toStartWith("<identity>\nYou are Risk, Risk & Compliance.");
     // On XiongBao's runner every tool it holds is XiongBao's, so it is told XiongBao asks for all of them,
-    // in this fork's words for its floors (M5).
+    // in this product's words for its floors (M5).
     expect(sectionOf(prompt, "asking")).toBe(
       slimAskingGuidance({ apps: false, web: true }),
     );
@@ -1998,7 +1997,6 @@ describe("what day it is", () => {
       [],
       undefined,
       undefined,
-      undefined,
       new Set(),
       now,
     );
@@ -2011,7 +2009,7 @@ describe("what day it is", () => {
   /*
    * Seen on Desktop: a Mac in California on Friday 2026-11-06 at 16:20, which is 00:20 on Saturday
    * in UTC. Asked "what's on my Google Calendar tomorrow?", the harness Bot answered for Sunday,
-   * November 8. The browser now says the person's IANA zone on every run (`openbotTimeZone`), and
+   * November 8. The browser now says the person's IANA zone on every run (`xiongbaoTimeZone`), and
    * every Bot is told the date in it.
    */
   const FRIDAY_EVENING_IN_CALIFORNIA = new Date("2026-11-07T00:20:00Z");
@@ -2066,7 +2064,7 @@ describe("what day it is", () => {
         ];
         const forwardedProps = {
           xiongbaoAskedRun: true,
-          ...(zone === undefined ? {} : { openbotTimeZone: zone }),
+          ...(zone === undefined ? {} : { xiongbaoTimeZone: zone }),
         };
         const ask = async (
           agents: Record<string, AbstractAgent>,
@@ -2093,7 +2091,7 @@ describe("what day it is", () => {
           }),
         );
         const agents = await onApiKey({
-          request: new Request("http://127.0.0.1/api/copilotkit"),
+          request: new Request("http://127.0.0.1/api/runtime"),
         });
         await ask(agents, "general-assistant");
         await ask(agents, riskRow.id);
@@ -2117,7 +2115,7 @@ describe("what day it is", () => {
         );
         await ask(
           await onPlan({
-            request: new Request("http://127.0.0.1/api/copilotkit"),
+            request: new Request("http://127.0.0.1/api/runtime"),
           }),
           "general-assistant",
         );
@@ -2193,7 +2191,6 @@ describe("a person's standing instructions", () => {
         [],
         instructions,
         undefined,
-        undefined,
         new Set(),
         NOW,
       ) as { prompt?: unknown }
@@ -2264,7 +2261,7 @@ describe("a person's standing instructions", () => {
         "handing_over",
         "model_and_date",
       ]);
-      // M5: the asking section in this fork's words for its floors, as before.
+      // M5: the asking section in this product's words for its floors, as before.
       expect(sectionOf(prompt, "asking")).toBe(
         slimAskingGuidance({ apps: false, web: true }),
       );
@@ -2507,7 +2504,7 @@ describe("a person's standing instructions", () => {
     );
 
     await factory({
-      request: new Request("http://xiongbao.test/api/copilotkit"),
+      request: new Request("http://xiongbao.test/api/runtime"),
     });
 
     /*
@@ -2899,7 +2896,7 @@ describe("where an attachment reaches the model, and where it deliberately does 
   ];
 
   test("a built-in Bot's run fails naming the attachment it could not load", async () => {
-    // Protects `BuiltInAgentWithSaneHistory.run` (toolkit/src/copilotkit/agents.ts). Drop the
+    // Protects `BuiltInAgentWithSaneHistory.run` (toolkit/src/runtime/agents.ts). Drop the
     // `inlineAttachments` call there and this run completes instead of erroring.
     const agents = await buildAgents(
       [assistant],
@@ -2970,7 +2967,7 @@ describe("where an attachment reaches the model, and where it deliberately does 
 
   test("the narrowed built-in path reads the attachment once, not twice", async () => {
     /*
-     * Protects the exclusion: `RunBuiltAgent.run` (toolkit/src/copilotkit/agents.ts) deliberately does not call
+     * Protects the exclusion: `RunBuiltAgent.run` (toolkit/src/runtime/agents.ts) deliberately does not call
      * `resolveAttachmentParts` itself. It only delegates to the built-in agent its `build()`
      * produces, and that agent's own `run` is what inlines the attachment. Re-adding the call at
      * `RunBuiltAgent.run` would read the same attachment a second time, which is what turns this
@@ -3590,7 +3587,6 @@ describe("each coworker runs on the model it was bound to", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
       // loadPersonalMemory, recordToolLimitRefusal, holdsTools, pickedModel and botNames come before it.
       undefined,
       undefined,
@@ -3713,7 +3709,7 @@ describe("each coworker runs on the model it was bound to", () => {
       );
 
       const agents = await factory({
-        request: new Request("http://xiongbao.test/api/copilotkit"),
+        request: new Request("http://xiongbao.test/api/runtime"),
       });
       await prepared(agents, developer.id).runAgent();
 
@@ -3738,8 +3734,7 @@ describe("each coworker runs on the model it was bound to", () => {
       [],
       null,
       plan,
-      // learnedSkills, waiting, now, timeZone and pickedSkill sit between the plan and the binding.
-      undefined,
+      // waiting, now, timeZone and pickedSkill sit between the plan and the binding.
       undefined,
       undefined,
       undefined,
@@ -3764,7 +3759,6 @@ describe("each coworker runs on the model it was bound to", () => {
       undefined,
       [],
       null,
-      undefined,
       undefined,
       undefined,
       undefined,
@@ -3798,7 +3792,6 @@ describe("each coworker runs on the model it was bound to", () => {
       undefined,
       [],
       null,
-      undefined,
       undefined,
       undefined,
       undefined,

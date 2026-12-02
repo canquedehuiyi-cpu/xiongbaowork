@@ -8,7 +8,7 @@ import {
 } from "bun:test";
 import type { Message, RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { type InfiniteData, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, waitFor, within } from "@testing-library/react";
@@ -38,13 +38,13 @@ import { settleReactWork } from "./settle-react-work";
  * The Activity pane beside a Bot's screen, fed by the conversation it sits next to.
  *
  * It stayed on "Nothing yet" while a Bot ran command after command. It was written from the browser's tool handlers,
- * and since the approval gate (#673) a command, a click, a keystroke or a saved file never reaches those handlers: the
+ * and since the approval gate a command, a click, a keystroke or a saved file never reaches those handlers: the
  * browser sends the step to the server's gate, which runs it there and answers with the result, or holds it for a
  * person and runs it once they allow it, continuing the conversation itself. Nothing tested it, so it went unnoticed
  * for a month.
  *
  * So these drive the app as it runs: the real chat, the real computer tools behind the real approval wrapper, and the
- * CopilotKit core executing them, against a runtime and a gate that answer as the real ones do. The runtime streams
+ * The agent SDK core executing them, against a runtime and a gate that answer as the real ones do. The runtime streams
  * AG-UI events and stores the thread; the gate answers 200 `{ result }` when it runs the step at once, or 202 when a
  * person has to allow it, and then the result reaches the conversation the way the server's continuation puts it
  * there: stored in the thread, announced on the channel, read back by the open conversation.
@@ -423,7 +423,7 @@ afterAll(async () => {
 function app() {
   return (
     <QueryClientProvider client={queryClient}>
-      <CopilotKitProvider runtimeUrl="http://localhost/api/copilotkit">
+      <ChatRuntimeProvider runtimeUrl="http://localhost/api/runtime">
         <ActiveBotProvider>
           <ComputerTools />
           <GalleryTools />
@@ -432,7 +432,7 @@ function app() {
             <ActivityLog computerId={bot} />
           </section>
         </ActiveBotProvider>
-      </CopilotKitProvider>
+      </ChatRuntimeProvider>
     </QueryClientProvider>
   );
 }
@@ -984,9 +984,11 @@ test("a command the person declines on the Bot's own approval card is listed onc
   // Nothing reached the computer or its gate.
   expect(gated).toEqual([]);
   expect(direct.filter((route) => route === "/exec")).toEqual([]);
-  // The card says the same: declined, the command shown once. Activity's terminal block says it in its
-  // header and its status, so the word appears three times: once on the card and twice in the pane.
-  expect(view.getAllByText("已拒绝")).toHaveLength(3);
+  // The card says the same: not agreed, the command shown once. The employee's card says 「没同意」
+  // (spec §5.6: 「拒绝」 is the system approval's word), and Activity's terminal block says 「已拒绝」 in
+  // its header and its status.
+  expect(view.getAllByText("没同意")).toHaveLength(1);
+  expect(view.getAllByText("已拒绝")).toHaveLength(2);
   expect(activityOf(view).getAllByText("已拒绝")).toHaveLength(2);
   // The card's own command line, not the inline code the Bot wrote into its summary, which the card
   // now draws as markdown the way a reply would.

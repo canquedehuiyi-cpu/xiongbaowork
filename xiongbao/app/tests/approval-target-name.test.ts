@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { approvalTargetName } from "../src/components/approvals/inline-approval";
 
 /*
- * 审批卡片上的「目标」（上游 #1230）。主人电脑上的文件夹以前写成授权 id：
+ * 审批卡片上的「目标」。主人电脑上的文件夹以前写成授权 id：
  * 「等你批准：write file，目标 host-grant-15407-1794112361547002000」。现在写文件夹名。
  */
 

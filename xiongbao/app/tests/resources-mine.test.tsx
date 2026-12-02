@@ -221,7 +221,7 @@ const renderMine = async (
    */
   const connectionDetail = createRoute({
     getParentRoute: () => root,
-    path: "/connections/$key",
+    path: "/settings/connections/apps/$key",
     component: () => <p>连接详情</p>,
   });
   /*
@@ -234,11 +234,12 @@ const renderMine = async (
     component: () => <p>团队频道</p>,
   });
   /*
-   * 技能卡的「看正文」落在技能页的只读面板上（`?view=<slug>`），地址参数由那张页自己解析。
+   * 技能卡的「看正文」落在技能页（设置 › 连接与技能 › 技能，P13）的只读面板上（`?view=<slug>`），地址参数由
+   * 那张页自己解析。
    */
   const skillView = createRoute({
     getParentRoute: () => root,
-    path: "/capabilities/skills",
+    path: "/settings/connections/skills",
     component: () => <p>技能页</p>,
   });
   const router = createRouter({
@@ -324,7 +325,7 @@ test("a badged row answers 缺什么 under the badge; full and hand-written rows
  * 用部署那一份凭据的应用：缺凭据就是「待绑定」，并给出连接入口；已经有凭据的什么都不画——
  * 无事发生不需要一个徽章，也不需要按一下没有结果的动作。
  *
- * 入口要落在**这个应用**上（`/connections/<key>`），不是连接器列表：从「我被给了什么」过去的人
+ * 入口要落在**这个应用**上（`/settings/connections/apps/<key>`），不是连接器列表：从「我被给了什么」过去的人
  * 已经认准了这一个，把他放到一张全表前面等于让他再找一遍。
  */
 test("a connector short of the deployment's credential reads 待绑定 and offers the way in, one that has it draws neither", async () => {
@@ -350,7 +351,7 @@ test("a connector short of the deployment's credential reads 待绑定 and offer
   );
   expect(tapd.getByText("待绑定")).toBeTruthy();
   expect(tapd.getByRole("link", { name: "去连接" }).getAttribute("href")).toBe(
-    "/connections/tapd",
+    "/settings/connections/apps/tapd",
   );
   const github = within(
     view.getAllByText("GitHub")[0]?.closest("li") as HTMLElement,
@@ -390,7 +391,7 @@ test("去连接指向应用自己的 key，不是内部行 id", async () => {
     view.getAllByText("GitHub")[0]?.closest("li") as HTMLElement,
   );
   expect(row.getByRole("link", { name: "去连接" }).getAttribute("href")).toBe(
-    "/connections/github",
+    "/settings/connections/apps/github",
   );
 });
 
@@ -1023,7 +1024,7 @@ test("落点的灯会熄；地址没变时再点同一个入口，还是会亮�
 /**
  * 技能卡说「这条技能能干什么」，但说不清「它到底教员工做什么」——正文（`instructions`）在这一页
  * 从来没有一个读的地方，要看得去技能页，而那页翻开的是编辑面板、只有自己的技能点得开。清单里列
- * 出来的每一样都该能走过去读，所以卡片给一条到正文的路：`/capabilities/skills?view=<slug>`。
+ * 出来的每一样都该能走过去读，所以卡片给一条到正文的路：`/settings/connections/skills?view=<slug>`（P13）。
  *
  * 没有正文的技能不画这个入口：那个地址打开只会说「这条技能没有正文」，画出来是个空承诺。
  */
@@ -1042,7 +1043,7 @@ test("a skill card gives the way to read its body, and one with no body draws no
     view.getByText("写周报").closest("li") as HTMLElement,
   ).getByRole("link", { name: "看正文：写周报" });
   expect(link.getAttribute("href")).toBe(
-    "/capabilities/skills?view=report-writer",
+    "/settings/connections/skills?view=report-writer",
   );
   expect(
     within(view.getByText("空技能").closest("li") as HTMLElement).queryByRole(

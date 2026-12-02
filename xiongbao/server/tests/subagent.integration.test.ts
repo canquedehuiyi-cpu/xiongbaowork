@@ -229,7 +229,7 @@ const plugins = createPluginStore({
   encryptionKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
   policy: () => ({ mode: "enforce", deny: [], allow: ["true"] }),
   approvalGate: approvalService.gate,
-  // M3: the notes app is a custom server on 127.0.0.1 over plain http, which the fork's outbound
+  // M3: the notes app is a custom server on 127.0.0.1 over plain http, which this product's outbound
   // guard allows only under the development opt-in a local deployment sets.
   customServerPrivateHosts: true,
 });
@@ -518,7 +518,7 @@ beforeAll(async () => {
           properties: { query: { type: "string" } },
           required: ["query"],
         },
-        // M3: upstream also marks it `declaredRead`; the fork's mcp_tools has no such column, and
+        // M3: mcp_tools has no `declaredRead` column, and
         // `effect` is what says it reads.
         effect: "read",
       },
@@ -1117,7 +1117,7 @@ describe("a Bot gives part of its work to a subagent", () => {
             if (this.late) await clock;
             subscriber.next({
               type: EventType.CUSTOM,
-              name: "openbot.headless.waiting",
+              name: "xiongbao.headless.waiting",
               value: {
                 kind: "approval",
                 requestId: parked?.approvalId,

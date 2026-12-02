@@ -3,9 +3,6 @@
 本手册面向交付部署。客户部署拉取发布镜像 `ghcr.io/canquedehuiyi-cpu/xiongbaowork`，
 不需要源码、Git 或本机构建；只有[附录：从源码构建](#附录从源码构建)需要进入 `xiongbao/`。
 本机历史端口、迁移研发与测试经验在[开发环境笔记](development-environment-xiongbao.md)。
-对外发布仍需 DoD-1/2/3/8 的证据，当前记录见[B 线交付验证](track-b-delivery-evidence.md)。
-全新 WSL、Windows PowerShell 与独立 Compose 的实际命令和耗时见
-[部署验收记录](delivery-acceptance-2026-10-09.md)。
 
 ## 1. 单容器：Linux / Windows Docker Desktop
 
@@ -28,21 +25,22 @@ Windows 命令块由人工验收。GHCR 包设为公开之前，未登录的拉�
 ## 2. Compose 形态
 
 这个 Compose 文件只管理本产品独立服务与卷。在新建空目录中下载同一标签的 Compose 文件、配置模板和
-Release 附件 `container-images.json`，生成密钥，并把 `OPENBOT_IMAGE` 设为其中的 digest 引用（见第 7 节）。
-需要 curl、OpenSSL 和 jq。不设置 `OPENBOT_IMAGE` 时，Compose 使用只在源码构建后才存在的本机镜像，`up` 会失败。
+Release 附件 `container-images.json`，生成密钥，并把 `XIONGBAO_IMAGE` 设为其中的 digest 引用（见第 7 节）。
+需要 curl、OpenSSL 和 jq。不设置 `XIONGBAO_IMAGE` 时，Compose 使用只在源码构建后才存在的本机镜像，`up` 会失败。
 
 ```bash
-OPENBOT_TAG=v0.2.13
-raw="https://raw.githubusercontent.com/canquedehuiyi-cpu/xiongbaowork/${OPENBOT_TAG}/xiongbao/docker"
+XIONGBAO_TAG=v0.2.17
+raw="https://raw.githubusercontent.com/canquedehuiyi-cpu/xiongbaowork/${XIONGBAO_TAG}/xiongbao/docker"
 mkdir -p docker
 curl --fail --silent --show-error --location -o docker/compose.delivery.yml "$raw/compose.delivery.yml"
 curl --fail --silent --show-error --location -o .env.delivery "$raw/delivery.env.example"
 chmod 600 .env.delivery
 printf '\nKEY_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> .env.delivery
 curl --fail --silent --show-error --location -o container-images.json \
-  "https://github.com/canquedehuiyi-cpu/xiongbaowork/releases/download/$OPENBOT_TAG/container-images.json"
-printf 'OPENBOT_IMAGE=%s\n' "$(jq -r .images.openbot.reference container-images.json)" >> .env.delivery
-grep -E '^OPENBOT_IMAGE=ghcr\.io/.+@sha256:[0-9a-f]{64}$' .env.delivery
+  "https://github.com/canquedehuiyi-cpu/xiongbaowork/releases/download/$XIONGBAO_TAG/container-images.json"
+XIONGBAO_IMAGE="$(jq -er '(.ghcr // .images.xiongbao).reference' container-images.json)" &&
+  printf 'XIONGBAO_IMAGE=%s\n' "$XIONGBAO_IMAGE" >> .env.delivery
+grep -E '^XIONGBAO_IMAGE=ghcr\.io/.+@sha256:[0-9a-f]{64}$' .env.delivery
 ```
 
 Compose 文件按 `docker/` 目录相对读取上一级的 `.env.delivery`；最后一行应打印 digest 形式的镜像引用。
@@ -57,9 +55,9 @@ docker compose --project-name xiongbao-local --env-file .env.delivery \
 ```
 
 PowerShell 可把命令写在一行，或用反引号续行。修改宿主端口时，
-在 `.env.delivery` 设 `OPENBOT_PORT=新端口` 并同步 `OPENBOT_PUBLIC_URL`。
+在 `.env.delivery` 设 `XIONGBAO_PORT=新端口` 并同步 `XIONGBAO_PUBLIC_URL`。
 停服用同一 `--project-name` 的 `stop`；`down` 会删容器而保留卷，禁止在升级时加 `-v`。
-开发用 `xiongbao/docker-compose.yml` 不作为交付起法，它还包含上游开发服务和宿主进程假设。
+开发用 `xiongbao/docker-compose.yml` 不作为交付起法，它还包含开发用服务和宿主进程假设。
 
 ## 3. 对外部署与账号
 
@@ -78,15 +76,15 @@ docker exec <容器名> sh -c 'export DATABASE_URL="$(cat /run/s6/container_envi
 能在容器里执行命令的人已经掌握数据库和全部密钥，所以由他指定首位管理员。这条命令会写一条审计记录。
 
 ```dotenv
-OPENBOT_SINGLE_USER=false
-OPENBOT_PUBLIC_URL=https://employees.example.com
+XIONGBAO_SINGLE_USER=false
+XIONGBAO_PUBLIC_URL=https://employees.example.com
 BETTER_AUTH_URL=https://employees.example.com
 BETTER_AUTH_SECRET=<至少32字符的随机值>
 INITIAL_ADMIN_EMAILS=admin@example.com
 TRUSTED_ORIGINS=https://employees.example.com
 KEY_ENCRYPTION_KEY=<32字节随机值的base64>
-OPENBOT_RLS_ENFORCE=refuse
-OPENBOT_SELF_HOST_BANNER=false
+XIONGBAO_RLS_ENFORCE=refuse
+XIONGBAO_SELF_HOST_BANNER=false
 ```
 
 将示例域名与占位值替换后再启动。反向代理转发到本机 3772，保留同一 origin 的 API 与 SPA，
@@ -124,7 +122,7 @@ OPENBOT_SELF_HOST_BANNER=false
 
 1. 选一个专用域名，例如 `apps.example.com`，设 `XIONGBAO_CONTENT_DOMAIN=apps.example.com`
    （只写主机名，不要协议、端口和路径；**不能等于或是应用所在域名的上级**：应用在 `app.example.com`，
-   就不能把内容域名设成 `example.com`，否则整个应用都会被当成内容源。启动时会按 `OPENBOT_PUBLIC_URL`、
+   就不能把内容域名设成 `example.com`，否则整个应用都会被当成内容源。启动时会按 `XIONGBAO_PUBLIC_URL`、
    前端地址和 `TRUSTED_ORIGINS` 里的主机名检查，撞上就拒绝启动）。设了域名就不再单独监听内容端口，
    `XIONGBAO_CONTENT_PORT` 不再起作用，3773 也不必放行。
    **内容域名请用与应用不同的可注册域**（例如应用在 `app.example.com`，内容放在另一个域名下，而不是 `apps.example.com`）：
@@ -191,18 +189,23 @@ server {
 
 ## 4. 外接 PostgreSQL：分开迁移和运行
 
-外接数据库推荐 pgvector/pg17，先准备名为 `openbot` 的迁移 owner 与独立数据库。
-迁移 `0054` 的 default privileges 指定 owner 名 `openbot`；用不同 owner 时需逐项检查授权。
+外接数据库推荐 pgvector/pg17，先准备迁移 owner 与独立数据库（名字不限，示例用 `xiongbao`）。
+基线迁移的 default privileges 属于执行迁移的 owner 自己，之后的迁移新建的表自动授给应用角色；请始终用同一个 owner 迁移。
 下面连接串是格式示例，密码使用实际私密值并按 URL 规则编码。
 
 ```dotenv
 EMBEDDED_POSTGRES=off
-DATABASE_URL=postgres://openbot_app:<URL编码口令>@db.example.com:5432/openbot_b?sslmode=require
-ROLE_WRITER_DATABASE_URL=postgres://openbot_role_writer:<URL编码口令>@db.example.com:5432/openbot_b?sslmode=require
+DATABASE_URL=postgres://xiongbao_app:<URL编码口令>@db.example.com:5432/xiongbao_b?sslmode=require
+ROLE_WRITER_DATABASE_URL=postgres://xiongbao_role_writer:<URL编码口令>@db.example.com:5432/xiongbao_b?sslmode=require
 ```
 
 **API 运行期必须是非超级用户、无 BYPASSRLS 的角色。owner 串只用于迁移。**
-`ROLE_WRITER_DATABASE_URL` 是迁移 `0109` 建立的 `openbot_role_writer`，唯一可以写入身份角色的登录；
+
+这一版只能从 v0.2.16 升级上来。还没经过 v0.2.16 数据结构迁移的外接库（迁移记录里没有 `0240`、`0241`，应用角色还是 v0.2.16 之前的名字，
+或者 `credentials` 表里还有 v0.2.16 之前格式、`kid` 为 `k1` 的凭据），迁移命令在动任何数据之前拒绝执行，报错列出查到的每一项，
+库保持原样。先按 v0.2.16 标签下这份手册第 4 节的「从 v0.2.15 升级的外接库」升级到 v0.2.16，再升级到这一版。
+
+`ROLE_WRITER_DATABASE_URL` 是迁移 `0109` 建立的 `xiongbao_role_writer`，唯一可以写入身份角色的登录；
 缺少它 API 拒绝启动（`ROLE_WRITER_DATABASE_URL is required`）。内嵌模式自动生成这两条连接串，外接模式需要自己配置。
 嵌入模式会自动导出 `MIGRATION_DATABASE_URL`，外接模式不会自动迁移，运维在发布流程中单独执行。
 创建临时的私密 `.env.migration`，其中 `DATABASE_URL` 是 owner 串；不要把该文件交给 API 容器。
@@ -211,9 +214,9 @@ ROLE_WRITER_DATABASE_URL=postgres://openbot_role_writer:<URL编码口令>@db.exa
 
 <!-- g7:external-migrate:begin -->
 ```bash
-OPENBOT_IMAGE="$(jq -r .images.openbot.reference container-images.json)"
+XIONGBAO_IMAGE="$(jq -er '(.ghcr // .images.xiongbao).reference' container-images.json)"
 docker run --rm --env-file .env.migration --entrypoint /bin/sh \
-  "$OPENBOT_IMAGE" \
+  "$XIONGBAO_IMAGE" \
   -c 'cd /app/server && exec /usr/local/bin/bun scripts/migrate.ts'
 ```
 <!-- g7:external-migrate:end -->
@@ -222,11 +225,11 @@ docker run --rm --env-file .env.migration --entrypoint /bin/sh \
 
 <!-- g7:external-roles:begin -->
 ```sql
-ALTER ROLE openbot_app WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<app随机口令>';
-ALTER ROLE openbot_role_writer WITH LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '<role_writer随机口令>';
+ALTER ROLE xiongbao_app WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<app随机口令>';
+ALTER ROLE xiongbao_role_writer WITH LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '<role_writer随机口令>';
 SELECT rolname, rolsuper, rolbypassrls FROM pg_roles
-  WHERE rolname IN ('openbot_app', 'openbot_role_writer') ORDER BY rolname;
--- 期望 openbot_app | f | f 与 openbot_role_writer | f | f
+  WHERE rolname IN ('xiongbao_app', 'xiongbao_role_writer') ORDER BY rolname;
+-- 期望 xiongbao_app | f | f 与 xiongbao_role_writer | f | f
 ```
 <!-- g7:external-roles:end -->
 
@@ -241,7 +244,7 @@ SELECT rolname, rolsuper, rolbypassrls FROM pg_roles
 
 发布镜像在构建期内置 `examples/xiongbao` 品牌包。SPA 首屏标题与主 JS 品牌在构建期注入，
 只设置运行期 TENANT_PACKAGE_DIR 不会重写 bundle；换品牌包需要按附录从源码构建。
-推广条默认关闭（只有 `OPENBOT_SELF_HOST_BANNER=true` 且租户包配了 `support_url` 才显示），这里保留 `=false` 只是显式声明。
+推广条默认关闭（只有 `XIONGBAO_SELF_HOST_BANNER=true` 且租户包配了 `support_url` 才显示），这里保留 `=false` 只是显式声明。
 
 模型可在产品模型库接入并绑定到员工；部署默认的 OpenAI 兼容接口配置为：
 
@@ -286,7 +289,7 @@ DEEPSEEK_THINKING=disabled
    - 管理员在 `/plans` 把工作空间切到允许「可接入自己的模型」的套餐即可。这里不涉及付费，切换立即生效。
 3. **v0.2.0 的模型「测试」按钮必然失败。**
    - 不论密钥是否正确，都显示 "The connectivity test could not be run."，原因是前端发的是 GET，服务端只认 POST。
-   - canquedehuiyi-cpu/xiongbaowork#276 已修复，下一个镜像版本生效。在那之前，直接用对话来验证模型。
+   - 这个问题已修复，下一个镜像版本生效。在那之前，直接用对话来验证模型。
 4. **在服务器上写入密钥，不要把它打在命令里。**
    - 用 `read -rsp "提示语" K` 读入，提示语原样保留，出现提示后只粘贴一次。粘两次会得到两倍长度的无效密钥，供应商会报 `Authentication Fails`。
    - 可以只检查长度，不显示内容。DeepSeek 密钥是 35 位：
@@ -299,8 +302,8 @@ DEEPSEEK_THINKING=disabled
 5. **健康检查地址是 `/health`，不是 `/api/health`。** 后者会返回 404。
 6. **要在自己电脑上执行命令，得跟本人的「我的分身」说。**
    - 生产默认 `TENANT_RUNTIME=device`：员工的电脑操作跑在这个员工**主人**配对的设备上（`server/src/devices/selection.ts`）。品牌包的公共员工不归任何人，所以永远用不了谁的电脑，会提示 "does not belong to a tenant with machines of its own."。
-   - v0.2.0 里侧栏那段「我的分身」对话（`/channel/channel_<uuid>`）其实由公共员工 `general-assistant` 接，它当时也叫「我的分身」，所以在这段对话里用不了电脑。这段对话是首页「开始新对话」不 @ 时默认交给第一个公共员工建出来的；多用户部署（`OPENBOT_SINGLE_USER=false`）不会给每个人建品牌包的对话。实测改为跟本人的分身（`avatar-<本人>`）对话后，命令在配对的 Windows 设备上跑通了。
-   - 已修复（#283、#286）：
+   - v0.2.0 里侧栏那段「我的分身」对话（`/channel/channel_<uuid>`）其实由公共员工 `general-assistant` 接，它当时也叫「我的分身」，所以在这段对话里用不了电脑。这段对话是首页「开始新对话」不 @ 时默认交给第一个公共员工建出来的；多用户部署（`XIONGBAO_SINGLE_USER=false`）不会给每个人建品牌包的对话。实测改为跟本人的分身（`avatar-<本人>`）对话后，命令在配对的 Windows 设备上跑通了。
+   - 已修复：
      - 公共员工改名「通用助手」，它的说明写明不代表任何人、用不了任何人的电脑。
      - 每个人第一次打开应用（读对话列表）时，自动有一段和本人分身的对话「我的分身」；删掉的不会再补回来。
      - 不 @ 时默认交给本人的分身，而不是第一个公共员工。
@@ -317,7 +320,7 @@ DEEPSEEK_THINKING=disabled
 | --- | --- | --- |
 | `full` | 完整可用 | 正文没有引用本环境不可执行的工具形态，声明即可用。 |
 | `degraded` | 部分可用 | 两种成因：正文引用了 file-tool 类工具，装载时已改写到 `computer_read_file` / `computer_write_file` 或插入环境事实段；或正文引用了没随包附上的附件（`references/` 里被拒的文件、`assets/`、`scripts/`）。功能主体可用，按正文走会撞到缺文件；缺什么记在 `_porting.reason_ref`。 |
-| `blocked` | 暂不可用 | 正文真的要跑本地命令 / 调脚本 / 引用平台私有身份。**这不是故障，也不需要运维动作**：openbot 员工没有本地 shell，系统不做 shim，只在正文保留调用证据并插入降级说明。有人问"这个技能为什么用不了"时，答案在这里。 |
+| `blocked` | 暂不可用 | 正文真的要跑本地命令 / 调脚本 / 引用平台私有身份。**这不是故障，也不需要运维动作**：熊宝员工没有本地 shell，系统不做 shim，只在正文保留调用证据并插入降级说明。有人问"这个技能为什么用不了"时，答案在这里。 |
 
 每条 blocked 的判定原因（原文 + 行号 + 规则）见品牌包随带的
 `docs/porting/tool-ref-audit.md`——那是对外解释"为什么 109 条里只有 64 条开箱即用"的唯一可信答案。
@@ -437,8 +440,9 @@ PowerShell 通过管道重定向二进制可能改变内容；使用 `docker exe
 
 升级先备份，按第 7 节取得新版本的 digest 并校验来源，在隔离环境验证迁移；
 单容器重建时使用原命名卷和原 env-file，镜像写成 `ghcr.io/canquedehuiyi-cpu/xiongbaowork@sha256:<新 digest>`。
-Compose 把 `.env.delivery` 中的 `OPENBOT_IMAGE` 改为同样的 digest 引用，再 `pull` 和 `up -d`；
+Compose 把 `.env.delivery` 中的 `XIONGBAO_IMAGE` 改为同样的 digest 引用，再 `pull` 和 `up -d`；
 内嵌库每次启动自动迁移；外接库先用新 digest 执行第 4 节的迁移命令，再重建 API 容器。标签可以被移动，digest 不能；回滚就是换回上一个版本的 digest。
+这一版只能从 v0.2.16 升级上来，还在 v0.2.15 或更早版本上的见 6.3；从 v0.2.16 升级的核对、回滚与清理见 6.4（回到 v0.2.16 不只是换回旧 digest）。
 停旧容器用 `docker stop`（单容器加 `--time 30`；Compose 的开发文件已给 server 设 `stop_grace_period: 30s`），
 不要用 `docker rm -f`：它直接 SIGKILL，服务端来不及收尾。微信 ClawBot 的消息按「至多一次」处理：
 关停时在跑的那一轮最多再等 7 秒，被强杀或被中止的那一轮不会重来，用户要在微信里再发一次。
@@ -564,22 +568,88 @@ COMMIT;
 
 全量回退仍然是恢复备份（本节开头）。
 
+### 6.3 从 v0.2.15 或更早版本升级：先升级到 v0.2.16
+
+v0.2.16 做了配置与数据结构迁移（配置名、数据库里的名字、已存凭据的加密格式和对话历史里系统写的名字），这一版不再带这次迁移的代码，
+也不再认 v0.2.16 之前的名字，所以**只能从 v0.2.16 升级上来**。还在 v0.2.15 或更早版本上的，先按 v0.2.16 标签下这份手册的 6.3、6.4 节
+（以及升级单）升级到 v0.2.16、确认正常，再升级到这一版。
+
+这一版只读 `XIONGBAO_` 开头的配置名。env 文件里还写着 v0.2.16 之前前缀的设置不会被读取，等于没设置，启动时也不提示。
+**从 v0.2.16 直接升级的，必须先按升级单把这些名字全部改成 `XIONGBAO_` 开头**，否则对应的设置会被静默忽略；升级前按 6.4 的命令查一遍
+env 文件和 `docker inspect` 列出的名字。
+
+直接把这一版装到没经过 v0.2.16 的环境上，它会在动任何数据之前明确拒绝启动，日志写明原因和「请先升级到 v0.2.16」：
+
+- **交付容器的数据库卷是 v0.2.15 或更早版本留下的**（超级用户或库还是 v0.2.16 之前的名字，迁移记录里没有 `0240`、`0241`），
+  或者**卷上还留着 v0.2.16 没做完的迁移记录**（`/var/lib/postgresql/backup/rebrand-in-progress`）：拒绝迁移、不启动，库不动。
+  后一种换回 v0.2.16 镜像启动，让它把迁移做完。
+- **数据库迁移记录里没有 v0.2.16 的数据结构迁移、应用角色还是 v0.2.16 之前的名字，或者还有 `kid` 为 `k1` 的凭据**：迁移在同一个事务里先检查、
+  拒绝执行并回滚，库保持原样（交付容器与外接库都一样，见第 4 节）。
+- **Helm**：`config.extraEnv` 里只写了旧配置前缀的 RLS 设置时，chart 渲染检查拒绝渲染，提示写 `XIONGBAO_RLS_ENFORCE`。
+
+### 6.4 从 v0.2.16 升级到 v0.2.17：结构核对、回滚与清理
+
+京东云交付容器的逐条命令见仓库根目录的 `docs/acceptance/HUMAN-STEPS.md` 第 22 节，这里写原理和别的部署形态要注意的地方。
+
+**升级前（还在 v0.2.16 上，只读）。** 用迁移 owner 的连接（交付容器里是 `/run/s6/container_environment/MIGRATION_DATABASE_URL`）在只读事务里查：
+
+```sql
+SET default_transaction_read_only = on;
+SELECT count(*),
+       count(*) FILTER (WHERE hash IN ('b58372c5267789fbd30ae8cc0c3c997df9e9e100bb95e0331f4241be3b0f5018',
+                                       '524f42fe9c4e6115e478ce41ddb39e3add950a002379bffef6acea43780a5ad5'))
+  FROM drizzle.__drizzle_migrations;
+```
+
+应得到 `222|2`：v0.2.16 发布版留下的 222 条迁移记录，其中含它的两条数据结构迁移（`0240`、`0241`，按发布版的 hash 认）。不是的话（例如曾用候选版或本机构建升级过），v0.2.17 的核对会拒绝启动：安全，但升级会失败，先找维护者。另外确认：`credentials` 里没有 `kid` 为 `k1` 的凭据，没有待审批和未完成的续跑，交付容器的卷上没有 `/var/lib/postgresql/backup/rebrand-in-progress`，容器实际的环境里只有 `XIONGBAO_` 开头的配置名（旧配置前缀的名字这一版不读，等于没设置；除了 env 文件，`docker inspect <容器> --format '{{range .Config.Env}}{{println .}}{{end}}' | cut -d= -f1` 只列名字、不列值，也看一眼命令行上 `-e` 加的），设备端已经是 v0.2.16。
+
+**第一次启动。** 迁移器在一个事务里、持有迁移锁：确认库做完了 v0.2.16 的数据结构迁移（迁移记录、应用角色、凭据格式），读系统目录把结构（表、列、约束、索引、行级安全策略、授权、函数、触发器等）和基线逐项比对，一致就把迁移记录改写成基线一条，原来的行留在 `drizzle.__drizzle_migrations_before_baseline`，再执行基线之后的迁移（这一版是 `0001_memory_corrections`）。日志依次有 `{"type":"migration-baseline-adopted","replaced":222}` 和 `{"type":"migrations-applied","status":"ok"}`，后一行出现才算提交。之后 `drizzle.__drizzle_migrations` 是 2 行（基线 hash 以 `f28afdd65f58` 开头，`0001` 以 `7f3f7a2eefff` 开头）。第二次启动起什么都不做。
+
+**核对不通过。** 日志写「这个数据库的结构和 v0.2.17 的基线不一致（共 N 处）」并逐项列出差异（`-` 是基线里的样子，`+` 是库里的样子），整个事务回滚，数据库没有任何改动，服务不启动。换回 v0.2.16 的镜像、用原来的卷就能照常启动。差异若是手工改过库，改回 v0.2.16 的样子再升级；说不清来历的交给维护者，不要手工改迁移记录表。基线的结构按 PostgreSQL 16 与 17 记录。
+
+**回到 v0.2.16（已经接管成功之后）。** 不需要备份还原。在 v0.2.17 还在运行时，用迁移 owner 的连接在一个事务里撤掉基线之后的迁移、放回接管前的迁移记录，成功后再停掉 v0.2.17、用原来的卷起 v0.2.16。运行镜像里没有源码的 `scripts/`，所以 SQL 直接写在这里（基线之后每一条迁移的撤销语句在它头注释的「回滚：」下，倒序执行；源码 `server/` 下 `bun scripts/rollback-after-baseline.ts` 会打印出来）。这一版只有 `0001_memory_corrections`：
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+ALTER TABLE "public"."personal_memories" DROP COLUMN "replaces_id";
+ALTER TABLE "public"."personal_memories" DROP COLUMN "correction_count";
+ALTER TABLE "public"."personal_memories" DROP COLUMN "from_correction";
+DELETE FROM drizzle.__drizzle_migrations;
+INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) SELECT id, hash, created_at FROM drizzle.__drizzle_migrations_before_baseline;
+COMMIT;
+```
+
+执行前先确认 `SELECT count(*) FROM drizzle.__drizzle_migrations_before_baseline;` 是 222（接管时留下的 v0.2.16 迁移记录）。锁等待超时（`canceling statement due to lock timeout`）时整个事务回滚、什么都没改，等正在进行的对话或任务结束后再执行一次。撤掉三列会丢掉记忆上的「纠正」标记，其余数据都在。
+
+只放回记录、不撤三列，v0.2.16 能启动，但下次升级时结构对不上会被拒；什么都不做就换回 v0.2.16，v0.2.16 的迁移器会拒绝启动（库不动）。同样的撤销与放回（演练里分两个事务跑）已在升级演练（`upgrade-rehearsal.yml`）里用 v0.2.16 的真实镜像跑过。
+
+**升级后留意交付被挡回的次数。** 默认开启的「说测过却没写复跑命令就挡回一次」对中文交付里常见的「通过」也会触发；挡回明显偏多时设 `XIONGBAO_DELIVERY_RERUN_CLAIM_GATE=off` 并重建容器。
+
+**外接数据库与 Helm。** 迁移 Job 照常跑 `scripts/migrate.ts`，同样核对和接管；迁移角色要能建角色。用内置数据库的已有 Helm release，升级时在 values 里保留原来的库名（`--set postgresql.auth.database=<原库名>`，以后每次升级都带上），见 charts README 的 Upgrades。
+
+**确认 v0.2.17 稳定后清理。** v0.2.16 迁移前的备份（数据库卷上的 `/var/lib/postgresql/backup/pre-rebrand-*.dump` 和旁边的 `.size`，以及拷到宿主机的那份）、v0.2.16 升级前的 env 备份、v0.2.15 的回滚容器和镜像都可以删了；镜像仓库里 v0.2.15 及更早的标签按需删除，`v0.2.16` 留着（回到 v0.2.16 和升级演练都要用）。
+
 ## 7. 版本固定与来源校验
 
 每个 GitHub Release 附带 `container-images.json`，记录该标签发布时经过 Gate 1 验证的 digest。
 部署和升级使用 digest，而不是可移动的标签；部署前可校验镜像由本仓库的发布流程构建。
 
 ```bash
-OPENBOT_TAG=v0.2.13
-gh release download "$OPENBOT_TAG" -R canquedehuiyi-cpu/xiongbaowork --pattern container-images.json
-OPENBOT_IMAGE="$(jq -r .images.openbot.reference container-images.json)"
-gh attestation verify "oci://$OPENBOT_IMAGE" -R canquedehuiyi-cpu/xiongbaowork
-docker pull "$OPENBOT_IMAGE"
-docker image inspect "$OPENBOT_IMAGE" --format '{{json .RepoDigests}}'
+XIONGBAO_TAG=v0.2.17
+gh release download "$XIONGBAO_TAG" -R canquedehuiyi-cpu/xiongbaowork --pattern container-images.json
+XIONGBAO_IMAGE="$(jq -er '(.ghcr // .images.xiongbao).reference' container-images.json)"
+gh attestation verify "oci://$XIONGBAO_IMAGE" -R canquedehuiyi-cpu/xiongbaowork
+docker pull "$XIONGBAO_IMAGE"
+docker image inspect "$XIONGBAO_IMAGE" --format '{{json .RepoDigests}}'
 ```
 
 `reference` 形如 `ghcr.io/canquedehuiyi-cpu/xiongbaowork@sha256:<64 位十六进制>`；
-按标签拉取后 `RepoDigests` 应包含同一个引用。`gh attestation verify` 需要已登录的 GitHub CLI。
+按标签拉取后 `RepoDigests` 应包含同一个引用。`ghcr` 是发布构建出的 GHCR 镜像；`images.xiongbao` 在配置了自有仓库时是
+同步过去的那份（7.1），否则与 `ghcr` 相同。v0.2.16 之前的版本记录里没有 `ghcr`，上面的命令就取
+`images.xiongbao`：那些版本未配置自有仓库时它就是 GHCR 镜像；配置了自有仓库的旧版本取到的是 JCR 那份，第 2 节的
+`grep` 与这里的 `gh attestation verify` 会直接报错而不是悄悄写进去，这时按该版本自己的文档取 GHCR 引用。
+`jq -e` 让两项都缺的记录直接失败，不会把 `null` 写进 `.env.delivery`。`gh attestation verify` 需要已登录的 GitHub CLI。
 
 ### 7.1 从京东云镜像仓库拉取（国内服务器）
 
@@ -596,6 +666,10 @@ docker image inspect "$OPENBOT_IMAGE" --format '{{json .RepoDigests}}'
    | 变量 | `XB_JDCLOUD_REGISTRY_NAME` | 注册表名，如 `xiongbao-work` |
    | secret | `XB_JDCLOUD_ACCESS_KEY_ID` | 子账号 AccessKey ID |
    | secret | `XB_JDCLOUD_SECRET_ACCESS_KEY` | 子账号 AccessKey Secret |
+
+   这些变量放 `release` Environment 级即可，发布流程不需要任何仓库级变量（流程只在声明了该 Environment 的 job 里读它们）；
+   自有下载页的 `XB_DOWNLOAD_BUCKET`、`XB_DOWNLOAD_BASE_URL`、`XB_DOWNLOAD_ENDPOINT`、`XB_DOWNLOAD_REGION` 也一样。
+   成对的变量只设一半时发布在打标签之前报错并写明缺哪个。详见 `docs/releasing.md` 的「变量放在哪一级」。
 
    此后每次发布自动同步。京东云的登录令牌只有几小时有效，所以仓库里不存固定密码，发布时用 AccessKey 换一个 6 小时的临时令牌（拷贝 1GB 多的镜像跨境可能超过 1 小时）（用完不吊销，到期自动失效）。
    `release` Environment 的部署规则要放行 `main`（补同步从 `main` 运行），并建议设必需审批人。配好后先用下一步的补同步对一个已发布版本（如 `v0.2.15`）实跑一次，再打下一个发布标签。
@@ -623,9 +697,9 @@ docker logs xiongbao-local
 `bash scripts/ci/image-smoke.sh <镜像>` 只使用自己的临时容器/卷及 3772，结束自动清理。
 发布流程先对推送的 digest 执行上述检查（Gate 1），再打标签；随后 `clean-deploy.yml` 在全新 Linux
 runner 上、不登录 GHCR，原样执行 README 的 Linux 命令块，核对运行的镜像 digest 与 `container-images.json`
-一致，并运行同一组接口断言（Gate 7 Linux）。同一任务另有外接库一半：独立的 pgvector/pg17 容器，
+里的 `ghcr` 一致（始终是公开的 GHCR 镜像，不测需要登录的 JCR 那份），并运行同一组接口断言（Gate 7 Linux）。同一任务另有外接库一半：独立的 pgvector/pg17 容器，
 原样执行第 4 节的迁移与角色命令，再用同一 README 命令启动 `EMBEDDED_POSTGRES=off` 的 API，
-确认内嵌库未初始化、API 以 `openbot_app` 连接外接库。也可以在 Actions 中手动运行该 workflow 并填写标签。
+确认内嵌库未初始化、API 以 `xiongbao_app` 连接外接库。也可以在 Actions 中手动运行该 workflow 并填写标签。
 
 全套测试绿色必须读取日志的 `0 fail`，不能只读退出码。
 阶段 0–2 的测试 continue-on-error、构建成功、健康成功和完整验收是不同结果。
@@ -651,4 +725,4 @@ docker build --build-arg TENANT_PACKAGE_DIR=../examples/xiongbao \
 
 品牌包必须在 build context 内（这里是 `xiongbao/`）；相对路径以 server 为基准。
 自定义包要同时配置构建参数和运行期 TENANT_PACKAGE_DIR。之后把上文命令中的镜像换成
-`xiongbao-digital-employee:local`（单容器跳过 `docker pull`）；Compose 未设置 `OPENBOT_IMAGE` 时默认使用这个本机标签。
+`xiongbao-digital-employee:local`（单容器跳过 `docker pull`）；Compose 未设置 `XIONGBAO_IMAGE` 时默认使用这个本机标签。

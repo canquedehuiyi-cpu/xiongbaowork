@@ -6,9 +6,9 @@ import type { CatalogueItem, PluginServer } from "@/lib/plugins/queries";
 /**
  * Whether an added app's recorded scheme is one a person types a key for.
  *
- * 上游从 `@/lib/plugins/enablement-notes` 导入 `schemeNeedsKey`。fork 还没有那个模块，而这个文件
+ * 本应从 `@/lib/plugins/enablement-notes` 导入 `schemeNeedsKey`，但还没有那个模块，而这个文件
  * 被 `new-bot-sheet.tsx`（`ALWAYS_ON_APP`）引用，导入一个不存在的模块会让它整个加载失败，所以先照
- * 上游同一张表就地写一份（与 `brokered-account-row.tsx` 的 `FIELD_SCHEMES` 相同）。第二阶段恢复
+ * 同一张表就地写一份（与 `brokered-account-row.tsx` 的 `FIELD_SCHEMES` 相同）。第二阶段恢复
  * enablement-notes 后改回导入。
  */
 const FIELD_SCHEMES = [
@@ -42,7 +42,7 @@ export type ConnectionState =
   | "available";
 
 export type ConnectionRow = {
-  /** Where the row's page is: `/connections/$key`. */
+  /** Where the row's page is: `/settings/connections/apps/$key`. */
   key: string;
   title: string;
   summary: string;

@@ -165,8 +165,8 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   "src/agents/routes.ts": { "adminActAsOwner(": 1, "asAdminPlatform(": 3 },
   "src/agents/wake-up.ts": { 'runAsTenant("platform"': 2 },
   // The fourth is the signed-out /api/capabilities count of identity providers (deployment rows).
-  // The second `asAdminPlatform` is the audit trail's CSV export (upstream #751), read as the list is.
-  // M5: the third and fourth are upstream's admin drafting routes (#1381, #1397–#1399), which
+  // The second `asAdminPlatform` is the audit trail's CSV export, read as the list is.
+  // M5: the third and fourth are admin drafting routes, which
   // replay a draft over everybody's trail (`adminAuditReader`) and approval requests
   // (`adminApprovals`), only for an administrator holding the capability.
   "src/app.ts": {
@@ -174,7 +174,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
     "asAdminPlatform(": 4,
     'runAsTenant("platform"': 4,
   },
-  // M3: the second is upstream's prune of everybody's check-in ledger and pings (housekeeping).
+  // M3: the second is prune of everybody's check-in ledger and pings (housekeeping).
   "src/audit-retention.ts": {
     'runAsTenant("platform"': 2,
     "set_config('app.tenant_id', 'platform'": 1,
@@ -198,6 +198,10 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   "src/copilot.ts": { 'runAsTenant("system"': 1 },
   "src/credentials-reseal.ts": { 'runAsTenant("platform"': 2 },
   "src/db/client.ts": { "set_config('app.tenant_id', ${tenant}": 2 },
+  // The pre-migration upgrade check, run only inside the migration transaction (`scripts/migrate.ts`),
+  // never from a request: it counts every tenant's pre-v0.2.16 credentials as `platform`, as migrations
+  // 0114, 0115, 0121 and 0240 do, inside a savepoint it rolls back, which puts the caller's frame back.
+  "src/db/upgrade-gate.ts": { "set_config('app.tenant_id', 'platform'": 1 },
   // M3: the third finds the binding a chat sender names, then checked against its own tenant.
   "src/delivery/opentag-agent.ts": { 'runAsTenant("platform"': 3 },
   "src/delivery/router.ts": { 'runAsTenant("platform"': 3 },
@@ -215,36 +219,34 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // The third is the background translator (migration 0145): it reads and writes only
   // `text_translations`, a deployment-wide cache with no tenant column and no row security, and
   // touches no tenant's rows. The fourth is the boot refresh of XiongBao's own apps' saved tools
-  // (`refreshOwnListings`, upstream #1130): not awaited, it reads every `mcp_servers` row and rewrites
+  // (`refreshOwnListings`): not awaited, it reads every `mcp_servers` row and rewrites
   // the `mcp_tools` of a Routines, Google Drive or 百度网盘 row whose saved list differs from this
   // build's code, each stamped with its own server's tenant. No request reaches it. The fifth is each
-  // round of the broker relist (`relistOutdatedBrokeredApps`, upstream #1185), started only when
+  // round of the broker relist (`relistOutdatedBrokeredApps`), started only when
   // Composio is configured: it re-lists the Composio apps whose `listing_revision` is behind, through
   // the ordinary `refreshTools`, each app's tools stamped with its own row's tenant. No request
   // reaches it either.
-  // Linked accounts (upstream #763): who an outside account is, which person a code was issued to,
+  // Linked accounts: who an outside account is, which person a code was issued to,
   // cancelling an exposed code — each about a sender nobody knows yet — and clearing codes a day
   // dead. Every other write runs as the person the row belongs to.
   "src/identity/store.ts": { 'runAsTenant("platform"': 4 },
   // Learning's container assignment is the deployment's (start, the nudge on read, Admin's check),
   // and the GitHub callback's "is this person still active" reads the deployment's people table.
-  // M3: upstream's wiring adds "who is this" reads, each commented where it is made: the session,
+  // M3: wiring adds "who is this" reads, each commented where it is made: the session,
   // roles and Entra token of a request not yet framed, a Bot's isolation switch and owner for its
-  // computer seat, people's names and their XiongBao browsers for the admin computer list, Learning's
-  // open sources, withheld skills and people, every live Recorder connection, the boot-time model
-  // check; and the background translator of `text_translations` (no tenant column).
+  // computer seat, people's names for the admin computer list, the boot-time model check; and the
+  // background translator of `text_translations` (no tenant column). Task 14 removed seven with
+  // Automatic Learning: the three auto-assign rounds, the Learning space's name lookup, and Learning's
+  // open sources, withheld skills and people. Task 14b removed two with the browser Recorder: whose
+  // XiongBao browser each listed computer is (read off the Recorder connections), and every live
+  // Recorder connection.
   // The three `runAsTenant("platform")` are that translator and, from main, the boot refresh of
   // XiongBao's own apps' saved tools (`refreshOwnListings`) and the broker relist rounds
   // (`relistOutdatedBrokeredApps`), described above.
-  // M5: the nineteenth `asPlatform` is `adminRead`, the reads behind upstream's admin drafting
+  // M5: one `asPlatform` is `adminRead`, the reads behind admin drafting
   // routes (audit questions, what-if, grant decisions), taken only while the capability is held.
-  "src/index.ts": { 'runAsTenant("platform"': 3, "asPlatform(": 19 },
-  // M3: an administrator's review of everybody's skill-sharing requests, behind the admin gate.
-  "src/learning/routes.ts": { "asPlatform(": 2 },
+  "src/index.ts": { 'runAsTenant("platform"': 3, "asPlatform(": 10 },
   "src/memory/ingestion.ts": { 'runAsTenant("platform"': 2 },
-  // Whose memories are out of step with Intelligence (upstream #773); each person's are then
-  // mirrored in their own frame.
-  "src/memory/store.ts": { 'runAsTenant("platform"': 1 },
   "src/pipeline/reap.ts": { 'runAsTenant("platform"': 1 },
   // Which run holds an approval (I3), and WF7's restart sweep for parents waiting on an ended child;
   // each run found is then settled in the tenant on its own row.
@@ -262,7 +264,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // Install listings (admin-only), and `removeServer`'s reach over every person's rows tied to one
   // team server (their tokens, brokered connections and grants for it), after `requireServerWriter`
   // has checked the admin capability (P21). The fourth is reachable from a member's request on
-  // purpose: `discoverToolsOnConnect` (upstream #1073), from the OAuth callback once the sealed
+  // purpose: `discoverToolsOnConnect`, from the OAuth callback once the sealed
   // state's person has been checked and their connection recorded. It refuses unless the frame is
   // that person's own, and acts only when the app holds no tools at all. The row is resolved, the
   // person's token exchanged and the vendor asked in the PERSON's frame, so P10 still applies there,
@@ -270,7 +272,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // lands in `lastError`). Only the writes after the listing (the server's `team` tool rows, its
   // status columns and the audit rows) run as `platform`.
   "src/plugins/store.ts": { 'runAsTenant("platform"': 4 },
-  // M3: upstream's engine asks as `platform` what is unoffered, whom to ping, what is stale and
+  // M3: engine asks as `platform` what is unoffered, whom to ping, what is stale and
   // what is due; each setting then runs in the tenant stamped on its own row.
   "src/proactive/engine.ts": { 'runAsTenant("platform"': 5 },
   // L1: the local learning sweep asks as `platform` which people have had conversations lately and
@@ -278,12 +280,6 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   // and closes runs a dead process left `running`. Each person then learns in their own frame.
   "src/local-learning/engine.ts": { "asPlatform(": 2 },
   "src/quota/routes.ts": { 'runAsTenant("platform"': 1 },
-  // M3: the Recorder (upstream): a connect code is spent before anybody is known, so its refusals,
-  // the code's owner and every live connection are read as `platform`; the connection itself is made
-  // in the owner's frame.
-  "src/recorder/connections.ts": { "asPlatform(": 3 },
-  "src/recorder/routes.ts": { "asPlatform(": 1 },
-  "src/recorder/wiring.ts": { "asPlatform(": 3 },
   "src/recovery/abandoned-work.ts": { 'runAsTenant("platform"': 1 },
   // The interrupted-turn sweep finds every tenant's stale running turns; each is closed in its own frame (期九·二).
   "src/recovery/interrupted-runs.ts": { 'runAsTenant("platform"': 1 },
@@ -334,7 +330,7 @@ const SRC_DOORS: Record<string, Record<string, number>> = {
   /*
    * WF9 (D1, D7): an importer reads, and adds one use to, the one share link whose token they hold,
    * in their OWN frame: `SET LOCAL app.flow_share_token` inside one transaction, never platform. What
-   * that row may become in a frame not its owner's is fixed by `openbot_flow_share_guard` (0141).
+   * that row may become in a frame not its owner's is fixed by `xiongbao_flow_share_guard` (0141).
    */
   "src/wakerflows/sharing.ts": {
     "set_config('app.flow_share_token', local=true": 1,
@@ -507,7 +503,7 @@ describe("the catalogue (I1–I4, I8)", () => {
       expect(check?.definition).toContain(reserved);
   });
 
-  test("(f) every openbot_team_* function pins its search_path and grants PUBLIC nothing", async () => {
+  test("(f) every xiongbao_team_* function pins its search_path and grants PUBLIC nothing", async () => {
     const functions = await catalogue<{
       name: string;
       definer: boolean;
@@ -520,9 +516,9 @@ describe("the catalogue (I1–I4, I8)", () => {
              p.prorettype::regtype::text as "returns"
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public'
-        and (p.proname like 'openbot\\_team\\_%' or p.proname like 'openbot\\_flow\\_share\\_%'
+        and (p.proname like 'xiongbao\\_team\\_%' or p.proname like 'xiongbao\\_flow\\_share\\_%'
              -- 0206: the crew link's two functions sit beside the shared-group guard.
-             or p.proname in ('openbot_waker_group_absent', 'openbot_channel_waker_group_link')
+             or p.proname in ('xiongbao_waker_group_absent', 'xiongbao_channel_waker_group_link')
              -- 0207: the shared-group hand-over the app calls, under the new name.
              or p.proname = 'xiongbao_team_channel_hand_over')
       order by 1
@@ -550,16 +546,16 @@ describe("the catalogue (I1–I4, I8)", () => {
     // The ones the policies and the secret broker depend on exist under these names.
     expect(functions.map((fn) => fn.name)).toEqual(
       expect.arrayContaining([
-        "openbot_team_bot_visible",
-        "openbot_team_channel_member",
-        "openbot_team_channel_seedable",
-        "openbot_team_row_guard",
-        "openbot_team_server_secret",
+        "xiongbao_team_bot_visible",
+        "xiongbao_team_channel_member",
+        "xiongbao_team_channel_seedable",
+        "xiongbao_team_row_guard",
+        "xiongbao_team_server_secret",
         // WF9 (0141): what a share link may become in a frame that is not its owner's.
-        "openbot_flow_share_guard",
+        "xiongbao_flow_share_guard",
         // 0206: whether a linked crew is gone (read past row security), and the link check.
-        "openbot_waker_group_absent",
-        "openbot_channel_waker_group_link",
+        "xiongbao_waker_group_absent",
+        "xiongbao_channel_waker_group_link",
         // 0207: the one hand-over function the app may call.
         "xiongbao_team_channel_hand_over",
       ]),
@@ -571,11 +567,11 @@ describe("the catalogue (I1–I4, I8)", () => {
      */
     const definer = (name: string) =>
       functions.find((fn) => fn.name === name)?.definer;
-    expect(definer("openbot_channel_waker_group_link")).toBe(false);
-    expect(definer("openbot_waker_group_absent")).toBe(true);
+    expect(definer("xiongbao_channel_waker_group_link")).toBe(false);
+    expect(definer("xiongbao_waker_group_absent")).toBe(true);
     /*
      * 0207's hand-over reads and moves rows no caller's frame reaches, so it runs as its owner, and the
-     * app is the only role it is granted to. Its helpers keep the `openbot_team_` prefix, so the
+     * app is the only role it is granted to. Its helpers keep the `xiongbao_team_` prefix, so the
      * checks above cover them by prefix.
      */
     expect(definer("xiongbao_team_channel_hand_over")).toBe(true);
@@ -588,7 +584,7 @@ describe("the catalogue (I1–I4, I8)", () => {
         and a.privilege_type = 'EXECUTE' and a.grantee <> p.proowner
       order by 1
     `);
-    expect(handOverGrants.map((row) => row.role)).toEqual(["openbot_app"]);
+    expect(handOverGrants.map((row) => row.role)).toEqual(["xiongbao_app"]);
   });
 
   test("(f) the share link guard is a BEFORE UPDATE row trigger on flow_share_links, and only there", async () => {
@@ -602,7 +598,7 @@ describe("the catalogue (I1–I4, I8)", () => {
       from pg_trigger t
       join pg_class c on c.oid = t.tgrelid
       join pg_proc p on p.oid = t.tgfoid
-      where p.proname = 'openbot_flow_share_guard' and not t.tgisinternal
+      where p.proname = 'xiongbao_flow_share_guard' and not t.tgisinternal
     `);
     const BEFORE_UPDATE_ROW = 1 | 2 | 16;
     expect(
@@ -616,7 +612,7 @@ describe("the catalogue (I1–I4, I8)", () => {
     ).toEqual([
       {
         table: "flow_share_links",
-        trigger: "openbot_flow_share_guard",
+        trigger: "xiongbao_flow_share_guard",
         enabled: "O",
         beforeUpdateRow: true,
       },
@@ -644,7 +640,7 @@ describe("the catalogue (I1–I4, I8)", () => {
       from pg_trigger t
       join pg_class c on c.oid = t.tgrelid
       join pg_proc p on p.oid = t.tgfoid
-      where p.proname like 'openbot\\_team\\_%' and not t.tgisinternal
+      where p.proname like 'xiongbao\\_team\\_%' and not t.tgisinternal
     `);
     const columns = new Set(
       (
@@ -663,7 +659,7 @@ describe("the catalogue (I1–I4, I8)", () => {
         !triggers.some(
           (row) =>
             row.table === table &&
-            row.trigger === "openbot_team_row_guard" &&
+            row.trigger === "xiongbao_team_row_guard" &&
             row.enabled === "O" &&
             (Number(row.type) & BEFORE_UPDATE_ROW) === BEFORE_UPDATE_ROW,
         ),

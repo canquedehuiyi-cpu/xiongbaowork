@@ -1,3 +1,4 @@
+import { LEGACY_PRIVATE_SHARE_TOOL_REF } from "./legacy-names";
 import { appToolName, connectorName, humanise } from "./tool-name";
 import { lowerFirst } from "./tool-name-words";
 
@@ -43,7 +44,9 @@ const ACTIONS: Readonly<Record<string, string>> = {
   host_write_file: "保存文件",
   host_run_command: "执行命令",
   "bot/message_bot": "询问另一位员工",
-  "openbot/share_private_information": "分享私密信息",
+  "xiongbao/share_private_information": "分享私密信息",
+  // v0.2.16 之前的引用，永久保留：审计记录只追加、不改写，旧记录里还是它。
+  [LEGACY_PRIVATE_SHARE_TOOL_REF]: "分享私密信息",
 };
 
 /**
@@ -53,10 +56,10 @@ const ACTIONS: Readonly<Record<string, string>> = {
  */
 export const AUDIT_EVENT_WORDS: Readonly<Record<string, string>> = {
   "configuration.changed": "修改设置",
-  "credential.created": "保存凭据",
-  "credential.rotated": "更换凭据",
-  "credential.rotation_refused": "更换凭据",
-  "credential.revoked": "删除凭据",
+  "credential.created": "保存密钥",
+  "credential.rotated": "更换密钥",
+  "credential.rotation_refused": "更换密钥",
+  "credential.revoked": "删除密钥",
   "channel.routed": "为消息选择员工",
   "channel.deleted": "删除对话",
   "delivery.received": "接收消息",
@@ -142,8 +145,8 @@ export const AUDIT_EVENT_WORDS: Readonly<Record<string, string>> = {
   "bot.pinned": "置顶员工",
   "bot.unpinned": "取消置顶员工",
   "bot.deleted": "删除员工",
-  "bot.callback_token_issued": "签发员工的回调令牌",
-  "bot.callback_token_revoked": "吊销员工的回调令牌",
+  "bot.callback_token_issued": "签发员工的回调密钥",
+  "bot.callback_token_revoked": "吊销员工的回调密钥",
   "bot.isolation_refused": "给员工一台独立的电脑",
   "bot.paused": "暂停员工",
   "bot.resumed": "恢复员工",
@@ -200,7 +203,7 @@ export const AUDIT_EVENT_WORDS: Readonly<Record<string, string>> = {
   "approval.withdrawn": "撤回请求",
   "approval.rule_changed": "修改审批规则",
   "approval.rules_translated": "根据描述写审批规则",
-  "approval.guidance_changed": "修改自动审核的指引",
+  "approval.guidance_changed": "修改自动审查的指引",
   "approval.settings_changed": "修改审批设置",
   "capability.changed": "修改权限",
   "capability.changes_translated": "根据描述写权限修改",

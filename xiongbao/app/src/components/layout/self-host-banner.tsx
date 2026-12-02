@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * A slim bar pointing at this tenant's support address, until this person closes it.
  *
  * Hidden until both answers are in, so it never flashes on and then off: the deployment has to say
- * the banner is on (a fork running XiongBao for its own people turns it off), and this person's
+ * the banner is on (a company running XiongBao for its own people turns it off), and this person's
  * preferences have to say they have not closed it. With no `supportUrl` in the tenant package there is
  * nowhere to send anyone, so it never shows.
  */
@@ -36,7 +36,7 @@ export function SelfHostBanner() {
       className="flex shrink-0 flex-wrap items-center gap-x-2 border-b border-border bg-muted/60 px-4 py-1.5 text-sm"
     >
       {/*
-       * Packed from the left rather than pushing Dismiss to the far right: on localhost CopilotKit's
+       * Packed from the left rather than pushing Dismiss to the far right: on localhost the agent SDK's
        * dev inspector floats over the top-right corner, which is where somebody trying XiongBao first
        * sees this, and a Dismiss under it cannot be clicked.
        *

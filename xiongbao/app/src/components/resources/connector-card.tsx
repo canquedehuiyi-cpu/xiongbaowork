@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export type ConnectorState = "settled" | "pending" | "loading" | "unreadable";
 
 /**
- * 连接页之外的一个连接器的员工视角。跳转落在 `/connections` 那一页（M5b 起连接器住在那里），
+ * 连接页之外的一个连接器的员工视角。跳转落在 `/settings/connections/apps` 那一页（连接器住在那里），
  * 卡片本身就是一行入口，不是详情。
  *
  * 状态由调用方算好传进来：判断「这个人连上没有」要看这个应用是不是以本人身份访问、再读一次连接

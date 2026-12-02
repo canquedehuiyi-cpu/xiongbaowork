@@ -1,5 +1,5 @@
 /*
- * 熊宝：恢复自上游，断言改成熊宝侧栏的中文（「加载更早的会话」「搜索会话」等）；账户菜单多读的套餐和分身
+ * 熊宝：断言是熊宝侧栏的中文（「加载更早的会话」「搜索会话」等）；账户菜单多读的套餐和分身
  * 在这里预先答好，只数会话的请求。
  */
 import {
@@ -32,7 +32,6 @@ import { agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { avatarSourceKeys } from "@/lib/avatar/sources";
 import { botLifecycleKeys } from "@/lib/bot-lifecycle/queries";
-import { browserKeys } from "@/lib/browser/queries";
 import { type ChannelSummary, channelKeys } from "@/lib/channels/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
 import { quotaKeys } from "@/lib/quota/queries";
@@ -175,7 +174,6 @@ function renderSidebar() {
   queryClient.setQueryData(userPreferencesQueryOptions("user").queryKey, {
     messageListEmphasis: "thread",
     selfHostBannerDismissed: false,
-    narration: null,
     skin: "xiongbao",
     proactive: "on",
   });
@@ -214,13 +212,6 @@ function renderSidebar() {
     agentId: "avatar-user",
     configuredAt: null,
     sources: [],
-  });
-  // The Browser button reads whether there is a browser once; answered here so only channel requests are counted.
-  queryClient.setQueryData(browserKeys.state, {
-    available: false,
-    computerId: "",
-    open: false,
-    tabs: [],
   });
   queryClient.setQueryData(channelKeys.list(), {
     pages: [
@@ -261,7 +252,6 @@ test("message emphasis updates mounted rows from the account preferences cache",
     clients[0]?.setQueryData(userPreferencesQueryOptions("user").queryKey, {
       messageListEmphasis: "agent",
       selfHostBannerDismissed: false,
-      narration: null,
       skin: "xiongbao",
       proactive: "on",
     }),

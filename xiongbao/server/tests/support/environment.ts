@@ -11,7 +11,7 @@ export function testEnvironment(
   overrides: Record<string, string | undefined> = {},
 ): Record<string, string | undefined> {
   return {
-    DATABASE_URL: "postgres://openbot:openbot@localhost:5432/xiongbao",
+    DATABASE_URL: "postgres://xiongbao:xiongbao@localhost:5432/xiongbao",
     KEY_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     GOOGLE_OAUTH_CLIENT_ID: "google-client-id",
     GOOGLE_OAUTH_CLIENT_SECRET: "google-client-secret",
@@ -23,7 +23,6 @@ export function testEnvironment(
     INTELLIGENCE_API_URL: "http://localhost:7100",
     INTELLIGENCE_GATEWAY_WS_URL: "ws://localhost:7103",
     INTELLIGENCE_API_KEY: "tenant-api-key",
-    COPILOTKIT_LICENSE_TOKEN: "license-token",
     MANAGED_AGENT_AG_UI_URL: "http://localhost:4200/ag-ui",
     MANAGED_AGENT_TOKEN: "managed-agent-token",
     ...overrides,

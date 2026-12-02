@@ -405,7 +405,7 @@ describe("an unattended firing's card", () => {
         return CHANNEL;
       },
       async recordActivity() {},
-      // The routine runner says the channel is busy while a firing runs (upstream).
+      // The routine runner says the channel is busy while a firing runs.
       async signalBusy() {},
     } as unknown as ChannelStore;
     await createRoutineRunner({

@@ -25,7 +25,7 @@ type HarnessBody = {
   runId: string;
   tools: unknown[];
   messages: unknown[];
-  forwardedProps: { openbotModelOnly?: boolean };
+  forwardedProps: { xiongbaoModelOnly?: boolean };
 };
 const requests: { path: string; token: string | null; body: HarnessBody }[] =
   [];
@@ -38,7 +38,7 @@ const harness = Bun.serve({
     const body = (await request.json()) as HarnessBody;
     requests.push({
       path: new URL(request.url).pathname,
-      token: request.headers.get("x-openbot-agent-token"),
+      token: request.headers.get("x-xiongbao-agent-token"),
       body,
     });
     const events = [
@@ -93,7 +93,7 @@ afterAll(() => {
 /** What XiongBao Desktop writes for a Claude plan: a token, the installed harness, and no key. */
 const CLAUDE_PLAN = {
   CLAUDE_CODE_OAUTH_TOKEN: "plan-token-the-server-never-reads",
-  PICKED_HARNESS_IMAGE: "ghcr.io/copilotkit/openbot-agent-claude-sdk:0.3.3",
+  PICKED_HARNESS_IMAGE: "ghcr.io/acme/xiongbao-agent-claude-sdk:0.3.3",
   PICKED_HARNESS_URL: harness.url.href,
   MANAGED_AGENT_TOKEN: "deployment-harness-token",
 };
@@ -174,7 +174,7 @@ test("a Claude plan with no key chooses a run's tools on the plan's harness", as
   expect(requests[0]?.path).toBe("/model");
   expect(requests[0]?.token).toBe("deployment-harness-token");
   expect(requests[0]?.body.tools).toEqual([]);
-  expect(requests[0]?.body.forwardedProps.openbotModelOnly).toBe(true);
+  expect(requests[0]?.body.forwardedProps.xiongbaoModelOnly).toBe(true);
   expect(JSON.stringify(requests[0]?.body.messages)).toContain(
     "You choose which capabilities to load",
   );
@@ -188,7 +188,7 @@ test("a ChatGPT plan with no key chooses too", async () => {
     {
       CHATGPT_AUTH_FILE: "/root/.langchain/chatgpt.json",
       PICKED_HARNESS_IMAGE:
-        "ghcr.io/copilotkit/openbot-agent-langgraph-agui:0.3.3",
+        "ghcr.io/acme/xiongbao-agent-langgraph-agui:0.3.3",
       PICKED_HARNESS_URL: harness.url.href,
       MANAGED_AGENT_TOKEN: "deployment-harness-token",
     },
@@ -203,8 +203,8 @@ test("a ChatGPT plan with no key chooses too", async () => {
   expect(chosen.offered.map((tool) => tool.ref)).toContain(
     "google-drive/search_files",
   );
-  // M3: upstream also checks parallel/web_search is left out: the web research skill claims it
-  // through its @research role. The fork has no @research roles (plugins/catalogue), so no skill
+  // M3: not checked here that parallel/web_search is left out: the web research skill claims it
+  // through its @research role. There are no @research roles (plugins/catalogue), so no skill
   // claims it and, undeclared, it rides along with every selection.
   expect(requests).toHaveLength(1);
 });
@@ -217,7 +217,7 @@ test("the OpenAI key typed in setup chooses, read from where the desktop puts it
   const desktop = {
     OPENAI_API_KEY: "sk-typed-in-setup",
     PICKED_HARNESS_IMAGE:
-      "ghcr.io/copilotkit/openbot-agent-langgraph-agui:0.3.3",
+      "ghcr.io/acme/xiongbao-agent-langgraph-agui:0.3.3",
     PICKED_HARNESS_URL: harness.url.href,
     MANAGED_AGENT_TOKEN: "deployment-harness-token",
     BOT_PROVIDER: "",

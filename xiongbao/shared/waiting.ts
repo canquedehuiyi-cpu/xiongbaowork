@@ -9,4 +9,11 @@
  * interrupt it replayed is one it must never try to resume (see `serverOwnedInterrupt` in
  * app/src/lib/copilot/server-owned-interrupts.ts).
  */
-export const OPENBOT_WAITING_METADATA = "openbotWaiting";
+export const XIONGBAO_WAITING_METADATA = "xiongbaoWaiting";
+
+/** What an interrupt's metadata says the run waits on; undefined when it says nothing. */
+export function waitingIn(
+  metadata: Record<string, unknown> | undefined,
+): unknown {
+  return metadata?.[XIONGBAO_WAITING_METADATA];
+}

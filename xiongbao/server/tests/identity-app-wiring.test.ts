@@ -17,8 +17,8 @@ const SESSION = {
 const GITHUB_ENVIRONMENT = {
   GITHUB_APP_CLIENT_ID: "Iv1.x",
   GITHUB_APP_CLIENT_SECRET: "s",
-  OPENBOT_PUBLIC_URL: "https://api.test",
-  OPENBOT_APP_URL: "https://app.test",
+  XIONGBAO_PUBLIC_URL: "https://api.test",
+  XIONGBAO_APP_URL: "https://app.test",
 };
 
 /** Builds the app with only what the identity routes need; later tests can extend the options. */
@@ -47,8 +47,8 @@ function appFor(
     undefined as never,
     ...(Array.from({ length: 20 }) as never[]),
     options.coworker as never,
-    // threadReader, quota, learning, selfHostBanner: this fork's parameters ahead of identity.
-    ...(Array.from({ length: 4 }) as never[]),
+    // threadReader, quota, selfHostBanner: This product's parameters ahead of identity.
+    ...(Array.from({ length: 3 }) as never[]),
     identity as never,
     options.githubCallback as never,
   );

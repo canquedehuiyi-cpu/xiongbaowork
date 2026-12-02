@@ -50,7 +50,7 @@ const CLEARED = {
   ANTHROPIC_API_KEY: "",
   CLAUDE_CODE_OAUTH_TOKEN: "",
   CHATGPT_AUTH_FILE: "",
-  OPENBOT_MODEL_OAUTH_FILE: "",
+  XIONGBAO_MODEL_OAUTH_FILE: "",
   BOT_PROVIDER: "",
   CHATGPT_OAUTH_TOKEN: "",
 };
@@ -112,7 +112,7 @@ async function providers(behaviour: Behaviour) {
       return unauthorised("invalid x-api-key");
     }
     if (url === `${HARNESS}/models`)
-      return headers.get("x-openbot-agent-token") === MANAGED
+      return headers.get("x-xiongbao-agent-token") === MANAGED
         ? Response.json({
             object: "list",
             data: [
@@ -252,7 +252,7 @@ function neverSentAway(asked: { url: string; headers: Headers }[]) {
 
 const claudePlan = {
   CLAUDE_CODE_OAUTH_TOKEN: CLAUDE_OAUTH,
-  PICKED_HARNESS_IMAGE: "ghcr.io/copilotkit/openbot-agent-claude-sdk:1.0.0",
+  PICKED_HARNESS_IMAGE: "ghcr.io/acme/xiongbao-agent-claude-sdk:1.0.0",
   PICKED_HARNESS_URL: HARNESS,
   MANAGED_AGENT_TOKEN: MANAGED,
 };
@@ -269,7 +269,7 @@ describe("every sign-in the Desktop offers has a model to pick", () => {
     const { read, asked } = await catalogueFor({
       CHATGPT_AUTH_FILE: "/run/xiongbao/chatgpt-auth.json",
       PICKED_HARNESS_IMAGE:
-        "ghcr.io/copilotkit/openbot-agent-langgraph-agui:1.0.0",
+        "ghcr.io/acme/xiongbao-agent-langgraph-agui:1.0.0",
       PICKED_HARNESS_URL: HARNESS,
       MANAGED_AGENT_TOKEN: MANAGED,
     });
@@ -349,7 +349,7 @@ describe("every sign-in the Desktop offers has a model to pick", () => {
   test("a Google sign-in: Google's own listing, through XiongBao's sign-in proxy", async () => {
     const { read } = await catalogueFor(
       {
-        OPENBOT_MODEL_OAUTH_FILE: "/ignored/by/this/test",
+        XIONGBAO_MODEL_OAUTH_FILE: "/ignored/by/this/test",
         OPENAI_API_KEY: PROXY_TOKEN,
         OPENAI_BASE_URL: `${SERVER}/api/model-provider/v1`,
         BOT_PROVIDER: "openai",

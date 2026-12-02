@@ -5,8 +5,8 @@ import { toolkitOf as composioToolkitOf } from "./composio";
 import type { TransportKind } from "./transport";
 
 /**
- * 一个连接应用提供商（上游 #770）。两个都是传输层种类，类型由编译器约束为 TransportKind 的子集。
- * 默认仍是 Composio；Arcade 只在 `OPENBOT_BROKER_PROVIDER=arcade` 或只配了 `ARCADE_API_KEY` 时启用。
+ * 一个连接应用提供商。两个都是传输层种类，类型由编译器约束为 TransportKind 的子集。
+ * 默认仍是 Composio；Arcade 只在 `XIONGBAO_BROKER_PROVIDER=arcade` 或只配了 `ARCADE_API_KEY` 时启用。
  */
 export type BrokerProvider = Extract<TransportKind, "composio" | "arcade">;
 
@@ -82,7 +82,7 @@ export type CredentialSource =
   | "person-oauth"
   /**
    * The asking person's own Microsoft sign-in, exchanged with Entra on their behalf for a token to
-   * the server's scope (上游 #931). Their own credential, as `person-oauth` is: it reaches only what
+   * the server's scope. Their own credential, as `person-oauth` is: it reaches only what
    * they can.
    */
   | "person-entra"

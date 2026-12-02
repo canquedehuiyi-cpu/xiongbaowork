@@ -5,6 +5,7 @@ import {
   reportModelRejected,
 } from "./model-rejection";
 import { providerFailureAsRunError } from "./provider-error";
+import { isRunErrorCode } from "./wire-codes";
 
 /** Only provider SDK errors qualify; a harness HTTP 401 is a different credential.
  * A provider 403 can mean missing project/resource permission, not expired credentials.
@@ -29,7 +30,7 @@ export function observeModelConnection(
   stream: Observable<BaseEvent>,
   options: {
     /**
-     * M3: the caller says provider refusals in words itself, from the thrown error — upstream's
+     * M3: the caller says provider refusals in words itself, from the thrown error — the
      * `sayingProviderRefusals` (`agents/provider-refusal.ts`), which every runtime site now wraps
      * around this. Converting the error first (audit N3, `provider-error.ts`) left that reader a second
      * `RUN_ERROR`, logged twice, and a refusal it could no longer classify, so such a caller gets the
@@ -53,7 +54,7 @@ export function observeModelConnection(
         // A sign-in that no longer works is not a model the provider withdrew.
         if (
           event.type === "RUN_ERROR" &&
-          event.code !== "OPENBOT_MODEL_AUTH_REQUIRED" &&
+          !isRunErrorCode(event.code, "MODEL_AUTH_REQUIRED") &&
           isModelUnavailableMessage(
             String((event as { message?: unknown }).message ?? ""),
           )

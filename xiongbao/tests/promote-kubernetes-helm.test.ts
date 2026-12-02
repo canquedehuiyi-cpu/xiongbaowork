@@ -37,8 +37,8 @@ import { parseReleaseManifest } from "../shared/release-manifest";
 setDefaultTimeout(120_000);
 const helm = Bun.which("helm") !== null;
 const digest = `sha256:${"b".repeat(64)}`;
-const mirror = "registry.internal/mirror/openbot";
-const chartSource = join(import.meta.dir, "../charts/openbot");
+const mirror = "registry.internal/mirror/xiongbao";
+const chartSource = join(import.meta.dir, "../charts/xiongbao");
 
 type Values = Record<string, unknown>;
 function merge(base: Values, overlay: Values): Values {
@@ -63,24 +63,23 @@ let chart = "";
 let customerFiles: string[] = [];
 beforeAll(async () => {
   if (!helm) return;
-  work = mkdtempSync(join(tmpdir(), "openbot-promotion-helm-"));
-  // The packaged chart is the artifact a release pins. Packaging needs the bundled PostgreSQL and
-  // Intelligence subcharts in charts/, which `helm dependency build` fetches when this checkout has
-  // not.
-  cpSync(chartSource, join(work, "openbot"), { recursive: true });
-  const vendored = existsSync(join(work, "openbot", "charts"))
-    ? readdirSync(join(work, "openbot", "charts"))
+  work = mkdtempSync(join(tmpdir(), "xiongbao-promotion-helm-"));
+  // The packaged chart is the artifact a release pins. Packaging needs the bundled PostgreSQL
+  // subchart in charts/, which `helm dependency build` fetches when this checkout has not.
+  cpSync(chartSource, join(work, "xiongbao"), { recursive: true });
+  const vendored = existsSync(join(work, "xiongbao", "charts"))
+    ? readdirSync(join(work, "xiongbao", "charts"))
     : [];
   if (
-    !["postgresql-", "intelligence-"].every((prefix) =>
+    !["postgresql-"].every((prefix) =>
       vendored.some((name) => name.startsWith(prefix)),
     )
   )
-    await runCommand(["helm", "dependency", "build", join(work, "openbot")], {
+    await runCommand(["helm", "dependency", "build", join(work, "xiongbao")], {
       cwd: work,
     });
   await runCommand(
-    ["helm", "package", join(work, "openbot"), "--destination", work],
+    ["helm", "package", join(work, "xiongbao"), "--destination", work],
     { cwd: work },
   );
   chart = join(
@@ -142,7 +141,7 @@ async function cluster(options: {
       [
         "helm",
         "template",
-        "openbot",
+        "xiongbao",
         chart,
         "--namespace",
         "customer",
@@ -172,7 +171,7 @@ async function cluster(options: {
       suspend: (job.spec?.suspend as boolean | undefined) ?? false,
     });
   // Something an operator made by hand with the release's label, and paused on purpose.
-  state.cronJobs.set("openbot-operator-report", { suspend: true });
+  state.cronJobs.set("xiongbao-operator-report", { suspend: true });
   const managed = new Set(
     first.cronJobs.map((job) => job.metadata?.name ?? ""),
   );
@@ -199,7 +198,7 @@ async function cluster(options: {
         [
           "helm",
           "template",
-          "openbot",
+          "xiongbao",
           chart,
           "--namespace",
           "customer",
@@ -256,7 +255,7 @@ async function cluster(options: {
       return JSON.stringify({
         items: [
           {
-            metadata: { name: "openbot-server" },
+            metadata: { name: "xiongbao-server" },
             spec: { replicas: state.replicas, template: state.template },
           },
         ],
@@ -296,13 +295,13 @@ async function cluster(options: {
         image.endsWith(`@${digest}`)
           ? {
               version:
-                state.template.metadata?.annotations?.["openbot.ai/release"],
+                state.template.metadata?.annotations?.["xiongbao.ai/release"],
               commit:
                 state.template.metadata?.annotations?.[
-                  "openbot.ai/source-commit"
+                  "xiongbao.ai/source-commit"
                 ],
-              distributionId: "acme.openbot",
-              repository: "acme/openbot",
+              distributionId: "acme.xiongbao",
+              repository: "acme/xiongbao",
               channel: "stable",
             }
           : {},
@@ -321,30 +320,30 @@ async function cluster(options: {
 function promotion(run: CommandRunner): KubernetesPromotionOptions {
   const current = parseReleaseManifest(structuredClone(currentFixture));
   const candidate = parseReleaseManifest(structuredClone(targetFixture));
-  current.artifacts.images.openbot = {
-    reference: `ghcr.io/acme/openbot@${digest}`,
+  current.artifacts.images.ghcr = {
+    reference: `ghcr.io/acme/xiongbao@${digest}`,
   };
-  candidate.artifacts.images.openbot = {
-    reference: `ghcr.io/acme/openbot@${digest}`,
+  candidate.artifacts.images.ghcr = {
+    reference: `ghcr.io/acme/xiongbao@${digest}`,
   };
   candidate.artifacts.chart = {
     version: "0.1.4",
-    url: "https://github.com/acme/openbot/releases/download/v0.3.0/openbot.tgz",
+    url: "https://github.com/acme/xiongbao/releases/download/v0.3.0/xiongbao.tgz",
     sha256: createHash("sha256").update(readFileSync(chart)).digest("hex"),
   };
   return {
     current,
     candidate,
     policy: {
-      distributionId: "acme.openbot",
-      repository: "acme/openbot",
+      distributionId: "acme.xiongbao",
+      repository: "acme/xiongbao",
       channel: "stable",
     },
     namespace: "customer",
-    release: "openbot",
+    release: "xiongbao",
     chart,
     customerValues: customerFiles,
-    outputDirectory: mkdtempSync(join(tmpdir(), "openbot-promotion-output-")),
+    outputDirectory: mkdtempSync(join(tmpdir(), "xiongbao-promotion-output-")),
     backupReference: "snapshot:verified-backup",
     backupCommand: ["customer-backup"],
     acknowledgeInterruption: true,
@@ -356,7 +355,7 @@ function promotion(run: CommandRunner): KubernetesPromotionOptions {
  * with `--set` at install that no customer file carries. */
 const installSets = {
   server: { replicaCount: 3 },
-  image: { repository: "ghcr.io/acme/openbot", tag: "v0.2.0", digest },
+  image: { repository: "ghcr.io/acme/xiongbao", tag: "v0.2.0", digest },
 };
 function journal(options: KubernetesPromotionOptions) {
   const path = join(options.outputDirectory, "promotion-journal.json");
@@ -373,8 +372,8 @@ describe.skipIf(!helm)("Helm promotion of the real chart", () => {
       const before = new Map(
         [...state.cronJobs].map(([name, job]) => [name, job.suspend]),
       );
-      expect(before.get("openbot-attachments-culler")).toBe(false);
-      expect(before.get("openbot-operator-report")).toBe(true);
+      expect(before.get("xiongbao-attachments-culler")).toBe(false);
+      expect(before.get("xiongbao-operator-report")).toBe(true);
       expect((await promoteKubernetes(promotion(run))).phase).toBe("accepted");
       for (const [name, suspended] of before)
         expect([name, state.cronJobs.get(name)?.suspend]).toEqual([
@@ -424,8 +423,8 @@ describe.skipIf(!helm)("Helm promotion of the real chart", () => {
   test("a refusal before anything changed writes no journal and touches nothing", async () => {
     const { state, run } = await cluster({ applyMethod: "csa", installSets });
     const options = promotion(run);
-    options.current.artifacts.images.openbot = {
-      reference: `ghcr.io/acme/openbot@sha256:${"e".repeat(64)}`,
+    options.current.artifacts.images.ghcr = {
+      reference: `ghcr.io/acme/xiongbao@sha256:${"e".repeat(64)}`,
     };
     await expect(promoteKubernetes(options)).rejects.toThrow("does not match");
     expect(journal(options)).toBeUndefined();

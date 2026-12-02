@@ -322,7 +322,7 @@ function approvalParts(action: {
   if (slash > 0 && app === action.scope) {
     const { label } = appToolName(app, action.toolRef.slice(slash + 1));
     /*
-     * 哪个账号（上游 #1298）：这个人在该应用上有不止一个账号时，卡片要说清楚问的是哪一个，
+     * 哪个账号：这个人在该应用上有不止一个账号时，卡片要说清楚问的是哪一个，
      * 「send email（Gmail 账号 dana@work.example）」。只有一个账号时没有什么要区分的，读法不变。
      */
     const account = action.account?.trim();
@@ -686,12 +686,7 @@ const OWN_TOOLS: Record<string, OwnTool> = {
   deliver_task: { running: "正在交付", done: "交付了成果" },
   request_extension: { running: "正在申请延期", done: "申请了延期" },
 
-  // Skills: the ones it learned, and the ones a person writes with it.
-  copilotkit_load_skill: { running: "正在使用技能", done: "使用了技能" },
-  copilotkit_read_skill_file: {
-    running: "正在读取技能里的文件",
-    done: "读取了技能里的文件",
-  },
+  // Skills: the ones a person writes with it.
   list_skills: {
     running: "正在查看已有技能",
     done: "查看了已有技能",

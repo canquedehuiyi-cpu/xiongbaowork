@@ -3,9 +3,9 @@ import { asComposioBroker } from "../src/plugins/arcade-adapter";
 import type { ArcadeBroker } from "../src/plugins/broker";
 
 /**
- * fork X5：Arcade 的 broker 桥接到 fork store 与路由使用的 `{ userId }` 形状。
+ * X5：Arcade 的 broker 桥接到 store 与路由使用的 `{ userId }` 形状。
  *
- * fork 的 `userId` 就是发给厂商的用户 id，所以桥接只能把它原样放进 `vendorUserId`，不能推导出别的 id
+ * 本产品的 `userId` 就是发给厂商的用户 id，所以桥接只能把它原样放进 `vendorUserId`，不能推导出别的 id
  * （那样每个人的调用都会落到别人的账号上）。Connect 走桥接时不交出 mint id：Arcade 的连接必须经过
  * 带发起人绑定的授权尝试（路由层），桥接自己的 `authorize` 拿不到能完成的回程。
  */
@@ -44,13 +44,16 @@ function recording() {
 }
 
 describe("asComposioBroker", () => {
-  test("the fork's userId is the vendor user id, and nothing else is derived", async () => {
+  test("this product's userId is the vendor user id, and nothing else is derived", async () => {
     const { arcade, seen } = recording();
     const broker = asComposioBroker(arcade);
     expect(
       await broker.isConnected({ userId: "user_a", toolkit: "Gmail" }),
     ).toBe(true);
-    await broker.revoke({ userId: "openbot-deployment:d:r", toolkit: "Gmail" });
+    await broker.revoke({
+      userId: "xiongbao-deployment:d:r",
+      toolkit: "Gmail",
+    });
     expect(seen).toEqual([
       {
         account: { holder: "person", userId: "user_a", vendorUserId: "user_a" },
@@ -59,8 +62,8 @@ describe("asComposioBroker", () => {
       {
         account: {
           holder: "person",
-          userId: "openbot-deployment:d:r",
-          vendorUserId: "openbot-deployment:d:r",
+          userId: "xiongbao-deployment:d:r",
+          vendorUserId: "xiongbao-deployment:d:r",
         },
         toolkit: "Gmail",
       },

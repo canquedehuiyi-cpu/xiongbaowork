@@ -1,6 +1,5 @@
-// Must stay the first import: it copies XIONGBAO_* settings onto OPENBOT_* before any module reads config.
-import "../../shared/apply-env-aliases";
 import type { AbstractAgent } from "@ag-ui/client";
+import { toolSegmentsFor, turnTimeoutFor } from "@xiongbao/toolkit/limits";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { computerGuidance } from "../../shared/bot-prompt";
@@ -8,8 +7,6 @@ import { commandTimeoutMs } from "../../shared/computer-tool-words";
 import { hardModelOf } from "../../shared/hard-model";
 import { lightModelOf } from "../../shared/light-model";
 import { workOwner } from "../../shared/work-owner";
-import { isPersonBrowserId } from "../../shared/xiongbao-browser";
-import { toolSegmentsFor, turnTimeoutFor } from "../../toolkit/src/limits";
 import { createActivityStore } from "./activity/activity";
 import {
   auditRoutineStore,
@@ -20,8 +17,6 @@ import {
   installEnterpriseControls,
   modelNamedIn,
   proactiveAdmin,
-  skillSharingAllowed,
-  skillSharingInSnapshot,
   summaryCallRefusal,
 } from "./admin/controls";
 import { fixSettings } from "./admin/settings-store";
@@ -131,7 +126,7 @@ import {
 import { waitForReplyInTranscript } from "./approvals/reply-in-transcript";
 import { createApprovalResumeTick } from "./approvals/resume-sweep";
 import { loadRuleVocabulary } from "./approvals/rule-vocabulary";
-import { outsideRecheck } from "./approvals/service";
+import { outsideRecheck, withoutAsking } from "./approvals/service";
 import { createApprovalStore } from "./approvals/store";
 import {
   type ApprovalContinuation,
@@ -140,7 +135,6 @@ import {
 import { createServerApprovalService } from "./approvals/wiring";
 import {
   type AuditInitiator,
-  addAuditTap,
   auditSink,
   createAgentTrailReader,
   createAuditReader,
@@ -153,7 +147,7 @@ import {
 } from "./audit";
 import { readAuditVocabulary } from "./audit-ask";
 import { startRetentionSweeps } from "./audit-retention";
-import { createAuth, sessionLifetimeMs } from "./auth";
+import { createAuth } from "./auth";
 import { createAdminScope } from "./auth/admin-scope";
 import {
   createDevRequireUser,
@@ -206,17 +200,7 @@ import {
   createAvatarSourceStore,
 } from "./avatar-sources";
 import { englishName, setBrand } from "./brand";
-import { xiongbaoAddress } from "./browser/address";
-import { botBrowserNetwork } from "./browser/bot-browser";
-import { originRules, personBrowserEgressPolicy } from "./browser/egress";
-import {
-  botRecordRefusal,
-  directBrowserComputers,
-  gatewayBrowserComputers,
-  personBrowserPlace,
-  withPersonBrowsers,
-} from "./browser/host";
-import { personBrowserId, personBrowserInstallId } from "./browser/person";
+import { originRules } from "./browser/egress";
 import {
   loadAttachmentForTurn,
   markAttachmentsSent,
@@ -255,6 +239,7 @@ import { createComponentStore } from "./components/store";
 import { createArtifactAccessDeps } from "./computer/artifact-access-store";
 import {
   botOwnership,
+  computerKeyText,
   createComputerSeatResolver,
 } from "./computer/computer-key";
 import { createComputerGateway, localAppsAllowed } from "./computer/gateway";
@@ -267,10 +252,7 @@ import {
 import { createHeadlessComputerTools } from "./computer/headless-tools";
 import { createPageFrameStore } from "./computer/page-frames";
 import { startPolicyListener } from "./computer/policy-listener";
-import {
-  pushEgressPolicy,
-  withPolicyPushOnWake,
-} from "./computer/policy-network";
+import { withPolicyPushOnWake } from "./computer/policy-network";
 import {
   createPolicyStore,
   DEFAULT_ACTION_POLICY,
@@ -317,7 +299,6 @@ import {
   channelMemberships,
   channels,
   intelligenceChannelMappings,
-  recorderConnections,
   users,
 } from "./db/schema";
 import { deliveryMessageId } from "./delivery/message-id";
@@ -376,39 +357,9 @@ import { githubCallbackRoutes } from "./identity/github-callback";
 import { retireIdentityLinks, retireOwnedAccounts } from "./identity/retire";
 import { slackCodeRedeemer } from "./identity/slack-redeem";
 import { createIdentityStore } from "./identity/store";
-import { createIntelligenceClient } from "./intelligence-client";
-import { reportIntelligenceEntitlement } from "./intelligence-entitlement-check";
 import { createKnowledgeRoutes } from "./knowledge/routes";
 import { createKnowledgeStore } from "./knowledge/store";
 import { KNOWLEDGE_TOOL_NAMES, knowledgeTools } from "./knowledge/tools";
-import { createSkillApprovalStore } from "./learning/approvals";
-import { createAutoApprover } from "./learning/auto-approve";
-import {
-  createLearningAutoAssign,
-  probeLearningContainer,
-  withLearningAutoAssign,
-} from "./learning/auto-assign";
-import {
-  cliLoginPresent,
-  createLearningContainer,
-  ensureLearningContainer,
-  intelligenceApiOrigin,
-  keyIntelligence,
-  type LearningContainerCredentials,
-  learningSetupInstructions,
-} from "./learning/ensure-container";
-import { createInspectorLearningReader } from "./learning/inspector";
-import {
-  createLearningModelCalls,
-  learningModelEndpointFor,
-} from "./learning/model-endpoint";
-import { createLearningPeople } from "./learning/people";
-import {
-  createPersonalLearningSpaces,
-  createPersonSpaceStore,
-  type PersonalLearningSpaces,
-  personalLearningContainerId,
-} from "./learning/personal-space";
 import {
   cardRetroTurn,
   createRetroObserver,
@@ -419,20 +370,6 @@ import {
   markInjectedSkillsUsed,
   markPickedSkillUsed,
 } from "./learning/retrospect";
-import { learningModelUnavailable } from "./learning/routes";
-import {
-  clearLearningRevisionFallback,
-  createLearningRuntime,
-} from "./learning/runtime";
-import { learningScopes } from "./learning/scopes";
-import {
-  configuredLearningContainer,
-  createLearningSettingsStore,
-} from "./learning/settings";
-import {
-  createLearningSharingStore,
-  createOpenSkillIndex,
-} from "./learning/sharing";
 import { createLocalLearningEngine } from "./local-learning/engine";
 import { readMediaConfig } from "./media/config";
 import { createMediaRoutes } from "./media/routes";
@@ -443,7 +380,6 @@ import { createMemoryDefaults } from "./memory/defaults";
 import { createEmbeddingStore } from "./memory/embeddings-store";
 import { createMemoryExtractor, memoryExtractEnabled } from "./memory/extract";
 import { createMemoryIngestion } from "./memory/ingestion";
-import { createIntelligenceMemory } from "./memory/intelligence";
 import { createMemoryRuntime } from "./memory/runtime";
 import { createMemoryStore } from "./memory/store";
 import { offeredMemoryTools } from "./memory/tools";
@@ -540,6 +476,7 @@ import { createProactiveEngine } from "./proactive/engine";
 import { checkInOfferTools } from "./proactive/offer-tool";
 import {
   createPrivateShareCheck,
+  LEGACY_PRIVATE_SHARE_TOOL_REF,
   PRIVATE_SHARE_TOOL_REF,
 } from "./proactive/private-share";
 import {
@@ -562,7 +499,6 @@ import { createProjectStore } from "./projects/store";
 import { createProviderOAuthProxy } from "./provider-oauth";
 import { createQuotaService, QuotaExceeded } from "./quota/limits";
 import { createQuotaRoutes } from "./quota/routes";
-import { createRecorderExtension } from "./recorder/wiring";
 import {
   abandonedWorkPhases,
   RECOVERY_PURGE_AFTER_MS,
@@ -654,6 +590,7 @@ import {
   savedWorkHours,
   threadRunning,
 } from "./tasks/delivery-checker";
+import { acceptedDelivery } from "./tasks/delivery-end";
 import {
   ACCEPT_TASK_REF,
   deliveryTools,
@@ -662,16 +599,12 @@ import {
 import { createEvidenceGate } from "./tasks/evidence-gate";
 import { createNudgeRuns } from "./tasks/nudge-run";
 import { createTaskProjector } from "./tasks/projector";
+import { createRerunRunner, rerunBouncesOf } from "./tasks/rerun-gate";
 import { createTaskRoutes } from "./tasks/routes";
 import { createTaskRunner } from "./tasks/runner";
 import { createTaskStore } from "./tasks/store";
 import { createTaskTurn } from "./tasks/turn";
 import { createTeamBots } from "./team-bots/team-bots";
-import { createProductTelemetry } from "./telemetry/product";
-import {
-  deliveryLineage,
-  productHeadlessBoundary,
-} from "./telemetry/product-boundaries";
 import { isAccessRevoked } from "./tenant/access";
 import {
   asPlatform,
@@ -761,8 +694,6 @@ setEdition(config.edition);
 // One person on their own machine is shown every model their credential lists; nothing narrows it.
 if (config.singleUser)
   fixSettings({ modelAllowlist: { enabled: false, models: [] } });
-// The revision default was read into `config.learning`; the variable must not be read again later.
-clearLearningRevisionFallback();
 // Read with the rest of the configuration, where an empty variable is an absent one. See
 // `serverPort` in config.ts for what `process.env.PORT ?? …` did with `PORT=` instead.
 const port = config.port;
@@ -846,217 +777,13 @@ await startupLifecycle.run(async (startup) => {
   await startup.step(() =>
     provisionDevActorTenant(database, config.singleUser),
   );
-  /*
-   * Product analytics (telemetry/product.ts): off unless the operator turned the export on, and never
-   * anything a person wrote. Every audit row passes it a copy of its event type.
-   */
-  const productTelemetry = await createProductTelemetry({
-    privacyKey: config.keyEncryptionKey,
-    deploymentId: config.deploymentId,
-  });
-  addAuditTap(productTelemetry.recordAudit);
-  startup.acquireSync(
-    () => productTelemetry,
-    (telemetry) => telemetry.flush(),
-  );
-  const prepareProductRunInput = productHeadlessBoundary(productTelemetry);
   // A person's name and their own details, for /api/me and for what their Bots call them.
   const profileStore = createProfileStore(database);
   // The vault, built before the agent store because a customer's agent may sit behind a key and that
   // key belongs here rather than on the agent row. See agents/auth-header.ts.
   const credentialStore = createCredentialStore(database);
-  // People's linked Slack and GitHub accounts (upstream #763), each person's own rows (G01).
+  // People's linked Slack and GitHub accounts, each person's own rows (G01).
   const identityStore = createIdentityStore(database, credentialStore);
-  /*
-   * CopilotKit Intelligence, only when this deployment is connected to one (R0, optional). It serves
-   * Automatic Learning's published skills to each Bot's run, and keeps people's memory when the
-   * deployment is entitled to it; threads stay in this database either way. Without
-   * `INTELLIGENCE_API_KEY` none of this exists and every Bot is built as before. Built here, ahead of
-   * the memory store that reads it; the constructor opens nothing.
-   */
-  const intelligenceClient = config.intelligence
-    ? createIntelligenceClient(config.intelligence)
-    : undefined;
-  /*
-   * Automatic Learning, only with a connected Intelligence (R0). Its settings are the deployment's,
-   * and the `openbot` container is assigned automatically when nobody has chosen one (upstream #774).
-   */
-  /*
-   * The environment's container, until the boot check finds this Intelligence has no such container
-   * (learning/auto-assign.ts). A name left over from a setup against another Intelligence then gives
-   * way to automatic assignment instead of failing every new thread (upstream #1363).
-   */
-  const configuredLearning = configuredLearningContainer(config.learning);
-  const learningSettingsStore = intelligenceClient
-    ? createLearningSettingsStore(database, configuredLearning)
-    : undefined;
-  /*
-   * Who can create a Learning container here. First the runtime key itself, on an Intelligence that
-   * lets a project key create one in its own project, at the address the server already uses. On one
-   * that does not, a service token the operator configured (local evaluation installs), or a
-   * CopilotKit CLI login on this machine, which is what a laptop running `bun run start` has: those
-   * two only over HTTPS, or HTTP on loopback. None of them, and the log and Admin say exactly what to
-   * run instead. Only with INTELLIGENCE_API_URL named: without it there is nowhere to create one.
-   */
-  const learningApiUrl = config.intelligence?.apiUrl?.replace(/\/+$/, "");
-  const learningApiOrigin = (() => {
-    if (!learningApiUrl) return undefined;
-    try {
-      return intelligenceApiOrigin(learningApiUrl);
-    } catch {
-      return undefined;
-    }
-  })();
-  /** The credentials that can create a Learning container, for the `openbot` default and for each person's own space. */
-  const learningCredentials = (): LearningContainerCredentials | undefined =>
-    config.intelligence && learningApiUrl
-      ? {
-          directory: process.cwd(),
-          apiUrl: learningApiOrigin ?? learningApiUrl,
-          nonInteractive: true,
-          key: keyIntelligence(
-            learningApiUrl,
-            config.intelligence.apiKey,
-            config.intelligence.gatewayWsUrl,
-          ),
-          cliLogin: learningApiOrigin !== undefined && cliLoginPresent(),
-          ...(config.learningSetup && learningApiOrigin
-            ? {
-                serviceToken: {
-                  token: config.learningSetup.serviceToken,
-                  projectId: config.learningSetup.projectId,
-                },
-              }
-            : {}),
-        }
-      : undefined;
-  const learningAutoAssign = (() => {
-    if (!intelligenceClient || !learningSettingsStore) return undefined;
-    const credentials = learningCredentials();
-    const assign = createLearningAutoAssign({
-      enabled: config.learningAutoAssign,
-      configured: configuredLearning,
-      store: learningSettingsStore,
-      probe: (containerId) =>
-        probeLearningContainer(intelligenceClient, containerId),
-      ...(learningApiUrl
-        ? {
-            instructions: learningSetupInstructions(
-              learningApiOrigin ?? learningApiUrl,
-            ),
-          }
-        : {}),
-      ...(credentials
-        ? { create: () => ensureLearningContainer(credentials) }
-        : {}),
-      audit: createAuditStore(database),
-    });
-    /*
-     * The assignment is the deployment's, whoever's read nudged it and whichever timer runs it, so it
-     * always runs as `platform` (G01): the audit row it writes is nobody's.
-     */
-    return {
-      ...assign,
-      start: () => asPlatform(() => assign.start()),
-      kick: () => asPlatform(() => assign.kick()),
-      check: () => asPlatform(() => assign.check()),
-    };
-  })();
-  const learningSettings =
-    learningSettingsStore && learningAutoAssign
-      ? withLearningAutoAssign(learningSettingsStore, learningAutoAssign)
-      : learningSettingsStore;
-  learningAutoAssign?.start();
-  /*
-   * Each person's own Learning space: every recording they make joins it, and every Bot they run uses
-   * its Skills. Made with the same credential as the default container, on first need: when their
-   * browser connects, and again on a capture pass if it is still missing. With no such credential a
-   * missing space cannot be made, and the Recorder says so. Without Intelligence there is no space,
-   * and the Recorder is told Learning is off.
-   *
-   * Each person's row is theirs (G01): read and written in their own frame. Their name is an identity
-   * row, read as `platform`.
-   */
-  const personSpaceStore = createPersonSpaceStore(database);
-  const personalLearningSpaces: PersonalLearningSpaces =
-    intelligenceClient && learningSettings
-      ? createPersonalLearningSpaces({
-          readSettings: () => learningSettings.read(),
-          snapshots: intelligenceClient,
-          store: {
-            confirmed: (userId) =>
-              runAsTenant(userId, () => personSpaceStore.confirmed(userId)),
-            confirm: (userId, containerId) =>
-              runAsTenant(userId, () =>
-                personSpaceStore.confirm(userId, containerId),
-              ),
-            forget: (userId) =>
-              runAsTenant(userId, () => personSpaceStore.forget(userId)),
-          },
-          ...(learningCredentials()
-            ? {
-                create: (container) =>
-                  createLearningContainer({
-                    ...(learningCredentials() as LearningContainerCredentials),
-                    container,
-                  }),
-              }
-            : {}),
-          nameFor: async (userId) =>
-            (
-              await asPlatform(() =>
-                database
-                  .select({ name: users.name })
-                  .from(users)
-                  .where(eq(users.id, userId))
-                  .limit(1),
-              )
-            ).map((row) => row.name?.trim() || null)[0] ?? null,
-        })
-      : {
-          containerFor: personalLearningContainerId,
-          state: async () => ({ state: "learning-off", containerId: null }),
-          kick: () => {},
-        };
-  const skillApprovalStore = createSkillApprovalStore(database);
-  const learningSharingStore = createLearningSharingStore(database);
-  /**
-   * What everyone opened to every Bot, in memory: runs read this, never each person's space or the
-   * table. Everyone's rows, so read as `platform`.
-   */
-  const openSkillIndex = createOpenSkillIndex({
-    read: () => asPlatform(() => learningSharingStore.openSources()),
-  });
-  const learning =
-    intelligenceClient && learningSettings
-      ? createLearningRuntime({
-          store: learningSettings,
-          client: intelligenceClient,
-          // The environment's container, or a saved default, that this Intelligence was found not to
-          // have (upstream #1363/#1366).
-          forgotten: (containerId) =>
-            configuredLearning.forgotten(containerId) ||
-            (learningSettingsStore?.isSetAside(containerId) ?? false),
-          people: {
-            containerFor: personalLearningSpaces.containerFor,
-            openSkills: () => openSkillIndex.sources(),
-            // Read on every run, never from the index: an approval made on another replica counts at
-            // once. Other people's approvals, so as `platform`.
-            withheld: (userIds) =>
-              asPlatform(() => skillApprovalStore.withheld(userIds)),
-            sharingAllowed: skillSharingInSnapshot,
-          },
-        })
-      : undefined;
-  const learningPeople = createLearningPeople(database);
-  /** Reads one named skill from a container; throws when Learning or the read is unavailable, null when absent. */
-  const skillIn = async (containerId: string, name: string) => {
-    const read = await learning?.containerSkills(containerId);
-    if (!read || "unavailable" in read) {
-      throw new Error("Skills are unavailable.");
-    }
-    return read.skills.find((skill) => skill.name === name) ?? null;
-  };
   const agentVault = {
     store: credentialStore,
     reader: credentialStore,
@@ -1318,10 +1045,16 @@ await startupLifecycle.run(async (startup) => {
   });
   // The package's id unless DEPLOYMENT_ID says otherwise, and the id the deployment was set up under
   // if the package has since been renamed. See `deploymentNameOf`, which frames its own read.
+  const deployment =
+    config.deploymentId !== undefined
+      ? config.deploymentId
+      : await startup.step(() => deploymentNameOf(database, tenantPackage));
   const deploymentId =
-    config.deploymentId ??
-    (await startup.step(() => deploymentNameOf(database, tenantPackage)));
-  const threadIdentity = createThreadIdentity(deploymentId);
+    typeof deployment === "string" ? deployment : deployment.name;
+  // A package whose id changed keeps its former id's digest, so new thread ids keep their prefix.
+  const threadIdentity = createThreadIdentity(
+    typeof deployment === "string" ? deployment : { digest: deployment.digest },
+  );
   const wakerGroupLink = createWakerGroupLink({
     database,
     groupStore: createGroupStore(database, () => threadIdentity.mint()),
@@ -1351,7 +1084,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Which components each Bot may answer with.
    *
-   * Nothing is seeded here. The catalogue is a fact about the build; a fork that ships four components
+   * Nothing is seeded here. The catalogue is a fact about the build; a deployment that ships four components
    * of its own should start with four rows, and the only thing that can enumerate them is
    * the app that compiled them. It announces itself on load; this process learns what exists from that,
    * and owns only what may be done with it.
@@ -1430,8 +1163,6 @@ await startupLifecycle.run(async (startup) => {
               by,
             ),
           ),
-        // Removing somebody ends their sessions, so it ends their browsers' Recorders too.
-        recorders: () => signOutRecorders(userId, "person_removed"),
       }),
   );
   const identityProviderStore = createIdentityProviderStore(database);
@@ -1440,24 +1171,12 @@ await startupLifecycle.run(async (startup) => {
    * store that receives those rows has to exist before anything can sign in.
    */
   const signInAuditStore = createAuditStore(database);
-  /*
-   * A person's sign-in ending here ends their browsers' Recorders with it, however it ends: they sign
-   * out, their sessions are ended (by them, an administrator, the directory, the identity provider),
-   * or they are removed. Retried, and when it still fails the sign-in does not end either
-   * (recorder/sign-out.ts). Called only once something ends, which comes after the Recorder's wiring
-   * below exists. Their connections are their own rows, so it runs as them (G01).
-   */
-  const signOutRecorders = (userId: string, ending: string) =>
-    runAsTenant(userId, () => recorderExtension.signOut(userId, ending));
-  // Its own const so the Recorder can re-check a stored session through `verifySessionQuietly`.
   const organizationAuth = config.organizationAuthUrl
     ? createOrganizationAuth({
         authorityUrl: config.organizationAuthUrl,
         materializeUser: organizationUserStore(database),
-        signOutRecorders,
       })
     : undefined;
-  // Its own const so the Recorder's connections can last as long as one of its sessions does.
   const betterAuth =
     !organizationAuth && config.auth
       ? createAuth(
@@ -1466,7 +1185,6 @@ await startupLifecycle.run(async (startup) => {
           (email) => peopleStore.isRevoked(email),
           signInAuditStore,
           {
-            signOutRecorders,
             // Read when somebody signs in, by which time `entra` below exists.
             vouchesForMicrosoftToken: (token: string): boolean =>
               entra?.vouches(token) ?? false,
@@ -1509,12 +1227,11 @@ await startupLifecycle.run(async (startup) => {
     organizationAuth ??
     (betterAuth && entra ? withEntraBearer(betterAuth, entra) : betterAuth);
   /*
-   * Who is asking, for a CopilotKit request: one resolver, because a run has two questions to answer
+   * Who is asking, for an agent runtime request: one resolver, because a run has two questions to answer
    * about the same person, whose threads and memory these are and which coworkers they may run.
    *
    * Asked of the identity tables, which are the deployment's, before there is anybody to act as:
-   * `platform`, like the request guard (G01). So is a Recorder's token, answered only on the capture
-   * pass, and only after the Recorder's wiring below exists.
+   * `platform`, like the request guard (G01).
    *
    * An unauthenticated request resolves to a person who owns nothing rather than an error
    * (`identifyActor`), so the runtime can still describe itself: `mountCopilotRuntime` reads that
@@ -1524,52 +1241,24 @@ await startupLifecycle.run(async (startup) => {
   const { resolveRequestActor, identifyUser, identifyActor } =
     createRequestActor({
       singleUser: config.singleUser,
-      // Framed as `platform` by the Recorder's wiring itself (recorder/wiring.ts).
-      resolveRecorder: (request) => recorderExtension.resolve(request),
       getSession: async (headers) =>
         (await asPlatform(() => auth?.api.getSession({ headers }))) ?? null,
       rolesForUser: (id) => asPlatform(() => roleRepository.rolesForUser(id)),
     });
-  // Where a person's own XiongBao browser may go: not where Bots may, but where their browser on their
-  // own laptop would (browser/egress.ts). On a host-side computer of people's browsers that is their
-  // own desktop, so everywhere.
-  const personBrowserPolicy = personBrowserEgressPolicy({
-    native: config.browser !== undefined,
-    allowPrivateHosts: config.computer?.allowPrivateHosts ?? false,
-    xiongbaoUrls: [config.publicUrl, config.appUrl],
-    // Without the optional Intelligence there is no gateway for the Recorder to stream to.
-    gatewayUrl: config.intelligence?.gatewayWsUrl ?? "",
-  });
   // Each computer is pushed its network policy on the way to the action that woke it, because a
   // computer refuses every connection until one arrives (see `withPolicyPushOnWake`).
   // Device mode with no container of its own still gets a gateway: its actions go to the tenant's
   // machines, and the provider only answers lifecycle questions (audit defect #12).
-  // A person's own browser is found where it runs (OPENBOT_BROWSER_URL, else the same provider) and
-  // pushed theirs.
   const computerProvider = computerProviderFor(
     config.tenantRuntime,
     config.computer
-      ? withPolicyPushOnWake(
-          withPersonBrowsers(
-            createComputerProvider(config.computer),
-            config.browser?.url,
-            config.edition,
-          ),
-          {
-            policyForBot: (botId) =>
-              isPersonBrowserId(botId)
-                ? Promise.resolve(personBrowserPolicy)
-                : enterpriseControls()?.policyForBot(botId),
-            ...(config.computer.token ? { token: config.computer.token } : {}),
-            ...(config.webBotAuth ? { webBotAuth: config.webBotAuth } : {}),
-          },
-        )
+      ? withPolicyPushOnWake(createComputerProvider(config.computer), {
+          policyForBot: (botId) => enterpriseControls()?.policyForBot(botId),
+          ...(config.computer.token ? { token: config.computer.token } : {}),
+          ...(config.webBotAuth ? { webBotAuth: config.webBotAuth } : {}),
+        })
       : undefined,
   );
-  /** Why Record is refused in a Bot's browser here, or undefined where each Bot has a computer of its
-   * own, or the one computer is the one person's (the personal edition). */
-  const recordRefused =
-    botRecordRefusal(computerProvider, config.edition) ?? undefined;
 
   if (computerProvider?.warm) {
     void computerProvider.warm();
@@ -1883,32 +1572,6 @@ await startupLifecycle.run(async (startup) => {
               )
             ).map((row) => [row.id, { name: row.name, email: row.email }]),
           ),
-        /*
-         * Whose XiongBao browser each one is: the server minted its Recorder connection under the
-         * browser's own install id. Every person's connections, so as `platform`.
-         */
-        browserOwners: async (computerIds) => {
-          const rows = await asPlatform(() =>
-            database
-              .selectDistinct({ userId: recorderConnections.userId })
-              .from(recorderConnections)
-              .where(
-                and(
-                  eq(recorderConnections.via, "openbot-browser"),
-                  inArray(
-                    recorderConnections.installId,
-                    computerIds.map(personBrowserInstallId),
-                  ),
-                ),
-              ),
-          );
-          const wanted = new Set(computerIds);
-          return new Map(
-            rows
-              .map((row) => [personBrowserId(row.userId), row.userId] as const)
-              .filter(([computerId]) => wanted.has(computerId)),
-          );
-        },
         // Device mode carries the action to the tenant's own machine; cloud mode is untouched.
         ...(config.tenantRuntime === "device"
           ? {
@@ -2000,9 +1663,9 @@ await startupLifecycle.run(async (startup) => {
    * use, which sends an operator looking for a broken Composio instead of at their own configuration.
    */
   /*
-   * X5：按配置选出唯一的连接应用提供商（上游 `selectProviderWiring`）。只配 COMPOSIO_API_KEY、不设
-   * OPENBOT_BROKER_PROVIDER 时构造的就是以前那一个 Composio 客户端；指明了却没 key、或两个 key 都配了
-   * 却没指明，服务起不来（只说变量名，不说值）。Arcade 时它的 broker 桥接成 fork 的形状交给 store 与路由。
+   * X5：按配置选出唯一的连接应用提供商（`selectProviderWiring`）。只配 COMPOSIO_API_KEY、不设
+   * XIONGBAO_BROKER_PROVIDER 时构造的就是以前那一个 Composio 客户端；指明了却没 key、或两个 key 都配了
+   * 却没指明，服务起不来（只说变量名，不说值）。Arcade 时它的 broker 桥接成本产品的形状交给 store 与路由。
    */
   const brokerWiring = selectProviderWiring(config, {
     composio: (apiKey) => createComposioClient(apiKey),
@@ -2012,14 +1675,14 @@ await startupLifecycle.run(async (startup) => {
   const arcade = brokerWiring.clients.arcade;
   if (composio) useComposioClient(composio.actions);
   if (arcade) useArcadeClient(arcade.actions);
-  // 部署用的 broker：adapter 的 broker 加上逐个列账号（上游 #1298）；Arcade 时是桥接后的 broker。
+  // 部署用的 broker：adapter 的 broker 加上逐个列账号；Arcade 时是桥接后的 broker。
   /*
    * 启动时要跨所有租户做的三件事，在同一个平台帧里（不新增平台入口），放在建 store 之前：
    *
-   * 一、启用检查（上游 `assertActivatable`）：另一个提供商还持有连接时拒绝启用这一个，直接换环境变量会
+   * 一、启用检查（`assertActivatable`）：另一个提供商还持有连接时拒绝启用这一个，直接换环境变量会
    * 留下谁也撤销不了的账号。要等，启动在它失败时停下。
    *
-   * 二、这个部署的存储读写哪一家的连接（上游 `storedProvider`，#1017）。这与「哪个 broker 是活动的」是
+   * 二、这个部署的存储读写哪一家的连接（`storedProvider`）。这与「哪个 broker 是活动的」是
    * 两个问题：配置指明了就是它；一个 key 都没有（key 后来撤了）时由实际持有的行说它们属于谁，于是留下的
    * Arcade 连接仍读作 Arcade 的，页面如实显示，而不是被当成 Composio 的行读丢。两家都持有行而没有活动的
    * 提供商时拒绝启动：那样的部署里启用任何一边都会被第一条拒绝，所以这里说清楚手动的出路。store、账号
@@ -2063,7 +1726,7 @@ await startupLifecycle.run(async (startup) => {
          */
         if (await personalGrantsLeftInTeam(database))
           console.warn(
-            "[plugins] 这个库里还有个人版替每位员工写下的授予（granted_by 以 openbot: 开头）。团队版由管理员逐个授予，请在插件页核对并收回不需要的。",
+            "[plugins] 这个库里还有个人版替每位员工写下的授予（granted_by 带系统前缀）。团队版由管理员逐个授予，请在插件页核对并收回不需要的。",
           );
         return;
       }
@@ -2093,7 +1756,7 @@ await startupLifecycle.run(async (startup) => {
   }
 
   /*
-   * 单用户安装在 broker 那边自己的名字（上游 #927），在 store 解析任何人的账号之前定下。每台单用户安装的
+   * 单用户安装在 broker 那边自己的名字，在 store 解析任何人的账号之前定下。每台单用户安装的
    * 那个人都是 `dev-local-user`，没有这一步，共用一把 key 的每台安装在厂商那边共用一组账号。仍记在那个
    * 共享名下的连接在这里退役（只删本地行），从不在厂商那边结束。见 `ensureSingleUserIdentity`。
    * 要登录的部署这里什么也不写，换名函数原样交回每个人自己的 id。
@@ -2215,7 +1878,7 @@ await startupLifecycle.run(async (startup) => {
    */
   const personalDeps = personalDefaultsDeps(database, DEV_ACTOR.id);
   /*
-   * 共享使用批准（X3，上游 #757）：谁可以驾驶用到 Shared 应用团队账号的运行。批准记在员工主人名下，
+   * 共享使用批准（X3）：谁可以驾驶用到 Shared 应用团队账号的运行。批准记在员工主人名下，
    * 闸门在主人帧里只读它（`plugins/shared-use-store.ts`）。职责的触发来源由同一个存储读，读不到的职责
    * 按外部输入处理。
    */
@@ -2258,8 +1921,8 @@ await startupLifecycle.run(async (startup) => {
     // 只有单用户安装带上换名；要登录的部署不给这个选项，store 与以前完全一样。
     ...(config.singleUser ? { personVendorId: vendorNameOf } : {}),
     /*
-     * Entra on-behalf-of, for a server an admin marked as reached as the signed-in person (上游
-     * #931). The framed door above: the person's sign-in and the tokens minted from it are identity
+     * Entra on-behalf-of, for a server an admin marked as reached as the signed-in person.
+     * The framed door above: the person's sign-in and the tokens minted from it are identity
      * rows read as `platform`, while the call that asks runs in the person's own frame. With it go
      * the resources the deployment registered (MICROSOFT_OAUTH_OBO_RESOURCES) and XiongBao's own API,
      * so a scope is only ever minted for a registered resource and sent to its host (X6, I-2).
@@ -2304,7 +1967,7 @@ await startupLifecycle.run(async (startup) => {
     },
   );
   /*
-   * 应用的账号模式 Personal ⇄ Shared（X1，上游 #757）：切到 Shared 时写「写之前先问」团队规则，团队账号
+   * 应用的账号模式 Personal ⇄ Shared（X1）：切到 Shared 时写「写之前先问」团队规则，团队账号
    * 的身份由部署 id 铸出。
    */
   const accountModes = createAccountModeSwitch({
@@ -2340,7 +2003,7 @@ await startupLifecycle.run(async (startup) => {
    * `refreshOwnListings`）。跨所有租户读 `mcp_servers`、按每台服务器的 tenant 写 `mcp_tools`，所以
    * 在平台帧里跑。不 await：启动不等它，失败只记日志，保存的清单照常可用，下次启动再试。
    *
-   * X5：同一个平台帧里先做连接应用提供商的启用检查（上游 `assertActivatable`）：另一个提供商还持有
+   * X5：同一个平台帧里先做连接应用提供商的启用检查（`assertActivatable`）：另一个提供商还持有
    * 连接时拒绝启用这一个，直接换环境变量会留下谁也撤销不了的账号。这一步要等，启动在它失败时停下。
    *
    * 个人版里还要在刷新之后把 Routines 加上（没有时）并把每个应用的全部工具给每位员工
@@ -2496,7 +2159,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Where a Bot handing work to another gets decided.
    *
-   * The queue is the one #216 shipped, shared with the idle-computer culler and with routines: durable
+   * The queue is the durable one, shared with the idle-computer culler and with routines: durable
    * work claimed by whichever replica gets to it, leased so a dead replica's work comes back. A hop is
    * that, because the Bot being addressed will very likely run on a different pod from the Bot that
    * addressed it, and a hop held in memory is lost the moment either is rescheduled.
@@ -2643,15 +2306,6 @@ await startupLifecycle.run(async (startup) => {
     }),
   );
   const runtimeModel = runtimeModelForEnvironment(tenantPackage.model);
-  /**
-   * Where local Intelligence's Learning thinks on the person's plan, with a record of what became of
-   * each call so Settings can say why a run failed. Absent off a plan or without Desktop's secret.
-   */
-  const learningModelEndpoint = learningModelEndpointFor(
-    runtimeModel.plan,
-    process.env.OPENBOT_LEARNING_MODEL_TOKEN,
-    createLearningModelCalls(),
-  );
   // And before any Bot's model is resolved: behind a gateway, the API that model takes tools on (chooseOpenAIApi).
   if (chooseOpenAIApi(runtimeModel) === "responses")
     console.info(
@@ -2659,7 +2313,7 @@ await startupLifecycle.run(async (startup) => {
         type: "openai-api",
         api: "responses",
         model: runtimeModel.defaultModel,
-        message: `${runtimeModel.defaultModel} takes tools only through the Responses API, so the built-in Bots call /responses at OPENAI_BASE_URL. Set COPILOTKIT_OPENAI_API=chat to call /chat/completions instead.`,
+        message: `${runtimeModel.defaultModel} takes tools only through the Responses API, so the built-in Bots call /responses at OPENAI_BASE_URL. Set XIONGBAO_OPENAI_API=chat to call /chat/completions instead.`,
       }),
     );
 
@@ -2751,7 +2405,7 @@ await startupLifecycle.run(async (startup) => {
   });
 
   /**
-   * M5: a read for one of upstream's admin drafting routes, across every person when the request
+   * M5: a read for one of admin drafting routes, across every person when the request
    * holds the admin capability (`requireAdminUser` in app.ts mounts it), as the audit list reads as
    * `platform` (G01-E P7). Anyone else reads in their own frame; the routes answer them with
    * `requireAdmin` before any read.
@@ -2762,7 +2416,7 @@ await startupLifecycle.run(async (startup) => {
   /**
    * Writes a boundary from an admin's description, and reads it back (computer/policy-translate.ts),
    * and likewise team approval rules, a Bot's actions in one app, the network allowlist and the
-   * guidance for auto-review (upstream #1372/#1381/#1396/#1397/#1398/#1399). The deployment's own
+   * guidance for auto-review. The deployment's own
    * model, with longer to answer than the router: an admin pressed a button and is waiting for a rule,
    * which is a longer answer than a router's one name, and a reasoning model spends seconds before it
    * starts.
@@ -2777,7 +2431,7 @@ await startupLifecycle.run(async (startup) => {
 
   /**
    * Reads an admin's question about the audit trail as filters, and reads the filters back
-   * (audit-ask.ts, upstream #1380). The deployment's own model, given as long as a boundary's writer
+   * (audit-ask.ts). The deployment's own model, given as long as a boundary's writer
    * for the same reason: an admin pressed Ask and is waiting.
    */
   const askTheAuditTrail = createModelCompleter({
@@ -2787,7 +2441,7 @@ await startupLifecycle.run(async (startup) => {
     maxTokens: 16_000,
   });
 
-  /** Reads "what would happen if…" as one action (what-if.ts, upstream #1402), for an admin who pressed Ask. */
+  /** Reads "what would happen if…" as one action (what-if.ts), for an admin who pressed Ask. */
   const readWhatIfQuestions = createModelCompleter({
     model: runtimeModel,
     resolveApiKey: resolveRuntimeModelApiKey,
@@ -2844,120 +2498,10 @@ await startupLifecycle.run(async (startup) => {
   // grant, the policy and the audit row are exactly where they were. Host-folder tools are also
   // server-dispatched: the selected Bot and the signed-in owner are bound here, then the desktop worker
   // receives only opaque grant ids and relative paths.
-  // Memory lives in CopilotKit Intelligence when this deployment is connected and entitled to it, and in
-  // XiongBao's own tables when it is not; see memory/store.ts.
-  const personalMemoryStore = createMemoryStore(
-    database,
-    intelligenceClient
-      ? {
-          intelligence: createIntelligenceMemory({
-            client: intelligenceClient,
-          }),
-        }
-      : {},
-  );
+  // A person's memory, in XiongBao's own tables; see memory/store.ts.
+  const personalMemoryStore = createMemoryStore(database);
   // A person's knowledge base (D08): read by their bound Wakers through two tools, edited at /api/knowledge.
   const knowledgeStore = createKnowledgeStore(database);
-  /*
-   * The Recorder extension (recorder/wiring.ts): a person's browser connected to XiongBao, its capture
-   * pass and its routes. Each person's recordings join their own Learning space (above).
-   */
-  const recorderExtension = createRecorderExtension({
-    config,
-    database,
-    organizationAuth,
-    roleRepository,
-    peopleStore,
-    personalSpaces: personalLearningSpaces,
-    auditStore: bootAuditStore,
-    ...(betterAuth
-      ? { sessionLifetimeMs: await sessionLifetimeMs(betterAuth) }
-      : {}),
-    // A connection is made or ended exactly when its row is written: both in one transaction.
-    auditFor: (executor) => createAuditStore(executor),
-    // Recording summaries come from the optional Intelligence, at the address its client resolved.
-    ...(intelligenceClient && config.intelligence
-      ? {
-          intelligence: {
-            apiUrl: intelligenceClient.ɵgetApiUrl(),
-            apiKey: config.intelligence.apiKey,
-          },
-        }
-      : {}),
-  });
-  /*
-   * Connections whose lifetime has run out already resolve to nobody; this ends them for good, with
-   * the sealed organization session any of them still held, and writes their rows. Every replica runs
-   * it, and each row is ended once. Every person's connections, so as `platform` (the loop's frame).
-   */
-  startup.acquireSync(
-    () =>
-      repeatAfterEach(async () => {
-        try {
-          await recorderExtension.connections.expire();
-        } catch (error) {
-          console.error(
-            JSON.stringify({
-              type: "recorder-expiry-sweep-error",
-              error: error instanceof Error ? error.name : "UnknownError",
-              timestamp: new Date().toISOString(),
-            }),
-          );
-        }
-      }, 60_000),
-    (resource) => resource.stop(),
-  );
-  /*
-   * The personal edition has one reviewer, who is DEV_ACTOR (it requires single-user mode, which admits
-   * every request as DEV_ACTOR), so what its Bots learn is approved for them while automatic approval
-   * is on: once shortly after boot, so what waited while the app was closed doesn't wait another 15
-   * minutes, then every 15 minutes. Only with Intelligence, which is where Learning's proposals are.
-   * The approvals are DEV_ACTOR's own rows, so the sweep runs as them (G01).
-   */
-  const autoApprover =
-    intelligenceClient && learningSettings
-      ? createAutoApprover({
-          manage: intelligenceClient.experimental.learning,
-          enabled: async () =>
-            currentEdition() === "personal" &&
-            ((await learningSettings.read()).autoApprove ?? true),
-          sources: async () =>
-            learningScopes({
-              edition: "personal",
-              userId: DEV_ACTOR.id,
-              settings: await learningSettings.read(),
-            }),
-          approvals: skillApprovalStore,
-          userId: DEV_ACTOR.id,
-          audit: bootAuditStore,
-        })
-      : undefined;
-  if (autoApprover && currentEdition() === "personal") {
-    const sweepAutoApprovals = () =>
-      void runAsTenant(DEV_ACTOR.id, () => autoApprover.sweep()).catch(
-        (error) =>
-          console.error(
-            JSON.stringify({
-              type: "learning-auto-approve-sweep-error",
-              error: error instanceof Error ? error.name : "UnknownError",
-              timestamp: new Date().toISOString(),
-            }),
-          ),
-      );
-    startup.acquireSync(
-      () => {
-        const first = setTimeout(sweepAutoApprovals, 10_000);
-        first.unref?.();
-        const every = setInterval(sweepAutoApprovals, 15 * 60_000);
-        every.unref?.();
-        return { first, every };
-      },
-      ({ first, every }) => {
-        clearTimeout(first);
-        clearInterval(every);
-      },
-    );
-  }
   const memoryIngestion = createMemoryIngestion({
     store: personalMemoryStore,
     plugins: pluginStore,
@@ -3010,7 +2554,6 @@ await startupLifecycle.run(async (startup) => {
         ),
     },
     ingestion: memoryIngestion,
-    store: personalMemoryStore,
   });
   startup.acquireSync(
     () => repeatAfterEach(memoryRuntime.sweep, 60_000),
@@ -3041,7 +2584,7 @@ await startupLifecycle.run(async (startup) => {
    * proactive/scope.ts and proactive/restriction.ts. Read afresh per question, so a connection
    * withdrawn or a label changed applies on the next call.
    *
-   * M3: upstream's plugin store says per server whose credential it runs on (`ownCredential`) and per
+   * M3: plugin store says per server whose credential it runs on (`ownCredential`) and per
    * tool whether its catalogue labels it a read (`labelledRead`), and lists a person's own connections
    * (`ownConnections`). Until the plugins session brings those, they are read from what this store
    * has: a server is the person's own where they hold a connection to it (their OAuth grant or their
@@ -3172,7 +2715,7 @@ await startupLifecycle.run(async (startup) => {
       initiator,
       // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
       credentialActorFor: teamBots.credentialActorFor(actorId, botId),
-      // 账号可选（上游 #1298）只告诉在用自己账号的人；别人的 Team Bot 不告诉，读法不花同意。
+      // 账号可选只告诉在用自己账号的人；别人的 Team Bot 不告诉，读法不花同意。
       offersAccountsOf:
         (await teamBots.unaskedOwnAccount(actorId, botId)) === null
           ? actorId
@@ -3344,8 +2887,54 @@ await startupLifecycle.run(async (startup) => {
       // A round with no browser behind it (a nudge, a hand-over) reads times on the person's saved zone.
       savedTimeZone: async () =>
         (await readWorkHours(database, actorId)).timeZone,
+      /*
+       * The seat the evidence gate looks for the files on, kept on the card: what its preview reads from
+       * (`computer/artifact-access-store.ts`), worked out in the card person's frame as it is there.
+       */
+      seatOf: computerGateway
+        ? () =>
+            runAsTenant(actorId, async () =>
+              computerKeyText(
+                (await computerGateway.seatFor(botId, actorId)).key,
+              ),
+            )
+        : undefined,
+      /*
+       * 交付时复跑核对命令（`tasks/rerun-gate.ts`）：在员工自己的座位上、以这一轮的人的身份执行，和电脑工具一样
+       * 先问这个人能不能用这台电脑；先用审批服务只读预判，真执行时也不开审批请求。没有电脑时都记「未复核」。
+       */
+      rerun: {
+        cardHistory: (tenantId, taskId) =>
+          evidenceGate.cardHistory(tenantId, taskId),
+        rerunBounces: (tenantId, taskId) =>
+          rerunBouncesOf(database, tenantId, taskId),
+        ...(computerGateway
+          ? createRerunRunner({
+              gateway: computerGateway,
+              resolve: () =>
+                runAsTenant(actorId, async () => {
+                  const actor = await actorFor(actorId);
+                  const profile = await agentProfileStore.get(actor, botId);
+                  if (!profile || !canUseComputer(profile, actor))
+                    return undefined;
+                  return {
+                    seat: await computerGateway.seatFor(botId, actor.id),
+                    actor: { id: actor.id, userId: actor.id, initiator },
+                  };
+                }),
+              wouldAllow: (candidate) => approvalService.wouldAllow(candidate),
+              withoutAsking,
+            })
+          : {
+              canExecute: async () => false,
+              wouldAllow: async () => false,
+              run: async () => {
+                throw new Error("这里没有电脑。");
+              },
+            }),
+      },
     }),
-    // 上游在这里给每位员工 `show_app_access`；fork 放在下面 `request_app_access` 旁边（X2）。
+    // 每位员工的 `show_app_access` 放在下面 `request_app_access` 旁边（X2）。
     /*
      * Held by every Bot: offering a check-in on what the person just looked at, which the card turns
      * on only if they accept. A read; see the file. The engine is made further down, and a tool is
@@ -3372,7 +2961,7 @@ await startupLifecycle.run(async (startup) => {
       composioConfigured: Boolean(composioBroker),
       ...(composioBroker ? { directory: () => composioBroker.listApps() } : {}),
     }),
-    // 看应用权限（X2，上游 `show_app_access`）：把一个应用对这个人是什么画成卡片。只读，不建申请。
+    // 看应用权限（X2，`show_app_access`）：把一个应用对这个人是什么画成卡片。只读，不建申请。
     ...showAppAccessTools({
       store: pluginStore,
       botId,
@@ -3549,8 +3138,8 @@ await startupLifecycle.run(async (startup) => {
    * connected. Naming them lets it say which one it has not been granted instead.
    *
    * Only the ones whose tools were listed: an app whose sign-in never finished is not connected, and
-   * was being named to every Bot as one an administrator could grant (upstream `connectedSystems`,
-   * which the fork's plugins/tools.ts does not have yet, so the same filter is written out here).
+   * was being named to every Bot as one an administrator could grant (`connectedSystems`,
+   * which this product's plugins/tools.ts does not have yet, so the same filter is written out here).
    *
    * Read per request rather than held, because a connector added a minute ago has to count.
    * Let failures reach buildAgents, which reports the missing guidance once and keeps the run usable.
@@ -3610,8 +3199,8 @@ await startupLifecycle.run(async (startup) => {
           granted: selection.granted,
           offered: selection.offered.length,
           skills: selection.skills,
-          // M3: upstream also records `limit`, when the offer was cut to what one request may carry
-          // (`fitToolLimit`); the fork's plugins/selection.ts does not cut it yet.
+          // M3: `limit` is not recorded yet, for when the offer was cut to what one request may carry
+          // (`fitToolLimit`); This product's plugins/selection.ts does not cut it yet.
         },
       });
     },
@@ -3907,8 +3496,6 @@ await startupLifecycle.run(async (startup) => {
     // A routine, a card's round, an automation: real work, given the working turn's clock (期五).
     turnTimeoutMs: turnTimeoutFor("unattended"),
     maxToolSegments: toolSegmentsFor("unattended"),
-    prepareRunInput: prepareProductRunInput,
-    onKnownStop: productTelemetry.stopKnown,
     intelligence: routineIntelligence,
     runner: routineAgentRunner,
     components: headlessComponents,
@@ -4024,8 +3611,6 @@ await startupLifecycle.run(async (startup) => {
       },
     },
     turn: {
-      prepareRunInput: prepareProductRunInput,
-      onKnownStop: productTelemetry.stopKnown,
       admission: serverTurnAdmission,
       // The server's own ports, as every other headless turn has them (routines/run-turn.ts).
       modelNamedIn,
@@ -4331,7 +3916,7 @@ await startupLifecycle.run(async (startup) => {
    * is talking to.
    */
   /*
-   * The one way a Bot is built for a person (upstream f4bc60b, "stop building a Bot four ways"): a
+   * The one way a Bot is built for a person: a
    * person's chat request, a hop's delivery and a routine's or responsibility's headless turn all ask
    * this, so the Bot a person talks to and the Bot that works at three in the morning cannot hold
    * different tools, grants, model or role.
@@ -4371,12 +3956,11 @@ await startupLifecycle.run(async (startup) => {
   };
 
   const actorAgentResolver = createActorAgentResolver({
-    productTelemetry,
     loadAgents: runtimeAgentsForActor,
     model: runtimeModel,
     resolveModelApiKey: resolveRuntimeModelApiKey,
     // The model the person picked for this conversation, or the catalogue's default.
-    // Given what started the run, so a run nobody is watching can think harder (upstream #1407).
+    // Given what started the run, so a run nobody is watching can think harder.
     pickedModelForActor: (actorId, initiator) => async (input, agentId) => {
       // 期七：子代理指定了模型的那条线程，用指定的（排在员工绑定前面）；别的照旧。
       const pinned = subagentModelPins.get(input.threadId);
@@ -4434,7 +4018,7 @@ await startupLifecycle.run(async (startup) => {
         ),
         checkInScope,
       ),
-    // M3: upstream also passes `loadAppsForActor` (which apps each Bot can use for this person, from
+    // M3: `loadAppsForActor` is not passed (which apps each Bot can use for this person, from
     // the plugin store's `appAccessForBot`); the resolver here does not take it.
     signRunForActor,
     // Whenever this deployment has a computer to drive — a container or, with TENANT_RUNTIME=device,
@@ -4467,8 +4051,6 @@ await startupLifecycle.run(async (startup) => {
           botId,
           threadId: input.threadId,
           runId: input.runId,
-          // The subagent carries on the asking run's task, on the asking run's surface.
-          ...productTelemetry.lineageOf(actorId, input.forwardedProps),
           initiator: initiator ?? PERSON_INITIATOR,
           ...(depth ? { depth } : {}),
         }),
@@ -4503,7 +4085,6 @@ await startupLifecycle.run(async (startup) => {
         auto: config.sidebarAutoCompaction,
       }),
     // Published Automatic Learning skills, only with a connected Intelligence.
-    acquireLearnedSkills: learning?.acquire,
   });
 
   /**
@@ -4516,7 +4097,6 @@ await startupLifecycle.run(async (startup) => {
     identifyUser,
     identifyActor,
     {
-      productTelemetry,
       // The cards a Bot asks with in the conversation, saved while they wait on the person.
       decisionWaits: createDecisionWaits(database),
       // A run started or ended on a thread; light the channel it belongs to. Fire-and-forget.
@@ -4537,8 +4117,6 @@ await startupLifecycle.run(async (startup) => {
             }),
           }
         : {}),
-      // The Recorder's capture pass: only a connected browser gets through (recorder/wiring.ts).
-      trajectoryCapture: recorderExtension.trajectoryCapture,
     },
   );
 
@@ -4555,7 +4133,6 @@ await startupLifecycle.run(async (startup) => {
    */
   const quietUntil = createQuietUntil(database);
   const responsibilityEngine = createServerResponsibilityEngine({
-    productTelemetry,
     database,
     responsibilityStore,
     routineIntelligence,
@@ -4607,8 +4184,6 @@ await startupLifecycle.run(async (startup) => {
       // A responsibility's patrol is a light turn and keeps the light clock (期五).
       turnTimeoutMs: turnTimeoutFor("patrol"),
       maxToolSegments: toolSegmentsFor("patrol"),
-      prepareRunInput: prepareProductRunInput,
-      onKnownStop: productTelemetry.stopKnown,
       intelligence: routineIntelligence,
       runner: routineAgentRunner,
       components: headlessComponents,
@@ -4710,6 +4285,7 @@ await startupLifecycle.run(async (startup) => {
       readApprovedRunAssertion(value, config.keyEncryptionKey),
     answer: vendorAnswer,
     privateShareToolRef: PRIVATE_SHARE_TOOL_REF,
+    legacyPrivateShareToolRef: LEGACY_PRIVATE_SHARE_TOOL_REF,
     refusalMarker: REFUSAL_MARKER,
     personInitiator: PERSON_INITIATOR,
   });
@@ -4721,14 +4297,17 @@ await startupLifecycle.run(async (startup) => {
     executors: automationTargets,
   });
   const approvalContinuationOptions: Parameters<typeof createTurnRunner>[0] = {
-    prepareRunInput: prepareProductRunInput,
-    onKnownStop: productTelemetry.stopKnown,
     intelligence: routineIntelligence,
     runner: routineAgentRunner,
     components: headlessComponents,
     buildAgentFor,
     toolsForTurn: async ({ ownerUserId, agentId, initiator }) =>
       approvalComputerTools(ownerUserId, agentId, initiator),
+    /*
+     * 交付即收尾（`tasks/delivery-end.ts`）：续跑的这一段以被接受的交付结束、没再说话，算完成，不算「什么也没说」。
+     * 算成空轮时，审批续跑把它当失败，每 10 秒从同一处重跑一遍，同一张卡反复交付。
+     */
+    handedIn: acceptedDelivery,
   };
   /*
    * The work an approval resumes keeps the light clock: the chat counts a conversation as carried on
@@ -4910,7 +4489,6 @@ await startupLifecycle.run(async (startup) => {
             content: input.text,
           },
           initiator: PERSON_INITIATOR,
-          telemetry: deliveryLineage(input.source, input.runId),
           signal: input.signal,
         });
         if (result.replyText)
@@ -5018,8 +4596,6 @@ await startupLifecycle.run(async (startup) => {
     // Only a check-in that raises something files a card and counts against the month.
     quota,
     runTurn: createTurnRunner({
-      prepareRunInput: prepareProductRunInput,
-      onKnownStop: productTelemetry.stopKnown,
       intelligence: routineIntelligence,
       runner: routineAgentRunner,
       buildAgentFor,
@@ -5099,6 +4675,8 @@ await startupLifecycle.run(async (startup) => {
   });
   const extractTurnMemories = createMemoryExtractor({
     store: personalMemoryStore,
+    relatedCandidates: (ownerUserId, agentId) =>
+      memoryIngestion.visibleTo(ownerUserId, agentId),
     modelFor: agentModelFor,
     enabled: async (ownerUserId, agentId) =>
       editionHasMemory(config.edition) &&
@@ -5167,7 +4745,7 @@ await startupLifecycle.run(async (startup) => {
    * 本地学习（L1，local-learning/engine.ts）：每人每天读自己最近的对话，用那位员工的模型提出技能
    * 草案，等本人在设置「学习」里审。对话不出库；模型调用经 `resolveAgentModel` 计到这个人名下，
    * 本月任务额度用完就跳过。多副本时同一个人只有一个副本认领（带条件的 upsert）。
-   * `OPENBOT_LOCAL_LEARNING=off` 时不建、不扫。
+   * `XIONGBAO_LOCAL_LEARNING=off` 时不建、不扫。
    */
   const localLearningEngine = config.localLearning
     ? createLocalLearningEngine({
@@ -5332,8 +4910,6 @@ await startupLifecycle.run(async (startup) => {
       // A follow-up a Bot scheduled for itself runs unattended, on the working turn's clock (期五).
       turnTimeoutMs: turnTimeoutFor("unattended"),
       maxToolSegments: toolSegmentsFor("unattended"),
-      prepareRunInput: prepareProductRunInput,
-      onKnownStop: productTelemetry.stopKnown,
       intelligence: routineIntelligence,
       runner: routineAgentRunner,
       components: headlessComponents,
@@ -5428,8 +5004,6 @@ await startupLifecycle.run(async (startup) => {
       store: heartbeatStore,
       owner: workOwner("heartbeat"),
       runTurn: createTurnRunner({
-        prepareRunInput: prepareProductRunInput,
-        onKnownStop: productTelemetry.stopKnown,
         intelligence: routineIntelligence,
         runner: routineAgentRunner,
         components: headlessComponents,
@@ -5512,8 +5086,6 @@ await startupLifecycle.run(async (startup) => {
   const canUseGroupBot = async (ownerUserId: string, agentId: string) =>
     Boolean(await agentProfileStore.get(await actorFor(ownerUserId), agentId));
   const groupTurnOptions: Parameters<typeof createTurnRunner>[0] = {
-    prepareRunInput: prepareProductRunInput,
-    onKnownStop: productTelemetry.stopKnown,
     intelligence: routineIntelligence,
     runner: routineAgentRunner,
     components: headlessComponents,
@@ -5631,6 +5203,8 @@ await startupLifecycle.run(async (startup) => {
     database,
     runTurn: unattendedTurnRunner,
     runner: localThreadRunner,
+    // The person's words in a card's thread open with its failure hand-over, as the server's rounds do.
+    failureHandoffs: deliveryLoop,
     // A group card's words go to the group, through the group's own send, as the person.
     groupSend: (ownerUserId, channelId, input, options) =>
       groupConversations.send(ownerUserId, channelId, input, options),
@@ -6041,7 +5615,6 @@ await startupLifecycle.run(async (startup) => {
     // The runner, its delivery, and the loop and queue wake-up that drive them (agents/handoff-wiring.ts),
     // owned by the startup scope so a stopped server gives their connection back.
     await startHandoffDelivery({
-      productTelemetry,
       config,
       database,
       bootAuditStore,
@@ -6196,16 +5769,8 @@ await startupLifecycle.run(async (startup) => {
         database,
         databaseUrl: config.databaseUrl,
         auditStore: bootAuditStore,
-        personBrowserPolicy,
         // An external employee's agent on its computer reaches the model proxy, whatever the list says.
         alwaysAllowed: originRules([agentModelComputerUrl]),
-        // While a person records in a Bot's browser, the Recorder there reaches XiongBao and the
-        // gateway; the Bot does not.
-        duringRecording: botBrowserNetwork({
-          connections: recorderExtension.connections,
-          xiongbaoUrls: [config.publicUrl, config.appUrl],
-          gatewayUrl: config.intelligence?.gatewayWsUrl ?? "",
-        }),
         ...(computerProvider ? { provider: computerProvider } : {}),
         ...(config.computer?.token
           ? { computerToken: config.computer.token }
@@ -6222,13 +5787,6 @@ await startupLifecycle.run(async (startup) => {
           (await modelChoices.forRun(actorId, threadId)).model,
         people: peopleStore,
         initialAdminEmails: config.auth?.initialAdminEmails ?? [],
-        // Every person's live Recorder connections are read as `platform`; ending one person's runs
-        // as them (see `signOutRecorders`).
-        recorders: {
-          holders: () =>
-            asPlatform(() => recorderExtension.connections.holders()),
-          signOut: signOutRecorders,
-        },
       }),
     (controls) => controls.stop(),
   );
@@ -6242,13 +5800,6 @@ await startupLifecycle.run(async (startup) => {
     (message) => new HostAccessRefusedError(message),
   );
   auditRoutineStore(routineStore, bootAuditStore);
-
-  // Said once, at boot, whether Intelligence will let this deployment use what it is licensed for. A
-  // self-hosted Intelligence without a licence refuses memory quietly; this is the line that says why.
-  if (intelligenceClient)
-    void reportIntelligenceEntitlement({
-      entitlements: () => intelligenceClient.getRuntimeEntitlements(),
-    });
 
   const identityGithubCallback =
     config.githubApp && config.publicUrl
@@ -6360,7 +5911,7 @@ await startupLifecycle.run(async (startup) => {
     // Native host-folder sessions are session-only: grants disappear with this server process and the
     // desktop worker must authenticate with a fresh token for this run.
     hostAccessBroker,
-    process.env.OPENBOT_DESKTOP_HOST_TOKEN,
+    process.env.XIONGBAO_DESKTOP_HOST_TOKEN,
     async (input) => {
       const proactiveRefusal = await guardProactiveCallback(
         input,
@@ -6435,8 +5986,8 @@ await startupLifecycle.run(async (startup) => {
           sharedUse: { store: sharedUseStore, audience: sharedAudience },
         }
       : undefined,
-    process.env.OPENBOT_MODEL_OAUTH_FILE?.trim()
-      ? createProviderOAuthProxy(process.env.OPENBOT_MODEL_OAUTH_FILE.trim())
+    process.env.XIONGBAO_MODEL_OAUTH_FILE?.trim()
+      ? createProviderOAuthProxy(process.env.XIONGBAO_MODEL_OAUTH_FILE.trim())
       : undefined,
     createUserPreferencesStore(database),
     {
@@ -6448,90 +5999,20 @@ await startupLifecycle.run(async (startup) => {
       channels: channelStore,
     },
     {
-      productTelemetry,
       approvals: approvalService,
-      // M3: upstream also passes `shared: { modes, use }` (shared use and shared accounts); not adopted.
+      // M3: `shared: { modes, use }` (shared use and shared accounts) is not passed.
       ...(signInService ? { passwords: signInService } : {}),
-      recorder: recorderExtension,
-      // A Bot's browser, worked by the person holding its wheel: its bar and Record, wherever Bots
-      // have computers.
+      // A Bot's browser, worked by the person holding its wheel: its bar, wherever Bots have computers.
       ...(computerGateway
-        ? {
-            botBrowser: {
-              recorder: recorderExtension,
-              openbotUrl: xiongbaoAddress(config),
-              /*
-               * The Bot's policy, which `botBrowserNetwork` widens while a recording runs, to the
-               * computer of the seat the recording is on: the person's own, or the isolated Bot's.
-               * Under that computer's own token.
-               */
-              pushPolicy: async (seat) => {
-                const policy = await enterpriseControls()?.policyForBot(
-                  seat.botId,
-                );
-                if (!policy) return;
-                const token = computerGateway.tokenFor(seat);
-                await pushEgressPolicy(
-                  await computerGateway.locate(seat),
-                  seat.botId,
-                  policy,
-                  {
-                    ...(token ? { token } : {}),
-                    ...(config.webBotAuth
-                      ? { webBotAuth: config.webBotAuth }
-                      : {}),
-                  },
-                );
-              },
-              singleUser: config.singleUser,
-              // Where every Bot shares one computer, Record is refused in all their browsers.
-              ...(recordRefused ? { recordRefused } : {}),
-            },
-          }
-        : {}),
-      /*
-       * Only where a person's browser can run: a host-side computer of people's browsers, computers
-       * Bots run on that give each its own, or the personal edition's one computer. Where every Bot
-       * shares one, the routes have no computers and say why (browser/host.ts).
-       */
-      ...(computerGateway || config.browser
-        ? {
-            browser: {
-              ...personBrowserPlace({
-                provider: computerProvider,
-                browserUrl: config.browser?.url,
-                edition: config.edition,
-                computers: () =>
-                  computerGateway
-                    ? gatewayBrowserComputers(
-                        computerGateway,
-                        config.browser?.url,
-                      )
-                    : directBrowserComputers({
-                        browserUrl: (config.browser as { url: string }).url,
-                        policy: personBrowserPolicy,
-                        ...(config.browser?.token
-                          ? { token: config.browser.token }
-                          : {}),
-                      }),
-              }),
-              recorder: recorderExtension,
-              openbotUrl: xiongbaoAddress(config),
-              // On a single-user XiongBao the person is its admin: a setup failure is theirs to see to.
-              singleUser: config.singleUser,
-            },
-          }
-        : {}),
-      ...(learningModelEndpoint
-        ? { learningModel: learningModelEndpoint }
+        ? { botBrowser: { singleUser: config.singleUser } }
         : {}),
       agentModel: agentModel.proxy,
-      // Upstream #1372/#1381/#1396/#1397/#1398/#1399: drafts written from an admin's description.
+      // Drafts written from an admin's description.
       boundaryWriter: writeBoundaries,
       approvalRules: {
         vocabulary: () => adminRead(() => loadRuleVocabulary(database)),
       },
-      // Upstream #1380: questions about the audit trail in plain English.
+      // Questions about the audit trail in plain English.
       auditQuestions: {
         complete: askTheAuditTrail,
         vocabulary: () =>
@@ -6540,7 +6021,7 @@ await startupLifecycle.run(async (startup) => {
           ),
       },
       /*
-       * Upstream #1402, "what would happen if…": the stores the live path decides from, the same
+       * "What would happen if…": the stores the live path decides from, the same
        * boundary, controls snapshot, grants and gate. Read across people as an administrator reads
        * the trail (`adminRead`), since the question may be about anybody's Bot.
        */
@@ -6567,38 +6048,6 @@ await startupLifecycle.run(async (startup) => {
         },
         event: (id) => adminRead(() => readAuditEvent(database, id)),
       },
-      /*
-       * Settings, Learning: who else's Bots use a person's own learned Skills. Only with the optional
-       * Intelligence, which is where Learning is.
-       */
-      ...(learning && learningSettings && intelligenceClient
-        ? {
-            personalLearning: {
-              store: learningSharingStore,
-              ...(learningModelEndpoint?.calls
-                ? { modelCalls: learningModelEndpoint.calls }
-                : {}),
-              approvals: skillApprovalStore,
-              ...(autoApprover ? { autoApprover } : {}),
-              skillsOf: (userId: string) => learning.personalSkills(userId),
-              skillOf: (userId: string, name: string) =>
-                skillIn(personalLearningSpaces.containerFor(userId), name),
-              containerSkills: (id: string) => learning.containerSkills(id),
-              invalidate: () => openSkillIndex.invalidate(),
-              sharingAllowed: skillSharingAllowed,
-              manage: intelligenceClient.experimental.learning,
-              modelUnavailable: learningModelUnavailable(process.env),
-              recordingTitles: recorderExtension.recordingTitles,
-              settings: learningSettings,
-              scopesFor: async (actor: { id: string }) =>
-                learningScopes({
-                  edition: currentEdition(),
-                  userId: actor.id,
-                  settings: await learningSettings.read(),
-                }),
-            },
-          }
-        : {}),
       delivery: {
         authenticated: {
           store: deliveryStore,
@@ -6639,7 +6088,7 @@ await startupLifecycle.run(async (startup) => {
           }
         : {}),
       localLearning: { database, engine: localLearningEngine },
-      // Upstream's started work, at `/api/bot-tasks` (`/api/tasks` is the board, mounted below).
+      // The started work, at `/api/bot-tasks` (`/api/tasks` is the board, mounted below).
       tasks: { store: taskStore, runner: taskRunner },
       responsibilities: {
         store: responsibilityStore,
@@ -6677,6 +6126,8 @@ await startupLifecycle.run(async (startup) => {
         database,
         direct: (actor, agentId) => channelStore.direct(actor, agentId),
       },
+      // Whether each coworker can be given work now, by the run gate's own judgment; read-only.
+      readiness: { database },
       // 员工此刻: the same pause row and running tasks the per-Bot reads use, for a batch at once;
       // an external employee whose computer cannot be reached anywhere is offline.
       presence: {
@@ -6701,7 +6152,7 @@ await startupLifecycle.run(async (startup) => {
         auditStore: bootAuditStore,
         auditTrail: createAgentTrailReader(database),
       },
-      // Upstream's model catalogue, at `/api/model-catalogue` (`/api/models` is the library, below).
+      // The model catalogue, at `/api/model-catalogue` (`/api/models` is the library, below).
       models: modelCatalogue,
       modelChoices,
       // The checklist onboarding ends on. Facts and verdicts about this configuration, never values.
@@ -6718,12 +6169,6 @@ await startupLifecycle.run(async (startup) => {
         },
         credentials: credentialStore,
         modelCheckAtBoot,
-        // M3: the checklist's "Back end" row is upstream's required Intelligence. Intelligence is
-        // optional in this fork (R0), so without it the row reads as unreachable.
-        entitlements: () =>
-          intelligenceClient
-            ? intelligenceClient.getRuntimeEntitlements()
-            : Promise.reject(new Error("Intelligence is not connected.")),
         computer: Boolean(config.computer),
         computerCheck: createComputerCheck({
           provider: computerProvider,
@@ -6743,40 +6188,8 @@ await startupLifecycle.run(async (startup) => {
     createLocalThreadReader(database),
     // The plan ceilings, so a coworker created over them is refused by the write path (ticket 022).
     quota,
-    // Automatic Learning's admin page, only with a connected Intelligence (R0).
-    learningSettings && intelligenceClient
-      ? {
-          store: learningSettings,
-          ...(learningAutoAssign ? { autoAssign: learningAutoAssign } : {}),
-          status: learning?.status,
-          // Read directly: the runtime client refuses a snapshot without dashboard links.
-          ...(config.intelligence
-            ? {
-                inspect: createInspectorLearningReader({
-                  apiUrl: intelligenceClient.ɵgetApiUrl(),
-                  apiKey: config.intelligence.apiKey,
-                }),
-              }
-            : {}),
-          manage: intelligenceClient.experimental.learning,
-          modelUnavailable: learningModelUnavailable(process.env),
-          skills: learning?.containerSkills,
-          approvals: skillApprovalStore,
-          // Everyone who has a space, for an administrator's review: across people, so as `platform`.
-          people: () => asPlatform(() => learningPeople()),
-          personSkill: (userId: string, name: string) =>
-            skillIn(personalLearningSpaces.containerFor(userId), name),
-          invalidate: () => openSkillIndex.invalidate(),
-          recordingTitles: recorderExtension.recordingTitles,
-        }
-      : undefined,
-    // The self-host bar: the operator's switch, and hidden for a deployment paying for Intelligence.
-    createSelfHostBanner({
-      enabled: config.selfHostBanner,
-      ...(intelligenceClient
-        ? { entitlements: () => intelligenceClient.getRuntimeEntitlements() }
-        : {}),
-    }),
+    // The self-host bar: the operator's switch.
+    createSelfHostBanner({ enabled: config.selfHostBanner }),
     identityStore,
     identityGithubCallback,
     profileStore,
@@ -6972,7 +6385,7 @@ await startupLifecycle.run(async (startup) => {
    */
   /*
    * What this tenant's plan allows and what they have used (ticket 022), plus the manual tier switch:
-   * this product takes no payment, so the only honest upgrade control is the row that moves.
+   * This product takes no payment, so the only honest upgrade control is the row that moves.
    */
   app.route(
     "/api/quota",

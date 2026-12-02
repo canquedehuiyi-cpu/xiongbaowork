@@ -24,7 +24,7 @@ import { removePeople, seedPeople } from "./support/people";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * 逐个动作授权（上游 `arcade-grants-route.test.ts`、`arcade-authorize-route.test.ts` 的要点，按 fork 的
+ * 逐个动作授权（`arcade-grants-route.test.ts`、`arcade-authorize-route.test.ts` 的要点，按本产品的
  * 路由改写）：`GET /servers/:id/grants` 说每个动作现在的授权状态，`POST /servers/:id/authorize` 为一个
  * 动作发起同意，`GET /api/plugins` 的 `authorizesPerAction` 说这两条路由在不在。
  *
@@ -41,7 +41,7 @@ const EX_ADMIN = `action-exadmin-${suite}`;
 const GMAIL = `Gmail${suite}`;
 const DRIVE = `GoogleDrive${suite}`;
 const app = (toolkit: string) => `arcade-${toolkit}`;
-const TEAM = `openbot-deployment:${suite}:team`;
+const TEAM = `xiongbao-deployment:${suite}:team`;
 const SECRET_URL = "https://accounts.google.com/o/oauth2/auth?state=BEARER";
 const platform = <T>(work: () => Promise<T>) => runAsTenant("platform", work);
 

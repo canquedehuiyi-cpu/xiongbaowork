@@ -40,7 +40,7 @@ Kubernetes:
 The policy JSON contains distributionId, repository and channel. The candidate checksum must
 come from independently approved metadata, not a checksum computed solely from an untrusted
 download. This command does not establish publisher authenticity from a checksum alone.
-Local updates require a known accepted .openbot-release.json and a fetched clean Git baseline.
+Local updates require a known accepted .xiongbao-release.json and a fetched clean Git baseline.
 Host updates require this installation's host services already stopped; unrelated processes
 are never killed. Kubernetes apply changes an existing Helm release; gitops only writes review
 artifacts and ordering instructions. No mode deletes database/profile/workspace volumes.
@@ -134,12 +134,12 @@ export async function main(args: string[]) {
     return 0;
   }
   if (mode === "local" && action === "assert-start") {
-    assertLocalStartAllowed(root, process.env.OPENBOT_UPDATE_OPERATION);
+    assertLocalStartAllowed(root, process.env.XIONGBAO_UPDATE_OPERATION);
     return 0;
   }
   if (mode === "local" && action === "status") {
     console.log(
-      readFileSync(join(root, ".openbot-update-journal.json"), "utf8"),
+      readFileSync(join(root, ".xiongbao-update-journal.json"), "utf8"),
     );
     return 0;
   }

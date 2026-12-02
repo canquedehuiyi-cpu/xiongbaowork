@@ -418,7 +418,7 @@ test("a listed app's tools are boxes, with a hint to connect the person's own ac
   ).toBe("false");
   expect(view.getByText(/这个应用以使用者本人的账号访问/)).toBeTruthy();
   expect(view.getByRole("link", { name: "连接" }).getAttribute("href")).toBe(
-    "/connections",
+    "/settings/connections/apps",
   );
 
   await user.click(view.getByRole("checkbox", { name: TOOL_BOX }));

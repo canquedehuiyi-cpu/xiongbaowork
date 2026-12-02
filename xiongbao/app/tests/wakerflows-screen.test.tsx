@@ -171,7 +171,7 @@ function draw(entry: string) {
       } as never),
       createRoute({
         getParentRoute: () => root,
-        path: "/capabilities/models",
+        path: "/settings/models",
         component: () => null,
       } as never),
     ]),

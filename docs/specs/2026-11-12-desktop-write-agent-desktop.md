@@ -1,11 +1,11 @@
 # 设备端桌面操控第 2 期：接入 agent-desktop，让员工真正操作电脑
 
-状态：用户 2026-11-12 同意（「#470 同意，开始做」），第 11 节七个问题按建议执行；实施计划见 `docs/plans/2026-11-12-desktop-write.md`
+状态：用户 2026-11-12 同意（「同意，开始做」），第 11 节七个问题按建议执行；实施计划见 `docs/plans/2026-11-12-desktop-write.md`
 
 日期：2026-11-12
-上游：
+来由：
 - 第 1 期设计 `docs/specs/2026-11-07-desktop-control.md`、计划 `docs/plans/2026-11-08-desktop-control.md`（已合入，只读，仅 Windows）。
-- agent-desktop 可行性验证报告（spike，PR #464，4 轮三平台 CI 实测）。
+- agent-desktop 可行性验证报告（spike，4 轮三平台 CI 实测）。
 - 用户方向：接入 agent-desktop，补上 macOS / Linux 和写动作；安全外壳一条不少；借鉴 Windows-MCP 的剪贴板、等待控件、多显示器；看图模型（如 UI-TARS）以后再说；不碰 AGPL 组件（OmniParser 的 icon_detect、cua 的 [omni]）。
 
 ## 0. 先说清现状（避免误会）
@@ -136,7 +136,7 @@
 ## 6. 打包、签名与许可证
 
 **打包**
-- agent-desktop 作为第二个随附程序，放进设备端 Tauri 安装包，与现有的 `openbot-runner` 并列（`tauri.bundle.conf.json` 的 `externalBin`）。按平台各放一个。
+- agent-desktop 作为第二个随附程序，放进设备端 Tauri 安装包，与现有的 `xiongbao-runner` 并列（`tauri.bundle.conf.json` 的 `externalBin`）。按平台各放一个。
 - 体积：Windows 和 macOS 各约 3.8 MB，Linux 约 7.2 MB。
 - 版本锁定在 v1.2.0。构建时下载官方发布包并核对写死的 SHA-256 校验值，对不上就构建失败。
 - 设备端启动时检查它的版本号，对不上就按「桌面助手启动失败」处理。

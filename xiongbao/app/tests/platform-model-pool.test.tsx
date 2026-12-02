@@ -12,13 +12,13 @@ import {
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AgentDialog } from "@/components/agents/agent-dialog";
+import { ModelLibrarySection } from "@/components/settings/model-library-section";
 import type { AgentProfile } from "@/lib/agents/queries";
 import type {
   ConnectedModel,
   ModelLibrary,
   PlatformPoolModel,
 } from "@/lib/models/queries";
-import { Route as ModelsTabRoute } from "@/routes/_authed/_app/capabilities.models";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -167,12 +167,13 @@ function drawResources() {
   const router = createRouter({
     context: {},
     history: createMemoryHistory({
-      initialEntries: ["/capabilities/models"],
+      initialEntries: ["/settings/models"],
     }),
     routeTree: root.addChildren([
-      ModelsTabRoute.update({
+      createRoute({
         getParentRoute: () => root,
-        path: "/capabilities/models",
+        path: "/settings/models",
+        component: ModelLibrarySection,
       } as never),
       createRoute({
         getParentRoute: () => root,
@@ -219,7 +220,7 @@ async function openPicker() {
   return user;
 }
 
-test("能力 › 模型库 lists the platform's experience models read-only, with how many coworkers use each", async () => {
+test("员工与模型 › 模型库 lists the platform's experience models read-only, with how many coworkers use each", async () => {
   serve({ models: [], templates: [], pool, customModels: true });
   const view = within(drawResources().baseElement as HTMLElement);
 
@@ -232,7 +233,7 @@ test("能力 › 模型库 lists the platform's experience models read-only, wit
   // Read-only: nothing on the pool rows changes them.
   const section = view
     .getByRole("heading", { name: "平台体验模型" })
-    .closest("section");
+    .closest("[data-slot=model-zone]");
   expect(section).toBeTruthy();
   expect(within(section as HTMLElement).queryAllByRole("button")).toHaveLength(
     0,
@@ -358,7 +359,7 @@ test("the deployment's own model clears both bindings", async () => {
 
   const user = await openPicker();
   await user.click(
-    within(document.body).getByRole("option", { name: "部署自带的模型" }),
+    within(document.body).getByRole("option", { name: "部署默认模型" }),
   );
 
   await waitFor(() => expect(writes).toHaveLength(1));

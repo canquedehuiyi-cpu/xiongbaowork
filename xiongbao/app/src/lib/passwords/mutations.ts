@@ -89,7 +89,7 @@ export function deleteSavedLoginMutationOptions(queryClient: QueryClient) {
     mutationFn: async (loginId: string) => {
       await client(`/api/passwords/${encodeURIComponent(loginId)}`, {
         method: "DELETE",
-        fallback: "这个密码没能删除",
+        fallback: "这条登录信息没能删除",
       });
     },
     onSuccess: () => invalidate(queryClient),

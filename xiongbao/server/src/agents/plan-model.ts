@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { HttpAgent, type Message, type RunAgentInput } from "@ag-ui/client";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import type { BuiltInAgentClassicConfig } from "@copilotkit/runtime/v2";
-import { PLAN_RUN_COMPLETED } from "@xiongbao/toolkit/copilotkit/agents";
+import { PLAN_RUN_COMPLETED } from "@xiongbao/toolkit/runtime/agents";
 import type { Subscription } from "rxjs";
+import { isRunErrorCode } from "../wire-codes";
 
 // Use the model contract of the runtime we actually ship, without a second AI SDK version.
 export type PlanLanguageModel = Extract<
@@ -36,7 +37,7 @@ export function planModelForEnvironment(
   const harness = claude ? "agent-claude-sdk" : "agent-langgraph-agui";
   if (
     environment.PICKED_HARNESS_SOURCE?.trim() === "byo" ||
-    !new RegExp(`(?:^|/)(?:openbot-)?${harness}(?::|@|$)`).test(image)
+    !new RegExp(`(?:^|/)(?:xiongbao-)?${harness}(?::|@|$)`).test(image)
   ) {
     throw new Error(
       `The selected plan requires the installed ${harness} harness for built-in Bots.`,
@@ -198,7 +199,7 @@ export class PlanModel implements PlanLanguageModel {
      */
     private readonly choice?: { model: string; reasoningEffort?: string },
   ) {
-    this.provider = `openbot-${config.provider}-plan`;
+    this.provider = `xiongbao-${config.provider}-plan`;
     this.modelId = config.provider;
     // Separate SDK/checkpoint state for two Bots in the same channel, stable across tool continuations.
     this.threadId = createHash("sha256")
@@ -228,7 +229,7 @@ export class PlanModel implements PlanLanguageModel {
               signal: AbortSignal.timeout(5000),
               headers: {
                 "content-type": "application/json",
-                "x-openbot-agent-token": config.token,
+                "x-xiongbao-agent-token": config.token,
               },
               body: JSON.stringify({ threadId: this.threadId }),
             },
@@ -292,7 +293,7 @@ export class PlanModel implements PlanLanguageModel {
     const names = new Set(tools.map((tool) => tool.name));
     const agent = new HttpAgent({
       url: this.config.endpoint.href,
-      headers: { "x-openbot-agent-token": this.config.token },
+      headers: { "x-xiongbao-agent-token": this.config.token },
       fetch: (url, init) =>
         fetch(url, {
           ...init,
@@ -336,16 +337,16 @@ export class PlanModel implements PlanLanguageModel {
               })),
             state: null,
             forwardedProps: {
-              openbotModelOnly: true,
-              openbotBotId: this.botId,
-              ...(this.choice ? { openbotModel: this.choice } : {}),
+              xiongbaoModelOnly: true,
+              xiongbaoBotId: this.botId,
+              ...(this.choice ? { xiongbaoModel: this.choice } : {}),
               /*
                * Claude must replace its still-running SDK query to change the tools it holds. The
                * harness does so whenever a step's `tools` differ from what that query started
                * with (a tool `search_tools` found, or none on the last step); see
                * agent-claude-sdk/src/adapter.py `run`.
                */
-              ...(answerOnly ? { openbotAnswerOnly: true } : {}),
+              ...(answerOnly ? { xiongbaoAnswerOnly: true } : {}),
             },
           })
           .subscribe({
@@ -438,7 +439,7 @@ export class PlanModel implements PlanLanguageModel {
                     // The harness's code, so the run can say a provider's refusal in words. See
                     // `provider-refusal.ts`.
                     if (event.code) Object.assign(error, { code: event.code });
-                    if (event.code === "OPENBOT_MODEL_AUTH_REQUIRED") {
+                    if (isRunErrorCode(event.code, "MODEL_AUTH_REQUIRED")) {
                       error.name = "XiongBaoModelAuthenticationError";
                     }
                     throw error;

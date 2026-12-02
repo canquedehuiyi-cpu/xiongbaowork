@@ -497,7 +497,7 @@ describe("where this browser may be pointed", () => {
       "http://100.100.100.200/",
     ]) {
       const error = await refusal(drive(browser, "navigate", { url }));
-      // Upstream's copy pass (#820) words it as the cloud keys.
+      // The earlier copy pass words it as the cloud keys.
       expect(error.message).toContain("cloud keys");
     }
     expect(fake.launches).toHaveLength(0);

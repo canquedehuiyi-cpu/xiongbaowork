@@ -13,7 +13,7 @@ import type {
 
 /**
  * 「目标」：这个对话正在做的事（最近一张任务卡）、「第 N 轮 · 上次检查：…」，有待确认时一个「去确认」。
- * 在跟的活（交付闭环）多一条四段进度：派出 · 已接下 · 已交成果 · 你验收，按服务器给的 `stage` 着色
+ * 在跟的活（交付闭环）多一条四段进度：派出 · 已接下 · 已提交 · 你验收，按服务器给的 `stage` 着色
  * （设计稿 6），下面一句预计几点交、退回过几次、是否逾期。不在跟、还没结束的卡给「当作一件活来跟」（规格第 1
  * 节，你手动跟）。
  *
@@ -61,7 +61,7 @@ function scrollToApproval(id: string): boolean {
 const STAGES: { key: SidebarGoalStage; label: string; state: string }[] = [
   { key: "pending_accept", label: "派出", state: "派出，等员工接下" },
   { key: "accepted", label: "已接下", state: "已接下，在做" },
-  { key: "delivered", label: "已交成果", state: "已交成果，等你验收" },
+  { key: "delivered", label: "已提交", state: "已提交，待验收" },
   { key: "reviewed", label: "你验收", state: "你已验收" },
 ];
 

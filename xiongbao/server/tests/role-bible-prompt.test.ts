@@ -137,7 +137,7 @@ describe("the Bible section", () => {
       message.content.indexOf(HEADING),
     );
     expect(message.content.indexOf(HEADING)).toBeLessThan(
-      // M5: upstream #1407 replaced "This standing role applies in every channel." with
+      // M5: replaced "This standing role applies in every channel." with
       // ROLE_SCOPE_GUIDANCE, which still closes the role section after the handbook.
       message.content.indexOf(ROLE_SCOPE_GUIDANCE),
     );

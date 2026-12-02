@@ -175,9 +175,10 @@ export function PluginBotPage({
     agents.data?.find((one) => one.id === agentId) ??
     hiddenAgents.data?.find((one) => one.id === agentId);
 
+  // 回应用页的团队设置一节：按员工的那几行就在那一节下面。
   const back = {
     label: appTitle,
-    linkProps: paths.plugin(key),
+    linkProps: { ...paths.plugin(key), hash: "team-app" },
   };
 
   /*
@@ -222,7 +223,7 @@ export function PluginBotPage({
   if (plugins.data && !server) {
     return (
       <PageShell
-        backButton={{ label: paths.pluginsLabel, linkProps: paths.plugins() }}
+        backButton={paths.pluginsBack()}
         description="这个部署没有启用叫这个名字的应用。"
         title={appTitle}
       >
@@ -238,16 +239,13 @@ export function PluginBotPage({
    * survives that — the app's title, its actions and this Bot's grants are all that one response —
    * so it says the read failed and draws nothing else. Not the sentence above, which would be a
    * claim; and not the list either, because a page of switches built from no actions reads as a
-   * Bot that holds none. Follows `admin/components/$name`, which states a failed read the same way.
+   * Bot that holds none. Follows `settings/models/components/$name`, which states a failed read the same way.
    */
   if (!server) {
     return (
-      <PageShell
-        backButton={{ label: paths.pluginsLabel, linkProps: paths.plugins() }}
-        title="插件"
-      >
+      <PageShell backButton={paths.pluginsBack()} title="应用">
         <p className="mt-12 text-destructive text-sm" role="alert">
-          读不到插件。
+          读不到这个应用。请刷新页面。
         </p>
       </PageShell>
     );

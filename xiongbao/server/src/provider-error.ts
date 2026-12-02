@@ -1,6 +1,7 @@
 import { type BaseEvent, EventType } from "@ag-ui/client";
 import { catchError, type Observable, of, throwError } from "rxjs";
 import { BILLING } from "./model-billing";
+import { runErrorCode } from "./wire-codes";
 
 /**
  * A provider's refusal, turned into something a person can read.
@@ -116,7 +117,7 @@ const BILLING_REFUSAL =
 function runError(failure: ProviderFailure): BaseEvent {
   const words = providerWords(failure.body);
   /*
-   * Out of credit or at a spending limit, whatever status says so (upstream model-billing.ts): xAI
+   * Out of credit or at a spending limit, whatever status says so: xAI
    * says it with a 403 and Anthropic with a 400, which read as "no right to this model" or "a request
    * it would not take" and send the person to the wrong setting.
    */
@@ -126,7 +127,7 @@ function runError(failure: ProviderFailure): BaseEvent {
     message: `${billing ? BILLING_REFUSAL : refusalOf(failure.status)}（HTTP ${failure.status}）。${
       words ? `供应商原话：「${words}」` : "供应商没有说明原因。"
     }`,
-    code: "OPENBOT_PROVIDER_REQUEST_REFUSED",
+    code: runErrorCode("PROVIDER_REQUEST_REFUSED"),
   } as unknown as BaseEvent;
 }
 

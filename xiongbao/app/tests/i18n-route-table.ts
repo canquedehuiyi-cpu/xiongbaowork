@@ -22,8 +22,9 @@ export type Scanned = {
   /**
    * 这条路由渲染出多少行文字才算「真画出来了」。默认 `FLOOR`（10）。
    *
-   * 存在这个字段是因为一刀切的下限会误伤**天生很小的页面**：`/admin/plugins` 加载时只有两行、
-   * `/pipelines` 五行。把它们判成「没扫到」并赶出扫表，等于因为量具粗糙而放弃这一页的覆盖。
+   * 存在这个字段是因为一刀切的下限会误伤**天生很小的页面**：原来的 `/admin/skills`（现在是
+   * `/settings/connections/skills` 的 `#team-skills` 一节）加载时只有五行、`/pipelines` 五行。把它们判成
+   * 「没扫到」并赶出扫表，等于因为量具粗糙而放弃这一页的覆盖。
    * 每一处下调都要写清是量的哪一次、为什么，不许拿它当「先过了再说」。
    *
    * 可以是单个数字（三态共用，早先的四处就是这种），也可以按状态各配一个。按状态配的理由很简单：
@@ -50,10 +51,24 @@ export type Scanned = {
    * 看到 `agt-scan` 就知道这是量具造的夹具，不是某个人真删了数据。
    */
   readonly params?: Readonly<Record<string, string>>;
+  /**
+   * 页面带受众守卫（`guardSubpage("team-admin")`）时以谁的身份量。守卫要先读当前用户与版本，`pending`
+   * 态永远等不到回答，页面一个字都不画；所以量具先把「团队版管理员」放进缓存，守卫立刻放行，量的是
+   * 管理员真正看到的那一页。守卫本身的去向在 `settings-moves.test.tsx` 里测。
+   */
+  readonly audience?: "team-admin";
+  /**
+   * 「读完了」那一遍这条路由专用的答案：路径 → JSON 正文，先于扫表通用的空壳答案。
+   *
+   * 给详情页用的：通用答案是空壳，`/api/plugins` 里一条技能都没有，技能详情页读完了只会画「找不到这个技能」，
+   * 详情页自己的字（员工开关、正文表单、删除）一行也扫不到。只给这一条路由一份带那条技能的答案，别的路由照旧
+   * 量空壳，不因为多了一条数据而改掉它们各自的空状态。
+   */
+  readonly answers?: Readonly<Record<string, string>>;
 };
 
 /**
- * 已被扫过的路由。地址取的是**落地页**：`/capabilities` 自己会 `redirect` 到 `/capabilities/plugins`，
+ * 已被扫过的路由。地址取的是**落地页**：`/capabilities` 自己会 `redirect` 到 `/capabilities/knowledge`，
  * `/routines` 到 `/autonomous`，扫的是跳过去之后那一页。
  *
  * 这一轮的判据是「外壳能带你到的页面」：侧栏与账户菜单的九个目的地、入口栏的入口页、以及「能力」这个
@@ -64,25 +79,90 @@ export type Scanned = {
  * 一刀切的 10 行，而是每条页自己的账——一个天生只有一行的 `/bot` 也能进镜头，而它哪天连这一行都
  * 画不出来，照样红。
  */
-export const SCANNED: readonly Scanned[] = [
-  { at: "/admin", file: "_authed/admin/index.tsx" },
-  { at: "/admin/boundaries/new", file: "_authed/admin/boundaries_.new.tsx" },
-  { at: "/admin/computers", file: "_authed/admin/computers.tsx" },
-  { at: "/admin/credentials/new", file: "_authed/admin/credentials_.new.tsx" },
-  // 加载时只有「插件」两个字和一行提示：实测 2 行。读完了是 12 行。
-  {
-    at: "/admin/plugins",
-    file: "_authed/admin/plugins/index.tsx",
-    minLines: 2,
+/** 技能详情页「读完了」那一遍的 `/api/plugins`：一条团队的技能，取自 parity 夹具的 `weekly-report`。 */
+const SCAN_SKILL_PAGE = JSON.stringify({
+  catalogue: [],
+  servers: [],
+  skills: [
+    {
+      id: "skill-01",
+      slug: "weekly-report",
+      ownerUserId: null,
+      title: "经营周报",
+      summary: "按固定模板汇总一周经营数据。",
+      instructions: "1. 读取销售表\n2. 计算环比\n3. 输出周报",
+      origin: "workspace",
+      installedBy: null,
+      grantedTo: [],
+      tools: [],
+    },
+  ],
+  botsMayCallBack: false,
+  redirectUri: null,
+  composioConfigured: false,
+});
+
+/**
+ * 团队管理「读完了」那一遍的 `/api/admin/enterprise`：12 个能力开关，标题和描述照服务器原样的英文
+ * （`server/src/admin/capabilities.ts`）。页面按能力 id 画中文名（§5.8），扫描就能钉住英文名没露出来。
+ */
+const SCAN_TEAM_ENTERPRISE = JSON.stringify({
+  capabilities: [
+    ["useBots", "Use Bots"],
+    ["cloudBrowser", "Cloud browser use"],
+    ["cloudNetwork", "Cloud network access"],
+    ["cloudComputer", "Cloud computer use"],
+    ["localComputer", "Local computer access"],
+    ["customRules", "Custom rules"],
+    ["passwordManager", "Password manager"],
+    ["slackTeams", "Add Bots to Slack and Teams"],
+    ["teamBots", "Team Bots"],
+    ["ownerApps", "Give apps to their own Bots"],
+    ["isolatedComputers", "Isolated Bots"],
+    ["proactive", "Check-ins"],
+  ].map(([capability, title]) => ({
+    capability,
+    title,
+    description: `${title} for everybody.`,
+    default: true,
+    organization: null,
+    roles: {},
+    groups: {},
+  })),
+  settings: {
+    ssoRequired: false,
+    actionRecording: false,
+    inactiveComputerDays: 0,
+    modelAllowlist: { enabled: false, models: [] },
+    mcpAllowlist: { enabled: false, servers: [] },
+    proactiveDailyRuns: 24,
+    modelSelection: false,
   },
-  { at: "/admin/skills/new", file: "_authed/admin/skills_.new.tsx" },
-  { at: "/approvals", file: "_authed/_app/approvals.tsx" },
+  groups: [],
+  network: [],
+  defaultDestinations: [],
+  mcpServers: [],
+  builtInModel: null,
+  scim: { configured: false, connectionId: "", baseUrl: null, rotating: false },
+  otel: { configured: false },
+  actionRecordRetentionDays: 30,
+});
+
+export const SCANNED: readonly Scanned[] = [
+  {
+    at: "/settings/approvals/boundaries/new",
+    file: "_authed/settings/approvals/boundaries_.new.tsx",
+    audience: "team-admin",
+  },
+  {
+    // 待审批只剩待办（Task 12）：标题、说明和「等你处理」一节，团队管理员身份下三态实测 8 / 9 / 9 行（含访问申请一节）。
+    at: "/approvals",
+    file: "_authed/_app/approvals.tsx",
+    audience: "team-admin",
+    minLines: { pending: 8, loaded: 9, failed: 9 },
+  },
   { at: "/autonomous", file: "_authed/_app/autonomous.tsx" },
   { at: "/bots", file: "_authed/_app/bots.index.tsx" },
-  {
-    at: "/capabilities/components",
-    file: "_authed/_app/capabilities.components.tsx",
-  },
   {
     at: "/capabilities/knowledge",
     file: "_authed/_app/capabilities.knowledge.tsx",
@@ -94,44 +174,33 @@ export const SCANNED: readonly Scanned[] = [
     states: ["loaded"],
   },
   { at: "/capabilities/mine", file: "_authed/_app/capabilities.mine.tsx" },
-  { at: "/capabilities/models", file: "_authed/_app/capabilities.models.tsx" },
-  {
-    at: "/capabilities/plugins",
-    file: "_authed/_app/capabilities.plugins.tsx",
-  },
   {
     at: "/capabilities/projects",
     file: "_authed/_app/capabilities.projects.tsx",
   },
   { at: "/capabilities/roles", file: "_authed/_app/capabilities.roles.tsx" },
-  { at: "/capabilities/skills", file: "_authed/_app/capabilities.skills.tsx" },
   {
     at: "/capabilities/wakerflows",
     file: "_authed/_app/capabilities.wakerflows.tsx",
   },
-  // 加载时 7 行（页头、页签、空状态的位置都还没出来），读完了 12 行。
-  {
-    at: "/connections",
-    file: "_authed/_app/connections.index.tsx",
-    minLines: 7,
-  },
   // 整页就是个空状态：加载时 5 行，读完了 6 行。
   { at: "/pipelines", file: "_authed/_app/pipelines.tsx", minLines: 5 },
   { at: "/settings", file: "_authed/settings/index.tsx" },
-  { at: "/settings/approvals", file: "_authed/settings/approvals.tsx" },
-  { at: "/settings/computer", file: "_authed/settings/_personal/computer.tsx" },
+  // 实测：加载中 4 行（审批读回来前 ApprovalSettings 不画，只有页头和后面几节），读完了 23 行，请求失败 24 行。
   {
-    at: "/settings/credentials/new",
-    file: "_authed/settings/_personal/credentials_.new.tsx",
+    at: "/settings/approvals",
+    file: "_authed/settings/approvals/index.tsx",
+    minLines: { pending: 4, loaded: 23, failed: 24 },
   },
   { at: "/settings/notifications", file: "_authed/settings/notifications.tsx" },
   { at: "/settings/plans", file: "_authed/settings/plans.tsx" },
-  {
-    at: "/settings/skills/new",
-    file: "_authed/settings/_personal/skills_.new.tsx",
-  },
   { at: "/tasks", file: "_authed/_app/tasks.tsx" },
-  { at: "/team-bots", file: "_authed/_app/team-bots.tsx" },
+  {
+    at: "/team-bots",
+    file: "_authed/_app/team-bots.tsx",
+    // 只在团队版（Task 29，U63）：守卫先读版本，「加载中」那一遍等不到回答。以团队版管理员量，守卫立刻放行。
+    audience: "team-admin",
+  },
   { at: "/wakerflows/new", file: "_authed/_app/wakerflows.new.tsx" },
   { at: "/workbench", file: "_authed/_app/workbench.tsx" },
 
@@ -146,69 +215,73 @@ export const SCANNED: readonly Scanned[] = [
    * 想要的行为，因为「这一态该画的东西没画出来」。
    */
   {
-    at: "/admin/approvals",
-    file: "_authed/admin/approvals.tsx",
-    minLines: { pending: 2, loaded: 9, failed: 10 },
-  },
-  {
-    at: "/admin/approvals/describe",
-    file: "_authed/admin/approvals_.describe.tsx",
+    at: "/settings/approvals/describe",
+    file: "_authed/settings/approvals/describe.tsx",
+    audience: "team-admin",
     minLines: { pending: 8, loaded: 8, failed: 8 },
   },
   {
-    at: "/admin/approvals/guidance",
-    file: "_authed/admin/approvals_.guidance.tsx",
+    at: "/settings/approvals/guidance",
+    file: "_authed/settings/approvals/guidance.tsx",
+    audience: "team-admin",
     minLines: { pending: 3, loaded: 9, failed: 4 },
   },
   {
-    at: "/admin/boundaries",
-    file: "_authed/admin/boundaries.tsx",
-    minLines: { pending: 2, loaded: 14, failed: 3 },
+    at: "/settings/approvals/boundaries",
+    file: "_authed/settings/approvals/boundaries.tsx",
+    audience: "team-admin",
+    // 搬进审批与安全后多了一个返回按钮（「审批与安全」），三态各多一行：2026-11-28 实测 3 / 15 / 4。
+    minLines: { pending: 3, loaded: 15, failed: 4 },
   },
   {
-    at: "/admin/components",
-    file: "_authed/admin/components/index.tsx",
-    minLines: { pending: 2, loaded: 4, failed: 3 },
+    at: "/settings/models/components",
+    file: "_authed/settings/models/components/index.tsx",
+    audience: "team-admin",
+    // 合并三份后多了返回按钮、标题行的说明和「试验台」按钮：2026-11-29 实测 5 / 7 / 6。
+    minLines: { pending: 5, loaded: 7, failed: 6 },
+  },
+  /*
+   * 团队管理（Task 27）：原 管理 › 权限、身份提供方两页并进这一页的两节，管理 › 成员、平台、权限的「用一句话
+   * 描述」成了它的三个子页。守卫只放团队版管理员，以管理员量。
+   */
+  {
+    at: "/settings/team",
+    file: "_authed/settings/team/index.tsx",
+    audience: "team-admin",
+    answers: { "/api/admin/enterprise": SCAN_TEAM_ENTERPRISE },
+    // 2026-11-29 实测 18 / 53 / 21（读完了那一遍带 12 个能力开关，见 `SCAN_TEAM_ENTERPRISE`）。
+    minLines: { pending: 18, loaded: 53, failed: 21 },
   },
   {
-    at: "/admin/credentials",
-    file: "_authed/admin/credentials.tsx",
-    minLines: { pending: 4, loaded: 5, failed: 5 },
+    at: "/settings/team/people",
+    file: "_authed/settings/team/people.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 5 / 7 / 6。原 `/admin/people` 在「缺夹具」桶里：空壳答案没有 `people` 数组，补了真形状后进扫表。
+    minLines: { pending: 5, loaded: 7, failed: 6 },
   },
   {
-    at: "/admin/identity-providers",
-    file: "_authed/admin/identity-providers.tsx",
-    minLines: { pending: 5, loaded: 6, failed: 6 },
-  },
-  {
-    at: "/admin/permissions",
-    file: "_authed/admin/permissions.tsx",
-    minLines: { pending: 2, loaded: 3, failed: 3 },
-  },
-  {
-    at: "/admin/permissions/describe",
-    file: "_authed/admin/permissions_.describe.tsx",
+    at: "/settings/team/permissions/describe",
+    file: "_authed/settings/team/permissions.describe.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 8 / 8 / 8（原 `/admin/permissions/describe` 8 / 8 / 8，返回按钮从「权限」改「团队管理」）。
     minLines: { pending: 8, loaded: 8, failed: 8 },
   },
   {
-    at: "/admin/platform",
-    file: "_authed/admin/platform.tsx",
-    minLines: { pending: 9, loaded: 9, failed: 9 },
+    at: "/settings/team/platform",
+    file: "_authed/settings/team/platform.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 8 / 8 / 8（原 `/admin/platform` 9 / 9 / 9：改回默认宽度后，工作台宽度那一条顶栏的页名不画了）。
+    minLines: { pending: 8, loaded: 8, failed: 8 },
   },
+  // 浏览应用（Task 22：管理员的 composio 目录与个人版的目录页合成一页），以团队版管理员量。应用列表没回来
+  // 之前一个字都不画（要先知道部署跑的是哪家中转），所以排掉「加载中」；读完了 7 行，请求失败 1 行（读不到
+  // 插件设置那一句）。
   {
-    at: "/admin/plugins/composio",
-    file: "_authed/admin/plugins/composio.tsx",
-    minLines: { pending: 5, loaded: 6, failed: 6 },
-  },
-  {
-    at: "/admin/providers",
-    file: "_authed/admin/providers.tsx",
-    minLines: { pending: 2, loaded: 8, failed: 8 },
-  },
-  {
-    at: "/admin/skills",
-    file: "_authed/admin/skills.tsx",
-    minLines: { pending: 5, loaded: 6, failed: 6 },
+    at: "/settings/connections/apps/browse/composio",
+    file: "_authed/settings/connections/apps/browse.composio.tsx",
+    audience: "team-admin",
+    states: ["loaded", "failed"],
+    minLines: { loaded: 7, failed: 1 },
   },
   {
     at: "/bot",
@@ -240,29 +313,73 @@ export const SCANNED: readonly Scanned[] = [
     minLines: { pending: 6, loaded: 6, failed: 6 },
   },
   {
-    at: "/settings/components-gallery",
-    file: "_authed/settings/components-gallery/index.tsx",
-    minLines: { pending: 4, loaded: 6, failed: 5 },
-  },
-  {
-    at: "/settings/credentials",
-    file: "_authed/settings/_personal/credentials.tsx",
-    minLines: { pending: 4, loaded: 5, failed: 5 },
-  },
-  {
     at: "/settings/devices",
     file: "_authed/settings/devices.tsx",
     minLines: { pending: 7, loaded: 8, failed: 9 },
   },
+  // 员工与模型：以团队版管理员量，团队的模型一节也画出来。三态实测：加载中 22 行、读完了 41 行、
+  // 请求失败 33 行。
+  // 连接与技能（Task 21）：以团队版管理员量。应用、应用能不能用（Task 23）、技能（Task 24）、从对话中学习、
+  // 登录信息、团队的密钥（Task 25）六节，2026-11-29 实测 21 / 33 / 23 行。
   {
-    at: "/settings/passwords",
-    file: "_authed/settings/passwords.tsx",
-    minLines: { pending: 6, loaded: 6, failed: 6 },
+    at: "/settings/connections",
+    file: "_authed/settings/connections/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 21, loaded: 33, failed: 23 },
+  },
+  // 连接子页：你的格子、员工可用的连接器、团队的应用、MCP 服务器。三态实测：加载中 14 行、读完了 31 行、
+  // 请求失败 22 行。
+  {
+    at: "/settings/connections/apps",
+    file: "_authed/settings/connections/apps/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 14, loaded: 31, failed: 22 },
+  },
+  // 技能子页（Task 24）：你的技能那一屏，团队版管理员多团队的技能一节。
+  {
+    at: "/settings/connections/skills",
+    file: "_authed/settings/connections/skills/index.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 14 / 21 / 18（修复轮 2：技能改成设置行后重量）。
+    minLines: { pending: 14, loaded: 21, failed: 18 },
+  },
+  // 写一个团队技能（Task 24：原 管理 › 技能 › 写一个技能与个人版的新建技能）。守卫读当前用户，以管理员量。
+  {
+    at: "/settings/connections/skills/new",
+    file: "_authed/settings/connections/skills/new.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 21 / 22 / 22。
+    minLines: { pending: 21, loaded: 22, failed: 22 },
+  },
+  // 密钥（Task 25：原 管理 › 凭据 与个人版 设置 › 密钥合成一页）。守卫读当前用户，以管理员量。
+  {
+    at: "/settings/connections/keys",
+    file: "_authed/settings/connections/keys/index.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 5 / 8 / 6（原 `/admin/credentials` 4 / 5 / 5，多了返回按钮和空状态的按钮）。
+    minLines: { pending: 5, loaded: 8, failed: 6 },
+  },
+  // 添加密钥（Task 25：原 管理 › 凭据 › 添加凭据），同上以管理员量。
+  {
+    at: "/settings/connections/keys/new",
+    file: "_authed/settings/connections/keys/new.tsx",
+    audience: "team-admin",
+    // 2026-11-29 实测 13 / 13 / 13。
+    minLines: { pending: 13, loaded: 13, failed: 13 },
+  },
+  // 已保存的登录（Task 25：原 `/settings/passwords`）。人人都有，不带受众。
+  {
+    at: "/settings/connections/logins",
+    file: "_authed/settings/connections/logins.tsx",
+    // 实测 4 / 4 / 4（原 `/settings/passwords` 6 / 6 / 6）：列表不再另起一节叫页名；宽度改回默认 prose 后，
+    // 工作台宽度那一条顶栏的页名也不画了（修复轮 1）。
+    minLines: { pending: 4, loaded: 4, failed: 4 },
   },
   {
-    at: "/settings/skills",
-    file: "_authed/settings/_personal/skills.tsx",
-    minLines: { pending: 3, loaded: 6, failed: 4 },
+    at: "/settings/models",
+    file: "_authed/settings/models/index.tsx",
+    audience: "team-admin",
+    minLines: { pending: 22, loaded: 41, failed: 33 },
   },
   {
     at: "/wakerflows",
@@ -273,7 +390,7 @@ export const SCANNED: readonly Scanned[] = [
   /*
    * 2026-11-16 第三轮：「待翻」桶里最后两页，但它们不是同一种问题。
    *
-   * - `/admin/playground` 一个字都不用翻。它页面本身全是中文（试验台、保存草稿、预览…），那十七行
+   * - `/settings/models/playground`（原 `/admin/playground`）一个字都不用翻。它页面本身全是中文（试验台、保存草稿、预览…），那十七行
    *   英文全在四个代码编辑框里：HTML / CSS / JS / JSON 的模板。`<div class="card">`、
    *   `.card { font: 14px }`、`"type": "object"` —— 翻成中文模板就不能用了。所以改的是量具：
    *   跳过 `spellCheck={false}` 的 textarea（写这个属性就是在声明「别当自然语言看」）。
@@ -281,9 +398,11 @@ export const SCANNED: readonly Scanned[] = [
    * - `/desktop-return` 页面（整栈桌面的「回到应用」中转页）已随整栈桌面删除。
    */
   {
-    at: "/admin/playground",
-    file: "_authed/admin/playground.tsx",
-    minLines: { pending: 16, loaded: 16, failed: 16 },
+    at: "/settings/models/playground",
+    file: "_authed/settings/models/playground.tsx",
+    audience: "team-admin",
+    // 页头多了一个返回「界面组件」的链接：2026-11-29 实测 17 / 17 / 17。
+    minLines: { pending: 17, loaded: 17, failed: 17 },
   },
 
   /*
@@ -301,7 +420,7 @@ export const SCANNED: readonly Scanned[] = [
    *   不是某个人的真数据丢了。
    * - 同一类资源在多个页面复用同一个夹具值（11 个 `/bots/*` 都用 `agt-scan`）。换一个值不会更真，
    *   只会让假答案多一份。
-   * - 参数值取自**地址里已有的词**（`connections.$key` 用 `github`、`admin/components/$name` 用
+   * - 参数值取自**地址里已有的词**（`connections.$key` 用 `github`、`settings/models/components/$name` 用
    *   `button`）。这类参数本来就是可枚举的标识符，用真值比用 `x-scan` 更容易看出页面在讲什么。
    *
    * 关于这一批的 `minLines`：它们普遍只有 1–7 行，比其余页面低得多，别读成「页面就这么小」。
@@ -311,8 +430,7 @@ export const SCANNED: readonly Scanned[] = [
    * 所以这里记的是**空壳的量**：它钉住「这一页能画出来、没崩、空状态那句是中文」，不声称整页
    * 文案都过了镜头。要往后推进，动作是给夹具补真数据，不是把下限调高。
    *
-   * 另有两条用 `states` 排掉「加载中」：`/admin/components/$name` 与
-   * `/settings/components-gallery/$name` 在请求没回来时一个字都不画（0 行），`/bots/$agentId/memory`
+   * 另有两条用 `states` 排掉「加载中」：`/settings/models/components/$name` 在请求没回来时一个字都不画（0 行），`/bots/$agentId/memory`
    * 也是。把 0 记进 `minLines` 等于把「没量到」写成「量到了」。
    */
   // 员工的十一个分页。地址里的 `$agentId` 全部用同一个夹具。
@@ -384,12 +502,15 @@ export const SCANNED: readonly Scanned[] = [
     params: { channelId: "chn-scan" },
     minLines: { pending: 1, failed: 3 },
   },
-  // 连接：一个连接、它下面挂的员工与工具。`$key` 用 `github`，那是连接目录里真有的一个键。
+  // 应用页（Task 22：原来的 `/connections/$key` 与 `/admin/plugins/$key` 合成一页）。`$key` 用 `github`，
+  // 那是连接目录里真有的一个键。以团队版管理员量，团队设置一节也算在里面。
   {
-    at: "/connections/$key",
-    file: "_authed/_app/connections.$key.tsx",
+    at: "/settings/connections/apps/$key",
+    file: "_authed/settings/connections/apps/$key.tsx",
     params: { key: "github" },
-    minLines: { pending: 1, failed: 3 },
+    audience: "team-admin",
+    // 2026-11-29 实测 1 / 14 / 3。
+    minLines: { pending: 1, loaded: 14, failed: 3 },
   },
   {
     at: "/group/$channelId",
@@ -418,54 +539,47 @@ export const SCANNED: readonly Scanned[] = [
   },
   // 管理端详情页。
   {
-    at: "/admin/boundaries/$index",
-    file: "_authed/admin/boundaries_.$index.tsx",
+    at: "/settings/approvals/boundaries/$index",
+    file: "_authed/settings/approvals/boundaries_.$index.tsx",
     params: { index: "0" },
+    audience: "team-admin",
     minLines: { pending: 2, loaded: 3, failed: 3 },
   },
   {
-    at: "/admin/components/$name",
-    file: "_authed/admin/components/$name.tsx",
+    at: "/settings/models/components/$name",
+    file: "_authed/settings/models/components/$name.tsx",
     params: { name: "button" },
+    audience: "team-admin",
     states: ["loaded", "failed"],
-    minLines: { loaded: 6, failed: 3 },
+    // 2026-11-29 实测 7 / 4（读完了：返回、标题、说明、预览说明、详情节与三行事实）。
+    minLines: { loaded: 7, failed: 4 },
   },
+  // 应用页下面团队版管理员的工具页、员工页（Task 22 从 管理 › 插件 搬来）：守卫读当前用户，以管理员量。
   {
-    at: "/admin/plugins/$key",
-    file: "_authed/admin/plugins/$key.tsx",
-    params: { key: "github" },
-    minLines: { pending: 1, loaded: 5, failed: 3 },
-  },
-  {
-    at: "/admin/plugins/$key/bots/$agentId",
-    file: "_authed/admin/plugins/$key_.bots.$agentId.tsx",
+    at: "/settings/connections/apps/$key/bots/$agentId",
+    file: "_authed/settings/connections/apps/$key_.bots.$agentId.tsx",
     params: { agentId: "agt-scan", key: "github" },
+    audience: "team-admin",
     minLines: { pending: 1, loaded: 5, failed: 3 },
   },
   {
-    at: "/admin/plugins/$key/tools/$tool",
-    file: "_authed/admin/plugins/$key_.tools.$tool.tsx",
+    at: "/settings/connections/apps/$key/tools/$tool",
+    file: "_authed/settings/connections/apps/$key_.tools.$tool.tsx",
     params: { key: "github", tool: "issues" },
+    audience: "team-admin",
     minLines: { pending: 1, loaded: 4, failed: 3 },
   },
+  // 技能详情（Task 24：原 管理 › 技能 › 详情与个人版 设置 › 技能 › 详情合成一页）。守卫读当前用户，以团队版
+  // 管理员量。
   {
-    at: "/admin/skills/$slug",
-    file: "_authed/admin/skills_.$slug.tsx",
-    params: { slug: "summarise" },
-    minLines: { pending: 2, loaded: 4, failed: 3 },
-  },
-  {
-    at: "/settings/skills/$slug",
-    file: "_authed/settings/_personal/skills_.$slug.tsx",
-    params: { slug: "summarise" },
-    minLines: { pending: 2, loaded: 4, failed: 3 },
-  },
-  {
-    at: "/settings/components-gallery/$name",
-    file: "_authed/settings/components-gallery/$name.tsx",
-    params: { name: "button" },
-    states: ["loaded", "failed"],
-    minLines: { loaded: 7, failed: 4 },
+    at: "/settings/connections/skills/$slug",
+    file: "_authed/settings/connections/skills/$slug.tsx",
+    // parity 夹具里有的那条技能；读完了那一遍给它一份带这条技能的答案，扫到的是详情页本身。
+    params: { slug: "weekly-report" },
+    audience: "team-admin",
+    answers: { "/api/plugins": SCAN_SKILL_PAGE },
+    // 2026-11-29 实测 2 / 33 / 3：读完了画的是详情页本身（员工、正文表单、管理）。
+    minLines: { pending: 2, loaded: 33, failed: 3 },
   },
   // 私密登录表单：链接发到 Slack / 短信 / 手机上，落到的就是这一页。
   {
@@ -482,7 +596,7 @@ export const SCANNED: readonly Scanned[] = [
  * 取消掉的两档，都记在这里，别再发明回来：
  * - 「不足下限」：下限改成逐路由配（`Scanned.minLines`），那 26 个文件已在扫表里。
  *   遇到「页面天生太小」，配下限，不要往台账里塞。
- * - 「待翻」：`/admin/playground` 已翻完并进扫表（2026-11-16 第三轮）。
+ * - 「待翻」：`/settings/models/playground`（原 `/admin/playground`）已翻完并进扫表（2026-11-16 第三轮）。
  *   遇到「有英文」，翻它；翻不动就写在这儿并说明为什么翻不动，别只写「以后补」。
  * - 「参数」：33 个带 `$id` 的文件已进扫表（2026-11-16 第四轮）。理由原本是「要真实 id」，实际是
  *   「夹具没造」——量具保留路由自己的 `$` 模板、`initialEntries` 用夹具值替换，参数就有真值了。
@@ -516,12 +630,10 @@ export const UNCOVERED: readonly Uncovered[] = [
     files: [
       "__root.tsx",
       // 有地址，但 component 只有 `Outlet`：`/capabilities` 真正的页面在 `capabilities.<tab>.tsx`
-      // 里，扫表收的是落地的 `/capabilities/plugins`。伪装树里只挂这一条时它画出 0 行。
+      // 里，扫表收的是落地的 `/capabilities/knowledge`。伪装树里只挂这一条时它画出 0 行。
       "_authed/_app/capabilities.tsx",
       "_authed.tsx",
       "_authed/_app.tsx",
-      "_authed/admin/route.tsx",
-      "_authed/settings/_personal.tsx",
       "_authed/settings/route.tsx",
     ],
   },
@@ -540,7 +652,10 @@ export const UNCOVERED: readonly Uncovered[] = [
       "_authed/_app/routines.tsx",
       "_authed/_app/skills.tsx",
       "_authed/_app/wakers.tsx",
-      "_authed/admin/plugins/arcade.tsx",
+      // 管理后台解散（Task 28）：`/admin` 一族先问旧地址表，表外的送团队管理，两个文件都不画东西。
+      "_authed/admin/route.tsx",
+      "_authed/admin/$.tsx",
+      "_authed/settings/$.tsx",
       "_authed/settings/connected-accounts/index.tsx",
       "_authed/settings/memory.tsx",
       "_authed/settings/setup.tsx",
@@ -551,34 +666,28 @@ export const UNCOVERED: readonly Uncovered[] = [
        * `bots.$agentId.memory` 不在此列：它是**条件**跳转（部署不支持记忆时才跳），留在扫表里。
        */
       "_authed/_app/assemble.$agentId.tsx",
-      "_authed/_app/connections.$key_.bots.$agentId.tsx",
-      "_authed/_app/connections.$key_.tools.$tool.tsx",
+      // `/capabilities/*` 的兜底：先问旧地址表（U33 模型库），否则 notFound。
+      "_authed/_app/capabilities.$.tsx",
+      // `/connections` 搬进 设置 › 连接与技能 › 连接（U04），`/connections/*` 的兜底先问旧地址表。
+      "_authed/_app/connections.index.tsx",
+      "_authed/_app/connections.$.tsx",
       "_authed/_app/wakers_.$agentId.tsx",
-      "_authed/settings/_personal/plugins.$.tsx",
       "_authed/settings/connected-accounts/$key.tsx",
     ],
   },
   {
     why: "缺夹具",
-    note: "有地址，但要先造出状态（管理员/已有数据/能跑浏览器的部署）才画得出来",
+    note: "有地址，但要先造出状态（管理员/已有数据）才画得出来",
     files: [
-      "_authed/_app/browser.tsx",
       "_authed/_app/index.tsx",
       "_authed/_app/me.tsx",
       "_authed/_app/responsibilities.tsx",
       "_authed/_app/routines_.new.tsx",
-      "_authed/_app/connections.browse.arcade.tsx",
-      "_authed/_app/connections.browse.composio.tsx",
-      "_authed/admin/audit.tsx",
-      "_authed/admin/enterprise.tsx",
-      "_authed/admin/learning.tsx",
-      "_authed/admin/people.tsx",
-      "_authed/admin/proactive.tsx",
-      "_authed/admin/what-if.tsx",
+      // 浏览应用的 Arcade 目录：要一个跑 Arcade 的部署才画得出来，否则送回连接子页。
+      "_authed/settings/connections/apps/browse.arcade.tsx",
       "_authed/onboarding.tsx",
-      "_authed/settings/_personal/activity.tsx",
-      "_authed/settings/browsers.tsx",
-      "_authed/settings/learning.tsx",
+      "_authed/settings/approvals/audit.tsx",
+      "_authed/settings/approvals/what-if.tsx",
       "_authed/_app/reachability.tsx",
       /*
        * 第四轮从「参数」桶搬进来的两条。地址里有参数，但参数不是扫不到的原因：

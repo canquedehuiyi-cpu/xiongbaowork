@@ -1,4 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  isBareRunStop,
+  runStopReasonOf,
+  runStopText,
+} from "@xiongbao/shared/run-stop";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import {
   Dialog,
@@ -220,6 +225,9 @@ export function useDeliveryWrites() {
 /**
  * 卡上「上一轮出错」那一行。原因像一句通俗中文就照写；不像（英文异常、网关报错）就只说「上一轮出错了」，
  * 原文折叠在「技术细节」里，要看的人点开看。
+ *
+ * 上一轮是被停下的（提前结束、步数到顶、超时，`shared/run-stop`）就不说出错：用受阻卡头那种提醒色写
+ * 「上一轮被停下了：<原因>」，和流水同一个说法。原文不只是停下那一句时，照旧折叠在「技术细节」里。
  */
 export function LastError({
   raw,
@@ -228,6 +236,29 @@ export function LastError({
   raw: string;
   className?: string;
 }) {
+  const stop = runStopReasonOf(raw);
+  if (stop) {
+    const said = `上一轮被停下了：${runStopText(stop)}`;
+    return isBareRunStop(raw) ? (
+      <p
+        className={cn(
+          "m-0 text-(--wb-amber-fg) leading-[1.5] [overflow-wrap:anywhere]",
+          className,
+        )}
+        data-run-stop=""
+      >
+        {said}
+      </p>
+    ) : (
+      <TechnicalError
+        className={className}
+        data-run-stop=""
+        raw={raw}
+        said={said}
+        tone="amber"
+      />
+    );
+  }
   const plain = plainErrorText(raw);
   if (plain)
     return (
@@ -248,15 +279,31 @@ export function TechnicalError({
   said,
   raw,
   className,
+  tone = "danger",
+  "data-run-stop": runStop,
 }: {
   /** 折叠前的那句人话；流水里那一行已经说了「这一轮出错了」，就不再说。 */
   said?: ReactNode;
   raw: string;
   className?: string;
+  /** 那句人话的颜色：出错是红色，被停下是提醒色。 */
+  tone?: "danger" | "amber";
+  "data-run-stop"?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-0.5 leading-[1.5]", className)}>
-      {said ? <span className="text-(--wb-danger-fg)">{said}</span> : null}
+    <div
+      className={cn("flex flex-col gap-0.5 leading-[1.5]", className)}
+      data-run-stop={runStop}
+    >
+      {said ? (
+        <span
+          className={
+            tone === "amber" ? "text-(--wb-amber-fg)" : "text-(--wb-danger-fg)"
+          }
+        >
+          {said}
+        </span>
+      ) : null}
       <details className="text-(--wb-muted)">
         <summary className="cursor-pointer outline-none hover:text-(--wb-fg2) focus-visible:text-(--wb-fg)">
           技术细节

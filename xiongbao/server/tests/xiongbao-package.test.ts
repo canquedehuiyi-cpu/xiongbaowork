@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { and, eq, inArray } from "drizzle-orm";
+import { OLD_NAME } from "../../scripts/brand/guard/words";
 import { personaIsEmpty } from "../../shared/persona";
 import { createDatabase } from "../src/db/client";
 import {
@@ -26,9 +27,9 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
  * capability block (23 coworkers, 60 skills, 3 teams, 3 connectors), and applying it twice is one
  * application.
  *
- * The second part is the one that matters after an upstream sync. A package is re-read on every boot,
+ * The second part is the one that matters after an update. A package is re-read on every boot,
  * so an upsert that is not idempotent would duplicate coworkers in each person's workspace the first
- * time they pull the upstream and restart. P2 makes the stakes higher: the same boot now also writes
+ * time they update and restart. P2 makes the stakes higher: the same boot now also writes
  * teams, connectors and 470 skill attachments, and each of those has to converge the same way.
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -119,9 +120,7 @@ test("every preset coworker in the package has a full persona in all three parts
       120,
     );
     expect(total, `agent ${entry.id} persona length`).toBeLessThanOrEqual(600);
-    expect(JSON.stringify(persona), `agent ${entry.id}`).not.toMatch(
-      /openbot/i,
-    );
+    expect(JSON.stringify(persona), `agent ${entry.id}`).not.toMatch(OLD_NAME);
   }
 });
 
@@ -290,7 +289,7 @@ test("the shipped brand copy says nothing in English that a person would read as
   const text = [brand, seedAgents, channelsDoc, seedSkills]
     .map((part) => JSON.stringify(part))
     .join("\n");
-  // A placeholder left behind from the upstream example reads as a broken install rather than as
+  // A placeholder left behind from the example reads as a broken install rather than as
   // somebody's English, so it is checked as text rather than eyeballed once.
   for (const leftover of [
     "TODO",
@@ -346,7 +345,7 @@ test("the checksum moves only when the package changes", async () => {
 });
 
 test("synchronising twice leaves one row per declaration, not two", async () => {
-  // The test database is shared with the upstream example package, which ships a channel with the
+  // The test database is shared with the shipped example package, which ships a channel with the
   // same id. The synchroniser refuses to steal a channel it did not create — correct behaviour, and
   // the reason this test clears the ground it stands on first.
   await runAsTenant("platform", () =>

@@ -37,7 +37,7 @@ import { seedAdministrator } from "./support/admin-request";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 对话卡片上的「连接」：没有保存工具时，批准先向应用要工具（上游 #1277 的服务端核心，按 fork 的批准路径改写）。
+ * 对话卡片上的「连接」：没有保存工具时，批准先向应用要工具。
  *
  * 卡片上的一按和收件箱的批准走同一个 `carryOut`。应用添加时保存的工具清单可能是空的：当时 vendor 没回答，
  * 或者它只对登录了的人列工具（Notion）。所以：

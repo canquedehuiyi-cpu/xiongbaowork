@@ -8,9 +8,9 @@ import { runAsTenant } from "../src/tenant/context";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * 迁移 0180 的约束（上游 `shared-brokered-schema.integration.test.ts`，按 fork 的表改写）。
+ * 迁移 0180 的约束（`shared-brokered-schema.integration.test.ts`，按本产品的表改写）。
  *
- * fork 把团队账号记在应用行上，所以上游「一个应用最多一个部署账号」「部署行不能点名某人」由
+ * 团队账号记在应用行上，所以「一个应用最多一个部署账号」「部署行不能点名某人」由
  * `mcp_servers` 的 CHECK 承担；一个人的多个账号在 `brokered_accounts`，每人每应用最多一个默认，且只有
  * 本人的帧看得到。
  */
@@ -82,7 +82,7 @@ describe("an app's account mode", () => {
     ).toMatch(/mcp_servers_shared_account_check/);
     await server(`${app}-shared`, {
       accountMode: "shared",
-      sharedVendorUserId: `openbot-deployment:x:${suite}`,
+      sharedVendorUserId: `xiongbao-deployment:x:${suite}`,
     });
   });
 
@@ -97,7 +97,7 @@ describe("an app's account mode", () => {
       await violation(() =>
         server(`${app}-anonymous`, {
           accountMode: "shared",
-          sharedVendorUserId: `openbot-deployment:z:${suite}`,
+          sharedVendorUserId: `xiongbao-deployment:z:${suite}`,
           sharedConnectedAt: new Date(),
         }),
       ),
@@ -109,7 +109,7 @@ describe("an app's account mode", () => {
       await violation(() =>
         server(`${app}-leftover`, {
           accountMode: "personal",
-          sharedVendorUserId: `openbot-deployment:y:${suite}`,
+          sharedVendorUserId: `xiongbao-deployment:y:${suite}`,
         }),
       ),
     ).toMatch(/mcp_servers_shared_account_check/);

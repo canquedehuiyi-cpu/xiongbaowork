@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -225,7 +225,7 @@ async function run(
 }
 
 async function projectWithTests(files: Record<string, number>) {
-  const directory = await temporaryDirectory("openbot-test-shard-");
+  const directory = await temporaryDirectory("xiongbao-test-shard-");
   await writeFile(
     join(directory, "package.json"),
     JSON.stringify({ scripts: { test: "bun test" } }),
@@ -381,53 +381,61 @@ describe("scripts/test-ci.ts on a shard", () => {
   });
 });
 
-describe("CI's wiring of the shards to the total", () => {
-  /** A GitHub Actions expression, written so the linter does not read it as a template literal. */
-  const expression = (value: string) => ["$", "{{ ", value, " }}"].join("");
-  type Job = {
-    name?: string;
-    if?: string;
-    needs?: string[];
-    strategy?: { matrix?: { shard?: number[] } };
-    steps?: { uses?: string; run?: string; with?: Record<string, string> }[];
-  };
-  const jobs = (
-    Bun.YAML.parse(
-      readFileSync(
-        join(import.meta.dir, "../.github/workflows/ci.yml"),
-        "utf8",
-      ),
-    ) as { jobs: Record<string, Job> }
-  ).jobs;
+/**
+ * The product directory's own workflow, which wires `scripts/test-ci.ts` shards to the `tests` total.
+ * A copy of this tree that does not carry `.github/` under this directory runs its tests from the
+ * repository root's workflows instead, which have no shard matrix and no `tests` total to check, so
+ * these cases are skipped there rather than failing on a file that is not part of that copy.
+ */
+const PRODUCT_CI = join(import.meta.dir, "../.github/workflows/ci.yml");
 
-  test("every shard from 1 to the count runs, and each is told which it is", () => {
-    const shards = jobs.test!.strategy!.matrix!.shard!;
-    expect(shards).toEqual(shards.map((_, index) => index + 1));
-    const handOver = jobs.test!.steps!.find((step) =>
-      step.uses?.endsWith("/.github/actions/test-shard"),
-    );
-    expect(handOver?.with?.shard).toBe(
-      `${expression("matrix.shard")}/${expression("strategy.job-total")}`,
-    );
-  });
+describe.skipIf(!existsSync(PRODUCT_CI))(
+  "CI's wiring of the shards to the total",
+  () => {
+    /** A GitHub Actions expression, written so the linter does not read it as a template literal. */
+    const expression = (value: string) => ["$", "{{ ", value, " }}"].join("");
+    type Job = {
+      name?: string;
+      if?: string;
+      needs?: string[];
+      strategy?: { matrix?: { shard?: number[] } };
+      steps?: { uses?: string; run?: string; with?: Record<string, string> }[];
+    };
+    const jobs = (
+      (existsSync(PRODUCT_CI)
+        ? Bun.YAML.parse(readFileSync(PRODUCT_CI, "utf8"))
+        : { jobs: {} }) as { jobs: Record<string, Job> }
+    ).jobs;
 
-  // Skipped would read as a pass to anything that requires the check.
-  test("the total is the `tests` check, runs even when a shard failed, and verify needs it", () => {
-    const total = jobs["test-total"]!;
-    expect(total.name).toBe("tests");
-    expect(total.needs).toEqual(["test"]);
-    expect(total.if).toBe("always()");
-    expect(jobs.verify!.needs).toContain("test-total");
-    expect(jobs.verify!.needs).toContain("test");
-  });
-});
+    test("every shard from 1 to the count runs, and each is told which it is", () => {
+      const shards = jobs.test!.strategy!.matrix!.shard!;
+      expect(shards).toEqual(shards.map((_, index) => index + 1));
+      const handOver = jobs.test!.steps!.find((step) =>
+        step.uses?.endsWith("/.github/actions/test-shard"),
+      );
+      expect(handOver?.with?.shard).toBe(
+        `${expression("matrix.shard")}/${expression("strategy.job-total")}`,
+      );
+    });
+
+    // Skipped would read as a pass to anything that requires the check.
+    test("the total is the `tests` check, runs even when a shard failed, and verify needs it", () => {
+      const total = jobs["test-total"]!;
+      expect(total.name).toBe("tests");
+      expect(total.needs).toEqual(["test"]);
+      expect(total.if).toBe("always()");
+      expect(jobs.verify!.needs).toContain("test-total");
+      expect(jobs.verify!.needs).toContain("test");
+    });
+  },
+);
 
 describe("scripts/test-ci-aggregate.ts", () => {
   async function totalOf(
     shardsResult: string,
     records: { name: string; text: string }[],
   ) {
-    const directory = await temporaryDirectory("openbot-test-counts-");
+    const directory = await temporaryDirectory("xiongbao-test-counts-");
     for (const { name, text } of records)
       await writeFile(join(directory, name), text);
     return run(
@@ -459,7 +467,7 @@ describe("scripts/test-ci-aggregate.ts", () => {
       [
         "bun",
         join(import.meta.dir, "test-ci-aggregate.ts"),
-        join(tmpdir(), "openbot-no-such-counts-directory"),
+        join(tmpdir(), "xiongbao-no-such-counts-directory"),
       ],
       tmpdir(),
       cleanEnvironment({ SHARDS_RESULT: "success" }),

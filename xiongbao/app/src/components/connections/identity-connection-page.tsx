@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/item";
 import { IDENTITY_SUMMARIES, isBrokeredGithub } from "@/lib/connections/rows";
 import { linkedAccountsQueryOptions } from "@/lib/identity/queries";
+import { APPS_BACK } from "@/lib/manage-paths";
 import {
   appKeyOf,
   connectionsQueryOptions,
@@ -76,7 +77,7 @@ export function IdentityConnectionPage({
 
   return (
     <PageShell
-      backButton={{ label: "全部连接", linkProps: { to: "/connections" } }}
+      backButton={APPS_BACK}
       description={IDENTITY_SUMMARIES[provider]}
       title={title}
     >
@@ -100,7 +101,7 @@ export function IdentityConnectionPage({
 }
 
 /**
- * The app of the same name, where one is enabled: a brokered GitHub app, or this fork's catalogue
+ * The app of the same name, where one is enabled: a brokered GitHub app, or this product's catalogue
  * `github` / `slack` app reached as the person asking. It is a separate connection — tools that read
  * (and for a brokered GitHub, change) things as you — and this page is the way to it from the
  * account link.
@@ -138,7 +139,7 @@ function IdentityAppTools({ provider }: { provider: "github" | "slack" }) {
           render={
             <Link
               params={{ key: brokered ? app.id : provider }}
-              to="/connections/$key"
+              to="/settings/connections/apps/$key"
             />
           }
           size="sm"

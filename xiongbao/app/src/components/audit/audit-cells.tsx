@@ -598,10 +598,10 @@ function notConnectedText(event: AuditEvent): string | undefined {
 function notConnectedLine(prompt: ConnectPrompt, storedNames: boolean): string {
   if (storedNames && prompt.message) return prompt.message;
   if (prompt.reason === "reconnect")
-    return `${prompt.title} 的连接已失效，请到「已连接的账号」里重新连接。`;
+    return `${prompt.title} 的连接已失效，请到「设置 › 连接与技能 › 连接」里重新连接。`;
   if (prompt.reason === "shared")
     return `${prompt.title} 使用的共享账号还没有人连接，请联系管理员连接。`;
-  return `${prompt.title} 还没有连接，请到「已连接的账号」里连接。`;
+  return `${prompt.title} 还没有连接，请到「设置 › 连接与技能 › 连接」里连接。`;
 }
 
 /**
@@ -1224,7 +1224,7 @@ const DECISIONS: Record<string, string> = {
   "capability.changes_translated": "只是草稿，没有保存",
 
   "configuration.changed": "配置已修改",
-  "credential.created": "凭据已保存",
+  "credential.created": "密钥已保存",
 };
 
 function hostOf(url: string): string {

@@ -6,7 +6,7 @@ import {
 } from "../../server/src/auth/role-writer-lifecycle";
 
 /**
- * The worker runs the server's tenant-isolation preflight before its first tick (audit #633 C1).
+ * The worker runs the server's tenant-isolation preflight before its first tick (audit C1).
  *
  * Two halves. The gate itself, over a database that answers what PostgreSQL would: the same facts and
  * the same RLS_ENFORCE/NODE_ENV rule the server reads. And the entry point, started as the
@@ -37,7 +37,7 @@ describe("the worker's readiness gate", () => {
   test("the application role passes under refuse, having asked the database once", async () => {
     const diagnostics: ReadinessDiagnostic[] = [];
     const { database: db, queries } = database(
-      facts("openbot_app", false, false),
+      facts("xiongbao_app", false, false),
     );
     await checkRlsReadiness({
       database: db,
@@ -49,7 +49,7 @@ describe("the worker's readiness gate", () => {
   });
 
   test.each([
-    ["a superuser", facts("openbot", true, false), "openbot is a superuser"],
+    ["a superuser", facts("xiongbao", true, false), "xiongbao is a superuser"],
     [
       "a BYPASSRLS role",
       facts("fixture", false, true),
@@ -72,7 +72,7 @@ describe("the worker's readiness gate", () => {
   test("an unset NODE_ENV refuses too, as the server's does", async () => {
     await expect(
       checkRlsReadiness({
-        database: database(facts("openbot", true, false)).database,
+        database: database(facts("xiongbao", true, false)).database,
         environment: {},
         report: () => {},
       }),
@@ -82,8 +82,8 @@ describe("the worker's readiness gate", () => {
   test("a written-down warn reports the superuser and lets the worker run", async () => {
     const diagnostics: ReadinessDiagnostic[] = [];
     await checkRlsReadiness({
-      database: database(facts("openbot", true, false)).database,
-      environment: { NODE_ENV: "production", OPENBOT_RLS_ENFORCE: "warn" },
+      database: database(facts("xiongbao", true, false)).database,
+      environment: { NODE_ENV: "production", XIONGBAO_RLS_ENFORCE: "warn" },
       report: (event) => diagnostics.push(event),
     });
     expect(diagnostics.map((event) => event.type)).toEqual([
@@ -107,12 +107,12 @@ describe("the worker's readiness gate", () => {
 
   test("a mode that is neither word stops the worker before it asks anything", async () => {
     const { database: db, queries } = database(
-      facts("openbot_app", false, false),
+      facts("xiongbao_app", false, false),
     );
     await expect(
       checkRlsReadiness({
         database: db,
-        environment: { OPENBOT_RLS_ENFORCE: "off" },
+        environment: { XIONGBAO_RLS_ENFORCE: "off" },
         report: () => {},
       }),
     ).rejects.toThrow('must be "refuse" or "warn"');

@@ -447,7 +447,10 @@ describe("dialling a stored agent endpoint", () => {
     },
     body: JSON.stringify({
       threadId: "t",
-      forwardedProps: { openbotBotId: "risk", openbotRun: "signed.run.token" },
+      forwardedProps: {
+        xiongbaoBotId: "risk",
+        xiongbaoRun: "signed.run.token",
+      },
     }),
   };
 
@@ -573,10 +576,10 @@ describe("dialling a stored agent endpoint", () => {
       threadId?: string;
       forwardedProps?: Record<string, unknown>;
     };
-    expect(forwarded.forwardedProps?.openbotRun).toBeUndefined();
+    expect(forwarded.forwardedProps?.xiongbaoRun).toBeUndefined();
     // Only the credential is removed. The rest of the run is still the run.
     expect(forwarded.threadId).toBe("t");
-    expect(forwarded.forwardedProps?.openbotBotId).toBe("risk");
+    expect(forwarded.forwardedProps?.xiongbaoBotId).toBe("risk");
   });
 
   test("a hop that stays on the same host keeps them", async () => {
@@ -595,7 +598,7 @@ describe("dialling a stored agent endpoint", () => {
     const forwarded = JSON.parse(String(calls[1]?.init.body)) as {
       forwardedProps?: Record<string, unknown>;
     };
-    expect(forwarded.forwardedProps?.openbotRun).toBe("signed.run.token");
+    expect(forwarded.forwardedProps?.xiongbaoRun).toBe("signed.run.token");
   });
 
   test("an upgrade from http to https on the same host keeps them", async () => {
@@ -718,7 +721,7 @@ describe("dialling a stored agent endpoint", () => {
     expect(refusals.length).toBe(1);
   });
 
-  // The fork words a redirect refusal in Chinese ("该地址重定向到了 …"), so the cases below match 重定向.
+  // This product words a redirect refusal in Chinese ("该地址重定向到了 …"), so the cases below match 重定向.
   test("a redirect to the exact managed URL is refused", async () => {
     // The exemption covers the address a run is bound to, not a hop. An outside agent must not be
     // able to steer a run into the deployment's own agent by answering with its address.

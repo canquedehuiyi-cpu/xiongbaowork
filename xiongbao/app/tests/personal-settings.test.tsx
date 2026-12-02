@@ -15,10 +15,12 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, within } from "@testing-library/react";
-import type { ComponentType } from "react";
-import { ComputersPage } from "@/components/manage/computers-page";
-import { SETTINGS_SIDEBAR_ITEMS } from "@/components/settings/settings-sidebar";
+import {
+  TeamComputersSection,
+  ThisComputerSections,
+} from "@/components/manage/computers-page";
 import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
+import { authKeys } from "@/lib/auth/queries";
 import {
   type HostAccessStatus,
   hostAccessKeys,
@@ -28,8 +30,6 @@ import {
   type DeploymentCapabilities,
   deploymentKeys,
 } from "@/lib/deployment/queries";
-import { Route as AdminComputersRoute } from "@/routes/_authed/admin/computers";
-import { Route as LearningRoute } from "@/routes/_authed/settings/learning";
 import { settleReactWork } from "./settle-react-work";
 
 beforeAll(() => GlobalRegistrator.register());
@@ -58,23 +58,19 @@ function clientFor(edition: "team" | "personal" | undefined) {
 }
 
 /*
- * Upstream's personal edition moves pages out of Admin into Settings and makes the Computer page one
- * person's one computer. This deployment has no personal edition, so its tests are gone from here;
+ * A personal edition that moves pages out of Admin into Settings and makes the Computer page one
+ * person's one computer is not this one, so its tests are gone from here;
  * what stays is what the team edition keeps.
  */
 
-describe("the Settings sidebar", () => {
-  test("学习 shows in Settings, open to everyone", () => {
-    expect(SETTINGS_SIDEBAR_ITEMS.map((item) => item.title)).toContain("学习");
-    expect(LearningRoute.options.beforeLoad).toBeUndefined();
-  });
-});
+// 「学习」不再是设置侧栏的一项：它是 设置 › 连接与技能 的「从对话中学习」一节，人人都有（Task 25，
+// tests/settings-connections.test.tsx）。
 
 /*
- * Upstream's Computer page (`components/manage/computers-page.tsx`), in the team edition. This
- * deployment's Admin still draws its own page (`routes/_authed/admin/computers.tsx`), where these
- * upstream changes are marked M4 待接入, so the page is checked here as upstream wrote it; the last
- * test checks what this deployment's own page already shares with it.
+ * The Computer page (`components/manage/computers-page.tsx`), now the sections of
+ * 设置 › 电脑与设备: 团队的电脑 for a team admin, 你的员工的浏览器 and 这台电脑上的文件夹 in the
+ * personal edition. This deployment's own Admin › 电脑 (`routes/_authed/admin/computers.tsx`) was
+ * merged into it and deleted (Task 6, X12).
  */
 describe("the Computer page", () => {
   /** What the one shared computer answers once the Personal Assistant has opened a page. */
@@ -117,79 +113,41 @@ describe("the Computer page", () => {
     client.setQueryData(agentKeys.list(true), []);
     client.setQueryData(hostAccessKeys.status(), host);
     client.setQueryData(agentKeys.list(false), [assistant]);
+    // The one person on the personal edition is its admin, as a team's admin reads 团队的电脑.
+    client.setQueryData(authKeys.currentUser(), {
+      id: "dev-local-user",
+      name: "dev",
+      email: "dev@xiongbao.local",
+      role: "admin",
+      onboarding: null,
+    });
     const router = createRouter({
       history: createMemoryHistory({ initialEntries: ["/"] }),
-      routeTree: createRootRoute({ component: () => <ComputersPage /> }),
+      routeTree: createRootRoute({
+        component: () => (
+          <>
+            <ThisComputerSections />
+            <TeamComputersSection />
+          </>
+        ),
+      }),
     });
     const view = render(
       <QueryClientProvider client={client}>
         <RouterProvider router={router as never} />
       </QueryClientProvider>,
     );
-    await view.findByRole("heading", { name: "电脑" });
+    await view.findByRole("heading", {
+      name: edition === "personal" ? "你的员工的浏览器" : "团队的电脑",
+    });
     return view;
   }
 
-  /**
-   * Teach a Bot's browser, as GET /api/computers/fleet lists it beside the Bots' browsers on the personal edition's one
-   * computer: a seat named by the person's browser id (`person-` and 32 hex digits), which is no Bot's.
-   */
-  const teachBrowser: ComputerFleet["computers"][number] = {
-    computer: "bot:person-5f0e3c1a9b7d4e2f8a6c0b1d3e5f7a9c",
-    kind: "bot",
-    botId: "person-5f0e3c1a9b7d4e2f8a6c0b1d3e5f7a9c",
-    running: true,
-    startedAt: "2026-11-07T04:15:46.000Z",
-    egress: "network policy filter",
-  };
-
-  /** One row of the browsers section, by its title. */
-  function browserRow(
-    view: Awaited<ReturnType<typeof renderPage>>,
-    title: string,
-  ) {
-    const section = view.getByRole("heading", {
-      name: /^(你的员工的浏览器|这个部署里的电脑)$/,
-    }).parentElement?.parentElement as HTMLElement;
-    return within(section)
-      .getByText(title)
-      .closest('[data-slot="item"]') as HTMLElement;
-  }
-
-  test("in the team edition names whose XiongBao browser it is, never a Bot that is gone", async () => {
-    const view = await renderPage("team", hostAccess, {
-      isolation: "per-person",
-      computers: [
-        {
-          ...teachBrowser,
-          person: { name: "Ada", email: "ada@acme.test" },
-        },
-        {
-          ...teachBrowser,
-          computer: "bot:person-00000000000000000000000000000000",
-          botId: "person-00000000000000000000000000000000",
-        },
-      ],
-    });
-    const ada = browserRow(view, "Ada 的熊宝浏览器");
-    expect(ada.textContent).toContain("这个人自己教员工做事时用的浏览器");
-    expect(ada.textContent).not.toContain("独立");
-    expect(view.getByText("某个人的熊宝浏览器")).toBeTruthy();
-    expect(view.container.textContent).not.toContain("已不在的员工");
-
-    within(ada).getByRole("button", { name: "重置" }).click();
-    const dialog = await view.findByRole("dialog");
-    expect(dialog.textContent).toContain("重置 Ada 的熊宝浏览器？");
-    expect(dialog.textContent).toContain(
-      "这个人在里面登录过的每个网站都会退出。",
-    );
-    expect(dialog.textContent).not.toContain("这位员工会退出所有服务");
-  });
-
   /** The section the desktop's folder picker is reached from. */
   function foldersSection(view: Awaited<ReturnType<typeof renderPage>>) {
-    return view.getByRole("heading", { name: "这台电脑上的文件夹" })
-      .parentElement?.parentElement as HTMLElement;
+    return view
+      .getByRole("heading", { name: "这台电脑上的文件夹" })
+      .closest("section") as HTMLElement;
   }
 
   // XiongBao Desktop gives its server a host, so a Bot's row offers the picker.
@@ -289,43 +247,108 @@ describe("the Computer page", () => {
   test("in the team edition still tells an admin how to give each person a computer", async () => {
     const view = await renderPage("team");
     const text = view.container.textContent ?? "";
-    expect(view.getByRole("heading", { name: "电脑" })).toBeTruthy();
+    expect(view.getByRole("heading", { name: "团队的电脑" })).toBeTruthy();
     expect(text).toContain("COMPUTER_SUPERVISOR_URL");
     expect(text).toContain("这个部署里的电脑");
     expect(text).toContain("dev@xiongbao.local · Personal Assistant");
     expect(text).toContain("经 network policy filter 出网");
   });
 
-  /** This deployment's own Admin › 电脑, with the same answers. */
-  async function renderAdminPage(computers: ComputerFleet = fleet) {
-    const client = clientFor("team");
-    client.setDefaultOptions({
-      queries: { retry: false, staleTime: Infinity },
+  /*
+   * Two things this deployment's own Admin › 电脑 did that this page did not, carried over
+   * when that page was deleted (spec §11).
+   */
+  test("a waiting folder request says what it is about", async () => {
+    const view = await renderPage("team", {
+      ...granted,
+      pending: [{ ...waiting("write_file"), displayName: "report.xlsx" }],
     });
-    client.setQueryData(computerKeys.fleet(), computers);
+    expect(foldersSection(view).textContent).toContain("report.xlsx");
+  });
+
+  test("a person's computer whose person is unknown says 某个人, not undefined", async () => {
+    const view = await renderPage("team", hostAccess, {
+      isolation: "per-person",
+      computers: [
+        {
+          computer: "person:gone",
+          kind: "person",
+          running: false,
+          startedAt: null,
+        },
+      ],
+    });
+    const text = view.container.textContent ?? "";
+    expect(text).toContain("某个人 的电脑");
+    expect(text).not.toContain("undefined");
+  });
+});
+
+describe("the personal edition's computer sections", () => {
+  // Keep the personal edition's own sentences: one computer, one Bot to a row, no seat, no exit.
+  test("draw 你的员工的浏览器 and 这台电脑上的文件夹, and nothing of the team's", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    client.setQueryData(
+      deploymentKeys.capabilities(),
+      capabilities("personal"),
+    );
+    client.setQueryData(authKeys.currentUser(), {
+      id: "dev-local-user",
+      name: "dev",
+      email: "dev@xiongbao.local",
+      role: "admin",
+      onboarding: null,
+    });
+    client.setQueryData(computerKeys.fleet(), {
+      isolation: "shared",
+      computers: [
+        {
+          computer: "person:dev-local-user",
+          kind: "person",
+          personId: "dev-local-user",
+          botId: "personal-assistant",
+          running: false,
+          startedAt: null,
+          egress: "network policy filter",
+        },
+      ],
+    } satisfies ComputerFleet);
     client.setQueryData(agentKeys.list(true), []);
-    client.setQueryData(hostAccessKeys.status(), hostAccess);
-    client.setQueryData(agentKeys.list(false), [assistant]);
-    const Page = AdminComputersRoute.options.component as ComponentType;
+    client.setQueryData(agentKeys.list(false), [
+      { id: "personal-assistant", name: "Personal Assistant" } as AgentProfile,
+    ]);
+    client.setQueryData(hostAccessKeys.status(), {
+      connected: true,
+      desktop: true,
+      grants: [],
+      pending: [],
+    } satisfies HostAccessStatus);
     const router = createRouter({
       history: createMemoryHistory({ initialEntries: ["/"] }),
-      routeTree: createRootRoute({ component: () => <Page /> }),
+      routeTree: createRootRoute({
+        component: () => (
+          <>
+            <ThisComputerSections />
+            <TeamComputersSection />
+          </>
+        ),
+      }),
     });
     const view = render(
       <QueryClientProvider client={client}>
         <RouterProvider router={router as never} />
       </QueryClientProvider>,
     );
-    await view.findByRole("heading", { name: "电脑" });
-    return view;
-  }
-
-  test("Admin › 电脑 tells an admin how to give each person a computer", async () => {
-    const view = await renderAdminPage();
+    await view.findByRole("heading", { name: "你的员工的浏览器" });
     const text = view.container.textContent ?? "";
-    expect(text).toContain("COMPUTER_SUPERVISOR_URL");
-    expect(text).toContain("这个部署里的电脑");
-    expect(text).toContain("dev@xiongbao.local · Personal Assistant");
-    expect(text).toContain("经 network policy filter 出网");
+    expect(
+      view.getByRole("heading", { name: "这台电脑上的文件夹" }),
+    ).toBeTruthy();
+    expect(text).toContain("Personal Assistant");
+    expect(text).not.toContain("团队的电脑");
+    expect(text).not.toContain("COMPUTER_SUPERVISOR_URL");
+    expect(text).not.toContain("出网");
   });
 });

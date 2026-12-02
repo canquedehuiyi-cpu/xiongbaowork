@@ -17,8 +17,8 @@
 @source "../node_modules/@streamdown/code/dist/*.js";
 
 /*
- * 熊宝的品牌层，叠在上游 theme.css（shadcn 令牌）之上：同名令牌在这里重新声明，排在 theme.css 之后，
- * 所以熊宝的配色生效；上游新加、这里没有的令牌（如 `--empty-pattern*`）照用 theme.css 的。
+ * 熊宝的品牌层，叠在 theme.css（shadcn 令牌）之上：同名令牌在这里重新声明，排在 theme.css 之后，
+ * 所以熊宝的配色生效；theme.css 新加、这里没有的令牌（如 `--empty-pattern*`）照用 theme.css 的。
  * `@custom-variant dark` 已在 theme.css 里声明，这里不再重复。
  *
  * The root is 15px, as this app's px-measured layouts assume. theme.css instead keeps a 16px root and
@@ -64,6 +64,8 @@ html {
   --signal-foreground: oklch(1 0 0);
   --signal-ink: oklch(0.538 0.189 24.6);
   --signal-soft: oklch(0.538 0.189 24.6 / 10%);
+  /* The system approval card's frame and tag: a blue the brand red never is, so it cannot be mistaken for an employee's card. */
+  --approval-accent: oklch(0.45 0.15 255);
   --chart-1: oklch(0.538 0.189 24.6);
   --chart-2: oklch(0.179 0.004 286);
   --chart-3: oklch(0.487 0.006 286.2);
@@ -117,6 +119,7 @@ html {
   --signal-foreground: oklch(0.16 0.002 286.2);
   --signal-ink: oklch(0.804 0.112 17.8);
   --signal-soft: oklch(0.673 0.205 23 / 11%);
+  --approval-accent: oklch(0.78 0.11 255);
   --chart-1: oklch(0.673 0.205 23);
   --chart-2: oklch(0.967 0 0);
   --chart-3: oklch(0.767 0.003 286.3);
@@ -211,6 +214,7 @@ body {
   --color-signal-foreground: var(--signal-foreground);
   --color-signal-ink: var(--signal-ink);
   --color-signal-soft: var(--signal-soft);
+  --color-approval-accent: var(--approval-accent);
   --color-faint: var(--faint);
   --font-mono:
     ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -396,7 +400,7 @@ body {
 }
 
 /*
- * An interface a Bot draws inside a Card has one frame, not two. CopilotKit draws a frame of its own
+ * An interface a Bot draws inside a Card has one frame, not two. The agent SDK draws a frame of its own
  * around every interface in a chat (a border and 12px of padding), and the catalog's Card draws a
  * border as well, so a Card on top, the shape most interfaces take, came out as a box inside a box.
  * When the top component is a Card that draws a box, the frame gives up its border and padding and
@@ -425,7 +429,7 @@ body {
 
 /*
  * Markdown and code in an interface a Bot generates are drawn by a reply's renderer (see
- * lib/copilot/a2ui-markdown.tsx), inside a surface that also carries CopilotKit's own stylesheet.
+ * lib/copilot/a2ui-markdown.tsx), inside a surface that also carries the agent SDK's own stylesheet.
  * That stylesheet is in no layer, so its heading sizes, and the `color: inherit` it gives every
  * button inside a Card, outrank Tailwind's utilities however specific those are: headings came out
  * smaller than in a reply and the copy buttons lost their muted colour. `revert-layer` hands exactly
@@ -442,7 +446,7 @@ body {
 }
 
 /*
- * The frame CopilotKit draws around an interface in the conversation has a fixed light grey border,
+ * The frame the agent SDK draws around an interface in the conversation has a fixed light grey border,
  * which in the dark theme was a bright ring around the card. It takes the app's border colour.
  */
 [data-generative-ui-chat-surface] {
@@ -513,43 +517,6 @@ body {
 }
 .dark .bot-orb-live .agent-orb::before {
   filter: blur(var(--blur-amount)) contrast(1) saturate(0.95) brightness(1.18);
-}
-
-/*
- * Teach a Bot's three steps sit on one soft gradient, the way an app's introduction does in other products. The
- * colours are fixed tints rather than tokens, with a darker set for the dark theme, so the stage reads as a showcase
- * while the cards on it keep the app's own colours.
- */
-.teach-stage {
-  background:
-    radial-gradient(120% 90% at 0% 0%, #fbcfe8 0%, transparent 55%),
-    radial-gradient(90% 90% at 100% 100%, #c7d2fe 0%, transparent 60%),
-    linear-gradient(135deg, #fde2e4, #ede9fe);
-}
-.dark .teach-stage {
-  background:
-    radial-gradient(120% 90% at 0% 0%, #5b2147 0%, transparent 55%),
-    radial-gradient(90% 90% at 100% 100%, #2e3170 0%, transparent 60%),
-    linear-gradient(135deg, #2a1622, #1f1b33);
-}
-
-/* The steps the Recorder keeps, appearing one after another beside the window, and the form filling in. */
-@media (prefers-reduced-motion: no-preference) {
-  .teach-step {
-    animation: teach-arrive 0.4s ease-out both;
-  }
-  .teach-type {
-    animation: teach-arrive 0.4s ease-out 0.6s both;
-  }
-  .teach-delay-1 {
-    animation-delay: 1.2s;
-  }
-}
-@keyframes teach-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
 }
 
 /*

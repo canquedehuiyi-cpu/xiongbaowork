@@ -6,7 +6,7 @@ import {
 } from "@/components/wakers/wakers-search";
 
 /**
- * 员工（`/bots`）：上游的员工列表页，熊宝的员工管理（`/wakers`）、员工列表（`/agents`）和团队 Bot
+ * 员工（`/bots`）：员工列表页，熊宝的员工管理（`/wakers`）、员工列表（`/agents`）和团队 Bot
  * （`/team-bots`）都重定向到这里（M5b）。
  *
  * 地址参数沿用员工墙的：`tab=groups`、搜索与筛选、排序、`view=list`、`new=true`（新建向导）、`agent`（编辑框）。

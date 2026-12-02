@@ -22,7 +22,7 @@ import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { NewBotSheet } from "@/components/agents/new-bot-sheet";
 import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
 import { computerKeys } from "@/lib/computers/queries";
-import { Route as NewRuleRoute } from "@/routes/_authed/admin/boundaries_.new";
+import { Route as NewRuleRoute } from "@/routes/_authed/settings/approvals/boundaries_.new";
 
 /**
  * The Enter that confirms a character an input method is composing is not an Enter.
@@ -179,8 +179,6 @@ test("the new-coworker wizard does not move on from the Enter that confirms a co
 
   const name = await view.findByLabelText("名字");
   await type(name, "経費");
-  await type(view.getByLabelText("头衔"), "Finance Operations");
-  await type(view.getByLabelText("角色"), "Review receipts.");
 
   await confirmComposedCharacter(name);
   await settle();

@@ -684,9 +684,10 @@ esac
 }
 
 const DIGEST = `sha256:${"a".repeat(64)}`;
-const release = (openbot) => ({
-  version: "0.2.15",
-  images: { xiongbao: { repository: "x" }, openbot },
+const release = (ghcr) => ({
+  version: "0.2.16",
+  images: { xiongbao: { repository: "x" } },
+  ghcr,
 });
 const OWN_IMAGE = { repository: "ghcr.io/o/r", digest: DIGEST };
 

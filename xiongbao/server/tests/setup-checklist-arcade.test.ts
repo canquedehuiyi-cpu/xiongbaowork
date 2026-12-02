@@ -7,12 +7,11 @@ import {
 } from "../src/setup/checklist";
 
 /*
- * 「更多应用」那一行按部署会用的那个连接应用提供商给修法（X5 合入 M5a 后补上 Arcade，上游
+ * 「更多应用」那一行按部署会用的那个连接应用提供商给修法（X5 合入 M5a 后补上 Arcade，
  * `setup/checklist.ts` 的 `BROKER`）：Arcade 部署缺的是 ARCADE_API_KEY，不是 COMPOSIO_API_KEY。没说是
  * 哪个提供商时仍是 Composio，与以前一样。
  */
 const facts = (apps: SetupFacts["apps"]): SetupFacts => ({
-  intelligence: { state: "ready" },
   model: {
     provider: "openai",
     source: "environment",

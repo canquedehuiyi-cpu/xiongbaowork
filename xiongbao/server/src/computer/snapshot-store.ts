@@ -11,7 +11,7 @@
  * refs. Held in memory, the mapping is missing on every other replica: the ref resolves to nothing,
  * the policy decides with no element in front of it, and the audit row cannot say what was acted on.
  * The boundary silently stops applying, which is the failure the pull request template is written to
- * catch and the one #21 flagged this cache as still having.
+ * catch and the one a review flagged this cache as still having.
  *
  * So it goes through Postgres, like channel activity and the policy before it. The table holds one
  * live snapshot per computer, replaced whenever a newer one is taken.

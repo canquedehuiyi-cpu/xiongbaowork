@@ -9,7 +9,7 @@ import {
 import { testEnvironment } from "./support/environment";
 
 /**
- * The routes around a deployment's own OAuth client for a server-to-server app (upstream #950):
+ * The routes around a deployment's own OAuth client for a server-to-server app:
  * an administrator stores, lists and removes it, the directory offers the app once one is held,
  * and a person's connect to such an app is refused before the form is drawn.
  */

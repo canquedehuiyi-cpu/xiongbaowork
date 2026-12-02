@@ -28,17 +28,17 @@ function loopback(address: string) {
  * loopback address, and the request must not have been forwarded. Every check that reads this asks
  * from there: Desktop's native server on 127.0.0.1, the host updater on 127.0.0.1, and the image and
  * Kubernetes updaters from inside the server's container. Anyone else gets a 404, so the exact
- * version, commit and a private fork's repository name are not handed to whoever can reach the port.
+ * version, commit and a private this product's repository name are not handed to whoever can reach the port.
  */
 export function createReleaseStatusRoutes(
   env: NodeJS.ProcessEnv = process.env,
 ) {
   const identity = {
-    version: env.OPENBOT_BUILD_VERSION,
-    commit: env.OPENBOT_BUILD_COMMIT,
-    distributionId: env.OPENBOT_BUILD_DISTRIBUTION_ID,
-    repository: env.OPENBOT_BUILD_REPOSITORY,
-    channel: env.OPENBOT_BUILD_CHANNEL,
+    version: env.XIONGBAO_BUILD_VERSION,
+    commit: env.XIONGBAO_BUILD_COMMIT,
+    distributionId: env.XIONGBAO_BUILD_DISTRIBUTION_ID,
+    repository: env.XIONGBAO_BUILD_REPOSITORY,
+    channel: env.XIONGBAO_BUILD_CHANNEL,
   };
   const valid =
     Object.values(identity).every(

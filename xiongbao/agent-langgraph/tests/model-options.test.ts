@@ -4,7 +4,7 @@ import { REASONING_EFFORTS, readReasoningEffort } from "../src/model-options";
 /**
  * Reasoning effort, checked where a deployment can still be fixed.
  *
- * The complaint in #212 is that invalid configuration is worse than absent configuration: a value
+ * The complaint here is that invalid configuration is worse than absent configuration: a value
  * the API does not know is dropped somewhere down the stack, the Bot starts, looks healthy, and
  * thinks for as long as it likes. So an effort this build has not heard of is a refusal at startup,
  * in front of whoever is deploying, the same posture as a missing model key.

@@ -1,4 +1,4 @@
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import { useQuery } from "@tanstack/react-query";
 import {
   deviceTimeZone,
@@ -26,7 +26,7 @@ import { SignInTool } from "./sign-in-tool";
 import { SkillTools } from "./skill-tools";
 
 /**
- * The CopilotKit client, wrapped once for the whole authenticated app.
+ * The agent SDK client, wrapped once for the whole authenticated app.
  *
  * `credentials: "include"` is the load-bearing part. XiongBao authenticates with a Better Auth
  * session cookie, and the runtime endpoint sits behind the same guard as every other API route, so
@@ -53,9 +53,9 @@ export function CopilotProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <CopilotKitProvider
+    <ChatRuntimeProvider
       enableInspector={false}
-      runtimeUrl="/api/copilotkit"
+      runtimeUrl="/api/runtime"
       credentials="include"
       properties={properties}
       {...generativeUiProviderOptions(capabilities?.generativeUi)}
@@ -109,7 +109,7 @@ export function CopilotProvider({ children }: { children: ReactNode }) {
         <BotTools />
         {children}
       </ActiveBotProvider>
-    </CopilotKitProvider>
+    </ChatRuntimeProvider>
   );
 }
 

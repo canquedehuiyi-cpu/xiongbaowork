@@ -3,7 +3,7 @@ import { shortName } from "@/lib/brand";
  * The current answer each "Settings for this Bot" row states, computed from its query on every
  * render so it updates itself when the page behind it changes something.
  *
- * 熊宝：界面文案是中文。`countLabel` 的签名照上游保留（一个、多个、没有三种说法），中文没有单复数，调用方
+ * 熊宝：界面文案是中文。`countLabel` 的签名保留（一个、多个、没有三种说法），中文没有单复数，调用方
  * 给同一个量词即可，例如 `countLabel(n, "个技能", "个技能", "没有技能")` → 「2 个技能」。
  */
 
@@ -40,9 +40,11 @@ export function sharingSummary(
 }
 
 /**
- * Where it runs. The personal edition names what runs it when XiongBao knows: its one person
- * picked that harness at setup, and the address is the container XiongBao started for it, which
- * means nothing to them. A team deployment shows the address, which an admin or owner gave it.
+ * Where it runs. A Bot XiongBao runs itself says so by the product's name, as its setup page does;
+ * 「内置」 named how it was built, a word for the people who build it. The personal edition names
+ * what runs it when XiongBao knows: its one person picked that harness at setup, and the address is
+ * the container XiongBao started for it, which means nothing to them. A team deployment shows the
+ * address, which an admin or owner gave it.
  */
 export function setupSummary(
   agent: {
@@ -52,7 +54,7 @@ export function setupSummary(
   },
   edition: "team" | "personal" = "team",
 ): string {
-  if (agent.builtIn || !agent.endpoint) return "内置";
+  if (agent.builtIn || !agent.endpoint) return `在${shortName()}里运行`;
   if (edition === "personal" && agent.framework)
     return `运行在 ${agent.framework} 上`;
   try {

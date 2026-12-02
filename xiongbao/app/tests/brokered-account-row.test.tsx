@@ -23,10 +23,13 @@ import {
   BrokeredAccountRow,
   useBrokeredAccount,
 } from "@/components/plugins/brokered-account-row";
+import { authKeys } from "@/lib/auth/queries";
 import type { BrokerField, KeyGuide } from "@/lib/plugins/mutations";
 import type { PluginServer, PluginsPage } from "@/lib/plugins/queries";
-import { Route as ConnectedAccountRoute } from "@/routes/_authed/_app/connections.$key";
-import { Route as AdminAppRoute } from "@/routes/_authed/admin/plugins/$key";
+import {
+  Route as AdminAppRoute,
+  Route as ConnectedAccountRoute,
+} from "@/routes/_authed/settings/connections/apps/$key";
 import { BROKERED_PROBE_OUTCOMES } from "../../server/src/plugins/store";
 import { settleReactWork } from "./settle-react-work";
 
@@ -108,7 +111,7 @@ const SERVER_FIELD_SCHEMES = [
   "BASIC",
   "BEARER_TOKEN",
   "BASIC_WITH_JWT",
-  // A server-to-server grant on the deployment's own client (upstream #950).
+  // A server-to-server grant on the deployment's own client.
   "S2S_OAUTH2",
   /*
    * AND ONE THE SCREEN HAS NEVER HEARD OF. Composio's catalogue is the vendor's, so it may name a
@@ -296,10 +299,10 @@ type Deployment = {
   refusesFields?: { error: string; status: 400 | 409 | 502 | 503 };
   /**
    * Where the key comes from, as the route answers a first press that asked for it with
-   * `{ guide: true }` (upstream #1297). Left off, the route answers no guide.
+   * `{ guide: true }`. Left off, the route answers no guide.
    */
   guide?: KeyGuide;
-  /** The server's `adminConnectOnly` on this app (upstream #950). False where left off. */
+  /** The server's `adminConnectOnly` on this app. False where left off. */
   adminConnectOnly?: boolean;
   /** Who `/api/me` says is reading. Left off, `/api/me` answers 404 and nobody is known. */
   role?: "admin" | "user";
@@ -589,7 +592,7 @@ function installDeployment(deployment: Deployment): Server {
     if (path.endsWith("/connection/recheck") && method === "POST") {
       /*
        * A CHECK THAT SPENT SOMETHING WRITES; A CHECK THAT SPENT NOTHING WRITES NOTHING, which is
-       * the fork `recheckBrokeredConnection` makes and the reason the verdict cannot be recorded on
+       * This product `recheckBrokeredConnection` makes and the reason the verdict cannot be recorded on
        * its own. A null probe means the app published nothing safe to try, so the store returns
        * early and the row keeps whatever it already held — its old verdict, its old date and its
        * old record. Writing the verdict here regardless would let a press that tried nothing
@@ -735,15 +738,15 @@ afterEach(() => {
 /**
  * The personal screen, at its real id.
  *
- * `routeTree.gen.ts` fixes both halves: id `/connections/$key` under `/_authed/_app`, path
- * `/connections/$key`（M5b：已连接的账号从设置搬到「连接」）. Decoy pathless/static parents are enough to make the join land
+ * `routeTree.gen.ts` fixes both halves: id `/connections/apps/$key` under `/_authed/settings`, path
+ * `/settings/connections/apps/$key`（Task 22：应用页搬进 设置 › 连接与技能 › 连接）. Decoy parents are enough to make the join land
  * on the id `useParams({ from: … })` resolves against; the real ancestors check a session and mount
  * the settings shell, neither of which this file is about. The index route is registered only so
  * the Back link has something to build an href from.
  */
 function renderAccountScreen(
   client: QueryClient,
-  at = `/connections/${APP_KEY}`,
+  at = `/settings/connections/apps/${APP_KEY}`,
 ) {
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
@@ -752,12 +755,12 @@ function renderAccountScreen(
     component: Outlet,
   });
   const settingsRoute = createRoute({
-    id: "/_app",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const indexRoute = createRoute({
-    path: "/connections/",
+    path: "/apps/",
     getParentRoute: () => settingsRoute,
     component: () => null,
   });
@@ -766,8 +769,8 @@ function renderAccountScreen(
       update: (options: unknown) => typeof ConnectedAccountRoute;
     }
   ).update({
-    id: "/connections/$key",
-    path: "/connections/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => settingsRoute,
   });
   const tree = rootRoute.addChildren([
@@ -786,8 +789,18 @@ function renderAccountScreen(
   );
 }
 
-/** The administrator's connector page, the same way: id `/plugins/$key` under `/_authed/admin`. */
+/**
+ * The administrator's connector page, which since Task 22 is the same app page read by a team admin:
+ * the admin's own account row on top (`reader="admin"`), and the 团队设置 section under it.
+ */
 function renderAdminScreen(client: QueryClient) {
+  client.setQueryData(authKeys.currentUser(), {
+    id: "admin-1",
+    email: "admin@example.com",
+    name: "Admin",
+    role: "admin",
+    onboarding: null,
+  });
   const rootRoute = createRootRoute({ component: Outlet });
   const authedRoute = createRoute({
     id: "/_authed",
@@ -795,12 +808,12 @@ function renderAdminScreen(client: QueryClient) {
     component: Outlet,
   });
   const adminRoute = createRoute({
-    path: "/admin",
+    path: "/settings/connections",
     getParentRoute: () => authedRoute,
     component: Outlet,
   });
   const pluginsRoute = createRoute({
-    path: "/plugins/",
+    path: "/apps/",
     getParentRoute: () => adminRoute,
     component: () => null,
   });
@@ -809,8 +822,8 @@ function renderAdminScreen(client: QueryClient) {
       update: (options: unknown) => typeof AdminAppRoute;
     }
   ).update({
-    id: "/plugins/$key",
-    path: "/plugins/$key",
+    id: "/apps/$key",
+    path: "/apps/$key",
     getParentRoute: () => adminRoute,
   });
   const tree = rootRoute.addChildren([
@@ -819,7 +832,7 @@ function renderAdminScreen(client: QueryClient) {
   const router = createRouter({
     routeTree: tree,
     history: createMemoryHistory({
-      initialEntries: [`/admin/plugins/${APP_KEY}`],
+      initialEntries: [`/settings/connections/apps/${APP_KEY}`],
     }),
   });
   return render(
@@ -868,7 +881,7 @@ test("a deployment with no Composio key names the setting and offers neither act
   });
 
   /*
-   * 管理员的页面（M5b）：个人的「连接」页按上游改成「还没有设置 / 管理员要先打开」，不再对普通成员说环境变量名
+   * 管理员的页面（M5b）：个人的「连接」页改成「还没有设置 / 管理员要先打开」，不再对普通成员说环境变量名
    * （见 composio-unconfigured-account.test.tsx）；能动手设置的管理员页面仍点名这个设置、两个动作都不给。
    */
   const view = renderAdminScreen(queryClient());
@@ -974,7 +987,7 @@ test("a key app asks for what the app asked for, with its own help text", async 
   expect(view.queryByText(/starting with 'pplx-'/)).toBeTruthy();
 });
 
-test("连接表单的第一下要密钥指引，并在表单上方显示步骤和去哪里拿的链接（上游 #1297）", async () => {
+test("连接表单的第一下要密钥指引，并在表单上方显示步骤和去哪里拿的链接", async () => {
   installDeployment({
     authScheme: "API_KEY",
     composioConfigured: true,
@@ -1029,7 +1042,7 @@ test("没有链接的指引只显示步骤，不画一个去不了的链接", as
   expect(view.queryByRole("link", { name: /去哪里拿密钥/ })).toBeNull();
 });
 
-test("只能由管理员连接的应用，普通成员看不到「连接」，只看到需由管理员连接（上游 #950）", async () => {
+test("只能由管理员连接的应用，普通成员看不到「连接」，只看到需由管理员连接", async () => {
   installDeployment({
     adminConnectOnly: true,
     authScheme: "S2S_OAUTH2",
@@ -1122,14 +1135,12 @@ test("a key app nobody has connected keeps the screen's own reassurance", async 
   // form rather than leaving for a consent screen.
   expect(await view.findByText(/按“连接”会向你要这个密钥。/)).toBeTruthy();
   /*
-   * And the half of the screen's line that survives it. Replacing the whole line took away the one
-   * thing an administrator reading this row needs to know — that the connector is finished whether
-   * or not they ever connect themselves — and left them looking at a step they do not have to take.
+   * And the half of the screen's line that survives it. 应用页与管理员插件页合成一页以后（Task 22），管理员
+   * 读到的你的账号那一行就是人人都读到的那一行，和「团队设置」一节分开画，所以「不连也算配置完成」不必再
+   * 夹在这一行里说：这一行说的是这个人自己的账号，配置在下面那一节。
    */
-  // 上游把「你自己的文档」改成点名这个应用的账号（Gmail 也曾被说成「文档」）。
-  expect(
-    view.getByText(/不连也算配置完成；连上后只会碰到你自己的 \S+ 账号/),
-  ).toBeTruthy();
+  expect(view.getByText(/没有员工能以你的身份使用它。/)).toBeTruthy();
+  expect(view.container.querySelector("section#team-app")).not.toBeNull();
 });
 
 /** Composio's own words for a key it would not take, which is the sentence worth carrying. */
@@ -1372,7 +1383,7 @@ function accountState(overrides: Partial<BrokeredAccount>): BrokeredAccount {
 /** The row with both screens' arguments filled in, so only the account differs between cases. */
 function renderRow(account: BrokeredAccount) {
   /*
-   * 上游起，这一行在已连接时会读这个人在应用上的账号列表（多账号），所以和上游一样包一层
+   * 这一行在已连接时会读这个人在应用上的账号列表（多账号），所以包一层
    * QueryClientProvider。
    */
   return render(
@@ -2781,7 +2792,7 @@ test("arriving to connect a key app opens its key form without a second press", 
 
   const view = renderAccountScreen(
     queryClient(),
-    `/connections/${APP_KEY}?connect=true`,
+    `/settings/connections/apps/${APP_KEY}?connect=true`,
   );
 
   expect(await view.findByLabelText("API Key")).toBeTruthy();
@@ -2858,7 +2869,7 @@ test("coming back from linking GitHub stays on the account link, notice and all,
 
   const view = renderAccountScreen(
     queryClient(),
-    "/connections/github?linked=failed",
+    "/settings/connections/apps/github?linked=failed",
   );
 
   expect(

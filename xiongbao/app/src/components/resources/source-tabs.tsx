@@ -3,8 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { shortName } from "@/lib/brand";
-import { componentDisplayTitle } from "@/lib/components/display-title";
-import { componentListQueryOptions } from "@/lib/components/queries";
 import { wakerFlowsQueryOptions } from "@/lib/wakerflows";
 import { ResourceCard, textMatch } from "./capability-tabs";
 import {
@@ -97,42 +95,6 @@ export function WakerFlowsTab({ query, onQuery }: SearchProps) {
                     </Tag>
                   </>
                 }
-              />
-            ))}
-          </CardGrid>
-        )}
-      </QueryState>
-    </>
-  );
-}
-
-/** This fork's own entry: the interfaces employees give rather than describe. */
-export function ComponentsTab({ query, onQuery }: SearchProps) {
-  const components = useQuery(componentListQueryOptions());
-  const rows = components.data ?? [];
-  const visible = rows.filter((component) =>
-    textMatch(query, componentDisplayTitle(component), component.name),
-  );
-  return (
-    <>
-      <TabHeader
-        description="员工可以直接给出、而不是用文字描述的界面。发布与授予在管理员的组件页里做。"
-        search={<TabSearch label="搜索组件" onChange={onQuery} value={query} />}
-      />
-      <QueryState label="读不到组件" query={components}>
-        {rows.length === 0 ? (
-          <TabEmpty title="还没有组件" />
-        ) : visible.length === 0 ? (
-          <NoMatch onClear={() => onQuery("")} title="没有匹配的组件" />
-        ) : (
-          <CardGrid className="mt-[12px]" label="组件列表">
-            {visible.map((component) => (
-              <ResourceCard
-                description={
-                  component.published ? "已发布" : "草稿——没有提供给任何员工"
-                }
-                key={component.name}
-                title={componentDisplayTitle(component)}
               />
             ))}
           </CardGrid>

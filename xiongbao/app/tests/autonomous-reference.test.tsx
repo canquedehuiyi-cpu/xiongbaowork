@@ -32,7 +32,7 @@ import { Route as AutonomousRoute } from "@/routes/_authed/_app/autonomous";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * 自主工作 against the reference screenshot (docs/acceptance/qoderwake-reference/autonomous.png):
+ * 自主工作 against the reference screenshot of that page:
  * the subtitle, one panel of four metrics (总数 / 已启用 / 员工执行 / WakerFlow 执行), a toolbar of
  * search + four labelled filters whose sort defaults to 最近创建, the per-employee view reached from
  * a text link instead of a header switch, and a text-only empty state.

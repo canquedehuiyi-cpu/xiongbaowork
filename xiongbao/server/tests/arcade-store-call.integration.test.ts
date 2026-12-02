@@ -20,7 +20,7 @@ import { removePeople, seedPeople } from "./support/people";
 import { bindTestRoleWriter } from "./support/role-writer";
 
 /**
- * fork X5：Arcade 应用在 fork store 里的样子。
+ * X5：Arcade 应用在 store 里的样子。
  *
  * - 加应用：`arcade-<Toolkit>`、`arcade://<Toolkit>`、provenance 与 vendor 都是 Arcade，大小写保留。
  * - 记录动作：模型看到 `ListEmails`，执行时发 `Gmail.ListEmails`（`mcp_tools.vendor_name`）；名字里带
@@ -103,7 +103,7 @@ afterAll(async () => {
   await database.$client.close();
 });
 
-describe("an Arcade app in the fork's store", () => {
+describe("an Arcade app in this product's store", () => {
   test("enabling it writes arcade-<Toolkit> at arcade://<Toolkit>, case kept", async () => {
     const record = await asAdmin(() =>
       store.addBrokeredApp({

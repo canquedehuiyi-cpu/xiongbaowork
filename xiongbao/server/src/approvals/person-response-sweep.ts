@@ -29,7 +29,7 @@ import { ApprovalRefusedError } from "./types";
  * tenant on it. A row stamped as nobody's, or naming somebody else, is ended and never run. The
  * resumed turn is told that tenant, since this loop claims it on a timer and has none of its own.
  *
- * With a `board` (the fork's task board, spec I3), the card that asked goes on to the review lane
+ * With a `board` (this product's task board, spec I3), the card that asked goes on to the review lane
  * once the answer's turn has replied.
  */
 export function createPersonResponseTick(deps: {

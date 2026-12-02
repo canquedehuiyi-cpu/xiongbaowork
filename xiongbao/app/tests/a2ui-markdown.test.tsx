@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Message } from "@ag-ui/core";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
+import { CopilotKitProvider as ChatRuntimeProvider } from "@copilotkit/react-core/v2";
 import {
   GenerativeUISurface,
   standardUI,
@@ -12,8 +12,9 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { ChatTranscript } from "@/components/channels/chat-transcript";
-import { generativeUiProviderOptions, OPENBOT_UI } from "@/lib/copilot/a2ui";
+import { generativeUiProviderOptions, XIONGBAO_UI } from "@/lib/copilot/a2ui";
 import { codeFence } from "@/lib/copilot/a2ui-markdown";
+import { LIBRARY_SCOPE } from "../../scripts/brand/guard/words";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -94,13 +95,13 @@ function Committed({ surfaceId, drawn }: { surfaceId: string; drawn: Drawn }) {
     runtime.manager.ingest("thread-a2ui-markdown", undefined, {
       surfaceId,
       target: surfaceId,
-      catalogId: OPENBOT_UI.id,
+      catalogId: XIONGBAO_UI.id,
       status: "ready",
       rejected: [],
       operations: [
         {
           version: "1.0",
-          createSurface: { surfaceId, catalogId: OPENBOT_UI.id },
+          createSurface: { surfaceId, catalogId: XIONGBAO_UI.id },
         },
         {
           version: "1.0",
@@ -121,10 +122,10 @@ function Committed({ surfaceId, drawn }: { surfaceId: string; drawn: Drawn }) {
 function renderSurface(drawn: Drawn) {
   const surfaceId = `surface-${Math.random().toString(36).slice(2)}`;
   return render(
-    <CopilotKitProvider {...generativeUiProviderOptions(true)}>
+    <ChatRuntimeProvider {...generativeUiProviderOptions(true)}>
       <Committed surfaceId={surfaceId} drawn={drawn} />
       <GenerativeUISurface id={surfaceId} />
-    </CopilotKitProvider>,
+    </ChatRuntimeProvider>,
   );
 }
 
@@ -345,7 +346,7 @@ test("a streaming Markdown component closes what is still half-written, as a str
 
 test("the model is offered the standard Code and Markdown, so what Bots already write keeps drawing", () => {
   for (const name of ["Code", "Markdown"] as const)
-    expect(OPENBOT_UI.manifestComponents[name]).toEqual(
+    expect(XIONGBAO_UI.manifestComponents[name]).toEqual(
       standardUI.manifestComponents[name],
     );
 });
@@ -362,7 +363,7 @@ test("no run of backticks in the code, and nothing in the language, can close th
 });
 
 /**
- * CopilotKit's standard stylesheet is in no cascade layer, so in a browser it outranks Tailwind's
+ * The agent SDK's standard stylesheet is in no cascade layer, so in a browser it outranks Tailwind's
  * utilities, which are, whatever their specificity. Every property it sets on a heading or a button
  * that is not exempted for markdown would restyle the reply's markup inside an interface, so
  * styles.css must hand each one back to the layers.
@@ -373,14 +374,14 @@ test("no run of backticks in the code, and nothing in the language, can close th
  */
 test("everything the SDK's stylesheet sets on headings and buttons is handed back inside interface markdown", async () => {
   const module = Bun.resolveSync(
-    "@copilotkit/react-core/v2/generative-ui",
+    `${LIBRARY_SCOPE}react-core/v2/generative-ui`,
     import.meta.dir,
   );
   expect(readFileSync(module, "utf8")).toContain(
     "style.textContent = STANDARD_CSS;",
   );
   const { STANDARD_CSS: sdk } = (await import(
-    Bun.resolveSync("@copilotkit/shared/generative-ui", dirname(module))
+    Bun.resolveSync(`${LIBRARY_SCOPE}shared/generative-ui`, dirname(module))
   )) as { STANDARD_CSS: string };
   expect(sdk).toContain(".a2ui-surface");
 

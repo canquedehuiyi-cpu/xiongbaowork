@@ -10,7 +10,7 @@
   - 顺带做：对话改已有员工、对话调整已有群、用角色模板招人。
   - 实现：方案一（草稿工具 + 确认卡片 + 用户点确认才执行）。
   - 旧版 `save_bot`：并入新设计（2026-11-11，见 3.4）。
-- 实施中的修订（2026-11-11，已写入下文对应各节，用户文档见 `openbot/docs/staffing.md`）：
+- 实施中的修订（2026-11-11，已写入下文对应各节，用户文档见 `xiongbao/docs/staffing.md`）：
   - 起草时剔除的项（无效的模型、本人给不了的技能和应用、不合规的定时任务）由小管家在卡片上方那句话里说明，卡片本身不列。
   - 应用的状态标签（已转申请 / 需要先连接 / ✓ / 失败）只出现在确认后的结果里，草稿卡片上没有。
   - 只有提出需求的人看得到草稿、能确认；提议存在本人的工作区里，群组里的其他人读不到它，卡片只写「读不到这份提议了」，没有按钮（不为他们新开跨工作区的读取）。重试只按草稿内容重做失败的步骤；重试也做不成的部分完成提议可以作废（做成的不回滚）。
@@ -22,7 +22,7 @@
 
 ## 1. 背景
 
-上游 OpenBot 的服务端工具里没有创建员工或组群组的工具。熊宝前端有一个简化版：持有 `bot-creator` 技能的员工在网页对话里可以调用前端工具 `save_bot`（`app/src/lib/copilot/bot-tools.tsx`），弹出 `ProposedBotCard`（`app/src/components/agents/proposed-bot.tsx`），用户保存后以本人身份建员工并装技能。它只有名字、头衔、角色描述、技能四项，只在网页对话开着时有效（群组、IM 渠道、后台运行时用不了），草稿不保存、不过期、无审计。新建员工的其余入口是「新建员工」向导（`POST /api/agents`）和角色模板，建群是「新建群组」页和新对话页多选。
+服务端原来没有创建员工或组群组的工具。熊宝前端有一个简化版：持有 `bot-creator` 技能的员工在网页对话里可以调用前端工具 `save_bot`（`app/src/lib/copilot/bot-tools.tsx`），弹出 `ProposedBotCard`（`app/src/components/agents/proposed-bot.tsx`），用户保存后以本人身份建员工并装技能。它只有名字、头衔、角色描述、技能四项，只在网页对话开着时有效（群组、IM 渠道、后台运行时用不了），草稿不保存、不过期、无审计。新建员工的其余入口是「新建员工」向导（`POST /api/agents`）和角色模板，建群是「新建群组」页和新对话页多选。
 
 现有可复用的基础：
 
@@ -35,7 +35,7 @@
 | 建群组并按挑选顺序定员工顺序 | `POST /api/groups`（`group.ts` 的 `create` + `GroupStore.seedOrder`）；改群名用 `ChannelStore.rename`。**缺口**：已有群里加员工、移员工、改员工顺序没有服务方法，本期补上（3.3） |
 | 员工模型 | `store.update` 写 `modelRef` / `platformModelRef`；**`store.create` 不写模型**，执行器建好后再更新一次 |
 | 对话里的卡片 | `shared/connect-prompt.ts` 的标记 + 前端卡片解析 |
-| 管理员能力每次重读 | #455、#456 的 `decisionRefusal` 与门 |
+| 管理员能力每次重读 | `decisionRefusal` 与门 |
 
 ## 2. 目标与非目标
 
@@ -79,7 +79,7 @@
 
 `propose_*` 只写提议表，归入「读 / 低风险」一类：不触发「改动之前先问」，也不能绕过它，因为它们不改动任何业务数据。
 
-**谁能用**：小管家就是本人的分身员工 `avatar-<userId>`（部署选了 `picked-harness` 时是它）。分身默认被授予这组工具（`plugin_grants` 行，授予人记为 `openbot:staffing-default`）：新开通的分身在开通时授予，已有的分身在本人下一次运行它时补授一次（每位分身只补一次，本人收回后不再加回）；其他员工默认不授予，在员工设置「技能与应用」里像授予其他应用一样打开（自助授予规则与 routines 相同）。不另造开关；SEC1 的员工级关闭照常生效。
+**谁能用**：小管家就是本人的分身员工 `avatar-<userId>`（部署选了 `picked-harness` 时是它）。分身默认被授予这组工具（`plugin_grants` 行，授予人记为 `xiongbao:staffing-default`）：新开通的分身在开通时授予，已有的分身在本人下一次运行它时补授一次（每位分身只补一次，本人收回后不再加回）；其他员工默认不授予，在员工设置「技能与应用」里像授予其他应用一样打开（自助授予规则与 routines 相同）。不另造开关；SEC1 的员工级关闭照常生效。
 
 ### 3.4 与旧版 `save_bot` 的关系
 
@@ -95,7 +95,7 @@
 | 列 | 说明 |
 |---|---|
 | `id` | uuid |
-| `tenant_id` | 租户；ENABLE + FORCE RLS，四条 `tenant_isolation` 策略，GRANT `openbot_app` |
+| `tenant_id` | 租户；ENABLE + FORCE RLS，四条 `tenant_isolation` 策略，GRANT `xiongbao_app` |
 | `owner_id` | 提议的主人：当前说话的人（群组或 Team Bot 队友里，是发消息的那个人） |
 | `proposed_by_agent_id` | 起草的员工 |
 | `channel_id` | 起草所在的对话 |

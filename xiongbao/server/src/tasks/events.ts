@@ -1,3 +1,4 @@
+import { runStopReasonOf, runStopText } from "@xiongbao/shared/run-stop";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
@@ -72,10 +73,14 @@ export async function listTaskEvents(
     .orderBy(asc(taskEvents.createdAt), asc(taskEvents.id));
 }
 
-/** The kinds that say nothing to the person on their own: a round's bare end, a nudge not sent. */
+/**
+ * The kinds that say nothing to the person on their own: a round's bare end, a nudge not sent, a
+ * failure hand-over handed on.
+ */
 export const QUIET_TASK_EVENT_KINDS: readonly TaskEventKind[] = [
   "run_ended",
   "nudge_skipped",
+  "failure_handoff_carried",
 ];
 
 /**
@@ -123,12 +128,21 @@ export function taskEventSentence(
     case "bounced":
       return withReason("交付被挡回");
     case "delivered":
-      return "已交成果，等你验收";
+      return "已提交，待验收";
     case "run_failed":
       // Closed by the server rather than failed: handed to another coworker, or replaced by a later round.
       if (detail.reason === "reassigned") return "换人接手，原来那一轮停下了";
       if (detail.reason === "superseded") return "这一轮被后来的一轮接替了";
-      return withReason("这一轮出错了", text("error"));
+      {
+        // Stopped rather than broken (ended early, out of steps, out of time): say so, and why.
+        const error = text("error");
+        const stop = error ? runStopReasonOf(error) : null;
+        if (stop) return `这一轮被停下了：${runStopText(stop)}`;
+        return withReason("这一轮出错了", error);
+      }
+    case "failure_handoff":
+      // What the next round is told about the failed one; the card shows it whole, folded.
+      return withReason("留了失败交接", text("stoppedAt"));
     case "nudged":
       return "催过员工";
     case "overdue":

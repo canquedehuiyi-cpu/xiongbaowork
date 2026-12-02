@@ -218,7 +218,7 @@ test("acceptance 1: a Git project takes an address and a branch, lists the branc
       .disabled,
   ).toBeTrue();
   await user.click(form.getByRole("button", { name: "保存项目" }));
-  expect(await form.findByText("仓库地址里不能带密码或令牌。")).toBeTruthy();
+  expect(await form.findByText("仓库地址里不能带密码或密钥。")).toBeTruthy();
   expect(writes()).toEqual([]);
 
   await user.clear(form.getByLabelText("仓库地址"));

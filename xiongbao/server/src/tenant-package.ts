@@ -3,7 +3,6 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HARNESSES, type Harness } from "@xiongbao/shared/harnesses";
-import { isPersonBrowserId } from "@xiongbao/shared/xiongbao-browser";
 import {
   and,
   desc,
@@ -18,7 +17,8 @@ import {
 } from "drizzle-orm";
 import { parse } from "yaml";
 import { emptyPersona, type Persona } from "../../shared/persona";
-import { englishName, productName } from "./brand";
+import { englishName } from "./brand";
+import { deploymentDigestOf } from "./channels/thread-identity";
 import { DEPLOYMENT_ROUTES } from "./computer/deployment-routes";
 import type { Database } from "./db/client";
 import {
@@ -283,7 +283,7 @@ type TenantAgent = {
    * is always the intersection of the two, so a skill naming a tool its Bot does not hold loads
    * nothing. Seeding an MCP grant would be the opposite, since those reach a person's own account.
    *
-   * Without this a fork boots with the skills its package ships attached to no Bot at all, and the
+   * Without this a deployment boots with the skills its package ships attached to no Bot at all, and the
    * per-run narrowing that skills exist for is switched off until somebody opens the Skills page and
    * pairs them by hand. The pairing is the package's to state: it wrote both files.
    */
@@ -322,7 +322,7 @@ export type TenantPackage = {
    *
    * A deployment set up under one of them holds its Bots and channels under that id, and a package
    * may not take over a Bot another package seeded (see the refusal in
-   * {@link synchronizeTenantPackage}). So a renamed package would stop its own deployments booting.
+   * {@link synchronizeTenantPackage}). So a package whose id changed would stop its own deployments booting.
    * Naming the old id here says those rows are this package's: the synchronise carries them over,
    * and {@link deploymentNameOf} keeps the deployment's name.
    */
@@ -795,13 +795,6 @@ function parseAgents(
     if (DEPLOYMENT_ROUTES.has(id)) {
       throw new Error(
         `${source}: agent.id "${id}" is reserved for a deployment route and cannot name a Bot`,
-      );
-    }
-    // Nor after a person's own XiongBao browser, which is a computer named the same way a Bot's is: a Bot with that id
-    // would share its computer with the person whose browser it is.
-    if (isPersonBrowserId(id)) {
-      throw new Error(
-        `${source}: agent.id "${id}" is the shape of a person's ${productName()} browser and cannot name a Bot`,
       );
     }
     if (type === "remote_ag_ui" || type === "remote_mastra") {
@@ -1416,7 +1409,6 @@ const PICKED_HARNESS = "picked-harness";
  * text; see `synchronizeTenantPackage`.
  */
 const EARLIER_STARTER_INSTRUCTIONS: readonly string[] = [
-  "You are a personal assistant for one person. Help with their email, calendar, research, planning and everyday errands. Be clear and brief, and ask when something is ambiguous rather than guessing. When you send, buy, delete or post anything, say exactly what you are doing; OpenBot asks the person before it happens, so do not ask them yourself first. Never type a password yourself: ask the person to sign in, and wait for them.",
   "You are a personal assistant for one person. Help with their email, calendar, research, planning and everyday errands. Be clear and brief, and ask when something is ambiguous rather than guessing. Before you send, buy, delete or post anything, say exactly what you are about to do. Never type a password yourself: ask the person to sign in, and wait for them.",
 ];
 
@@ -1810,7 +1802,7 @@ export async function synchronizeTenantPackage(
             .update(channelTable)
             .set({ packageId: deploymentPackage.id })
             .where(inArray(channelTable.packageId, formerPackageIds));
-          // The fork's catalogue skills carry their brand too (migration 0074), so they move with it;
+          // This product's catalogue skills carry their brand too (migration 0074), so they move with it;
           // a person's own copies of the channels move in that person's scope, after this transaction.
           await transaction
             .update(skillTable)
@@ -2232,7 +2224,7 @@ export async function synchronizeTenantPackage(
          */
         /*
          * Everything the package declares, not only what this boot seeds: the bundled personal package
-         * seeds its starter once and then leaves it to the person (upstream `personalStarterSeed`), and
+         * seeds its starter once and then leaves it to the person (`personalStarterSeed`), and
          * a starter left alone is still declared, so it must not read as retired here.
          */
         const declaredAgentIds = [
@@ -2242,7 +2234,7 @@ export async function synchronizeTenantPackage(
         ];
         /*
          * M3: never for the bundled personal package. Its starter is seeded once and then the
-         * person's (upstream `personalStarterSeed`): an existing installation keeps the Bots it has,
+         * person's (`personalStarterSeed`): an existing installation keeps the Bots it has,
          * a customized general-assistant from an earlier desktop and a picked Bot left without an
          * endpoint (which keeps its last connection) among them. There is no brand to switch away from.
          */
@@ -2650,7 +2642,7 @@ export async function synchronizeTenantPackage(
                *
                * What would break it is a deployment loading MORE THAN ONE package into one database.
                * That is not a supported shape here -- `TENANT_PACKAGE_DIR` is one directory -- but it is
-               * a thing a later fork could do, and the rival-workspace test below is the tripwire that
+               * a thing a later customisation could do, and the rival-workspace test below is the tripwire that
                * says so: it asserts another package's *attributed* skill survives, which stays true in
                * either world.
                */
@@ -2963,14 +2955,18 @@ export async function synchronizeTenantPackage(
  * the deployment was set up under one of the package's former ids, in which case that one.
  *
  * The name goes into every thread id the deployment mints (channels/thread-identity.ts) and into the
- * vendor identity of an account made Shared, so it has to outlive a package rename. Read from the
+ * vendor identity of an account made Shared, so it has to outlive a change of package id. Read from the
  * former package rows the synchronise keeps, in the order the package lists them.
+ *
+ * `digest` is what a thread id's fingerprint is cut from. It is the SHA-256 of `name`, except where
+ * the package row itself was changed in the database (v0.2.16's migration 0240 changed the bundled
+ * package's id): that row keeps the digest of the name the deployment had before, and new threads go on carrying the prefix
+ * the old ones have. A former row named in `formerTenantIds` still wins, as it did before.
  */
 export async function deploymentNameOf(
   database: Database,
   tenantPackage: Pick<TenantPackage, "tenantId" | "formerTenantIds">,
-): Promise<string> {
-  if (tenantPackage.formerTenantIds.length === 0) return tenantPackage.tenantId;
+): Promise<{ name: string; digest: Buffer }> {
   /*
    * In the catalogue's own `system` frame, as the synchronise writes these rows: asked once at boot,
    * where there is no frame, and every statement needs one (G01-E). `deployment_packages` is exempt
@@ -2979,15 +2975,32 @@ export async function deploymentNameOf(
   const formerIds = tenantPackage.formerTenantIds;
   const rows = await runAsTenant(SYSTEM_TENANT, () =>
     database
-      .select({ tenantId: deploymentPackages.tenantId })
+      .select({
+        tenantId: deploymentPackages.tenantId,
+        formerNameDigest: deploymentPackages.formerNameDigest,
+      })
       .from(deploymentPackages)
-      .where(inArray(deploymentPackages.tenantId, formerIds)),
+      .where(
+        inArray(deploymentPackages.tenantId, [
+          tenantPackage.tenantId,
+          ...formerIds,
+        ]),
+      ),
   );
   const present = new Set(rows.map((row) => row.tenantId));
-  return (
-    tenantPackage.formerTenantIds.find((id) => present.has(id)) ??
-    tenantPackage.tenantId
-  );
+  const former = formerIds.find((id) => present.has(id));
+  if (former !== undefined)
+    return { name: former, digest: deploymentDigestOf(former) };
+  const stored = rows.find(
+    (row) => row.tenantId === tenantPackage.tenantId,
+  )?.formerNameDigest;
+  return {
+    name: tenantPackage.tenantId,
+    digest:
+      stored && /^[0-9a-f]{64}$/.test(stored)
+        ? Buffer.from(stored, "hex")
+        : deploymentDigestOf(tenantPackage.tenantId),
+  };
 }
 
 export function createPackageStatusReader(

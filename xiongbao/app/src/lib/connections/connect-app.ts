@@ -54,7 +54,10 @@ export function useConnectApp() {
       }
       const server = await freshServer(key);
       if (!server || (!server.hasCredential && !server.dynamicClient)) {
-        await navigate({ to: "/connections/$key", params: { key } });
+        await navigate({
+          to: "/settings/connections/apps/$key",
+          params: { key },
+        });
         return;
       }
       /*

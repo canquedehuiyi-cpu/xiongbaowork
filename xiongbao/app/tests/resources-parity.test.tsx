@@ -17,13 +17,12 @@ import { capabilitiesRouter } from "./capabilities-router";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * Parity plan F4, 能力（M5b 起照上游的 `/capabilities/*`）: every tab is its own address under one
- * shell — 插件 · 技能 · 知识库 · WakerFlow · 公开项目 · 模型库 as the 资源入口 entry cards, then
- * 组件 · 记忆与信息源 · 角色模板 as the secondary links on the section's title line — and only the open
- * tab's reads are made. 连接器 moved to 连接 (`/connections`).
- *
- * The 插件 tab is the market: 插件市场 / 我的插件, a category sidebar, a card grid paged twenty at a
- * time, and a details sheet per card. Everything is drawn from a fake `fetch` keyed by path.
+ * Parity plan F4, 能力（M5b 起的 `/capabilities/*`）: every tab is its own address under one
+ * shell — 知识库 · WakerFlow · 公开项目 as the 资源入口 entry cards, then
+ * 记忆与信息源 · 角色模板 · 我的 as the secondary links on the section's title line — and only the open
+ * tab's reads are made. 连接器 and the old 插件 tab (A52) are under 设置 › 连接与技能 › 连接, and 技能
+ * (A53) is 设置 › 连接与技能 › 技能.
+ * Everything is drawn from a fake `fetch` keyed by path.
  */
 let registeredHere = false;
 beforeAll(() => {
@@ -225,39 +224,12 @@ beforeEach(resetResponses);
 
 type View = ReturnType<typeof draw>["view"];
 
-/** The titles of the plugin cards currently drawn, in order. */
-async function cardTitles(view: View): Promise<string[]> {
-  const list = await view.findByRole("list", { name: "插件列表" });
-  return within(list)
-    .getAllByRole("listitem")
-    .map(
-      (item) =>
-        item.querySelector("[data-slot='plugin-card-title']")?.textContent ??
-        "",
-    );
-}
-
-async function card(view: View, title: string) {
-  const list = await view.findByRole("list", { name: "插件列表" });
-  const found = within(list)
-    .getAllByRole("listitem")
-    .find(
-      (item) =>
-        item.querySelector("[data-slot='plugin-card-title']")?.textContent ===
-        title,
-    );
-  if (!found) throw new Error(`no card for ${title}`);
-  return within(found);
-}
-
 const ORDER = [
-  "插件",
-  "技能",
+  // 技能并进了 设置 › 连接与技能 › 技能（A53）。
   "知识库",
   "WakerFlow",
   "公开项目",
-  "模型库",
-  "组件",
+  // 模型库搬去了 设置 › 员工与模型（A54），组件搬去了它的界面组件（A56）。
   "记忆与信息源",
   "角色模板",
   // P4：员工级「被给了什么」一览（`/capabilities/mine`）。
@@ -272,11 +244,11 @@ function tabLink(view: View, name: string) {
   );
 }
 
-test("the six entry cards come first in order, then the three secondary links; /capabilities opens 插件", async () => {
+test("the three entry cards come first in order, then the three secondary links; /capabilities opens 知识库", async () => {
   const { view, router } = draw();
   const nav = await view.findByRole("navigation", { name: "能力" });
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/capabilities/plugins"),
+    expect(router.state.location.pathname).toBe("/capabilities/knowledge"),
   );
   const links = within(nav).getAllByRole("link");
   expect(
@@ -287,246 +259,89 @@ test("the six entry cards come first in order, then the three secondary links; /
     ),
   ).toEqual(ORDER);
   await waitFor(() =>
-    expect(tabLink(view, "插件").getAttribute("aria-current")).toBe("page"),
+    expect(tabLink(view, "知识库").getAttribute("aria-current")).toBe("page"),
   );
 
-  // Six entry cards, then the section's own secondary links on its title line.
+  // Three entry cards, then the section's own secondary links on its title line.
   const cards = nav.querySelector("[data-slot='resource-entry-cards']");
   const more = nav.querySelector("[data-slot='resource-more-tabs']");
-  expect(within(cards as HTMLElement).getAllByRole("link")).toHaveLength(6);
+  expect(within(cards as HTMLElement).getAllByRole("link")).toHaveLength(3);
   expect(
     within(more as HTMLElement)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["组件", "记忆与信息源", "角色模板", "我的"]);
+  ).toEqual(["记忆与信息源", "角色模板", "我的"]);
 
-  // Each tab is a real address, and the open tab's content is a region named for it.
+  // Each tab is a real address, and the open tab's content is a region named for it. 插件页签归档
+  // 进 设置 › 连接与技能 › 连接（A52），技能页签进了 设置 › 连接与技能 › 技能（A53），都不再在这里。
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
-    "/capabilities/plugins",
-    "/capabilities/skills",
     "/capabilities/knowledge",
     "/capabilities/wakerflows",
     "/capabilities/projects",
-    "/capabilities/models",
-    "/capabilities/components",
     "/capabilities/memory",
     "/capabilities/roles",
     // P4：员工级「被给了什么」一览（`/capabilities/mine`）。
     "/capabilities/mine",
   ]);
-  expect(view.getByRole("region", { name: "插件" })).toBeTruthy();
+  expect(view.getByRole("region", { name: "知识库" })).toBeTruthy();
 });
 
 test("the open tab is the address: a click, Back and a deep link all land on it", async () => {
   const { view, router, user } = draw();
-  await cardTitles(view);
+  await within(
+    await view.findByRole("list", { name: "知识库列表" }),
+  ).findByText("产品手册");
 
-  await user.click(tabLink(view, "技能"));
+  await user.click(tabLink(view, "公开项目"));
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/capabilities/skills"),
+    expect(router.state.location.pathname).toBe("/capabilities/projects"),
   );
-  expect(await view.findByText("周报")).toBeTruthy();
-  expect(tabLink(view, "技能").getAttribute("aria-current")).toBe("page");
+  expect(await view.findByRole("region", { name: "公开项目" })).toBeTruthy();
+  expect(tabLink(view, "公开项目").getAttribute("aria-current")).toBe("page");
 
   router.history.back();
   await waitFor(() =>
-    expect(tabLink(view, "插件").getAttribute("aria-current")).toBe("page"),
+    expect(tabLink(view, "知识库").getAttribute("aria-current")).toBe("page"),
   );
   cleanup();
 
-  const deep = draw({ entry: "/capabilities/knowledge" });
+  const deep = draw({ entry: "/capabilities/wakerflows" });
   await deep.view.findByRole("navigation", { name: "能力" });
-  expect(tabLink(deep.view, "知识库").getAttribute("aria-current")).toBe(
+  expect(tabLink(deep.view, "WakerFlow").getAttribute("aria-current")).toBe(
     "page",
   );
-  expect(
-    await within(
-      await deep.view.findByRole("list", { name: "知识库列表" }),
-    ).findByText("产品手册"),
-  ).toBeTruthy();
-  // An old link to an unknown tab of 能力与资源 falls back to the default rather than a blank page.
+  // An old link to an unknown tab of 能力与资源 falls back to the default rather than a blank page:
+  // the old default was 插件, which is 设置 › 连接与技能 › 连接 now (U62).
   cleanup();
   const unknown = draw({ entry: "/resources?tab=nope" });
-  await unknown.view.findByRole("navigation", { name: "能力" });
   await waitFor(() =>
-    expect(tabLink(unknown.view, "插件").getAttribute("aria-current")).toBe(
-      "page",
+    expect(unknown.router.state.location.pathname).toBe(
+      "/settings/connections/apps",
     ),
   );
+  expect(await unknown.view.findByText("连接子页")).toBeTruthy();
 });
 
 test("a tab that is not selected makes none of its reads", async () => {
   const { view, requested } = draw();
-  await cardTitles(view);
+  await within(
+    await view.findByRole("list", { name: "知识库列表" }),
+  ).findByText("产品手册");
   await settleReactWork();
   for (const path of [
     "/api/models",
-    "/api/knowledge/notebooks",
     "/api/memory/sources",
     // The rest of the full screens 信息源与记忆 and 知识库 hold since `/memory` and `/knowledge` were
     // archived into them.
     "/api/memory",
     "/api/proactive/suggestions",
     "/api/proactive/settings",
-    "/api/agents",
     "/api/components",
     "/api/devices",
     "/api/wakerflows",
   ])
     expect(requested).not.toContain(path);
-  expect(requested).toContain("/api/plugins");
-});
-
-test("插件市场 lists the catalogue; 我的插件 lists what this deployment installed", async () => {
-  const { view, router, user } = draw();
-  const scope = await view.findByRole("tablist", { name: "插件范围" });
-  expect(
-    within(scope)
-      .getByRole("tab", { name: /插件市场/ })
-      .getAttribute("aria-selected"),
-  ).toBe("true");
-  const market = await cardTitles(view);
-  expect(market).toContain("Linear");
-  expect(market).not.toContain("内部知识库");
-
-  await user.click(within(scope).getByRole("tab", { name: /我的插件/ }));
-  await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ view: "mine" }),
-  );
-  expect(await cardTitles(view)).toEqual(["Notion", "GitHub", "内部知识库"]);
-});
-
-test("the category sidebar narrows the grid and is kept in the URL", async () => {
-  const { view, router, user } = draw();
-  await cardTitles(view);
-  const sidebar = view.getByRole("navigation", { name: "插件分类" });
-  const personal = within(sidebar).getByRole("button", { name: /个人账号/ });
-  expect(personal.textContent).toContain("2");
-
-  await user.click(personal);
-  await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({
-      category: "personal",
-    }),
-  );
-  expect(personal.getAttribute("aria-pressed")).toBe("true");
-  expect(await cardTitles(view)).toEqual(["Notion", "Linear"]);
-
-  await user.click(within(sidebar).getByRole("button", { name: /内置能力/ }));
-  expect(await cardTitles(view)).toEqual(["联网搜索"]);
-});
-
-test("more than twenty plugins page twenty at a time, with the page in the URL", async () => {
-  const { view, router, user } = draw();
-  expect(await cardTitles(view)).toHaveLength(20);
-  const pager = view.getByRole("navigation", { name: "分页" });
-  expect(
-    within(pager)
-      .getByRole("button", { name: "上一页" })
-      .hasAttribute("disabled"),
-  ).toBe(true);
-  expect(
-    within(pager)
-      .getByRole("button", { name: "1" })
-      .getAttribute("aria-current"),
-  ).toBe("page");
-
-  await user.click(within(pager).getByRole("button", { name: "2" }));
-  await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ page: 2 }),
-  );
-  await waitFor(async () => expect(await cardTitles(view)).toHaveLength(5));
-  expect(
-    within(pager)
-      .getByRole("button", { name: "下一页" })
-      .hasAttribute("disabled"),
-  ).toBe(true);
-
-  await user.click(within(pager).getByRole("button", { name: "上一页" }));
-  await waitFor(async () => expect(await cardTitles(view)).toHaveLength(20));
-  cleanup();
-
-  // A deep link to page two lands there.
-  const deep = draw({ entry: "/capabilities/plugins?page=2" });
-  await waitFor(async () =>
-    expect(await cardTitles(deep.view)).toHaveLength(5),
-  );
-});
-
-test("each card opens its details, with the tools, how many hold them and the way to authorise", async () => {
-  const { view, user } = draw();
-  const notion = await card(view, "Notion");
-  expect(notion.getByText("待授权")).toBeTruthy();
-  await user.click(notion.getByRole("button", { name: /^详情/ }));
-
-  const dialog = await within(document.body).findByRole("dialog", {
-    name: "Notion",
-  });
-  const details = within(dialog);
-  expect(details.getByText("search")).toBeTruthy();
-  expect(details.getByText("create_page")).toBeTruthy();
-  expect(details.getByText("已授予 2 位员工")).toBeTruthy();
-  expect(details.getByText("去授权").closest("a")?.getAttribute("href")).toBe(
-    "/connections/notion",
-  );
-});
-
-test("install and authorise follow what this person may do", async () => {
-  const { view } = draw();
-  // Not installed, and installing is an administrator's write: an honest disabled control.
-  const linear = await card(view, "Linear");
-  const blocked = linear.getByRole("button", { name: "需管理员安装" });
-  expect(blocked.hasAttribute("disabled")).toBe(true);
-  // An app an administrator listed for owners to install themselves says so.
-  expect((await card(view, "GitHub")).getByText("可自助安装")).toBeTruthy();
-  // Per-person and not connected: the way to connect is the person's own account page.
-  expect(
-    (await card(view, "Notion"))
-      .getByText("去授权")
-      .closest("a")
-      ?.getAttribute("href"),
-  ).toBe("/connections/notion");
-  cleanup();
-
-  const admin = draw({ role: "admin" });
-  const adminLinear = await card(admin.view, "Linear");
-  expect(
-    adminLinear.getByText("去安装").closest("a")?.getAttribute("href"),
-  ).toBe("/admin/plugins/linear");
-});
-
-test("search narrows the grid and says so when nothing matches", async () => {
-  const { view, user } = draw();
-  await cardTitles(view);
-  await user.type(view.getByRole("searchbox", { name: "搜索插件" }), "Lin");
-  await waitFor(async () => expect(await cardTitles(view)).toEqual(["Linear"]));
-  await user.clear(view.getByRole("searchbox", { name: "搜索插件" }));
-  await user.type(
-    view.getByRole("searchbox", { name: "搜索插件" }),
-    "并不存在",
-  );
-  expect(await view.findByText("没有匹配的插件")).toBeTruthy();
-});
-
-test("a failed read says so with a retry, and the retry draws the cards", async () => {
-  const { view, user, failing } = draw({ fail: ["/api/plugins"] });
-  const alert = await view.findByRole("alert");
-  expect(alert.textContent).toContain("读不到插件");
-  failing.delete("/api/plugins");
-  await user.click(within(alert).getByRole("button", { name: "重试" }));
-  expect(await cardTitles(view)).toHaveLength(20);
-});
-
-test("nothing in the catalogue and nothing installed are each said, not left blank", async () => {
-  responses["/api/plugins"] = () => ({
-    ...basePage(),
-    catalogue: [],
-    servers: [],
-  });
-  const { view, user } = draw();
-  expect(await view.findByText("插件市场里还没有插件")).toBeTruthy();
-  await user.click(view.getByRole("tab", { name: /我的插件/ }));
-  expect(await view.findByText("还没有安装插件")).toBeTruthy();
+  expect(requested).toContain("/api/knowledge/notebooks");
 });
 
 test("another tab's failure is that tab's own alert with a retry", async () => {

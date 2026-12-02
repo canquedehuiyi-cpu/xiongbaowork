@@ -217,7 +217,7 @@ function fromRequest(request: ApprovalRecord): Recorded {
     toolRef: action.toolRef,
     effect: action.effect,
     scope: action.scope,
-    // 哪个账号（X1，上游 #1298），按绑定：回放时规则按它比，见 `ruleMatches`。
+    // 哪个账号（X1），按绑定：回放时规则按它比，见 `ruleMatches`。
     ...(accountBindingOf(action) ? { account: accountBindingOf(action) } : {}),
     subject: targetSubject(action.target),
     // A request opened by older code carries no verdict: it asked because the person's switch did.
@@ -310,7 +310,7 @@ export function recordedActions(
           source: policy.source,
           ...(policy.review ? { review: policy.review } : {}),
         };
-      // The account the request was for: the trail's verdict row does not keep it (X1, upstream #1298).
+      // The account the request was for: the trail's verdict row does not keep it (X1).
       const account = accountBindingOf(request.action);
       if (account) match.account = account;
       // The request names the action's target in full; the row only what the trail keeps.

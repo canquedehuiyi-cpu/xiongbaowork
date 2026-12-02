@@ -22,7 +22,7 @@ import { testEnvironment } from "./support/environment";
  * XiongBao Desktop runs this server in a container, where `127.0.0.1` is the container. A person who
  * registered `http://127.0.0.1:8765/ag-ui` was told "This server could not reach that address",
  * while `http://host.docker.internal:8765/ag-ui` worked. The Desktop now tells the server the name
- * its container reaches the machine by (`OPENBOT_THIS_MACHINE_HOST`), and a loopback address is
+ * its container reaches the machine by (`XIONGBAO_THIS_MACHINE_HOST`), and a loopback address is
  * dialled through it.
  *
  * A test process is not in a container, so the translation is proved by where the request lands.
@@ -37,7 +37,7 @@ import { testEnvironment } from "./support/environment";
 
 const SETTING = "XIONGBAO_THIS_MACHINE_HOST";
 /**
- * M3: the fork keeps a person's threads in its own database and refuses to mount the runtime without
+ * M3: This product keeps a person's threads in its own database and refuses to mount the runtime without
  * that runner (`localRunnerOrRefused` in copilot.ts), so the runs here go through it.
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -163,15 +163,12 @@ afterAll(async () => {
 });
 
 /** The deployment's configuration, with or without the Desktop's setting. */
-function configWith(
-  thisMachineHost: string | undefined,
-  setting: string = SETTING,
-) {
+function configWith(thisMachineHost: string | undefined) {
   return loadConfig(
     testEnvironment({
       INTELLIGENCE_API_URL: `http://127.0.0.1:${platform.port}`,
       INTELLIGENCE_GATEWAY_WS_URL: `ws://127.0.0.1:${platform.port}`,
-      ...(thisMachineHost ? { [setting]: thisMachineHost } : {}),
+      ...(thisMachineHost ? { [SETTING]: thisMachineHost } : {}),
     }),
   );
 }
@@ -206,7 +203,7 @@ async function testConnection(
     undefined,
     undefined,
     undefined,
-    // M3: the fork's createAgentRoutes takes a quota service after the managed endpoint.
+    // M3: This product's createAgentRoutes takes a quota service after the managed endpoint.
     undefined,
     config.thisMachineHost
       ? { thisMachineHost: config.thisMachineHost }
@@ -271,7 +268,7 @@ describe("testing an agent on the person's own machine", () => {
       `http://127.0.0.1:${agent.port}/ag-ui`,
     );
     expect(moved.ok).toBe(false);
-    // The fork's sentence for it, in Chinese: an employee's service may not live there.
+    // This product's sentence for it, in Chinese: an employee's service may not live there.
     expect(moved.reason).toContain("这里不能放员工的服务");
     expect(hosts).toEqual([]);
   });
@@ -311,7 +308,7 @@ describe("running a Bot whose agent is on the person's own machine", () => {
     const runId = `run-${crypto.randomUUID()}`;
     started.push(`thread-${runId}-${suite}`);
     const response = await runtime.handler.fetch(
-      new Request("http://127.0.0.1/api/copilotkit/agent/mine/run", {
+      new Request("http://127.0.0.1/api/runtime/agent/mine/run", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -326,7 +323,7 @@ describe("running a Bot whose agent is on the person's own machine", () => {
       }),
     );
     expect(response.status).toBe(200);
-    // M3: the fork's local runner streams the run back on the response itself, so reading it to
+    // M3: This product's local runner streams the run back on the response itself, so reading it to
     // the end is the run.
     expect(await response.text()).toContain("RUN_FINISHED");
   }
@@ -389,12 +386,4 @@ test("the setting is a host name and nothing else", () => {
     "host.docker.internal",
   );
   expect(configWith(undefined).thisMachineHost).toBeUndefined();
-});
-
-test("the old spelling OPENBOT_THIS_MACHINE_HOST is still read, and a bad value is refused by the new name", () => {
-  const legacy = "OPENBOT_THIS_MACHINE_HOST";
-  expect(configWith(" Host.Docker.Internal ", legacy).thisMachineHost).toBe(
-    "host.docker.internal",
-  );
-  expect(() => configWith("a/b", legacy)).toThrow(SETTING);
 });
