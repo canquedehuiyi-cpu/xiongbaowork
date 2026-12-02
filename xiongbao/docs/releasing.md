@@ -10,7 +10,9 @@ tag, and no image is built on somebody's laptop.
 2. In an ordinary pull request into `main`, set `version` in `package.json` to `X.Y.Z`, turn
    `## Unreleased` in [CHANGELOG.md](../CHANGELOG.md) into `## X.Y.Z`, and set `appVersion` in
    `charts/xiongbao/Chart.yaml` to the same version (the chart's default image tag is `v` plus
-   `appVersion`). The changelog section is the release notes. Nothing is generated from commit
+   `appVersion`). Also update the three hardcoded version strings in the root `README.md`
+   (the delivery table and the default tags in the Linux and Windows quick-start sections)
+   to the same version. The changelog section is the release notes. Nothing is generated from commit
    subjects, because a commit subject is written for the person reading the diff and these notes are
    for the person deciding whether to upgrade.
 3. Merge it once CI is green.
