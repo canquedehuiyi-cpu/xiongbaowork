@@ -15,6 +15,8 @@ export function runnerQueueKind(target: DispatchTarget): string {
 export const QUEUE_ATTENTION_THRESHOLD = 20;
 const LEASE_MS = 120_000;
 const UNKNOWN = "outcome_unknown";
+/** The device answered that it did not do the action: a definite outcome, not one to review. */
+const REFUSED = "device_refused";
 
 /**
  * Who was told "queued" and where, so the outcome can reach that conversation once it is known.
@@ -78,6 +80,25 @@ export class DeviceDeliveryError extends Error {
     super(message);
     this.name = "DeviceDeliveryError";
   }
+}
+
+/**
+ * Whether a failed execution is known not to have happened, so its receipt is `failed` rather than
+ * `unknown` and the device is not paused for its owner to check.
+ *
+ * Only an error that says so outright counts: a `DeviceActionError` or `DeviceDeliveryError` with
+ * `outcomeUnknown === false` (the device answered a refusal, or nothing was sent). Anything else —
+ * a lost connection, a timeout, an answer marked unknown, an error of any other kind — may have
+ * left the action done, and stays unknown. `DeviceActionError` is matched by name because
+ * channel.ts, where it is defined, imports this module.
+ */
+function definitelyNotDone(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "DeviceActionError" ||
+      error instanceof DeviceDeliveryError) &&
+    (error as { outcomeUnknown?: unknown }).outcomeUnknown === false
+  );
 }
 
 export type ActionReceipt = {
@@ -442,9 +463,13 @@ export function createDeviceQueue(database: Database): DeviceQueue {
             await conclude(target, item.key, owner, output);
             return output;
           } catch (error) {
-            await conclude(target, item.key, owner, null, UNKNOWN).catch(
-              () => undefined,
-            );
+            await conclude(
+              target,
+              item.key,
+              owner,
+              null,
+              definitelyNotDone(error) ? REFUSED : UNKNOWN,
+            ).catch(() => undefined);
             throw error;
           }
         }

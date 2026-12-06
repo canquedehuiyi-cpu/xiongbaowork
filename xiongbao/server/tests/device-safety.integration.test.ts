@@ -362,6 +362,131 @@ test("a simultaneous new action waits for the current receipt and stops when it 
   expect(await readFile(join(root, "proof.txt"), "utf8")).toBe("one\n");
 });
 
+/**
+ * A queued channel whose machine answers each action frame through `answer`, so a test chooses what
+ * the device says: a real executor's outcome, a refusal, or nothing at all.
+ */
+function answeringDevice(
+  target: { tenantId: string; deviceId: string },
+  answer: (
+    frame: Record<string, unknown>,
+  ) => Promise<Record<string, unknown> | null>,
+) {
+  const queue = createDeviceQueue(database);
+  const channel = createDeviceChannel({ queue });
+  const frames: Record<string, unknown>[] = [];
+  const connection = channel.attach(target, {
+    send(raw) {
+      const frame = JSON.parse(raw) as Record<string, unknown>;
+      if (frame.type !== "action") return;
+      frames.push(frame);
+      void answer(frame).then((outcome) => {
+        if (outcome) channel.settle(target, { id: frame.id, ...outcome });
+      });
+    },
+  });
+  return { queue, channel, frames, connection };
+}
+
+test("a read the device definitely refused is a failed receipt and does not pause the device", async () => {
+  const { root, target, execute } = await fixture();
+  await mkdir(join(root, "folder"));
+  const { queue, channel, frames, connection } = answeringDevice(
+    target,
+    async (frame) => execute(frame as Parameters<typeof execute>[0]),
+  );
+  for (const [key, path] of [
+    ["read-missing", "missing.txt"],
+    ["read-directory", "folder"],
+  ] as const) {
+    const failure = await channel
+      .dispatch(target, "files.read", { path }, 1000, key)
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as { outcomeUnknown?: boolean }).outcomeUnknown).toBe(
+      false,
+    );
+    expect(await queue.receipt(target, key)).toMatchObject({
+      state: "failed",
+    });
+    expect(await queue.uncertain(target)).toBe(0);
+    // The same identity is answered from its receipt, not sent again.
+    await expect(
+      channel.dispatch(target, "files.read", { path }, 1000, key),
+    ).rejects.toThrow("拒绝");
+  }
+  expect(frames).toHaveLength(2);
+  // A refusal is not something for the owner to check: the next action goes straight through.
+  await channel.dispatch(
+    target,
+    "files.write",
+    { path: "after.txt", contents: "ok\n" },
+    1000,
+    "write-after-refusal",
+  );
+  expect(frames).toHaveLength(3);
+  expect(await readFile(join(root, "after.txt"), "utf8")).toBe("ok\n");
+  expect(await queue.reviews(target)).toEqual([]);
+  channel.detach(connection);
+});
+
+test("a device answering that it cannot tell whether the action ran still pauses the device", async () => {
+  const { root, target, execute, item } = await fixture();
+  const { queue, channel, frames, connection } = answeringDevice(
+    target,
+    async (frame) =>
+      frame.key === item.key
+        ? { ok: false, error: "stopped mid-write", outcomeUnknown: true }
+        : execute(frame as Parameters<typeof execute>[0]),
+  );
+  const failure = await channel
+    .dispatch(target, item.action, item.payload, 1000, item.key)
+    .catch((error: unknown) => error);
+  expect((failure as { outcomeUnknown?: boolean }).outcomeUnknown).toBe(true);
+  expect(await queue.receipt(target, item.key)).toMatchObject({
+    state: "unknown",
+  });
+  expect(await queue.uncertain(target)).toBe(1);
+  await expect(
+    channel.dispatch(target, "files.read", { path: "x" }, 1000, "next-read"),
+  ).rejects.toThrow("已暂停");
+  expect(frames).toHaveLength(1);
+  await expect(readFile(join(root, "proof.txt"), "utf8")).rejects.toThrow();
+  channel.detach(connection);
+});
+
+test("a connection dropped mid-action still pauses the device", async () => {
+  const { target, item } = await fixture();
+  let sent: () => void = () => {};
+  const reached = new Promise<void>((resolve) => {
+    sent = resolve;
+  });
+  const { queue, channel, frames, connection } = answeringDevice(
+    target,
+    async () => {
+      sent();
+      return null;
+    },
+  );
+  const pending = channel
+    .dispatch(target, item.action, item.payload, 5000, item.key)
+    .catch((error: unknown) => error);
+  await reached;
+  channel.detach(connection);
+  const failure = await pending;
+  expect((failure as { outcomeUnknown?: boolean }).outcomeUnknown).toBe(true);
+  expect(await queue.receipt(target, item.key)).toMatchObject({
+    state: "unknown",
+  });
+  expect(await queue.uncertain(target)).toBe(1);
+  const again = channel.attach(target, { send() {} });
+  await expect(
+    channel.dispatch(target, "files.read", { path: "x" }, 1000, "after-drop"),
+  ).rejects.toThrow("已暂停");
+  expect(frames).toHaveLength(1);
+  channel.detach(again);
+});
+
 test("the runner's local journal fences duplicates, another connection, and reconstruction", async () => {
   const { root, execute, item } = await fixture();
   const path = join(root, "actions.sqlite");
