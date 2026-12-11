@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { RunAgentInput } from "@ag-ui/client";
 import { inArray, like } from "drizzle-orm";
+import { reservePort } from "../../tests/support/reserved-port";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { createAgentFetch } from "../src/agents/endpoint";
 import { isUnreachable } from "../src/agents/unreachable";
@@ -36,18 +37,17 @@ const suite = randomUUID().slice(0, 8);
 const started: string[] = [];
 
 let platform: ReturnType<typeof Bun.serve>;
-/** A loopback port nothing listens on: bound, read and released. */
-let closedPort: number;
+
+/*
+ * The Bot's address is a loopback port nothing listens on, from `reservePort`, which no other test is
+ * given while this one dials it. Not "listen on 0, read the port, close": that puts the port straight
+ * back in the pool, and on CI another test file in the same shard was handed it for its own server,
+ * so the "unreachable" Bot answered 404 and the run failed with that instead. A reserved port waits
+ * out TIME_WAIT, during which `bind(0)` gives it to nobody and a connection to it is still refused.
+ * Taken in each test, just before it is dialled, so it is used well inside that minute.
+ */
 
 beforeAll(() => {
-  const released = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    fetch: () => new Response(),
-  });
-  closedPort = released.port as number;
-  released.stop(true);
-
   // Intelligence, as small as a run needs: the thread, its lock, and the runner's channel, every
   // push acknowledged. The same fake copilot-forwarded-headers.test.ts drives a remote run with.
   type Frame = [
@@ -136,6 +136,7 @@ afterAll(async () => {
 });
 
 test("a Bot that can't be reached is named in words, without the socket error", async () => {
+  const closedPort = await reservePort();
   const config = loadConfig(
     testEnvironment({
       INTELLIGENCE_API_URL: `http://127.0.0.1:${platform.port}`,
@@ -200,6 +201,7 @@ test("a Bot that can't be reached is named in words, without the socket error", 
 }, 15_000);
 
 test("only a failure to connect is put in words; a stop and a Bot's own refusal are not", async () => {
+  const closedPort = await reservePort();
   const refused = await fetch(`http://127.0.0.1:${closedPort}/`).catch(
     (error: unknown) => error,
   );
