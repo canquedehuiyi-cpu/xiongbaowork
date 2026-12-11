@@ -71,6 +71,13 @@ async function conversation(userId: string) {
 const FIXTURES = `${import.meta.dir}/fixtures/model-listings/`;
 const listing = await Bun.file(`${FIXTURES}openai-models.json`).json();
 const modelsDev = await Bun.file(`${FIXTURES}models-dev-api.json`).json();
+/*
+ * The listing as it read when it was captured: after its newest model (2026-10-28) and before its
+ * first shutdown date (2026-12-01). On the real clock its `shutdown_date`s go by one after another,
+ * and on 2026-12-11 `o3` turned retired, so a stranger's pick of it was refused as unavailable (400)
+ * before the conversation was looked up, and a test about whose conversation it is went red.
+ */
+const LISTED_AT = Date.parse("2026-11-01T00:00:00Z");
 
 function choices(
   options: {
@@ -87,6 +94,7 @@ function choices(
   const catalogue = createModelCatalogue({
     model,
     apiKey: async () => "synthetic-key",
+    now: () => LISTED_AT,
     environment: {},
     fetch: (async (url: string | URL | Request) =>
       Response.json(
