@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { RunAgentInput } from "@ag-ui/client";
-import { inArray, like } from "drizzle-orm";
+import { like } from "drizzle-orm";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { createAgentFetch } from "../src/agents/endpoint";
 import { loadConfig } from "../src/config";
@@ -12,10 +12,13 @@ import {
   registeredAgentFromRow,
 } from "../src/copilot";
 import { createDatabase } from "../src/db/client";
-import { threadRuns, threads } from "../src/db/schema";
+import { threads } from "../src/db/schema";
 import { currentEdition, setEdition } from "../src/edition";
 import { runAsTenant } from "../src/tenant/context";
-import { PostgresAgentRunner } from "../src/threads/postgres-runner";
+import {
+  PostgresAgentRunner,
+  whenRunPersisted,
+} from "../src/threads/postgres-runner";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { testEnvironment } from "./support/environment";
 
@@ -199,7 +202,7 @@ const delivered: {
  */
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const suite = randomUUID().slice(0, 8);
-/** The threads the runs below started, cleared once each run is stored. */
+/** The runs below: each run's thread is cleared once the run's last write has landed. */
 const started: string[] = [];
 
 let platform: ReturnType<typeof Bun.serve>;
@@ -330,19 +333,12 @@ afterAll(async () => {
   provider.stop(true);
   harness.stop(true);
   await runAsTenant("platform", async () => {
-    // Each run is stored after its stream ends: cleared only once it is, or the store trips on it.
-    const deadline = Date.now() + 10_000;
-    while (
-      started.length > 0 &&
-      (
-        await database
-          .select({ id: threadRuns.id })
-          .from(threadRuns)
-          .where(inArray(threadRuns.threadId, started))
-      ).length < started.length &&
-      Date.now() < deadline
-    )
-      await Bun.sleep(10);
+    /*
+     * Each run is written a moment after its stream ends (`persistLater`), and the run's row is there
+     * from its first write, before its last one: so its last write is waited for, not the row. Cleared
+     * or closed before it lands, it fails on the thread's foreign key or on a closed pool.
+     */
+    await Promise.all(started.map((runId) => whenRunPersisted(runId)));
     await database.delete(threads).where(like(threads.id, `thread-%-${suite}`));
   });
   await database.$client.close();
@@ -378,7 +374,7 @@ async function runError(
   });
   try {
     const runId = `run-${crypto.randomUUID()}`;
-    started.push(`thread-${runId}-${suite}`);
+    started.push(runId);
     const response = await runtime.handler.fetch(
       new Request(`http://127.0.0.1/api/runtime/agent/${bot.id}/run`, {
         method: "POST",
