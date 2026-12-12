@@ -1,7 +1,9 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import type { BaseEvent } from "@ag-ui/client";
 import type { TurnRunner } from "@xiongbao/toolkit/run-turn";
 import { eq, inArray, like } from "drizzle-orm";
+import type { Observable } from "rxjs";
 import {
   type AcpPermissionRequest,
   createAcpGroupTurn,
@@ -53,7 +55,10 @@ import {
 import { createQuotaService } from "../src/quota/limits";
 import { createTaskProjector } from "../src/tasks/projector";
 import { asPlatform, currentTenant, runAsTenant } from "../src/tenant/context";
-import { PostgresAgentRunner } from "../src/threads/postgres-runner";
+import {
+  PostgresAgentRunner,
+  whenRunPersisted,
+} from "../src/threads/postgres-runner";
 import { createWorkQueue } from "../src/work/queue";
 import { createMemoryAcpTurnStore } from "./support/acp-turns-memory";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
@@ -80,7 +85,69 @@ const createdAgents: string[] = [];
 const createdChannels: string[] = [];
 const cleanups: (() => void)[] = [];
 
+/** One turn a test's runner started, in the frame it was started in. */
+type StartedRun = {
+  runner: PostgresAgentRunner;
+  tenantId: string;
+  threadId: string;
+  runId: string;
+  stream: Observable<BaseEvent>;
+};
+const startedRuns: StartedRun[] = [];
+
+/**
+ * A runner that notes every turn it starts. A test that leaves the employee waiting on a permission
+ * nobody answers leaves its turn running in the group thread: the turn's writer flushes every
+ * `FLUSH_EVERY_MS`, and once `afterAll` has closed the pool every flush logs `Connection closed` in
+ * each later file of the shard. So `afterEach` stops each turn and waits for its last write.
+ */
+class NotedRunner extends PostgresAgentRunner {
+  override run(request: Parameters<PostgresAgentRunner["run"]>[0]) {
+    const stream = super.run(request);
+    startedRuns.push({
+      runner: this,
+      tenantId: currentTenant(),
+      threadId: request.threadId,
+      runId: request.input.runId,
+      stream,
+    });
+    return stream;
+  }
+}
+
+/**
+ * Stop the turns still running, then wait for each turn's last write, before their rows are deleted.
+ *
+ * Not `isRunning`: `stop` marks the thread idle the moment it asks, before the turn has ended. The
+ * runner's stream completes only after the turn's end has queued its last write, so the stream's end
+ * is waited for, then that write (`whenRunPersisted`).
+ */
+async function settleStartedRuns() {
+  for (const {
+    runner,
+    tenantId,
+    threadId,
+    runId,
+    stream,
+  } of startedRuns.splice(0)) {
+    await runAsTenant(tenantId, () => runner.stop({ threadId }));
+    await new Promise<void>((resolve, reject) => {
+      const late = setTimeout(
+        () => reject(new Error(`timed out waiting for run ${runId} to end`)),
+        5_000,
+      );
+      const ended = () => {
+        clearTimeout(late);
+        resolve();
+      };
+      stream.subscribe({ complete: ended, error: ended });
+    });
+    await whenRunPersisted(runId);
+  }
+}
+
 afterEach(async () => {
+  await settleStartedRuns();
   for (const cleanup of cleanups.splice(0)) cleanup();
   await runAsTenant("platform", async () => {
     await database.delete(workItems).where(like(workItems.key, `${prefix}%`));
@@ -224,7 +291,7 @@ async function harness(
   });
   // Charging the plan as production does, so a second card would show as a second charge.
   const projector = createTaskProjector(database, undefined, quota);
-  const runner = new PostgresAgentRunner(database, projector);
+  const runner = new NotedRunner(database, projector);
   const builtIn: string[] = [];
   const normal: TurnRunner = async (input) => {
     builtIn.push(input.agentId);
